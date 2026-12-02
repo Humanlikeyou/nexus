@@ -1,21 +1,19 @@
 import { Bell, FileUp, Pause, Play, Plus, RotateCcw, Wind } from "lucide-react";
 import { jstClock, useAlertExtra } from "./alertInputs";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { commands as bound } from "../bindings.gen";
-import type { HealthMonitor, IntakeEntry_Serialize, LabReading_Serialize, LiftEntry_Serialize } from "../bindings.gen";
+import type { HealthMonitor, LabReading_Serialize } from "../bindings.gen";
 import { formatMinutes } from "../lib/format";
-import { Badge, Button, Card, Figure, Figures, Meter, More, Select, Sparkline, StatTile, TextField, Toggle } from "../ui";
+import { Badge, Button, Card, More, NumberField, Select, Sheet, Sparkline, TextArea, TextField, Toggle } from "../ui";
+import { HpCard } from "./Round3";
 import { failureState, useLoad, type Load } from "./noopData";
 import { PanelState } from "./PanelState";
-import { MonitorTiles, StressColumns } from "./HealthRound2";
+import { MonitorTiles } from "./HealthRound2";
 import { AutomationsCard, FusedCard } from "./ComparePanel";
-import { BackupCard, FusedDayCard, IntelligenceCard, NapForm, NotifPrefs, SettingsCard, TestCentreCard, useNotifPrefs } from "./MorePages";
-import {
-  BAND_WORD, BREATH_PATTERNS, breathAt, hourLabel, illnessModel, inAppAlerts, intakeToday, intervalAt, jstDay, labMarkers, markerLabel, monitorRows,
-  sleepExtrasModel, stressModel, stressSummary, type IllnessView, type StressView,
-} from "./noopPagesModel";
+import { BackupCard, FusedDayCard, IntelligenceCard, NotifPrefs, SettingsCard, TestCentreCard, useNotifPrefs } from "./MorePages";
+import { BAND_WORD, BREATH_PATTERNS, breathAt, hourLabel, illnessModel, inAppAlerts, intervalAt, jstDay, labMarkers, markerLabel, monitorRows, stressModel, stressSummary, type IllnessView, type StressView } from "./noopPagesModel";
 
-const BAND_COLOR = { calm: "var(--fx-zone-2)", some: "var(--fx-zone-4)", high: "var(--fx-zone-5)" } as const;
+const BAND_COLOR = { calm: "var(--data-zone-2)", some: "var(--data-zone-4)", high: "var(--data-zone-5)" } as const;
 
 async function read<T>(f: () => Promise<T>, empty: (v: T) => boolean): Promise<Load<T>> {
   try { const v = await f(); return empty(v) ? { state: "empty" } : { state: "live", value: v }; } catch (e) { return { state: failureState(e) }; }
@@ -23,37 +21,24 @@ async function read<T>(f: () => Promise<T>, empty: (v: T) => boolean): Promise<L
 const loadStress = (): Promise<Load<StressView>> => read(async () => { const m = stressModel(await bound.whoopStress(null)); if (!m) throw new Error("unreadable stress"); return m; }, () => false);
 const loadIllness = (): Promise<Load<IllnessView>> => read(async () => { const m = illnessModel(await bound.whoopIllness()); if (!m) throw new Error("unreadable illness"); return m; }, () => false);
 
-// ── Stress (NOOP › Body › Stress) ──
+// ── Body › Stress: the hour-by-hour read under the scene (the scene has the day, the peak and the minutes) ──
 export function StressPanel() {
   const [load, retry] = useLoad(() => loadStress(), "stress");
   const s = load.state === "live" ? load.value : null;
+  const hours = s ? s.hours.filter((h) => h.level != null) : [];
   return (
-    <div className="fx" data-tab="stress">
-      <Card title="Stress today" accessory={s?.sustained ? <Badge tone="warning">Stayed high</Badge> : undefined}>
-        {!s && <PanelState load={load} what="stress readings" emptyHint="Stress fills in from your daytime heart rate." onRetry={retry} />}
-        {s && <>
-          <div className="fx-tiles">
-            <StatTile label="Day average" value={s.dayMean == null ? null : s.dayMean.toFixed(1)} unit="of 3" />
-            <StatTile label="Peak" value={s.peak?.level == null ? null : hourLabel(s.peak.hour)} />
-            <StatTile label="High stress" value={String(Math.round(s.highMin))} unit="min" />
-          </div>
-          <p className="fx-muted">{stressSummary(s)}</p>
-          {s.hrOnly && <p className="fx-muted">Heart rate only today (no beat-to-beat data), so this is a rougher read.</p>}
-          <StressColumns s={s} />
-          <More label="Hour by hour as text">
-          <ol className="fx-list" aria-label="Stress by hour">
-            {s.hours.filter((h) => h.level != null).map((h) => (
-              <li key={h.hour} className="fx-item">
-                <div className="fx-item__head"><h3 className="fx-item__title">{hourLabel(h.hour)}</h3><span className="fx-item__when">{BAND_WORD[h.band!]} · {h.level!.toFixed(1)}{h.meanHr != null ? ` · ${Math.round(h.meanHr)} bpm` : ""}</span></div>
-                <Meter size="sm" label={`${hourLabel(h.hour)} stress ${h.level!.toFixed(1)} of 3`} value={h.level} min={0} max={3} color={BAND_COLOR[h.band!]} />
-              </li>
-            ))}
-          </ol>
-          </More>
-          {s.maskedHours > 0 && <p className="fx-muted">{s.maskedHours} {s.maskedHours === 1 ? "hour was" : "hours were"} left out because you were exercising.</p>}
-        </>}
-      </Card>
-    </div>
+    <HpCard title="Hour by hour" note={s ? stressSummary(s) : undefined} domain="stress">
+      {!s && <PanelState load={load} what="stress readings" emptyHint="Stress fills in from your daytime heart rate." onRetry={retry} />}
+      {s && hours.length > 0 && (
+        <ol className="hp-hours" aria-label="Stress by hour">
+          {hours.map((h) => (
+            <li key={h.hour} style={{ "--c": BAND_COLOR[h.band!], "--v": h.level! / 3 } as CSSProperties}>
+              <span>{hourLabel(h.hour)}</span><i role="img" aria-label={`${hourLabel(h.hour)} stress ${h.level!.toFixed(1)} of 3`} /><b>{BAND_WORD[h.band!]} · {h.level!.toFixed(1)}{h.meanHr != null ? ` · ${Math.round(h.meanHr)} bpm` : ""}</b>
+            </li>
+          ))}
+        </ol>
+      )}
+    </HpCard>
   );
 }
 
@@ -61,49 +46,29 @@ export function StressPanel() {
 export function IllnessCard({ load, retry }: { load: Load<IllnessView>; retry: () => void }) {
   const i = load.state === "live" ? load.value : null;
   return (
-    <Card title="Illness watch" accessory={i ? <Badge tone={i.tone}>{i.levelWord}</Badge> : undefined}>
+    <HpCard title="Illness watch" note={i ? <Badge tone={i.tone}>{i.levelWord}</Badge> : undefined}>
       {!i && <PanelState load={load} what="illness watch" emptyHint="It needs a couple of weeks of nights to learn your normal." onRetry={retry} />}
-      {i && i.learning && <p className="fx-muted">Learning your normal: {i.days} {i.days === 1 ? "night" : "nights"} so far.</p>}
+      {i && i.learning && <p className="hp-empty">Learning your normal: {i.days} {i.days === 1 ? "night" : "nights"} so far.</p>}
       {i && !i.learning && <>
-        <p className="fx-muted">{i.copy ?? "Your resting heart rate, HRV, breathing and skin temperature are in your usual range."}</p>
-        {i.signals.length > 0 && <More label="Signals that moved"><ul className="fx-legend">{i.signals.map((x) => <li key={x}>{x}</li>)}</ul></More>}
+        <p className="hp-text">{i.copy ?? "Your resting heart rate, HRV, breathing and skin temperature are in your usual range."}</p>
+        {i.signals.length > 0 && <More label="Signals that moved"><ul className="hp-legend">{i.signals.map((x) => <li key={x}>{x}</li>)}</ul></More>}
       </>}
-    </Card>
+    </HpCard>
   );
 }
+/** Body › Health monitor, under the scene: illness watch and the long-term scores the scene doesn't lead with. */
 export function HealthMonitorPanel() {
   const [load, retry] = useLoad(() => read(() => bound.whoopHealthMonitor(), (m: HealthMonitor) => monitorRows(m).every((r) => r.latest == null)), "monitor");
   const [ill, retryIll] = useLoad(loadIllness, "illness");
-  const rows = monitorRows(load.state === "live" ? load.value : null);
+  const rows = monitorRows(load.state === "live" ? load.value : null).filter((r) => r.key !== "fitnessAge" && r.key !== "vo2max");
   return (
-    <div className="fx" data-tab="health">
+    <div className="hp-row">
       <IllnessCard load={ill} retry={retryIll} />
-      <Card title="Health Monitor">
-        {rows.length === 0 && <PanelState load={load} what="health monitor values" emptyHint="Fitness age and VO2max appear after NOOP's scoring has run over your history." onRetry={retry} />}
+      <HpCard title="Long-term" note="Since your first reading">
+        {rows.length === 0 && <PanelState load={load} what="long-term scores" emptyHint="These appear after NOOP's scoring has run over your history." onRetry={retry} />}
         {rows.length > 0 && <MonitorTiles rows={rows} />}
-      </Card>
+      </HpCard>
     </div>
-  );
-}
-
-// ── Sleep extras: naps, hours vs needed, body clock (added under Sleep detail) ──
-export function SleepExtrasCard() {
-  const [x, setX] = useState<ReturnType<typeof sleepExtrasModel>>(null);
-  useEffect(() => { let live = true; void Promise.resolve().then(() => bound.whoopSleepExtras()).then((v) => { if (live) setX(sleepExtrasModel(v)); }, () => undefined); return () => { live = false; }; }, []);
-  if (!x) return null;
-  const last = x.hours.slice(-7);
-  return (
-    <Card title="Naps and body clock">
-      <div className="fx-tiles">
-        <StatTile label="Usual bedtime" value={x.bedtime} />
-        <StatTile label="Usual wake" value={x.wake} />
-        <StatTile label="Mid-sleep" value={x.midsleep} />
-      </div>
-      {x.habitualMid && <p className="fx-muted">Your body clock&apos;s usual mid-sleep is {x.habitualMid}.</p>}
-      {last.length > 0 && <More label="Hours vs needed, last 7 nights"><ol className="fx-timeline">{last.map((h) => <li key={h.day}>{h.day}: {formatMinutes(h.sleptMin)}{h.napMin > 0 ? ` + ${formatMinutes(h.napMin)} nap` : ""} · {Math.round(h.pct)}% of need</li>)}</ol></More>}
-      <NapForm />
-      <More label={`Naps (${x.naps.length} days)`}>{x.naps.length === 0 ? <p className="fx-muted">No naps found.</p> : <ol className="fx-timeline">{x.naps.slice(-14).map((n) => <li key={n.day}>{n.day}: {n.count} {n.count === 1 ? "nap" : "naps"}, {formatMinutes(n.asleepMin)} asleep</li>)}</ol>}</More>
-    </Card>
   );
 }
 
@@ -113,43 +78,32 @@ const jstTs = (day: string, time: string) => Math.floor(Date.parse(`${day}T${tim
 const optNum = (s: string) => (s.trim() === "" || !Number.isFinite(Number(s)) ? null : Number(s));
 function useSaved() { const [msg, setMsg] = useState<string | null>(null); return [msg, (p: Promise<unknown>, ok: string) => p.then(() => setMsg(ok), (e) => setMsg(`Couldn't save: ${String(e).slice(0, 120)}`))] as const; }
 
-export function IntakeCard() {
-  const [intake, setIntake] = useState<IntakeEntry_Serialize[]>([]);
-  useEffect(() => { void Promise.resolve().then(() => bound.noopIntakeLog()).then((rows) => setIntake((cur) => (cur.length ? cur : rows)), () => undefined); }, []);
-  const t = intakeToday(intake);
-  const add = (kind: "water" | "caffeine", amount: number) => void bound.noopIntakeAdd(kind, amount).then(setIntake, () => undefined);
-  return (
-    <Card title="Water and caffeine today">
-      <Figures className="fx-figures"><Figure label="Water" value={`${t.waterMl} ml`} /><Figure label="Caffeine" value={`${t.caffeineMg} mg`} /></Figures>
-      <div className="fx-tabs">
-        <Button variant="secondary" size="small" icon={Plus} onClick={() => add("water", 250)}>Glass of water (250 ml)</Button>
-        <Button variant="secondary" size="small" icon={Plus} onClick={() => add("caffeine", 80)}>Coffee (80 mg)</Button>
-        <Button variant="secondary" size="small" icon={Plus} onClick={() => add("caffeine", 40)}>Tea (40 mg)</Button>
-      </div>
-    </Card>
-  );
-}
 
-export function AddWorkoutCard() {
+/** Fitness › Training › Log a workout: the body of the sheet. Saves to NOOP's store like a strap session. */
+export function WorkoutForm({ onDone, onCancel }: { onDone?: () => void; onCancel?: () => void }) {
   const today = jstDay(new Date());
   const [w, setW] = useState({ day: today, time: "07:00", minutes: "30", sport: "running", kcal: "", hr: "", notes: "" });
   const [wMsg, saveW] = useSaved();
   const start = jstTs(w.day, w.time);
   const mins = optNum(w.minutes) ?? 0;
+  const save = () => saveW(bound.noopWorkoutAdd(start, start + mins * 60, w.sport, optNum(w.kcal), optNum(w.hr), w.notes || null).then(() => onDone?.()), "Workout saved. Scores update in a moment.");
   return (
-    <Card title="Add a workout">
-      <div className="fx-form">
+    <>
+      <div className="ui-sheet__grid">
+        <Select label="Activity" options={SPORTS} value={w.sport} onChange={(e) => setW({ ...w, sport: e.target.value })} />
         <TextField label="Day" type="date" value={w.day} onChange={(e) => setW({ ...w, day: e.target.value })} />
         <TextField label="Start (JST)" type="time" value={w.time} onChange={(e) => setW({ ...w, time: e.target.value })} />
-        <TextField label="Minutes" inputMode="numeric" value={w.minutes} onChange={(e) => setW({ ...w, minutes: e.target.value })} />
-        <Select label="Activity" options={SPORTS} value={w.sport} onChange={(e) => setW({ ...w, sport: e.target.value })} />
-        <TextField label="Calories (optional)" inputMode="numeric" value={w.kcal} onChange={(e) => setW({ ...w, kcal: e.target.value })} />
-        <TextField label="Average heart rate (optional)" inputMode="numeric" value={w.hr} onChange={(e) => setW({ ...w, hr: e.target.value })} />
-        <TextField label="Notes (optional)" value={w.notes} onChange={(e) => setW({ ...w, notes: e.target.value })} />
+        <NumberField label="Minutes" min={1} step={5} suffix="min" value={w.minutes} onChange={(v) => setW({ ...w, minutes: v })} />
+        <NumberField label="Calories (optional)" min={0} step={10} suffix="kcal" value={w.kcal} onChange={(v) => setW({ ...w, kcal: v })} />
+        <NumberField label="Average heart rate (optional)" min={0} suffix="bpm" value={w.hr} onChange={(v) => setW({ ...w, hr: v })} />
       </div>
-      <Button variant="primary" size="small" disabled={!Number.isFinite(start) || mins <= 0} onClick={() => saveW(bound.noopWorkoutAdd(start, start + mins * 60, w.sport, optNum(w.kcal), optNum(w.hr), w.notes || null), "Workout saved. Scores update in a moment.")}>Save workout</Button>
-      {wMsg && <p className="fx-muted" role="status">{wMsg}</p>}
-    </Card>
+      <TextArea label="Notes (optional)" rows={2} value={w.notes} onChange={(e) => setW({ ...w, notes: e.target.value })} />
+      <div className="ui-sheet__actions">
+        <p role="status">{wMsg ?? (mins > 0 ? `${formatMinutes(mins)} of ${SPORTS.find((x) => x.value === w.sport)?.label.toLowerCase() ?? w.sport}` : "Add the minutes.")}</p>
+        {onCancel && <Button variant="secondary" size="small" onClick={onCancel}>Cancel</Button>}
+        <Button variant="primary" size="small" disabled={!Number.isFinite(start) || mins <= 0} onClick={save}>Save workout</Button>
+      </div>
+    </>
   );
 }
 
@@ -171,10 +125,6 @@ export function JournalLogCard() {
   );
 }
 
-/** The old Log page, kept as one block of the three cards (Today › Quick log leads into them now). */
-export function LogPanel() {
-  return <div className="fx" data-tab="log"><IntakeCard /><AddWorkoutCard /><JournalLogCard /></div>;
-}
 
 // ── Breathe and Intervals (NOOP › Body) ──
 function useTicker(running: boolean) {
@@ -222,44 +172,41 @@ export function BreathePanel() {
 }
 
 // ── Lab Book and lift log (NOOP › Insights › Lab Book) ──
-function ImportButton({ kind, label, onDone }: { kind: string; label: string; onDone?: () => void }) {
+export function ImportButton({ kind, label, onDone }: { kind: string; label: string; onDone?: () => void }) {
   const [msg, setMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const go = () => { setBusy(true); void bound.noopImportFile(kind).then((v) => { const o = (v ?? {}) as Record<string, unknown>; setMsg(o.cancelled ? null : String(o.message ?? o.error ?? "Done.")); onDone?.(); }, (e) => setMsg(`Couldn't import: ${String(e).slice(0, 120)}`)).finally(() => setBusy(false)); };
   return <span className="fx-import"><Button variant="secondary" size="small" icon={FileUp} loading={busy} onClick={go}>{label}</Button>{msg && <span className="fx-muted" role="status">{msg}</span>}</span>;
 }
+/** Insights › Lab Book: lab results only (lifting sessions live in Training › Sessions; imports in Settings › Health data). */
 export function LabBookPanel() {
   const [load, retry] = useLoad(() => read(() => bound.noopLabBook(), (r: LabReading_Serialize[]) => r.length === 0), "labs");
-  const [lifts, retryLifts] = useLoad(() => read(() => bound.noopLiftLog(), (r: LiftEntry_Serialize[]) => r.length === 0), "lifts");
   const [f, setF] = useState({ day: jstDay(new Date()), marker: "", value: "", unit: "" });
+  const [sheet, setSheet] = useState(false);
   const markers = useMemo(() => labMarkers(load.state === "live" ? load.value : []), [load]);
-  const liftRows = lifts.state === "live" ? lifts.value : [];
+  const save = () => void bound.noopLabAdd(f.day, f.marker.trim(), optNum(f.value), f.unit.trim(), null).then(() => { setF({ ...f, marker: "", value: "" }); setSheet(false); retry(); }, () => undefined);
   return (
-    <div className="fx" data-tab="lab">
-      <Card title="Lab Book" accessory={<ImportButton kind="labs" label="Import lab CSV" onDone={retry} />}>
-        {markers.length === 0 && <PanelState load={load} what="lab results" emptyHint="Add a result below or import a lab CSV." onRetry={retry} />}
-        {markers.length > 0 && <ul className="fx-list" aria-label="Lab markers">{markers.map((m) => (
-          <li key={m.key} className="fx-item">
-            <div className="fx-item__head"><h3 className="fx-item__title">{markerLabel(m.key)}</h3><span className="fx-item__when">{m.latest.value ?? m.latest.valueText} {m.unit} · {m.latest.day}{m.count > 1 ? ` · ${m.count} readings` : ""}</span></div>
-            {m.values.length > 1 && <Sparkline values={m.values} label={`${markerLabel(m.key)} over time`} />}
-          </li>))}</ul>}
-        <More label="Add a result">
-          <div className="fx-form">
-            <TextField label="Day" type="date" value={f.day} onChange={(e) => setF({ ...f, day: e.target.value })} />
-            <TextField label="Marker" placeholder="e.g. ferritin" value={f.marker} onChange={(e) => setF({ ...f, marker: e.target.value })} />
-            <TextField label="Value" inputMode="decimal" value={f.value} onChange={(e) => setF({ ...f, value: e.target.value })} />
-            <TextField label="Unit" value={f.unit} onChange={(e) => setF({ ...f, unit: e.target.value })} />
-          </div>
-          <Button variant="primary" size="small" disabled={!f.marker.trim() || optNum(f.value) == null} onClick={() => void bound.noopLabAdd(f.day, f.marker.trim(), optNum(f.value), f.unit.trim(), null).then(() => { setF({ ...f, marker: "", value: "" }); retry(); }, () => undefined)}>Save result</Button>
-        </More>
-      </Card>
-      <Card title="Lift log" accessory={<ImportButton kind="lifting" label="Import Hevy / Strong / Liftosaur CSV" onDone={retryLifts} />}>
-        {liftRows.length === 0 && <PanelState load={lifts} what="lifting sessions" emptyHint="Import a CSV from your lifting app." onRetry={retryLifts} />}
-        {liftRows.length > 0 && <ol className="fx-timeline">{liftRows.slice(0, 30).map((l) => <li key={`${l.startTs}-${l.sport}`}>{jstDay(new Date(l.startTs * 1000))}: {l.sport}{l.sets ? `, ${l.sets} sets` : ""}{l.volumeKg ? `, ${Math.round(l.volumeKg).toLocaleString()} kg` : ""}</li>)}</ol>}
-      </Card>
-    </div>
+    <HpCard title="Lab Book" note={<Button size="small" variant="secondary" icon={Plus} onClick={() => setSheet(true)}>Add a result</Button>}>
+      {markers.length === 0 && <PanelState load={load} what="lab results" emptyHint="Add a result, or import a lab CSV in Settings › Health data." onRetry={retry} />}
+      {markers.length > 0 && <ul className="hp-list" aria-label="Lab markers">{markers.map((m) => (
+        <li key={m.key}>
+          <div className="hp-list__main"><b>{markerLabel(m.key)}</b><span>{m.latest.day}{m.count > 1 ? ` · ${m.count} readings` : ""}</span></div>
+          {m.values.length > 1 && <Sparkline values={m.values} label={`${markerLabel(m.key)} over time`} />}
+          <span className="hp-list__num">{m.latest.value ?? m.latest.valueText} <small>{m.unit}</small></span>
+        </li>))}</ul>}
+      <Sheet open={sheet} title="Add a lab result" onClose={() => setSheet(false)}>
+        <div className="ui-sheet__grid">
+          <TextField label="Marker" placeholder="e.g. ferritin" value={f.marker} onChange={(e) => setF({ ...f, marker: e.target.value })} />
+          <TextField label="Day" type="date" value={f.day} onChange={(e) => setF({ ...f, day: e.target.value })} />
+          <NumberField label="Value" decimal value={f.value} onChange={(v) => setF({ ...f, value: v })} />
+          <TextField label="Unit" placeholder="e.g. ng/mL" value={f.unit} onChange={(e) => setF({ ...f, unit: e.target.value })} />
+        </div>
+        <div className="ui-sheet__actions"><p /><Button variant="secondary" size="small" onClick={() => setSheet(false)}>Cancel</Button><Button variant="primary" size="small" disabled={!f.marker.trim() || optNum(f.value) == null} onClick={save}>Save result</Button></div>
+      </Sheet>
+    </HpCard>
   );
 }
+
 
 // ── Data & App pieces (Settings › Health data since design-1202 round 2) ──
 export function HealthNotificationsCard() {
@@ -269,7 +216,7 @@ export function HealthNotificationsCard() {
   const extra = useAlertExtra();
   const alerts = inAppAlerts({ stress: stress.state === "live" ? stress.value : null, illness: ill.state === "live" ? ill.value : null, ...extra, ...jstClock() }).filter((a) => prefs[a.id as keyof typeof prefs] !== false);
   return (
-    <Card title="Notifications" accessory={<Bell aria-hidden="true" />}>
+    <Card title="Health alerts" accessory={<Bell aria-hidden="true" />}>
       <p className="fx-muted">{prefs.system ? "Shown here and as Mac notifications while Amara is open." : "Shown here inside Amara only."} Nothing is sent to your phone or the internet.</p>
       <NotifPrefs prefs={prefs} onChange={setPref} />
       {alerts.length === 0 ? <p className="fx-muted">Nothing needs you right now.</p> : <ul className="fx-list" aria-label="Notifications">{alerts.map((a) => <li key={a.id} className="fx-item"><div className="fx-item__head"><h3 className="fx-item__title">{a.title}</h3><Badge tone={a.tone}>{a.tone === "danger" ? "Important" : a.tone === "success" ? "Done" : "Heads-up"}</Badge></div><p className="fx-item__facts">{a.body}</p></li>)}</ul>}

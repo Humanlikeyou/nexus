@@ -6,6 +6,7 @@ import { R3_DATA } from "./fixtures/round3";
 /**
  * design-1202 round 3 (Taisun approved, Dec 2): the premium scenes on Breathe, Sleep, Body › Stress,
  * Body › Workouts, Insights, Health monitor and Settings › Health data. Real command shapes, test-only values.
+ * Round 4: workouts moved to Training › Sessions; Sleep has a compact naps card with an Add a nap sheet.
  */
 const pick = (f: Locator, group: string, name: string) => f.getByRole("radiogroup", { name: group }).getByRole("radio", { name, exact: true }).click();
 async function blocking(page: Page) {
@@ -18,12 +19,21 @@ async function walk(page: Page) {
   await expect(f.getByRole("region", { name: "Last night's sleep" })).toBeVisible();
   await expect(f.getByRole("img", { name: "Bedtime 23:30, wake 07:00, mid-sleep 03:15, usual mid-sleep 03:10" })).toBeVisible();
   await expect(f.getByText("Night to show")).toBeVisible();
+  await expect(f.getByRole("button", { name: "Add a nap" })).toBeVisible();
   expect(await blocking(page), "sleep").toEqual([]);
+  await f.getByRole("button", { name: "Add a nap" }).click();
+  const napSheet = page.getByRole("dialog", { name: "Add a nap" });
+  await expect(napSheet).toBeVisible();
+  expect(await blocking(page), "nap sheet").toEqual([]);
+  await page.keyboard.press("Escape");
+  await expect(napSheet).toHaveCount(0);
+
+  await pick(f, "Fitness section", "Training");
+  await expect(f.getByRole("region", { name: "Latest workout" })).toBeVisible();
+  await expect(f.getByRole("list", { name: "Sessions" })).toBeVisible();
+  expect(await blocking(page), "training").toEqual([]);
 
   await pick(f, "Fitness section", "Body");
-  await expect(f.getByRole("region", { name: "Latest workout" })).toBeVisible();
-  await expect(f.getByRole("list", { name: "Workouts" })).toBeVisible();
-  expect(await blocking(page), "workouts").toEqual([]);
 
   await pick(f, "Body section", "Stress");
   await expect(f.getByRole("region", { name: "Stress at a glance" })).toBeVisible();
@@ -63,7 +73,7 @@ async function walk(page: Page) {
   const s = await openView(page, "Settings");
   await pick(s, "Settings view", "Health data");
   await expect(s.getByRole("region", { name: "Health data on this Mac" })).toBeVisible();
-  await s.getByText("Advanced").click();
+  await s.getByText("Checks and strap-only controls").click();
   const locked = s.getByLabel("Strap-only controls, off until Amara owns the strap");
   await expect(locked).toBeVisible();
   await expect(locked.getByRole("textbox", { name: "Wake alarm (JST)" }).or(locked.getByLabel("Wake alarm (JST)"))).toBeDisabled();

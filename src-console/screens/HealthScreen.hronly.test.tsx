@@ -30,7 +30,7 @@ beforeEach(() => needsYou.mockReset());
 afterEach(() => needsYou.mockReset());
 
 describe("Fitness Recovery card empty reason (0035)", () => {
-  it("HR-only pointer and no score: shows the reason and opens Settings › Devices", async () => {
+  it("HR-only pointer and no score: shows the reason and opens Settings › Health data (round 4: the one home for the strap)", async () => {
     needsYou.mockResolvedValue(reports([strapRow]));
     const onOpen = vi.fn();
     render(<HealthField data={snap(null)} onOpen={onOpen} />);
@@ -38,8 +38,8 @@ describe("Fitness Recovery card empty reason (0035)", () => {
     expect(await within(card).findByText(REASON)).toBeInTheDocument();
     expect(within(card).queryByText("Arrives after the sleep record closes")).toBeNull();
     expect(within(card).queryByRole("meter")).toBeNull();
-    fireEvent.click(within(card).getByRole("button", { name: "Open Settings, Devices, to check the strap sync" }));
-    expect(onOpen).toHaveBeenCalledWith({ id: "settings", view: "devices" });
+    fireEvent.click(within(card).getByRole("button", { name: "Open Settings, Health data, to check the strap sync" }));
+    expect(onOpen).toHaveBeenCalledWith({ id: "settings", view: "health-data" });
   });
 
   it("no pointer and no score: the usual pending copy, and never an older day's score", async () => {

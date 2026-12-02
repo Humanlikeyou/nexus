@@ -1,19 +1,14 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { MIN_TREND_SESSIONS, READINESS_COPY, matchDriver, pearson, readinessReading, shortDay, tokyoDay, trendText, type DriverKey, type DriverPoint } from "../lib/mindBody";
-import { METRICS, driverSentence, drivers as rankDrivers, hoursMinutes, inRange, loadRatio, mergeSeries, metricReading, windowAverage, type MetricKey } from "../lib/mindBodyDeep";
+import { METRICS, driverSentence, drivers as rankDrivers, hoursMinutes, mergeSeries, metricReading, type MetricKey } from "../lib/mindBodyDeep";
 import { NoopShapeError, isSnapshot, noopQueryBatch, parseBodyContext, parseMetricSeries, snapshotDays } from "../lib/noop";
 import { shareSnapshot } from "../lib/noopSnapshot";
 import type { NoopDayRow, NoopLatestNight, NoopMetricPoint, NoopMetricSeries, NoopSnapshotPayload, RecordedSession } from "../types";
 import { Badge, Button, PageHero, SegmentedControl } from "../ui";
-import { AmaraTake } from "../amaraTake/AmaraTakeCard";
 import type { Route } from "../app/routes";
 import { LinkButton } from "../adds/Composer";
 import { monotonePath } from "../ui/charts/chartMath";
-import { BaselineChart, SleepSpan, StageStrip, readingDelta } from "./MindBodyCharts";
-import { ChartHeader } from "../ui/charts/TrendChart";
 import { ReadinessDrivers } from "./mindbody3d/ReadinessGfx";
-import { SleepNightGfx } from "./mindbody3d/SleepNightGfx";
-import { LoadGfx } from "./mindbody3d/LoadGfx";
 import "./MindBodyScreen.css";
 
 export const INVALID_PATH_STEPS = "The health reader or health store path in Settings isn't valid. Open Settings › Devices › WHOOP connection and set full paths that start with /.";
@@ -89,7 +84,6 @@ export async function loadMindBody(): Promise<MindBodyState> {
 }
 
 const num = (v: number | null | undefined, d = 0) => (typeof v === "number" && Number.isFinite(v) ? v.toFixed(d) : DASH);
-const readingOf0 = (readings: Array<{ def: { key: string }; value: number | null }>, key: string) => readings.find((item) => item.def.key === key)?.value ?? null;
 
 function scale(values: number[], lo: number, hi: number) {
   const min = Math.min(...values), max = Math.max(...values);
@@ -191,8 +185,6 @@ export function Inactive({ steps, onOpen }: { steps: string | null; onOpen?: (ro
   );
 }
 
-const RANGES = [{ value: "7", label: "Week" }, { value: "30", label: "Month" }, { value: "90", label: "Quarter" }, { value: "365", label: "Year" }];
-const TREND_ROWS: MetricKey[] = ["recovery", "hrv", "resting_hr", "strain"];
 const COMPARE_ROWS: MetricKey[] = ["sleep", "recovery", "hrv", "resting_hr", "strain"];
 
 export type MindBodyFieldProps = { sessions: RecordedSession[]; load?: () => Promise<MindBodyState>; /** App's navigate: the Settings › Devices buttons. Plain text without it. */ onOpen?: (route: Route) => void };
@@ -225,7 +217,6 @@ export function MindBodyField({ sessions, load = loadMindBody, onOpen }: MindBod
   // eslint-disable-next-line react-hooks/set-state-in-effect -- loads an external store once per mount (and shows the cached page first)
   useEffect(() => { let live = true; const shown = cachedFor(load); if (shown) setState(shown); void loadAndCache(load, shown).then((s) => { if (live) setState(s); }); return () => { live = false; }; }, [load]);
 
-  const [range, setRange] = useState("30");
   const series = state.status === "ready" ? state.series : null;
   // Today's row is empty until the night syncs: read the latest day that has values, and say which.
   const reading = useMemo(() => series ? readinessReading({ hrv: series.hrv.points, recovery: series.recovery.points, sleep: series.sleep.points }) : null, [series]);
@@ -249,32 +240,9 @@ export function MindBodyField({ sessions, load = loadMindBody, onOpen }: MindBod
     return { sleep: of("sleep", series.sleep.points), recovery: of("recovery", series.recovery.points), hrv: of("hrv", series.hrv.points), resting_hr: of("resting_hr", series.resting_hr.points), strain: of("strain", series.strain.points) };
   }, [series, ready_]);
   const readings = useMemo(() => merged ? COMPARE_ROWS.map((key) => metricReading(METRICS[key], merged[key], asOf)) : [], [merged, asOf]);
-  const readingOf = (key: MetricKey) => readings.find((r) => r.def.key === key)!;
-  const day = (ready_?.days ?? []).find((row) => row.day === asOf) ?? null;
-  const night = ready_?.night && ready_.night.day === asOf ? ready_.night : null;
   const stale = series !== null && asOf === null;
   const lastDay = merged ? [...merged.recovery, ...merged.hrv, ...merged.sleep].filter((p) => typeof p.value === "number").map((p) => p.day).sort().pop() ?? null : null;
-  const days = Number(range);
-  const loadRun = merged ? loadRatio(merged.strain, asOf) : null;
-  const longest = merged ? Math.max(...COMPARE_ROWS.map((key) => merged[key].filter((p) => typeof p.value === "number").length)) : 0;
-  const ranges = RANGES.filter((item) => Number(item.value) <= 30 || longest >= Number(item.value) / 3);
   const r = pearson(points);
-  const sleepMin = night?.totalSleepMin ?? readingOf0(readings, "sleep");
-  // Decision 0057: a stage NOOP didn't report is left out, never drawn as 0 minutes.
-  const stages = [
-    { label: "Deep", minutes: night?.deepMin ?? day?.deepMin, tone: "deep" },
-    { label: "REM", minutes: night?.remMin ?? day?.remMin, tone: "rem" },
-    { label: "Light", minutes: night?.lightMin ?? day?.lightMin, tone: "light" },
-    // design-1110c C9: awake = in bed minus asleep, from the real night record (hatched, never copper).
-    ...(night && night.inBedMin > night.totalSleepMin ? [{ label: "Awake", minutes: night.inBedMin - night.totalSleepMin, tone: "awake" }] : []),
-  ].filter((stage): stage is { label: string; minutes: number; tone: string } => typeof stage.minutes === "number");
-  const efficiency = night?.efficiency ?? day?.efficiency ?? null;
-  const also = day ? [
-    ["Blood oxygen", day.spo2Pct, (v: number) => `${v.toFixed(1)}%`], ["Skin temp", day.skinTempDevC, (v: number) => `${v >= 0 ? "+" : ""}${v.toFixed(1)} °C`],
-    ["Breathing", day.respRateBpm, (v: number) => `${v.toFixed(1)}/min`], ["Steps", day.steps, (v: number) => Math.round(v).toLocaleString()],
-    ["Workouts", day.exerciseCount, (v: number) => String(v)], ["Disturbances", day.disturbances, (v: number) => String(v)],
-  ] as const : [];
-  const known = also.filter(([, value]) => typeof value === "number");
 
   const statement = state.status === "loading" ? "Reading your data"
     : ready && ready.level !== "none" ? <span className="mind-body__hero"><span className="mind-body__score" aria-label={`Recovery ${num(recovery)}%`}>{num(recovery)}</span><Badge tone={copy.tone} aria-label={`Readiness: ${copy.label}`}>{copy.label}</Badge></span>
@@ -286,10 +254,14 @@ export function MindBodyField({ sessions, load = loadMindBody, onOpen }: MindBod
       {state.status === "inactive" ? <Inactive steps={state.steps} onOpen={onOpen} /> : state.status === "error" ? <ChartBox state="error" label="Mind–Body" onRetry={refresh} /> : (
         <>
           {!loading && <p className="mind-body__meta mb-reading">{asOf ? `Reading for ${shortDay(asOf)}${earlier ? ", the latest with data" : ""}` : "No reading day yet"} · Compared with your own 28-day baseline</p>}
-          {!loading && <AmaraTake page="mindBody" className="mb-take" />}
 
+          {/* design-1202 round 4 (Taisun's pick 2a): a slim overview, no take. Sleep, trends, load and the week table
+              live once, in Fitness; this page keeps what only it has: body against focus. */}
           <section className="mb-section" aria-labelledby="mb-readiness">
-            <h2 id="mb-readiness" className="mb-section__title">Readiness</h2>
+            <div className="mb-section__head">
+              <h2 id="mb-readiness" className="mb-section__title">Readiness</h2>
+              {onOpen && <Button variant="plain" size="small" onClick={() => onOpen({ id: "health", view: "fitness" })}>Open Fitness ›</Button>}
+            </div>
             {loading ? <ChartBox state="loading" label="Readiness" /> : (
               <>
                 <p className="mb-section__lede">{driverSentence(readings) ?? "Today's score needs a week of baseline first."}</p>
@@ -297,101 +269,6 @@ export function MindBodyField({ sessions, load = loadMindBody, onOpen }: MindBod
               </>
             )}
           </section>
-
-          {merged && (
-            <>
-              <div className="mb-range"><SegmentedControl label="Range" size="small" value={range} options={ranges} onChange={setRange} /></div>
-
-              <section className="mb-section" aria-labelledby="mb-sleep">
-                <div className="mb-section__head">
-                  <h2 id="mb-sleep" className="mb-section__title">Sleep</h2>
-                  <p className="chart-legend" aria-hidden="true"><span><i />You</span><span><i data-key="usual" />Your usual ({days} days)</span></p>
-                </div>
-                <div className="mb-row mb-row--stack">
-                  <div className="mb-row__head">
-                    <ChartHeader title="Last night" value={typeof sleepMin === "number" ? hoursMinutes(sleepMin) : DASH} delta={readingDelta(readingOf("sleep"))}
-                      usual={[typeof efficiency === "number" ? `${Math.round(efficiency * 100)}% efficient` : null, night ? `in bed ${hoursMinutes(night.inBedMin)}` : null].filter(Boolean).join(" · ") || "\u00a0"} />
-                  </div>
-                  <div className="mb-plot">
-                    <SleepNightGfx night={night} stages={stages} fallback={<>{night && <SleepSpan start={night.start} end={night.end} />}<StageStrip stages={stages} /></>} />
-                    {stages.some((stage) => stage.minutes > 0) && (
-                      <dl className="mb-stagekey">
-                        {stages.map((stage) => <div key={stage.tone}><dt><i data-tone={stage.tone} aria-hidden="true" />{stage.label}</dt><dd>{hoursMinutes(stage.minutes)}<small>{Math.round((stage.minutes / Math.max(1, stages.reduce((sum, item) => sum + item.minutes, 0))) * 100)}%</small></dd></div>)}
-                      </dl>
-                    )}
-                    <p className="mind-body__meta">Totals for the night, as estimated by NOOP from the strap&apos;s data, not WHOOP&apos;s own sleep staging. Awake is time in bed minus time asleep. When NOOP stores stage timing, the stage order is in Fitness › Sleep.</p>
-                  </div>
-                </div>
-                <div className="mb-row mb-row--stack mb-row--rule">
-                  <div className="mb-row__head">
-                    {(() => { const item = readingOf("sleep"); const nights = inRange(merged.sleep, asOf, days).filter((p) => typeof p.value === "number");
-                      const avg = nights.length ? nights.reduce((sum, p) => sum + (p.value as number), 0) / nights.length : null;
-                      return <ChartHeader title={`Nightly sleep · last ${nights.length} nights`} value={avg == null ? DASH : hoursMinutes(avg)} unit="avg"
-                        usual={item.base ? `usual ${hoursMinutes(item.base.mean - item.base.sd)}–${hoursMinutes(item.base.mean + item.base.sd)}` : "no baseline yet"} />; })()}
-                  </div>
-                  <div className="mb-plot"><BaselineChart points={inRange(merged.sleep, asOf, days)} reading={readingOf("sleep")} tall bars /></div>
-                </div>
-              </section>
-
-              <section className="mb-section" aria-labelledby="mb-trends">
-                <h2 id="mb-trends" className="mb-section__title">Trends against your usual</h2>
-                <p className="chart-legend mb-legend-line" aria-hidden="true"><span><i />You · daily value</span><span><i data-key="usual" />Your usual ({days} days)</span><span><i data-key="workout" />Workout day</span></p>
-                <div className="mb-rows">
-                  {TREND_ROWS.map((key) => {
-                    const item = readingOf(key);
-                    const pts = inRange(merged[key], asOf, days);
-                    const workouts = key === "strain" ? pts.map((p) => ((ready_?.days ?? []).find((row) => row.day === p.day)?.exerciseCount ?? 0) > 0) : undefined;
-                    return (
-                      <div className="mb-row mb-row--stack" key={key}>
-                        <div className="mb-row__head">
-                          <ChartHeader title={key === "resting_hr" ? "Resting heart rate" : item.def.label} value={item.value === null ? DASH : item.def.format(item.value).replace(/ ?(ms|bpm|%)$/, "")}
-                            unit={item.def.unit || undefined} delta={readingDelta(item)} usual={item.base ? `usual ${item.def.format(item.base.mean)}` : "no baseline yet"} />
-                        </div>
-                        <div className="mb-plot"><BaselineChart points={pts} reading={item} bars={key === "strain"} markers={workouts} /></div>
-                      </div>
-                    );
-                  })}
-                </div>
-                <p className="mind-body__meta">Workouts are a daily count (no time or type yet). Meals aren&apos;t shown: no nutrition source is connected.</p>
-              </section>
-
-              <section className="mb-section" aria-labelledby="mb-load">
-                <h2 id="mb-load" className="mb-section__title">Training load</h2>
-                {loadRun && <p className="mb-section__lede">{loadRun.line}</p>}
-                <div className="mb-row">
-                  <div className="mb-row__head">
-                    <h3>Week ÷ month</h3>
-                    <p className="mb-row__value">{loadRun ? loadRun.ratio.toFixed(2) : DASH}</p>
-                    <p className="mb-row__usual">28 days of strain</p>
-                  </div>
-                  <div className="mb-plot">
-                    <LoadGfx points={series?.strain.points ?? []} ratio={loadRun?.ratio ?? null} fallback={<StrainBars points={series?.strain.points ?? []} />} />
-                    <p className="mind-body__meta">Daily strain, with the 7-day line and the dashed 28-day line.</p>
-                  </div>
-                </div>
-              </section>
-
-              <section className="mb-section" aria-labelledby="mb-compare">
-                <h2 id="mb-compare" className="mb-section__title">Week and month</h2>
-                <table className="mb-table">
-                  <thead><tr><th scope="col">Average</th><th scope="col">Week</th><th scope="col">Month</th><th scope="col">Quarter</th></tr></thead>
-                  <tbody>
-                    {COMPARE_ROWS.map((key) => {
-                      const cell = (n: number) => { const value = windowAverage(merged[key], asOf, n); return value === null ? DASH : METRICS[key].format(value); };
-                      return <tr key={key}><th scope="row">{METRICS[key].label}</th><td>{cell(7)}</td><td>{cell(30)}</td><td>{cell(90)}</td></tr>;
-                    })}
-                  </tbody>
-                </table>
-              </section>
-
-              {known.length > 0 && (
-                <section className="mb-section" aria-labelledby="mb-also">
-                  <h2 id="mb-also" className="mb-section__title">Also that day</h2>
-                  <dl className="mb-also">{known.map(([label, value, format]) => <div key={label}><dt>{label}</dt><dd>{format(value as number)}</dd></div>)}</dl>
-                </section>
-              )}
-            </>
-          )}
 
           <section className="mb-section" aria-labelledby="mb-drivers">
             <h2 id="mb-drivers" className="mb-section__title">Focus drivers</h2>

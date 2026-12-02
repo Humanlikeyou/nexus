@@ -184,3 +184,12 @@ export function responses(): Responses {
     ],
   };
 }
+
+/** design-1202 round 4: Training reads the workout engine too; an engine with no plans or sessions yet. */
+export const WORKOUT_ENGINE_EMPTY = {
+  workout_library: { exercises: [] },
+  workout_templates: [],
+  workout_history: [],
+  workout_history_linked: [],
+  workout_take_ids: [],
+};

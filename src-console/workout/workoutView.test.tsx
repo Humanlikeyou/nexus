@@ -1,7 +1,21 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { move, duration, itemFor, prescription, type Exercise, type SessionView, type Template, type WorkoutCalls } from "./workoutApi";
-import { WorkoutView } from "./WorkoutView";
+import { TRAINING_SECTIONS, TrainingView, type TrainingSection } from "./WorkoutView";
+import { TrainingSessions } from "../fitness/Training";
+import { SegmentedControl } from "../ui";
+
+/** Fitness › Training (design-1202 round 4): the tab's section switch, the engine and the merged Sessions list. */
+function WorkoutView({ calls: c, initial = "plans" }: { calls: WorkoutCalls; initial?: TrainingSection }) {
+  const [section, setSection] = useState<TrainingSection>(initial);
+  return (
+    <>
+      <SegmentedControl label="Training section" value={section} options={TRAINING_SECTIONS} onChange={setSection} />
+      <TrainingView calls={c} section={section} sessions={(e) => <TrainingSessions {...e} days={[]} />} />
+    </>
+  );
+}
 
 const ex = (id: string, name: string, family: string, level: number, measure: "reps" | "hold"): Exercise => ({
   id, name, family, level, measure, difficulty: "beginner", description: `${name} description`, instructions: [`Do ${name}.`], muscles: ["lats"], equipment: family === "pull" ? ["pull-up bar"] : [],
@@ -55,18 +69,20 @@ describe("decision 0062: Workout view", () => {
     expect(screen.getByRole("list", { name: "How to do Plank" })).toHaveTextContent("Do Plank.");
     expect(screen.getByRole("list", { name: "Plank safety" })).toHaveTextContent("Plank safety");
     expect(screen.getByText(/Demonstration: not available yet \(demo:plank\)/)).toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText("Family"), { target: { value: "pull" } });
+    // Three families: the Family choice is a segmented control now (design-1202 round 4 form controls).
+    fireEvent.click(within(screen.getByRole("radiogroup", { name: "Family" })).getByRole("radio", { name: "Pull" }));
     expect(within(screen.getByRole("list", { name: "Exercises" })).queryByRole("button", { name: "Plank" })).toBeNull();
   });
 
   it("builds a workout, reorders it, shows the engine's estimate and saves", async () => {
     const c = calls();
     render(<WorkoutView calls={c} />);
-    fireEvent.click(await screen.findByRole("radio", { name: "Build" }));
+    fireEvent.click(await screen.findByRole("button", { name: "New workout" }));
     fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Bar day" } });
-    fireEvent.change(screen.getByLabelText("Add an exercise"), { target: { value: "pull-up" } });
+    const pick = (name: RegExp) => { fireEvent.click(screen.getByRole("combobox", { name: "Add an exercise" })); fireEvent.click(screen.getByRole("option", { name })); };
+    pick(/^Pull-up/);
     fireEvent.click(screen.getByRole("button", { name: "Add" }));
-    fireEvent.change(screen.getByLabelText("Add an exercise"), { target: { value: "plank" } });
+    pick(/^Plank/);
     fireEvent.click(screen.getByRole("button", { name: "Add" }));
     fireEvent.click(screen.getByRole("button", { name: "Move Plank 2 up" }));
     const order = screen.getByRole("list", { name: "Workout order" });
@@ -102,7 +118,8 @@ describe("decision 0062: Workout view", () => {
     const c = calls();
     render(<WorkoutView calls={c} />);
     const list = await screen.findByRole("list", { name: "Amara's workouts" });
-    expect(list).toHaveTextContent("Push-up ladder, level 2 · about 4 min");
+    expect(list).toHaveTextContent("Push-up ladder, level 2");
+    expect(list).toHaveTextContent("About 4 min");
     fireEvent.click(within(list).getByRole("button", { name: "Start Push-up ladder, level 2" }));
     await waitFor(() => expect(c.plan).toHaveBeenCalledWith("wt-a"));
     expect(c.fromTake).toHaveBeenCalledWith("pushup_ladder_2");
@@ -114,12 +131,16 @@ describe("decision 0062: Workout view", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("Another workout is still open");
   });
 
-  it("history lists each session's state and totals, and the overlapping NOOP workout as a link", async () => {
-    const done = view("completed", { endedAt: "x" }, { doneSets: 2, totalReps: 12, activeS: 600 });
-    render(<WorkoutView calls={calls({ history: vi.fn(async () => [done]) as never, historyLinked: vi.fn(async () => [{ view: done, noop: { startedAt: "t", sport: "functional fitness", durationMin: 21, strain: 7.24 } }]) as never })} />);
-    fireEvent.click(await screen.findByRole("radio", { name: "History" }));
-    const list = screen.getByRole("list", { name: "Workout history" });
-    expect(list).toHaveTextContent("Pull day · Completed · 2/2 sets · 12 reps · active 10 min");
-    await waitFor(() => expect(list).toHaveTextContent("the strap also recorded functional fitness (21 min, strain 7.2) in NOOP"));
+  it("Sessions lists each plan session's totals once, with the overlapping strap workout as a link", async () => {
+    const recent = new Date(Date.now() - 864e5).toISOString();
+    const done = view("completed", { startedAt: recent, plannedAt: recent, endedAt: "x" }, { doneSets: 2, totalReps: 12, activeS: 600 });
+    render(<WorkoutView initial="sessions" calls={calls({ history: vi.fn(async () => [done]) as never, historyLinked: vi.fn(async () => [{ view: done, noop: { startedAt: recent, sport: "functional fitness", durationMin: 21, strain: 7.24 } }]) as never })} />);
+    const list = await screen.findByRole("list", { name: "Sessions" });
+    expect(list).toHaveTextContent("Pull day");
+    expect(list).toHaveTextContent("2 of 2 sets · 12 reps");
+    expect(list).toHaveTextContent("active 10 min");
+    await waitFor(() => expect(list).toHaveTextContent("Matched to the strap's functional fitness session (21 min, strain 7.2)"));
+    expect(within(list).getAllByRole("listitem")).toHaveLength(1);
+    expect(screen.getByRole("radio", { name: "Your plans 1" })).toBeInTheDocument();
   });
 });

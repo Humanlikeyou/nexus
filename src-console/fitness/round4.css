@@ -1,0 +1,91 @@
+/* design-1202 round 4 (Taisun, Dec 2: "a lot of design inconsistencies and redundancies… not an aesthetically
+   pleasing application"). One look across Fitness, Mind–Body and Settings › Health data: one card corner, one card
+   header, one compact empty state, one list row, NOOP's approved colours. Tokens only. */
+
+/* ── One card corner and one card header ── */
+.fitness .ui-card, .hp .ui-card, .mind-body .ui-card, .hx-health-data .ui-card { border-radius: var(--radius-lg); }
+.fitness .ui-card__title, .hx-health-data .ui-card__title { font: var(--type-headline); }
+.hp-card-head { align-items: center; min-height: var(--control-h-sm); }
+.hp-card-head h3 { font: var(--type-headline); }
+.hp-card-head > span { display: inline-flex; align-items: center; gap: var(--space-2); }
+.hp-card-foot { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); margin-top: var(--space-3); padding-top: var(--space-3); border-top: 1px solid var(--separator); }
+.hp-card-foot__note { color: var(--label-secondary); font-size: var(--text-subheadline); }
+.hp-text { margin: var(--space-2) 0 0; color: var(--label-secondary); font: var(--type-body); }
+
+/* ── One compact empty state (was a tall block with a 28px icon) ── */
+.fx-state--block { flex-direction: row; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); padding-block: var(--space-1); }
+.fx-state__icon { width: 17px; height: 17px; flex: none; }
+.fx-state--block .fx-state__hint { flex-basis: 100%; }
+.hp-empty { font-size: var(--text-subheadline); }
+.hp-empty--row { margin: 0; padding: var(--space-2) 0; }
+
+/* ── One list row (sessions, naps, lab markers, insights, plans) ── */
+.hp-list, .hp-sessions, .hp-plans { list-style: none; margin: 0; padding: 0; display: grid; }
+.hp-list > li, .hp-plans > li { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) 0; border-top: 1px solid var(--separator); min-height: 34px; }
+.hp-list > li:first-child, .hp-plans > li:first-child, .hp-sessions > li:first-child { border-top: 0; }
+.hp-list--dense > li { min-height: 0; padding: var(--space-1) 0; }
+.hp-list__main, .hp-plans__main { display: grid; gap: 1px; min-width: 0; flex: 1; }
+.hp-list__main b, .hp-plans__main b { font: var(--type-headline); color: var(--label); }
+.hp-list__main span, .hp-plans__main span { color: var(--label-secondary); font-size: var(--text-subheadline); }
+.hp-list__num { font-family: var(--hp-num); font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.hp-list__num small { font-family: var(--font-text); font-weight: 400; color: var(--label-secondary); font-size: var(--text-subheadline); }
+.hp-list__icon, .hp-session__icon { display: grid; place-items: center; width: 28px; height: 28px; flex: none; border-radius: var(--radius-md);
+  color: var(--hp-tint); background: color-mix(in oklab, var(--hp-tint) 14%, transparent); }
+.hp-list svg.ui-sparkline, .hp-list .ui-sparkline { width: 89px; flex: none; }
+
+/* ── Training › Sessions ── */
+.hp-sessions-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-3); margin-bottom: var(--space-2); }
+.hp-sessions-bar__sum { color: var(--label-secondary); font-size: var(--text-subheadline); font-variant-numeric: tabular-nums; }
+.hp-session { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--space-3); align-items: start; padding: var(--space-3) 0; border-top: 1px solid var(--separator); }
+.hp-session__main { display: grid; gap: var(--space-1); min-width: 0; }
+.hp-session__title { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2); }
+.hp-session__title h4 { margin: 0; font: var(--type-headline); color: var(--label); }
+.hp-session__src { padding: 1px var(--space-2); border-radius: var(--radius-pill); font-size: var(--text-subheadline); color: var(--label-secondary); background: var(--field-bg); }
+.hp-session[data-source~="plan"] .hp-session__src:first-of-type { color: var(--copper-text); }
+.hp-session__when { color: var(--label-secondary); font-size: var(--text-subheadline); font-variant-numeric: tabular-nums; }
+.hp-session__link { color: var(--accent-text, var(--accent)); font-size: var(--text-subheadline); }
+.hp-session .hp-stack { height: 8px; max-width: 377px; margin-top: var(--space-1); }
+.hp-session__nums { display: grid; justify-items: end; gap: 1px; color: var(--label-secondary); font-size: var(--text-subheadline); white-space: nowrap; }
+.hp-session__nums b { font-family: var(--hp-num); font-size: var(--text-title3); color: var(--label); font-variant-numeric: tabular-nums; }
+.hp-load { display: flex; align-items: baseline; gap: var(--space-3); margin: 0 0 var(--space-3); }
+.hp-load b { font-family: var(--hp-num); font-size: var(--text-display); line-height: 1; font-variant-numeric: tabular-nums; }
+.hp-load span { color: var(--label-secondary); font-size: var(--text-body); }
+.hp-load__spark { display: grid; gap: var(--space-1); margin-top: var(--space-3); }
+.hp-load__spark svg { width: 100%; height: 34px; }
+.hp-training { display: grid; gap: var(--space-5); }
+
+/* ── Sleep vs need: 7 bars against a need line, naps stacked lighter on top ── */
+.hp-need { position: relative; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--space-2); height: 89px; align-items: end; }
+.hp-need > div { display: grid; justify-items: center; gap: var(--space-1); height: 100%; align-content: end; }
+.hp-need__bar { position: relative; width: 100%; max-width: 21px; height: calc(var(--h) * 72px); border-radius: var(--radius-sm) var(--radius-sm) 3px 3px;
+  background: linear-gradient(180deg, color-mix(in oklab, var(--data-sleep) 92%, white 8%), color-mix(in oklab, var(--data-sleep) 70%, black 30%)); }
+.hp-need__bar[data-short] { opacity: .62; }
+.hp-need__bar b { position: absolute; left: 0; right: 0; bottom: 100%; height: calc(var(--n) * 72px); border-radius: inherit; background: color-mix(in oklab, var(--data-sleep) 40%, transparent); }
+.hp-need small { color: var(--label-secondary); font-size: var(--text-subheadline); }
+.hp-need__line { position: absolute; left: 0; right: 0; bottom: calc(var(--y) * 72px + 17px); border-top: 1px dashed color-mix(in oklab, var(--label) 34%, transparent); pointer-events: none; }
+.hp-need__debt { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: var(--space-3); margin-top: var(--space-3); }
+.hp-need__debt svg { width: 100%; height: 30px; }
+
+/* ── Body › Stress › Hour by hour ── */
+.hp-hours { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-1); }
+.hp-hours li { display: grid; grid-template-columns: 55px minmax(0, 1fr) 144px; align-items: center; gap: var(--space-3); font-size: var(--text-subheadline); color: var(--label-secondary); }
+.hp-hours i { height: 5px; border-radius: var(--radius-pill); background: linear-gradient(90deg, var(--c) calc(var(--v) * 100%), var(--fill-tertiary) 0); }
+.hp-hours b { color: var(--label); font-weight: 500; }
+
+/* ── Settings › Health data groups ── */
+.hx-group { display: grid; gap: var(--space-3); }
+.hx-group__title { margin: var(--space-3) 0 0; color: var(--page-name); font: 500 var(--text-body)/var(--lh-body) var(--font-text); }
+.sa-whoop-line { margin: 0; }
+.hx-trends-mode { display: flex; justify-content: flex-start; }
+
+/* ── Fitness › Today: the Summary cards in the premium look (Taisun's pick 3b). Dotted gauges kept subtle. ── */
+.fitness__row--today[data-summary="premium"] .ui-card { --hp-tint: var(--rx-c, var(--accent));
+  background: radial-gradient(120% 90% at 0% 0%, color-mix(in oklab, var(--hp-tint) 16%, transparent), transparent 60%), var(--card-bg);
+  box-shadow: var(--glass-hairline), var(--glass-specular, none), var(--elev-1); }
+.fitness__row--today[data-summary="premium"] .fitness__sleep-card { --hp-tint: var(--data-sleep); }
+.fitness__row--today[data-summary="premium"] .rx__num,
+.fitness__row--today[data-summary="premium"] .sleep-dawn__dur { font-family: ui-rounded, "SF Pro Rounded", "Nunito", var(--font-text); font-weight: 700; letter-spacing: -.02em; }
+.fitness__row--today[data-summary="premium"] .rx__num small,
+.fitness__row--today[data-summary="premium"] .sleep-dawn__dur small { font-weight: 600; }
+.fitness__row--today[data-summary="premium"] .rxB__ring { opacity: .55; transform: scale(.82); transform-origin: top right; }
+.fitness__row--today[data-summary="premium"] .rxB__seg { stroke-width: 2; }

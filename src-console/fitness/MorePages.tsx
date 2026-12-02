@@ -2,6 +2,7 @@
 // Trends CSV export, What Moves You, Intelligence, local Backup, Your data fused (per day), editable
 // Settings, notification preferences and the Test Centre. All local; nothing leaves this Mac.
 import { Archive, Download, FlaskConical, Plus, RefreshCw } from "lucide-react";
+import { formatMinutes } from "../lib/format";
 import { useEffect, useMemo, useState } from "react";
 import { commands as bound } from "../bindings.gen";
 import type { BackfillReport_Serialize, BackupFile, ChargeView_Serialize, CheckResult, FusedRow, HrPoint, JournalEntry_Serialize, MetricKeyInfo_Serialize, MonitorPoint } from "../bindings.gen";
@@ -40,22 +41,26 @@ export function WorkoutHrTrace({ startTs, endTs }: { startTs: number; endTs: num
   );
 }
 
-// ── Sleep › add a nap (NOOP SleepView "Add a nap") ──
-export function NapForm() {
+// ── Sleep › add a nap (NOOP SleepView "Add a nap"); the body of the Add a nap sheet (fitness/SleepNaps) ──
+export function NapForm({ onDone, onCancel }: { onDone?: () => void; onCancel?: () => void }) {
   const [f, setF] = useState({ day: jstDay(new Date()), from: "13:00", to: "13:30" });
   const [msg, setMsg] = useState<string | null>(null);
   const ts = (t: string) => Math.floor(Date.parse(`${f.day}T${t}:00+09:00`) / 1000);
-  const save = () => void bound.noopNapAdd(ts(f.from), ts(f.to)).then((added) => setMsg(added ? "Nap added. Its stages fill in after the next scoring run." : "There's already a sleep starting then."), (e) => setMsg(String(e)));
+  const save = () => void bound.noopNapAdd(ts(f.from), ts(f.to)).then((added) => { setMsg(added ? "Nap added. Its stages fill in after the next scoring run." : "There's already a sleep starting then."); if (added) onDone?.(); }, (e) => setMsg(String(e)));
+  const mins = Math.round((ts(f.to) - ts(f.from)) / 60);
   return (
-    <More label="Add a nap">
-      <div className="fx-form">
+    <>
+      <div className="ui-sheet__grid">
         <TextField label="Nap day" type="date" value={f.day} onChange={(e) => setF({ ...f, day: e.target.value })} />
         <TextField label="Fell asleep (JST)" type="time" value={f.from} onChange={(e) => setF({ ...f, from: e.target.value })} />
         <TextField label="Woke (JST)" type="time" value={f.to} onChange={(e) => setF({ ...f, to: e.target.value })} />
       </div>
-      <Button variant="primary" size="small" icon={Plus} disabled={!(ts(f.to) > ts(f.from))} onClick={save}>Add nap</Button>
-      {msg && <p className="fx-muted" role="status">{msg}</p>}
-    </More>
+      <div className="ui-sheet__actions">
+        <p role="status">{msg ?? (mins > 0 ? `${formatMinutes(mins)} nap` : "Woke must be after fell asleep.")}</p>
+        {onCancel && <Button variant="secondary" size="small" onClick={onCancel}>Cancel</Button>}
+        <Button variant="primary" size="small" icon={Plus} disabled={!(mins > 0)} onClick={save}>Add nap</Button>
+      </div>
+    </>
   );
 }
 
@@ -161,7 +166,7 @@ export function IntelligenceCard() {
         <Figure label="Latest scored day" value={scored?.lastDay ?? "—"} />
         <Figure label="Metrics tracked" value={keys.length || "—"} />
       </Figures>
-      <p className="fx-muted">Scores come from NOOP&apos;s own engine bundled inside Amara. Recompute from Settings › Devices.</p>
+      <p className="fx-muted">Scores come from NOOP&apos;s own engine bundled inside Amara. Recompute from Settings › Health data.</p>
       <ChargeReasons />
       {/* design-1202 round 2: NOOP's "How this works" (IntelligenceView explainer): the engine's documented weights, not data. */}
       <h3 className="fx-item__title" style={{ marginTop: "var(--space-3)" }}>How Charge is weighed</h3>
@@ -245,7 +250,7 @@ export function SettingsCard() {
   const set = (k: string, v: boolean | number | string) => void bound.noopSettingsSet(k, v).then(() => { setEdits((e) => ({ ...e, [k]: v })); setMsg(`Saved ${keyLabel(k)}.`); }, (e) => setMsg(String(e)));
   return (
     <Card title="Settings">
-      {rows.length === 0 && <PanelState load={load} what="settings" emptyHint="Import NOOP's settings in Settings › Devices." onRetry={retry} />}
+      {rows.length === 0 && <PanelState load={load} what="settings" emptyHint="Import NOOP's settings in Settings › Health data." onRetry={retry} />}
       {rows.length > 0 && <More label={`${rows.length} settings you can change`}>
         <div className="fx-form">{rows.map(([k, v]) => typeof v === "boolean"
           ? <Toggle key={k} checked={v} onCheckedChange={(c) => set(k, c)}>{keyLabel(k)}</Toggle>

@@ -1,5 +1,7 @@
 /* Fitness tabs from NOOP (0017): workouts, sleep detail, trends. Tokens only; solid cards, no blur, hairlines are shadows. */
-.fx { display: grid; gap: var(--space-4); --fx-zone-1: color-mix(in srgb, var(--accent) 40%, var(--label-tertiary)); --fx-zone-2: color-mix(in srgb, var(--accent) 70%, var(--label-tertiary)); --fx-zone-3: var(--accent); --fx-zone-4: var(--copper); --fx-zone-5: var(--data-recovery-low); --fx-stage-deep: var(--accent); --fx-stage-rem: color-mix(in srgb, var(--accent) 72%, var(--label-tertiary)); --fx-stage-light: color-mix(in srgb, var(--accent) 42%, var(--label-tertiary)); --fx-stage-awake: var(--copper); }
+.fx { display: grid; gap: var(--space-4); }
+/* design-1202 round 4: one set of zone and stage colours, NOOP's approved --data-* tokens, wherever a chart sits. */
+.fx, .hp, .ui-sheet { --fx-zone-1: var(--data-zone-1); --fx-zone-2: var(--data-zone-2); --fx-zone-3: var(--data-zone-3); --fx-zone-4: var(--data-zone-4); --fx-zone-5: var(--data-zone-5); --fx-stage-deep: var(--data-sleep-deep); --fx-stage-rem: var(--data-sleep-rem); --fx-stage-light: var(--data-sleep-light); --fx-stage-awake: var(--data-sleep-awake); }
 .fx .ui-card__accessory { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
 .fx-tabs { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
 .fx-num { font-variant-numeric: tabular-nums; color: var(--label); }

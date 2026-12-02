@@ -4,19 +4,13 @@
 import { Coffee, Droplet, NotebookPen, Plus } from "lucide-react";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { commands as bound } from "../bindings.gen";
-import type { HrPoint, IntakeEntry_Serialize, SleepDebtReport_Serialize, StoreSummary, WhoopSyncStatus_Serialize } from "../bindings.gen";
+import type { HrPoint, IntakeEntry_Serialize, StoreSummary, WhoopSyncStatus_Serialize } from "../bindings.gen";
 import type { Hypnogram, NoopWorkout } from "../bridge";
-import { formatMinutes } from "../lib/format";
 import { Badge, Button, Card, Sparkline } from "../ui";
-import { TrendChart } from "../ui/charts/TrendChart";
 import { failureState, loadHypnogram, loadWorkouts, useLoad, type Load } from "./noopData";
 import { useNotifPrefs } from "./MorePages";
 import { PanelState } from "./PanelState";
-import { debtModel } from "./noopMore";
-import {
-  BAND_WORD, hourLabel, illnessModel, inAppAlerts, intakeToday, jstDay, sleepExtrasModel, stressModel,
-  type MonitorRow, type SleepExtras, type StressView,
-} from "./noopPagesModel";
+import { BAND_WORD, hourLabel, illnessModel, inAppAlerts, intakeToday, jstDay, stressModel, type MonitorRow, type StressView } from "./noopPagesModel";
 import "./health2.css";
 import { jstClock, useAlertExtra } from "./alertInputs";
 
@@ -28,7 +22,7 @@ const loadStress = () => read(async () => { const m = stressModel(await bound.wh
 const loadIllness = () => read(async () => { const m = illnessModel(await bound.whoopIllness()); if (!m) throw new Error("unreadable illness"); return m; });
 
 /** Where the Today cards send you: a Fitness sub-tab and, for Body and Insights, a section inside it. */
-export type HealthGo = (tab: "body" | "insights" | "sleep", section?: string) => void;
+export type HealthGo = (tab: "training" | "body" | "insights" | "sleep", section?: string) => void;
 
 const DAY = 86_400;
 const jstMidnight = (now: Date) => Math.floor(Date.parse(`${jstDay(now)}T00:00:00+09:00`) / 1000);
@@ -139,7 +133,7 @@ export function QuickLogCard({ go }: { go?: HealthGo }) {
         <button type="button" onClick={() => add("water", 250)}><Droplet aria-hidden="true" />Water<small>250 ml</small></button>
         <button type="button" onClick={() => add("caffeine", 80)}><Coffee aria-hidden="true" />Coffee<small>80 mg caffeine</small></button>
         <button type="button" onClick={() => go?.("insights", "moves")} disabled={!go}><NotebookPen aria-hidden="true" />Journal<small>Today&apos;s questions</small></button>
-        <button type="button" onClick={() => go?.("body", "workouts")} disabled={!go}><Plus aria-hidden="true" />Workout<small>Add one by hand</small></button>
+        <button type="button" onClick={() => go?.("training", "sessions")} disabled={!go}><Plus aria-hidden="true" />Workout<small>Log one in Training</small></button>
       </div>
       <div className="hx-ql__bars">
         <div><div className="hx-flex"><span className="hx-k">Water</span><span className="hx-sp" /><span className="hx-d">{t.waterMl.toLocaleString("en-US")} / {WATER_GOAL.toLocaleString("en-US")} ml</span></div>
@@ -162,29 +156,6 @@ export function TodayRow({ go }: { go?: HealthGo }) {
   );
 }
 
-// ── Body › Stress: hour-by-hour columns with the hour's average heart rate ──
-export function StressColumns({ s }: { s: StressView }) {
-  const hours = s.hours.filter((h) => h.level != null);
-  if (hours.length === 0) return null;
-  const n = hours.length; const w = 100 / n;
-  const hrs = hours.map((h) => h.meanHr).filter((v): v is number => v != null);
-  const lo = hrs.length ? Math.min(...hrs) - 5 : 0; const hi = hrs.length ? Math.max(...hrs) + 5 : 1;
-  const hrPts = hours.flatMap((h, i) => (h.meanHr == null ? [] : [[i * w + w / 2, 150 - ((h.meanHr - lo) / (hi - lo)) * 140] as [number, number]]));
-  return (
-    <figure className="hx-fig">
-      <svg viewBox="0 0 100 150" preserveAspectRatio="none" height={170} role="img" aria-label={`Stress by hour: ${hours.map((h) => `${hourLabel(h.hour)} ${h.level!.toFixed(1)}`).join(", ")}`}>
-        {[1, 2].map((t) => <line key={t} className="trend-chart__grid" x1="0" x2="100" y1={150 - (t / 3) * 140} y2={150 - (t / 3) * 140} vectorEffect="non-scaling-stroke" />)}
-        <line className="trend-chart__grid" data-base="true" x1="0" x2="100" y1="150" y2="150" vectorEffect="non-scaling-stroke" />
-        {hours.map((h, i) => <rect key={h.hour} className="hx-col" x={i * w + w * .18} width={w * .64} y={150 - (h.level! / 3) * 140} height={(h.level! / 3) * 140} rx={Math.min(1.2, w * .2)} style={{ fill: BAND_VAR[h.band!] }} />)}
-        {hrPts.length > 1 && <path d={smoothPath(hrPts)} className="hx-col__hr" vectorEffect="non-scaling-stroke" />}
-      </svg>
-      <div className="hx-axis" aria-hidden="true">{hours.map((h) => <span key={h.hour}>{String(h.hour).padStart(2, "0")}</span>)}</div>
-      <ul className="hx-legend" aria-hidden="true"><li><i style={{ background: BAND_VAR.calm }} />Calm</li><li><i style={{ background: BAND_VAR.some }} />Some</li><li><i style={{ background: BAND_VAR.high }} />High</li>{hrPts.length > 1 && <li><i className="hx-legend__line" />Heart rate</li>}</ul>
-    </figure>
-  );
-}
-
-// ── Body › Health monitor: one tile per score with its trend ──
 export function MonitorTiles({ rows }: { rows: MonitorRow[] }) {
   return (
     <div className="hx-tiles" aria-label="Health monitor">
@@ -201,76 +172,6 @@ export function MonitorTiles({ rows }: { rows: MonitorRow[] }) {
       })}
     </div>
   );
-}
-
-// ── Sleep: debt, hours vs need, body clock and naps as one row of cards ──
-export function SleepRows() {
-  const [debt, setDebt] = useState<SleepDebtReport_Serialize | null>(null);
-  const [x, setX] = useState<SleepExtras | null>(null);
-  useEffect(() => {
-    let live = true;
-    void Promise.resolve().then(() => bound.whoopSleepDebt()).then((v) => { if (live && v?.ok) setDebt(v); }, () => undefined);
-    void Promise.resolve().then(() => bound.whoopSleepExtras()).then((v) => { if (live) setX(sleepExtrasModel(v)); }, () => undefined);
-    return () => { live = false; };
-  }, []);
-  const m = debt ? debtModel(debt) : null;
-  const series = (debt?.debtSeries ?? []).filter((p) => p.value != null) as Array<{ day: string; value: number }>;
-  const last7 = x?.hours.slice(-7) ?? [];
-  const needH = m && m.needMin > 0 ? m.needMin / 60 : 8;
-  return (
-    <div className="hx-row hx-row--g3">
-      <Card title="Sleep debt">
-        {!m ? <p className="hx-k">Sleep debt appears after a few nights of sleep records.</p> : <>
-          <p className="hx-num">{m.debtLabel}</p>
-          <span className="hx-s">{m.summary}</span>
-          {series.length > 1 && <TrendChart values={series.map((p) => p.value)} labels={series.map((p) => p.day.slice(5))} lastLabel={series[series.length - 1].day.slice(5)} unit="min" height={96} hideX
-            label={`Sleep debt over ${series.length} days, last ${Math.round(series[series.length - 1].value)} minutes`} format={(v) => String(Math.round(v))} />}
-          {m.consistencyPct != null && <p className="hx-take">Consistency {m.consistencyPct}% over {debt?.consistencyNights ?? 0} nights.</p>}
-        </>}
-      </Card>
-      <Card title="Hours vs need">
-        {last7.length === 0 ? <p className="hx-k">This fills in after a few nights.</p> : <>
-          <p className="hx-num">{Math.round(last7[last7.length - 1].pct)}<small>% of need</small></p>
-          <span className="hx-s">Need {formatMinutes(needH * 60)} · last night {formatMinutes(last7[last7.length - 1].sleptMin)}{last7[last7.length - 1].napMin > 0 ? ` + ${formatMinutes(last7[last7.length - 1].napMin)} nap` : ""}</span>
-          <TrendChart kind="bar" values={last7.map((h) => (h.sleptMin + h.napMin) / 60)} labels={last7.map((h) => h.day.slice(5))} lastLabel={last7[last7.length - 1].day.slice(5)} unit="h" height={110} domain={[0, Math.max(10, needH + 1)]} ticks={[0, Math.round(needH)]}
-            usual={{ low: needH, high: needH, median: needH }} label={`Sleep per night, last ${last7.length} nights, against a need of ${needH.toFixed(1)} hours`} format={(v) => v.toFixed(1)} />
-        </>}
-      </Card>
-      <BodyClockCard x={x} />
-    </div>
-  );
-}
-
-const secOf = (hhmm: string | null) => { if (!hhmm) return null; const [h, m] = hhmm.split(":").map(Number); return h * 3600 + m * 60; };
-/** 20:00 → 10:00 on one line; the night sits in the middle. */
-const clockPct = (sec: number) => ((((sec - 20 * 3600) % DAY) + DAY) % DAY) / (14 * 3600) * 100;
-export function BodyClockCard({ x }: { x: SleepExtras | null }) {
-  const bed = secOf(x?.bedtime ?? null); const wake = secOf(x?.wake ?? null); const mid = secOf(x?.midsleep ?? null); const usual = secOf(x?.habitualMid ?? null);
-  const drift = mid != null && usual != null ? Math.round((((mid - usual + DAY / 2) % DAY) - DAY / 2) / 60) : null;
-  return (
-    <Card title="Body clock">
-      {bed == null || wake == null ? <p className="hx-k">Your body clock shows after a week of nights.</p> : <>
-        <p className="hx-num hx-num--m">{x?.midsleep ?? "—"} <small>mid-sleep</small></p>
-        {drift != null && <span className="hx-s">{drift === 0 ? "Right on" : `${drift > 0 ? "+" : "−"}${Math.abs(drift)} min vs`} your usual {x?.habitualMid}</span>}
-        <div className="hx-clock" role="img" aria-label={`Usual bedtime ${x?.bedtime}, usual wake ${x?.wake}, mid-sleep ${x?.midsleep}`}>
-          <div className="hx-track hx-track--tall"><i className="hx-clock__night" style={{ left: `${clockPct(bed)}%`, width: `${Math.max(1, clockPct(wake) - clockPct(bed))}%` }} /></div>
-          {mid != null && <span className="hx-now hx-now--label" style={{ left: `${clockPct(mid)}%` }} />}
-        </div>
-        <div className="hx-axis" aria-hidden="true"><span>20:00</span><span>00:00</span><span>04:00</span><span>08:00</span></div>
-        <p className="hx-take">Usual bedtime {x?.bedtime}, usual wake {x?.wake}.</p>
-      </>}
-    </Card>
-  );
-}
-
-export function NapsCard({ children }: { children?: ReactNode }) {
-  const [x, setX] = useState<SleepExtras | null>(null);
-  useEffect(() => { let live = true; void Promise.resolve().then(() => bound.whoopSleepExtras()).then((v) => { if (live) setX(sleepExtrasModel(v)); }, () => undefined); return () => { live = false; }; }, []);
-  return <Card title="Naps"><NapsList x={x} />{children}</Card>;
-}
-export function NapsList({ x }: { x: SleepExtras | null }) {
-  if (!x || x.naps.length === 0) return <p className="hx-k">No naps found.</p>;
-  return <ul className="hx-rows" aria-label="Naps">{x.naps.slice(-5).reverse().map((n) => <li key={n.day}><span>{n.day}</span><span className="hx-d">{n.count > 1 ? `${n.count} naps · ` : ""}{formatMinutes(n.asleepMin)}</span></li>)}</ul>;
 }
 
 // ── Settings › Health data ──

@@ -1,13 +1,12 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const invoke = vi.fn();
 vi.mock("@tauri-apps/api/core", () => ({ invoke: (...a: unknown[]) => invoke(...a) }));
 
 import { JournalPanel } from "./JournalPanel";
-import { LucidPanel } from "./LucidPanel";
+import { LucidNights, NapsCard, SleepNeedCard } from "./SleepNaps";
 import { StrapPanel } from "./StrapPanel";
-import { SleepDebtCard } from "./SleepDebtCard";
 import { debtModel, journalHabits, scoreSummary, syncLabel, type WhoopSyncStatus } from "./noopMore";
 import { importSummary } from "../settings/NoopTakeoverGroup";
 
@@ -62,14 +61,27 @@ describe("NOOP tabs", () => {
   });
   it("Lucid shows nights and cues", async () => {
     invoke.mockResolvedValue({ events: 3, cuesSent: 2, testsSent: 1, nights: [{ sessionId: "1", sleepOnset: 1795101022, cues: 2, remEpisodes: 3, arousals: 4, lastStopReason: "strap not worn" }] });
-    render(<LucidPanel />);
-    expect(await screen.findByText("3 REM episodes · 4 probable wake-ups")).toBeInTheDocument();
-    expect(screen.getByText("Stopped: strap not worn")).toBeInTheDocument();
+    render(<LucidNights />);
+    expect(await screen.findByText("3 REM episodes · 4 probable wake-ups · stopped: strap not worn")).toBeInTheDocument();
+    expect(screen.getByText("1 night · 2 cues · 1 cue tests")).toBeInTheDocument();
   });
-  it("Lucid with no log is an honest empty state", async () => {
+  it("Lucid with no log stays hidden until there's a lucid night (Taisun's pick 6a)", async () => {
     invoke.mockResolvedValue({ events: 0, cuesSent: 0, testsSent: 0, nights: [] });
-    render(<LucidPanel />);
-    expect(await screen.findByText("No Lucid dream nights yet.")).toBeInTheDocument();
+    const { container } = render(<div data-testid="lucid"><LucidNights /></div>);
+    await waitFor(() => expect(invoke).toHaveBeenCalled());
+    await new Promise((r) => setTimeout(r, 0));
+    expect(container.querySelector("[data-testid=lucid]")?.children.length).toBe(0);
+  });
+  it("Naps is one line when there are none, and Add a nap opens a sheet that saves in JST", async () => {
+    invoke.mockImplementation((cmd: string) => Promise.resolve(cmd === "whoop_sleep_extras" ? { naps: [], hoursVsNeeded: [] } : cmd === "noop_nap_add" ? true : null));
+    render(<NapsCard />);
+    expect(await screen.findByText("No naps in your recent nights.")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Add a nap" }));
+    const sheet = await screen.findByRole("dialog", { name: "Add a nap" });
+    fireEvent.change(within(sheet).getByLabelText("Nap day"), { target: { value: "2026-12-02" } });
+    fireEvent.click(within(sheet).getByRole("button", { name: "Add nap" }));
+    const from = Date.parse("2026-12-02T13:00:00+09:00") / 1000;
+    await waitFor(() => expect(invoke).toHaveBeenCalledWith("noop_nap_add", { startTs: from, endTs: from + 1800 }, undefined));
   });
   it("Strap shows who syncs and why Amara is paused", async () => {
     invoke.mockImplementation((cmd: string) => Promise.resolve(cmd === "noop_battery_history" ? [{ ts: 1, soc: 50, charging: false }, { ts: 2, soc: 40, charging: false }] : sync()));
@@ -79,15 +91,14 @@ describe("NOOP tabs", () => {
     expect(screen.getByText(/switched off until you approve/)).toBeInTheDocument();
   });
 
-  it("sleep debt card shows NOOP's ledger and hides when there's no store", async () => {
-    invoke.mockResolvedValue({ ok: true, needMin: 480, debtMin: 30, nights: [{ day: "2026-12-02", sleptMin: 450, deltaMin: -30 }], debtSeries: [], consistency: 0.9, consistencyNights: 5, error: null });
-    render(<SleepDebtCard />);
-    expect(await screen.findByText("Sleep debt and consistency")).toBeTruthy();
-    expect(screen.getByText("30m")).toBeTruthy();
-    invoke.mockReset();
-    invoke.mockResolvedValue({ ok: false, needMin: 0, debtMin: 0, nights: [], debtSeries: [], consistency: null, consistencyNights: 0, error: "none" });
-    const { container } = render(<div data-testid="empty"><SleepDebtCard /></div>);
-    await new Promise((r) => setTimeout(r, 0));
-    expect(container.querySelector("[data-testid=empty]")?.children.length).toBe(0);
+  it("sleep vs need shows the nights against NOOP's need and the debt ledger once", async () => {
+    const debt = { ok: true, needMin: 480, debtMin: 30, nights: [{ day: "2026-12-02", sleptMin: 450, deltaMin: -30 }], debtSeries: [{ day: "2026-12-01", value: 10 }, { day: "2026-12-02", value: 30 }], consistency: 0.9, consistencyNights: 5, error: null };
+    const extras = { naps: [], hoursVsNeeded: [{ day: "2026-12-01", sleptMin: 470, napMin: 0, pct: 98 }, { day: "2026-12-02", sleptMin: 450, napMin: 20, pct: 98 }] };
+    invoke.mockImplementation((cmd: string) => Promise.resolve(cmd === "whoop_sleep_debt" ? debt : cmd === "whoop_sleep_extras" ? extras : null));
+    render(<SleepNeedCard />);
+    expect(await screen.findByText(/Last night 7h 30m \+ 20m nap, 98% of need\./)).toBeInTheDocument();
+    expect(screen.getByText("Debt · 30m")).toBeInTheDocument();
+    expect(screen.getByText("Need 8h 0m")).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: /Sleep per night, last 2 nights, against a need of 8h 0m/ })).toBeInTheDocument();
   });
 });

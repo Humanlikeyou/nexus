@@ -61,7 +61,7 @@ describe("Fitness (HealthField)", () => {
     expect(screen.queryByRole("meter")).toBeNull();
   });
 
-  it("ready: rings, band word, clamped effort, NOOP band battery, merged sessions, insights", () => {
+  it("ready: rings, band word, clamped effort; Today holds no drawer of repeats (round 4)", () => {
     const { container } = render(<HealthField data={snap(ready)} />);
     expect(screen.getByText(/^Updated (today|yesterday|\d+ days ago) at /)).toBeInTheDocument();
     const recovery = screen.getByRole("meter", { name: "Recovery" });
@@ -72,26 +72,19 @@ describe("Fitness (HealthField)", () => {
     const effort = screen.getByRole("meter", { name: "Effort" });
     expect(effort).toHaveAttribute("aria-valuenow", "100");
     expect(effort).toHaveAttribute("aria-valuetext", "100 of 100");
-    expect(screen.getByRole("radio", { name: "Effort" })).toBeInTheDocument();
-    expect(screen.getByText(/WHOOP 82% · On strap/)).toHaveClass("fitness__status");
-    // No duplicate numbers: Row 2 (SpO2/skin/resp) is hidden when all are null, Last night keeps RHR + HRV only.
-    expect(screen.queryByText("Duration")).toBeNull();
-    expect(screen.getAllByText("Resting HR", { selector: "dt" })).toHaveLength(1);
-    expect(screen.getAllByText("HRV", { selector: "dt" })).toHaveLength(1);
-    expect(screen.getByText("2 sessions merged")).toBeInTheDocument();
-    expect(screen.getByText("23:41 → 07:13")).toBeInTheDocument();
     expect(document.querySelector(".sleep-dawn__pill")?.textContent).toMatch(/^Efficiency 91%/);
-    // SpO2 / skin / resp are null across all days: hidden
-    expect(screen.queryByText("SpO₂")).toBeNull();
-    expect(screen.queryByRole("radio", { name: "Skin temp" })).toBeNull();
-    // trend with a null day is a gap and the caption summarises min/max
-    // design-1110c C11: recovery, HRV, resting HR and sleep live in the "Last 14 days" grid.
+    expect(container.querySelector('[data-summary="premium"]')).not.toBeNull();
+    // Round 4 (Taisun's pick 5b): Last 14 days moved to Insights › Trends; the More drawer's repeats are gone
+    // (last night lives in Sleep, vitals in Body › Health monitor, the battery in Settings › Health data).
+    expect(screen.queryByRole("region", { name: "Last 14 days" })).toBeNull();
+    expect(screen.queryByRole("region", { name: "More trends" })).toBeNull();
+    expect(screen.queryByText("2 sessions merged")).toBeNull();
+    expect(container.textContent).not.toMatch(/my-whoop|NOOP/);
+    fireEvent.click(within(screen.getByRole("radiogroup", { name: "Fitness section" })).getByRole("radio", { name: "Insights" }));
     const trends = screen.getByRole("region", { name: "Last 14 days" });
     expect(within(trends).getByRole("img", { name: /Recovery, last 14 days: min 60%, max 74%, last 74%/ })).toBeInTheDocument();
     expect(within(trends).getByRole("heading", { name: "Recovery" })).toBeInTheDocument();
-    expect(screen.getByRole("region", { name: "More trends" })).toBeInTheDocument();
-    expect(container.textContent).not.toMatch(/my-whoop|NOOP/);
-    expect(screen.getByText("WHOOP battery is 82%")).toBeInTheDocument();
+    expect(within(screen.getByRole("list", { name: "Insights" })).getByText("WHOOP battery is 82%")).toBeInTheDocument();
   });
 
   it("waiting_for_nightly_data: effort shown, recovery/sleep pending", () => {
@@ -108,26 +101,29 @@ describe("Fitness (HealthField)", () => {
     expect(badge.closest("[data-tone]")?.getAttribute("data-tone") ?? badge.getAttribute("data-tone")).toBe("warning");
     const note = screen.getByRole("note");
     expect(note).toHaveTextContent("Last health data Sep 20.");
-    expect(note).toHaveTextContent("Sync from Settings › Devices.");
+    expect(note).toHaveTextContent("Sync from Settings › Health data.");
     expect(screen.getByText("Updated 38 days ago at", { exact: false })).toBeInTheDocument();
   });
 
-  it("stale with onOpen: the sync hint is a button to Settings › Devices", () => {
+  it("stale with onOpen: the sync hint is a button to Settings › Health data", () => {
     const onOpen = vi.fn();
     render(<HealthField onOpen={onOpen} data={snap({ ...ready, status: "stale", dataAgeDays: 38, latestDay: "2026-09-20" })} />);
-    fireEvent.click(screen.getByRole("button", { name: "Open Settings, Devices, to sync your health data" }));
-    expect(onOpen).toHaveBeenCalledWith({ id: "settings", view: "devices" });
+    fireEvent.click(screen.getByRole("button", { name: "Open Settings, Health data, to sync your health data" }));
+    expect(onOpen).toHaveBeenCalledWith({ id: "settings", view: "health-data" });
   });
 
   it("ready data shows no stale note", () => {
     render(<HealthField data={snap(ready)} />);
-    expect(screen.queryByText("Sync from Settings › Devices.")).not.toBeInTheDocument();
+    expect(screen.queryByText("Sync from Settings › Health data.")).not.toBeInTheDocument();
     expect(screen.queryByText("Stale")).not.toBeInTheDocument();
   });
 
-  it("trend with fewer than 2 points says so", () => {
+  it("Last 14 days with fewer than 2 points says so (Insights › Trends)", () => {
     render(<HealthField data={snap({ ...ready, recentDays: [day("2026-10-28")] })} />);
-    expect(screen.getByText("Trend appears after 2+ days of data.")).toBeInTheDocument();
+    fireEvent.click(within(screen.getByRole("radiogroup", { name: "Fitness section" })).getByRole("radio", { name: "Insights" }));
+    // One day can't draw a line: the Last 14 days grid stays out rather than show a lone dot.
+    expect(screen.getByRole("heading", { name: "Trends" })).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Last 14 days" })).toBeNull();
   });
 
   it("helpers: recovery bands and insight dedupe", () => {

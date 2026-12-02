@@ -1,23 +1,26 @@
 import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
 import { expect, openApp, openView, test } from "./fixtures/tauri-mock";
-import { NOOP_HYPNOGRAM, NOOP_SERIES_BY_KEY, NOOP_SNAPSHOT, NOOP_WORKOUTS, responses } from "./fixtures/snapshot";
+import { chooseOption } from "./fixtures/select";
+import { NOOP_HYPNOGRAM, NOOP_SERIES_BY_KEY, NOOP_SNAPSHOT, NOOP_WORKOUTS, WORKOUT_ENGINE_EMPTY, responses } from "./fixtures/snapshot";
 
 /**
  * 0017: NOOP's Workouts, Sleep detail and Trends as tabs inside Mind-Body > Fitness.
  * design-1202 round 2: the tabs are Today · Sleep · Body · Insights · Mind ↗; Workouts sit
  * under Body, Trends under Insights. The old names below map onto the new tabs.
- * Written to run with the existing fixtures; not run when authored (the parent runs e2e).
+ * design-1202 round 4 (Taisun's picks 1a, 5b): one Training tab (Sessions · Plans · Library) holds every
+ * workout; Sleep drops its 14-night charts (Last 14 days lives in Insights); the Trends tiles are the metric picker.
  */
 const withNoop = (over: Record<string, unknown> = {}) => ({
   ...responses(),
+  ...WORKOUT_ENGINE_EMPTY,
   noop_recent_workouts: NOOP_WORKOUTS,
   noop_hypnogram: NOOP_HYPNOGRAM,
   noop_query: { __byTool: { health_snapshot: NOOP_SNAPSHOT, metric_series: { __byKey: NOOP_SERIES_BY_KEY } } },
   ...over,
 });
 
-const NEW_TAB: Record<string, string> = { Workouts: "Body", "Sleep detail": "Sleep", Trends: "Insights" };
+const NEW_TAB: Record<string, string> = { Workouts: "Training", "Sleep detail": "Sleep", Trends: "Insights" };
 async function openTab(page: Page, tab: string) {
   const field = await openView(page, "Fitness");
   const radio = field.getByRole("radiogroup", { name: "Fitness section" }).getByRole("radio", { name: NEW_TAB[tab] ?? tab, exact: true });
@@ -32,11 +35,11 @@ async function blocking(page: Page) {
 }
 
 test.describe("Fitness tabs (0017)", () => {
-  test("tab bar: Today · Sleep · Body · Insights · Mind, Today first, keyboard reachable", async ({ page, theme }) => {
+  test("tab bar: Today · Sleep · Training · Body · Insights · Mind, Today first, keyboard reachable", async ({ page, theme }) => {
     await openApp(page, { theme, data: withNoop(), reduceMotion: true });
     const field = await openView(page, "Fitness");
     const group = field.getByRole("radiogroup", { name: "Fitness section" });
-    await expect(group.getByRole("radio")).toHaveText(["Today", "Sleep", "Body", "Insights", "Mind ↗"]);
+    await expect(group.getByRole("radio")).toHaveText(["Today", "Sleep", "Training", "Body", "Insights", "Mind ↗"]);
     await expect(group.getByRole("radio", { name: "Today", exact: true })).toHaveAttribute("aria-checked", "true");
     await group.getByRole("radio", { name: "Today", exact: true }).focus();
     await page.keyboard.press("ArrowRight");
@@ -46,10 +49,12 @@ test.describe("Fitness tabs (0017)", () => {
   test("Workouts: sessions with zone minutes, and an honest line for no zones", async ({ page, theme, consoleErrors }) => {
     await openApp(page, { theme, data: withNoop(), reduceMotion: true });
     const f = await openTab(page, "Workouts");
-    await expect(f.getByRole("list", { name: "Workouts" })).toBeVisible();
-    await expect(f.getByRole("heading", { level: 3, name: "Running" })).toBeVisible();
+    await expect(f.getByRole("radiogroup", { name: "Training section" }).getByRole("radio", { name: "Sessions", exact: true })).toHaveAttribute("aria-checked", "true");
+    await expect(f.getByRole("list", { name: "Sessions" })).toBeVisible();
+    await expect(f.getByRole("list", { name: "Sessions" }).getByRole("heading", { name: "Running" })).toBeVisible();
     await expect(f.getByRole("img", { name: "Running heart-rate zones: Zone 1 4m, Zone 2 12m, Zone 3 16m, Zone 4 10m, Zone 5 3m" })).toBeVisible();
-    await expect(f.getByText("No zone data for this session.")).toBeVisible();
+    // Round 4: the session list is compact; the zone card names the sessions without zone data.
+    await expect(f.getByText(/1 session has no zone data/)).toBeVisible();
     await expect(f.getByText("Sample data")).toHaveCount(0);
     expect(await blocking(page)).toEqual([]);
     expect(consoleErrors).toEqual([]);
@@ -71,15 +76,15 @@ test.describe("Fitness tabs (0017)", () => {
     await expect((await openTab(page, "Workouts")).getByText("Needs wiring").first()).toBeVisible();
   });
 
-  test("Sleep detail: hypnogram with text alternative, stages, 14 nights", async ({ page, theme, consoleErrors }) => {
+  test("Sleep detail: hypnogram with text alternative and stages; the 14-night charts live in Insights", async ({ page, theme, consoleErrors }) => {
     await openApp(page, { theme, data: withNoop(), reduceMotion: true });
     const f = await openTab(page, "Sleep detail");
     await expect(f.getByRole("img", { name: /^Sleep stages from 23:41 to 07:13:/ })).toBeVisible();
     await expect(f.getByRole("img", { name: /^Time in each sleep stage:/ })).toBeVisible();
-    await expect(f.getByRole("img", { name: /^Time asleep, last 14 nights/ })).toBeVisible();
+    await expect(f.getByRole("img", { name: /^Time asleep, last 14 nights/ })).toHaveCount(0);
     await f.getByText("Stage timeline as text").click();
     await expect(f.getByRole("listitem").filter({ hasText: "Deep, 1h 10m" }).first()).toBeVisible();
-    await f.getByRole("combobox", { name: "Night to show", exact: true }).selectOption({ index: 2 });
+    await chooseOption(f.getByRole("combobox", { name: "Night to show", exact: true }), { index: 2 });
     await expect(f.getByRole("img", { name: /^Sleep stages/ })).toBeVisible();
     expect(await blocking(page)).toEqual([]);
     expect(consoleErrors).toEqual([]);
@@ -91,11 +96,11 @@ test.describe("Fitness tabs (0017)", () => {
     await expect(f.getByRole("img", { name: /^Sleep stages/ })).toHaveCount(0);
   });
 
-  test("Trends: all 9 metrics, range and metric change the chart, no extra reads", async ({ page, theme, consoleErrors }) => {
+  test("Trends: all 9 metric tiles pick the chart, range changes it, no extra reads", async ({ page, theme, consoleErrors }) => {
     await openApp(page, { theme, data: withNoop(), reduceMotion: true });
     const f = await openTab(page, "Trends");
     await expect(f.getByRole("img", { name: /^Recovery, last 30 days/ })).toBeVisible();
-    await expect(f.getByRole("combobox", { name: "Metric", exact: true }).locator("option")).toHaveCount(9);
+    await expect(f.getByRole("combobox", { name: "Metric", exact: true })).toHaveCount(0);
     await expect(f.getByRole("list", { name: "All metrics" }).getByRole("button")).toHaveCount(9);
     await f.getByRole("radiogroup", { name: "Trend range" }).getByRole("radio", { name: "Week", exact: true }).click();
     await expect(f.getByRole("img", { name: /^Recovery, last 7 days/ })).toBeVisible();

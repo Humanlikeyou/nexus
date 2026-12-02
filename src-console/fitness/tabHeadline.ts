@@ -9,8 +9,8 @@ import { BAND_WORD, hourLabel, illnessModel, stressBand, stressModel, type Illne
  * Today keeps the existing hero (returns null). A reading that isn't there says so plainly; nothing is guessed.
  */
 export type TabHeadline = { statement: string; detail?: string };
-export type HeadlineTab = "today" | "sleep" | "body" | "insights";
-export type HeadlineSection = "workouts" | "stress" | "health" | "breathe" | "trends" | "moves" | "lab" | null;
+export type HeadlineTab = "today" | "sleep" | "training" | "body" | "insights";
+export type HeadlineSection = "workouts" | "sessions" | "plans" | "library" | "stress" | "health" | "breathe" | "trends" | "moves" | "lab" | null;
 export type HeadlineInput = {
   day: string; days: readonly NoopDailyMetric[]; today: NoopDailyMetric | null;
   sleepMin: number | null; hrv: number | null; rhr: number | null;
@@ -47,7 +47,7 @@ export function tabHeadline(tab: HeadlineTab, section: HeadlineSection, x: Headl
     const detail = [rec.usual != null ? `Usual ${r0(rec.usual)}%` : "Usual appears after 7 more days", sleep.week != null ? `sleep ${formatMinutes(sleep.week)} a night` : null].filter(Boolean).join(" · ");
     return { statement: `Recovery averaging ${r0(rec.week)}% this week`, detail };
   }
-  // Body and its sections
+  // Body and its sections (Training shares the effort headline below)
   if (section === "stress") {
     const s = x.stress;
     const band = s ? stressBand(s.dayMean) : null;
@@ -66,7 +66,7 @@ export function tabHeadline(tab: HeadlineTab, section: HeadlineSection, x: Headl
     const usual = usualBefore(days, day, (d) => d.avgHrv);
     return { statement: `HRV ${r0(x.hrv)} ms`, detail: [usual != null ? `Usual ${r0(usual)} ms` : null, ok(x.rhr) ? `resting HR ${r0(x.rhr)} bpm` : null].filter(Boolean).join(" · ") || undefined };
   }
-  // Workouts (the Body default)
+  // Training (design-1202 round 4: workouts moved from Body into their own tab)
   const effort = today?.strain;
   if (!ok(effort)) return { statement: "No effort recorded yet today", detail: "Effort builds as the strap records activity." };
   const usual = usualBefore(days, day, (d) => d.strain);

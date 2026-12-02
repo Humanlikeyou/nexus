@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Card, SegmentedControl, Select, Sparkline } from "../ui";
+import { Card, SegmentedControl, Sparkline } from "../ui";
 import { ChartHeader, TrendChart } from "../ui/charts/TrendChart";
 import { deltaWords, usualRange } from "../ui/charts/chartMath";
 import type { NoopMetricKey } from "../types";
@@ -39,7 +39,8 @@ function MainChart({ def, data, days, end }: { def: MetricDef; data: TrendsData;
   );
 }
 
-/** Fitness › Trends (0017 #3): every metric_series key over a week to a year, one chart plus a tile per metric. */
+/** Fitness › Trends (0017 #3): every metric_series key over a week to a year, one chart plus a tile per metric.
+ * Round 4: the tiles are the picker (the Metric dropdown that repeated them is gone). */
 export function TrendsExplorer() {
   const [metric, setMetric] = useState<NoopMetricKey>("recovery");
   const [range, setRange] = useState<RangeValue>("30");
@@ -55,7 +56,6 @@ export function TrendsExplorer() {
         {data && (
           <>
             <div className="fx-controls">
-              <Select label="Metric" value={metric} onChange={(e) => setMetric(e.target.value as NoopMetricKey)} options={METRICS.map((m) => ({ value: m.key, label: m.label }))} />
               <SegmentedControl label="Trend range" size="small" value={range} options={RANGES.map((r) => ({ value: r.value, label: r.label }))} onChange={setRange} />
             </div>
             <MainChart def={def} data={data} days={days} end={end} />
@@ -63,7 +63,7 @@ export function TrendsExplorer() {
         )}
       </Card>
       {data && (
-        <Card title="All metrics" accessory={<span className="fx-muted">{RANGES.find((r) => r.value === range)?.label.toLowerCase()}</span>}>
+        <Card title="Pick a metric" accessory={<span className="fx-muted">{RANGES.find((r) => r.value === range)?.label.toLowerCase()}</span>}>
           <ul className="fx-metrics" aria-label="All metrics">
             {METRICS.map((m) => {
               const read = data[m.key];

@@ -98,3 +98,69 @@ export function workoutSummary(rows: readonly WorkoutRow[]): WorkoutSummary {
 
 /** "Zone 1 12m, Zone 2 30m": the text alternative for a zone bar. */
 export const zoneText = (zones: readonly number[]) => zones.map((m, i) => `${ZONE_NAMES[i]} ${formatMinutes(m)}`).join(", ");
+
+// ── design-1202 round 4: Fitness › Training › Sessions, one list for every source ──
+/** Where a session came from: the strap (NOOP), a plan run in Amara's workout engine, or a lifting-app import. */
+export type SessionSource = "strap" | "plan" | "import";
+export interface TrainingRow {
+  key: string;
+  /** Unix seconds; sorts the list (newest first). */
+  ts: number;
+  sources: SessionSource[];
+  title: string;
+  when: string;
+  /** Minutes, or null when the source has none. */
+  minutes: number | null;
+  /** The strap's effort for the session, when the strap recorded it. */
+  strain: number | null;
+  zones: number[] | null;
+  /** One line of facts in plain words. */
+  facts: string;
+  /** "Matched to the strap's … session": shown when a plan and a strap session are the same workout. */
+  link: string | null;
+  startTs: number | null;
+  endTs: number | null;
+}
+export interface PlanSession { id: string; name: string; startedAt: string | null; plannedAt: string; state: string; amara: boolean; doneSets: number; plannedSets: number; totalReps: number; activeS: number | null; volumeKg: number }
+export interface StrapLink { startedAt: string; sport: string; durationMin: number | null; strain: number | null }
+export interface LiftImport { startTs: number; endTs: number; sport: string; source: string; sets: number; volumeKg: number | null }
+
+const tsOfIso = (iso: string | null | undefined) => { const t = iso ? Date.parse(iso) / 1000 : NaN; return Number.isFinite(t) ? t : null; };
+const jst = (ts: number, o: Intl.DateTimeFormatOptions) => new Date(ts * 1000).toLocaleString("en-GB", { ...o, timeZone: "Asia/Tokyo" });
+const whenOf = (ts: number) => `${jst(ts, { weekday: "short", day: "numeric", month: "short" })} · ${jst(ts, { hour: "2-digit", minute: "2-digit", hour12: false })}`;
+const mins = (s: number | null) => (s == null ? null : Math.round(s / 60));
+
+/**
+ * Merges strap sessions, plan sessions and imports into one list. A plan session the engine linked to a strap
+ * session (the overlap the engine found) is one row with both sources, and that strap session isn't listed again.
+ */
+export function unifiedSessions(strap: readonly WorkoutRow[], plans: readonly PlanSession[], links: ReadonlyMap<string, StrapLink | null>, imports: readonly LiftImport[]): TrainingRow[] {
+  const used = new Set<string>();
+  const out: TrainingRow[] = [];
+  for (const p of plans) {
+    const ts = tsOfIso(p.startedAt) ?? tsOfIso(p.plannedAt);
+    if (ts == null || p.state === "planned" || p.state === "active" || p.state === "paused") continue;
+    const link = links.get(p.id) ?? null;
+    const linkTs = link ? tsOfIso(link.startedAt) : null;
+    const match = link ? strap.find((r) => !used.has(r.key) && r.startTs != null && ((linkTs != null && Math.abs(r.startTs - linkTs) <= 300) || (r.endTs != null && r.startTs <= ts + 600 && r.endTs >= ts - 600))) : undefined;
+    if (match) used.add(match.key);
+    const activeMin = mins(p.activeS);
+    out.push({
+      key: `plan-${p.id}`, ts, sources: link ? ["plan", "strap"] : ["plan"], title: p.name, when: whenOf(ts),
+      minutes: match?.minutes ?? link?.durationMin ?? activeMin, strain: match?.strain ?? link?.strain ?? null, zones: match?.zones ?? null,
+      facts: [`${p.doneSets} of ${p.plannedSets} sets`, p.totalReps ? `${p.totalReps} reps` : null, activeMin ? `active ${activeMin} min` : null, p.volumeKg ? `${Math.round(p.volumeKg)} kg added load` : null, p.amara ? "Amara's plan" : null, p.state === "abandoned" ? "Ended early" : null].filter(Boolean).join(" · "),
+      link: link ? `Matched to the strap's ${sportLabel(link.sport).toLowerCase()} session${link.durationMin != null ? ` (${Math.round(link.durationMin)} min${link.strain != null ? `, strain ${link.strain.toFixed(1)}` : ""})` : ""}` : null,
+      startTs: match?.startTs ?? null, endTs: match?.endTs ?? null,
+    });
+  }
+  for (const r of strap) {
+    if (used.has(r.key) || r.startTs == null) continue;
+    out.push({ key: `strap-${r.key}`, ts: r.startTs, sources: ["strap"], title: r.sport, when: whenOf(r.startTs), minutes: r.minutes, strain: r.strain, zones: r.zones, facts: r.facts, link: null, startTs: r.startTs, endTs: r.endTs });
+  }
+  for (const l of imports) {
+    out.push({ key: `import-${l.startTs}-${l.sport}`, ts: l.startTs, sources: ["import"], title: sportLabel(l.sport), when: whenOf(l.startTs), minutes: l.endTs > l.startTs ? Math.round((l.endTs - l.startTs) / 60) : null, strain: null, zones: null,
+      facts: [l.sets ? `${l.sets} sets` : null, l.volumeKg ? `${Math.round(l.volumeKg).toLocaleString("en-US")} kg` : null, `from ${l.source}`].filter(Boolean).join(" · "), link: null, startTs: null, endTs: null });
+  }
+  return out.sort((a, b) => b.ts - a.ts);
+}
+export const SOURCE_LABEL: Record<SessionSource, string> = { strap: "Strap", plan: "Your plan", import: "Imported" };

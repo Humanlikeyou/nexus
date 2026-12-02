@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
 import { commands as bound, type HrPoint, type SleepWindow } from "../bindings.gen";
-import { Card } from "../ui";
+
 import { failureState, type Load } from "./noopData";
 import { PanelState } from "./PanelState";
 import { AXIS_MIN, consistencyModel } from "./sleepRound2";
+import { HpCard } from "./Round3";
 import "./health2.css";
 
 /** The night's heart rate (noop_workout_hr reads hrSample for any window under 24 h). Null until read or on failure. */
@@ -36,7 +37,7 @@ export function ConsistencyCard() {
   }, [nonce]);
   const m = useMemo(() => (load.state === "live" ? consistencyModel(load.value) : null), [load]);
   return (
-    <Card title="Bedtime to wake" className="hx-consistency">
+    <HpCard title="Bedtime to wake" note="Last 14 nights" domain="sleep" className="hx-consistency">
       {!m || !m.bars.length
         ? <PanelState load={m ? { state: "empty" } : load} what="bed and wake times" emptyHint="Bed and wake times can't be derived yet: the health store has no main sleep (3 hours or more) with a start and an end for the last 14 nights." onRetry={() => setNonce((n) => n + 1)} />
         : <>
@@ -57,6 +58,6 @@ export function ConsistencyCard() {
           </div>
           <ul className="hx-legend" aria-hidden="true"><li><i style={{ background: "var(--data-sleep, var(--accent))" }} />Asleep (you)</li><li><i style={{ background: "var(--copper)" }} />Your usual bed and wake</li></ul>
         </>}
-    </Card>
+    </HpCard>
   );
 }

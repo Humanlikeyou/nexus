@@ -18,6 +18,7 @@ import {
   PACES, paceBpm, rangeBar, readOutcome, STAGE_WORD, usualBand, weekday, ZONE_TOKENS, type BreatheOutcome, type Pace,
 } from "./round3Model";
 import "./health3.css";
+import "./round4.css";
 
 async function read<T>(f: () => Promise<T>, empty: (v: T) => boolean = () => false): Promise<Load<T>> {
   try { const v = await f(); return empty(v) ? { state: "empty" } : { state: "live", value: v }; } catch (e) { return { state: failureState(e) }; }
@@ -32,7 +33,7 @@ const hm = (min: number) => <>{Math.floor(min / 60)}<small>h</small>{String(Math
 export function HpPage({ domain, children, label }: { domain: "charge" | "sleep" | "effort" | "stress"; children: ReactNode; label?: string }) {
   return <div className="hp hp-page" data-domain={domain} data-page={label}>{children}</div>;
 }
-function Scene({ over, children, side, label }: { over: string; children: ReactNode; side?: ReactNode; label: string }) {
+export function Scene({ over, children, side, label }: { over: string; children: ReactNode; side?: ReactNode; label: string }) {
   return (
     <section className="hp-scene" aria-label={label}>
       <div className="hp-scene__grid">
@@ -42,10 +43,10 @@ function Scene({ over, children, side, label }: { over: string; children: ReactN
     </section>
   );
 }
-function Chip({ tone, children }: { tone?: "up" | "down" | "warn" | "quiet"; children: ReactNode }) {
+export function Chip({ tone, children }: { tone?: "up" | "down" | "warn" | "quiet"; children: ReactNode }) {
   return <span className="hp-chip" data-tone={tone}><i aria-hidden="true" />{children}</span>;
 }
-function Tube({ v, color, thin, mark, label }: { v: number; color?: string; thin?: boolean; mark?: number; label?: string }) {
+export function Tube({ v, color, thin, mark, label }: { v: number; color?: string; thin?: boolean; mark?: number; label?: string }) {
   return (
     <div className={`hp-tube${thin ? " hp-tube--thin" : ""}`} style={css({ "--v": Math.max(0, Math.min(1, v)), ...(color ? { "--c": color } : {}), ...(mark != null ? { "--m": Math.max(0, Math.min(1, mark)) } : {}) })}
       role={label ? "img" : undefined} aria-label={label} aria-hidden={label ? undefined : true}>
@@ -53,15 +54,15 @@ function Tube({ v, color, thin, mark, label }: { v: number; color?: string; thin
     </div>
   );
 }
-function Spark({ values, color, w = 110, h = 28 }: { values: number[]; color?: string; w?: number; h?: number }) {
+export function Spark({ values, color, w = 110, h = 28 }: { values: number[]; color?: string; w?: number; h?: number }) {
   if (values.length < 2) return null;
   const lo = Math.min(...values); const hi = Math.max(...values); const span = hi - lo || 1;
   const pts = values.map((v, i) => [(i / (values.length - 1)) * w, h - 3 - ((v - lo) / span) * (h - 6)] as [number, number]);
   return <svg viewBox={`0 0 ${w} ${h}`} aria-hidden="true" preserveAspectRatio="none"><path className="hp-line" style={color ? css({ "--lc": color }) : undefined} d={catmull(pts)} /></svg>;
 }
-function Card({ title, note, children, domain, label }: { title: string; note?: ReactNode; children: ReactNode; domain?: string; label?: string }) {
+export function HpCard({ title, note, children, domain, label, className }: { title: string; note?: ReactNode; children: ReactNode; domain?: string; label?: string; className?: string }) {
   return (
-    <section className="ui-card hp-wash" data-padding="md" data-elevation={1} data-domain={domain} aria-label={label ?? title}>
+    <section className={`ui-card hp-wash${className ? ` ${className}` : ""}`} data-padding="md" data-elevation={1} data-domain={domain} aria-label={label ?? title}>
       <div className="hp-card-head"><h3>{title}</h3>{note && <span>{note}</span>}</div>
       {children}
     </section>
@@ -230,15 +231,15 @@ export function BreatheStudio() {
       </section>
 
       <div className="hp-row hp-row--3">
-        <Card title="Your heart now" note={hrWord}>
+        <HpCard title="Your heart now" note={hrWord}>
           <div className="hp-tiles" style={css({ "--n": 2 })}>
             <div className="hp-tile"><div className="hp-tile__k">Heart rate</div><div className="hp-tile__v">{bpm != null ? Math.round(bpm) : "—"}<small>bpm</small></div><div className="hp-tile__n">{owns ? "Live" : "Mean of the last 5 min"}</div></div>
             <div className="hp-tile"><div className="hp-tile__k">HRV</div><div className="hp-tile__v">{fin(live.rr?.rmssdMs) ? Math.round(live.rr!.rmssdMs!) : "—"}<small>ms</small></div><div className="hp-tile__n">RMSSD</div></div>
           </div>
           {sparkRr.length > 1 ? <div className="hp-chart" style={{ marginTop: 8 }}><Spark values={sparkRr} w={300} h={48} /><div className="hp-axis"><span>{beats.length} beats</span><span>bpm, beat by beat</span></div></div>
             : <p className="hp-empty">Beat-to-beat data appears here once NOOP has synced recent beats.</p>}
-        </Card>
-        <Card title="Last session" note={last ? new Date(last.at).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "Asia/Tokyo" }) : undefined}>
+        </HpCard>
+        <HpCard title="Last session" note={last ? new Date(last.at).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "Asia/Tokyo" }) : undefined}>
           {last ? <>
             <div className="hp-mid">{mmss(last.seconds)}<small>{lastPace?.label ?? ""}</small></div>
             <div className="hp-chips">
@@ -247,8 +248,8 @@ export function BreatheStudio() {
             </div>
             <p className="hp-empty">HRV from the strap&apos;s beats in the session window (RMSSD).</p>
           </> : <p className="hp-empty">Finish a session to see how your HRV moved during it.</p>}
-        </Card>
-        <Card title="Interval timer" note={iv ? (iv.done ? "Done" : `Round ${iv.round} of ${plan.rounds}`) : `${plan.rounds} rounds`}>
+        </HpCard>
+        <HpCard title="Interval timer" note={iv ? (iv.done ? "Done" : `Round ${iv.round} of ${plan.rounds}`) : `${plan.rounds} rounds`}>
           <div className="hp-rounds" aria-hidden="true">
             {Array.from({ length: plan.rounds * 2 - 1 }, (_, j) => <i key={j} data-k={j % 2 ? "r" : "w"} style={iv && !iv.done && j / 2 + 1 < iv.round ? { opacity: 0.4 } : undefined} />)}
           </div>
@@ -269,7 +270,7 @@ export function BreatheStudio() {
             {ivStart == null ? <Button variant="secondary" onClick={() => { setIvStart(Date.now()); setIvNow(Date.now()); }}>Start intervals</Button>
               : <Button variant="secondary" onClick={() => setIvStart(null)}>Reset</Button>}
           </div>
-        </Card>
+        </HpCard>
       </div>
     </HpPage>
   );
@@ -287,7 +288,7 @@ export function bodyClockSecs(v: unknown): Clock | null {
 }
 const clock = (sec: number | null) => { if (sec == null) return "—"; const s = ((Math.round(sec) % 86400) + 86400) % 86400; return `${String(Math.floor(s / 3600)).padStart(2, "0")}:${String(Math.floor((s % 3600) / 60)).padStart(2, "0")}`; };
 
-export function SleepScene({ health }: { health: NoopHealthSnapshot }) {
+export function SleepScene({ health, beside }: { health: NoopHealthSnapshot; beside?: ReactNode }) {
   const night = health.latestNight ?? health.latestSleep;
   const today = health.today;
   const [debt] = useLoad(() => read(() => bound.whoopSleepDebt(), (r: SleepDebtReport_Serialize) => !r.ok), "r3-debt");
@@ -327,7 +328,7 @@ export function SleepScene({ health }: { health: NoopHealthSnapshot }) {
           <ul className="hp-legend" aria-hidden="true">{stages.map((s) => <li key={s.k}><i style={css({ "--c": s.c })} />{s.k} <b>{formatMinutes(s.v)}</b></li>)}</ul>
         </>}
       </Scene>
-      <BodyClockDial clock={bc} load={extras} />
+      {beside ? <div className="hp-row"><BodyClockDial clock={bc} load={extras} />{beside}</div> : <BodyClockDial clock={bc} load={extras} />}
     </>
   );
 }
@@ -336,7 +337,7 @@ export function SleepScene({ health }: { health: NoopHealthSnapshot }) {
 export function BodyClockDial({ clock: c, load }: { clock: Clock | null; load: Load<unknown> }) {
   const cx = 100; const cy = 100; const r = 78;
   return (
-    <Card title="Body clock" note="Asia/Tokyo" domain="sleep">
+    <HpCard title="Body clock" note="Asia/Tokyo" domain="sleep">
       {!c ? <p className="hp-empty">{load.state === "loading" ? "Reading your sleep times…" : "Your body clock appears after a few nights with bed and wake times."}</p> : (
         <div className="hp-dial">
           <svg viewBox="0 0 200 200" role="img" aria-label={`Bedtime ${clock(c.bedtimeSec)}, wake ${clock(c.wakeSec)}${c.midsleepSec != null ? `, mid-sleep ${clock(c.midsleepSec)}` : ""}${c.habitualMidsleepSec != null ? `, usual mid-sleep ${clock(c.habitualMidsleepSec)}` : ""}`}>
@@ -358,7 +359,7 @@ export function BodyClockDial({ clock: c, load }: { clock: Clock | null; load: L
           </div>
         </div>
       )}
-    </Card>
+    </HpCard>
   );
 }
 
@@ -390,13 +391,13 @@ export function StressScene({ onBreathe }: { onBreathe?: () => void }) {
       </Scene>
       <div className="hp-row hp-row--wide">
         <StressCurve s={s} />
-        <Card title="Downshift" domain="charge">
+        <HpCard title="Downshift" domain="charge">
           <div className="hp-cta hp-cta--stack">
             <div className="hp-cta__orb" aria-hidden="true" />
             <div><b>A few slow breaths</b><p className="hp-empty" style={{ marginTop: 4 }}>Relax 4·6 lengthens the exhale. Two minutes is enough to notice.</p></div>
             {onBreathe && <Button variant="primary" onClick={onBreathe}>Open Breathe</Button>}
           </div>
-        </Card>
+        </HpCard>
       </div>
     </>
   );
@@ -404,7 +405,7 @@ export function StressScene({ onBreathe }: { onBreathe?: () => void }) {
 function StressCurve({ s }: { s: StressView | null }) {
   const W = 640; const H = 170;
   const pts = (s?.hours ?? []).filter((h) => h.level != null);
-  if (!s || pts.length < 2) return <Card title="Through the day" domain="stress"><p className="hp-empty">The curve fills in as the day's hours are scored.</p></Card>;
+  if (!s || pts.length < 2) return <HpCard title="Through the day" domain="stress"><p className="hp-empty">The curve fills in as the day's hours are scored.</p></HpCard>;
   const x = (h: number) => (h / 23) * W; const y = (l: number) => H - 10 - (l / 3) * (H - 24);
   const hrs = s.hours.filter((h) => fin(h.meanHr)); const lo = Math.min(...hrs.map((h) => h.meanHr!)); const hi = Math.max(...hrs.map((h) => h.meanHr!));
   const yh = (v: number) => H - 10 - ((v - lo) / (hi - lo || 1)) * (H - 24);
@@ -412,7 +413,7 @@ function StressCurve({ s }: { s: StressView | null }) {
   const area = `${line} L${x(pts[pts.length - 1].hour).toFixed(1)},${H} L${x(pts[0].hour).toFixed(1)},${H} Z`;
   const peak = s.peak?.level != null ? s.peak : null;
   return (
-    <Card title="Through the day" note="0 calm · 3 high" domain="stress">
+    <HpCard title="Through the day" note="0 calm · 3 high" domain="stress">
       <div className="hp-chart">
         <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Stress curve through the day: ${pts.map((h) => `${hourLabel(h.hour)} ${h.level!.toFixed(1)}`).join(", ")}`}>
           <defs><linearGradient id="hp-stress-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="var(--data-recovery-low)" stopOpacity=".35" /><stop offset=".5" stopColor="var(--data-recovery-mid)" stopOpacity=".18" /><stop offset="1" stopColor="var(--data-recovery-high)" stopOpacity="0" /></linearGradient>
@@ -426,7 +427,7 @@ function StressCurve({ s }: { s: StressView | null }) {
         <div className="hp-axis"><span>00</span><span>06</span><span>12</span><span>18</span><span>23</span></div>
         <ul className="hp-legend"><li><i style={css({ "--c": "var(--data-recovery-mid)" })} />Stress</li>{hrs.length > 1 && <li><i style={css({ "--c": "var(--data-recovery-low)" })} />Heart rate, dashed <b>{Math.round(lo)}–{Math.round(hi)} bpm</b></li>}{peak && <li>Peak <b>{hourLabel(peak.hour)}</b></li>}</ul>
       </div>
-    </Card>
+    </HpCard>
   );
 }
 
@@ -459,12 +460,12 @@ export function WorkoutsScene({ days }: { days: NoopDailyMetric[] }) {
         </>}
       </Scene>
       <div className="hp-row hp-row--wide">
-        {w ? <WorkoutTrace w={w} /> : <Card title="Heart rate" domain="effort"><p className="hp-empty">The heart-rate trace appears with your next workout.</p></Card>}
-        <Card title="This week" note="Daily effort" domain="effort">
+        {w ? <WorkoutTrace w={w} /> : <HpCard title="Heart rate" domain="effort"><p className="hp-empty">The heart-rate trace appears with your next workout.</p></HpCard>}
+        <HpCard title="This week" note="Daily effort" domain="effort">
           {week.length ? <div className="hp-bars" role="img" aria-label={`Effort by day: ${week.map((x) => `${weekday(x.d)} ${x.v != null ? x.v.toFixed(1) : "no data"}`).join(", ")}`}>
             {week.map((x) => <div key={x.d}><span className="hp-bar" style={css({ "--h": x.v != null ? Math.max(0.04, x.v / peakV) : 0.02, "--c": "var(--copper)" })} /><small>{weekday(x.d)}</small></div>)}
           </div> : <p className="hp-empty">Daily effort appears after the first scored day.</p>}
-        </Card>
+        </HpCard>
       </div>
     </>
   );
@@ -474,14 +475,14 @@ function WorkoutTrace({ w }: { w: NoopWorkout }) {
   const [load] = useLoad(() => read(() => bound.noopWorkoutHr(a, b), (v: HrPoint[]) => v.filter((p) => p.bpm != null).length < 2), `r3-hr-${a}`);
   const pts = (liveOnly(load) ?? []).filter((p): p is { ts: number; bpm: number } => p.bpm != null && p.ts >= a && p.ts <= b);
   const W = 640; const H = 160;
-  if (pts.length < 2) return <Card title="Heart rate" domain="effort"><p className="hp-empty">{load.state === "loading" ? "Reading heart rate…" : "The strap had no heart rate for this window."}</p></Card>;
+  if (pts.length < 2) return <HpCard title="Heart rate" domain="effort"><p className="hp-empty">{load.state === "loading" ? "Reading heart rate…" : "The strap had no heart rate for this window."}</p></HpCard>;
   const lo = Math.min(...pts.map((p) => p.bpm)); const hi = Math.max(...pts.map((p) => p.bpm));
   const step = Math.max(1, Math.floor(pts.length / 160));
   const thin = pts.filter((_, i) => i % step === 0);
   const line = catmull(thin.map((p) => [((p.ts - a) / Math.max(1, b - a)) * W, H - 8 - ((p.bpm - lo) / (hi - lo || 1)) * (H - 20)]));
   const avg = pts.reduce((s, p) => s + p.bpm, 0) / pts.length;
   return (
-    <Card title="Heart rate" note="Colour rises with heart rate" domain="effort">
+    <HpCard title="Heart rate" note="Colour rises with heart rate" domain="effort">
       <div className="hp-chart">
         <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Heart rate ${hhmm(a)} to ${hhmm(b)} JST: average ${Math.round(avg)}, lowest ${Math.round(lo)}, highest ${Math.round(hi)} bpm`}>
           <defs><linearGradient id="hp-hr-grad" x1="0" y1="1" x2="0" y2="0">{ZONE_TOKENS.map((c, i) => <stop key={i} offset={i / 4} stopColor={c} />)}</linearGradient></defs>
@@ -489,7 +490,7 @@ function WorkoutTrace({ w }: { w: NoopWorkout }) {
         </svg>
         <div className="hp-axis"><span>{hhmm(a)}</span><span>{Math.round(lo)}–{Math.round(hi)} bpm · avg {Math.round(avg)}</span><span>{hhmm(b)}</span></div>
       </div>
-    </Card>
+    </HpCard>
   );
 }
 
@@ -523,7 +524,7 @@ export function MonitorScene({ days }: { days: NoopDailyMetric[] }) {
           {vitals.length > 0 && <Chip tone={out ? "warn" : "up"}>{out ? `${out} of ${vitals.length} outside your usual` : `All ${vitals.length} vitals in your usual range`}</Chip>}
         </div>
       </Scene>
-      <Card title="Vitals" note="Today against your usual (middle half of 30 days)">
+      <HpCard title="Vitals" note="Today against your usual (middle half of 30 days)">
         {vitals.length === 0 ? <p className="hp-empty">Vitals appear after the first scored night.</p> : (
           <div className="hp-vitals">
             {vitals.map((v) => {
@@ -541,7 +542,7 @@ export function MonitorScene({ days }: { days: NoopDailyMetric[] }) {
             })}
           </div>
         )}
-      </Card>
+      </HpCard>
     </>
   );
 }

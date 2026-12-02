@@ -5,7 +5,8 @@ const invoke = vi.fn();
 vi.mock("@tauri-apps/api/core", () => ({ invoke: (...a: unknown[]) => invoke(...a) }));
 
 import { BREATH_PATTERNS, breathAt, clockOf, illnessModel, inAppAlerts, intakeToday, intervalAt, labMarkers, monitorRows, sleepExtrasModel, stressBand, stressModel, stressSummary } from "./noopPagesModel";
-import { BreathePanel, DataPanel, HealthMonitorPanel, LabBookPanel, LogPanel, StressPanel } from "./NoopPages";
+import { BreathePanel, DataPanel, HealthMonitorPanel, JournalLogCard, LabBookPanel, StressPanel, WorkoutForm } from "./NoopPages";
+import { QuickLogCard } from "./HealthRound2";
 
 const STRESS = { ok: true, day: "2026-12-02", personal: false, hours: [{ hour: 9, level: 0.6, meanHr: 70 }, { hour: 14, level: 2.4, meanHr: 95 }, { hour: 15, level: null }], dayMean: 1.5, peak: { hour: 14, level: 2.4 }, sustainedHigh: false, highStressMinutes: 60, activityMaskedHours: 1, hrOnlyFallback: false };
 const ILL = { ok: true, day: "2026-12-02", days: 40, level: "mild", message: "mild", score: 1.2, copy: "A few signals are mildly up (RHR +7).", firedSignals: ["rhr", "skinTemp"] };
@@ -81,19 +82,21 @@ describe("noop pages", () => {
     expect(await screen.findByText("Needs wiring")).toBeInTheDocument();
   });
   it("Health shows the illness watch and monitor rows", async () => {
-    invoke.mockImplementation(route({ whoop_illness: ILL, whoop_health_monitor: { fitnessAge: [{ day: "2026-12-01", value: 31.2 }], vo2max: [{ day: "2026-12-01", value: 44 }], bodyAge: [], vitality: [], sleepPerformance: [] } }));
+    invoke.mockImplementation(route({ whoop_illness: ILL, whoop_health_monitor: { fitnessAge: [{ day: "2026-12-01", value: 31.2 }], vo2max: [{ day: "2026-12-01", value: 44 }], bodyAge: [{ day: "2026-12-01", value: 33.4 }], vitality: [], sleepPerformance: [] } }));
     render(<HealthMonitorPanel />);
     expect(await screen.findByText("A few signals mildly up")).toBeInTheDocument();
     const tiles = await screen.findByLabelText("Health monitor");
-    await waitFor(() => expect(tiles.textContent).toContain("31.2yrs"));
-    expect(tiles.textContent).toContain("44.0ml/kg/min");
+    await waitFor(() => expect(tiles.textContent).toContain("33.4yrs"));
     expect(tiles.textContent).toContain("2026-12-01");
+    // Round 4: fitness age and VO2max lead the Health monitor scene, so the Long-term card doesn't repeat them.
+    expect(tiles.textContent).not.toContain("31.2yrs");
+    expect(tiles.textContent).not.toContain("44.0ml/kg/min");
   });
   it("Log saves water, a workout in JST and a journal answer", async () => {
     invoke.mockImplementation(route({ noop_intake_log: [], noop_intake_add: [{ ts: Math.floor(Date.now() / 1000), kind: "water", amount: 250 }], noop_workout_add: null, noop_journal_log: null }));
-    render(<LogPanel />);
-    fireEvent.click(screen.getByRole("button", { name: "Glass of water (250 ml)" }));
-    expect(await screen.findByText("250 ml")).toBeInTheDocument();
+    render(<><QuickLogCard /><WorkoutForm /><JournalLogCard /></>);
+    fireEvent.click(screen.getByRole("button", { name: /Water/ }));
+    await waitFor(() => expect(screen.getByRole("meter", { name: "Water today" })).toHaveAttribute("aria-valuenow", "250"));
     fireEvent.change(screen.getByLabelText("Day"), { target: { value: "2026-12-02" } });
     fireEvent.click(screen.getByRole("button", { name: "Save workout" }));
     const start = Date.parse("2026-12-02T07:00:00+09:00") / 1000;
@@ -114,11 +117,13 @@ describe("noop pages", () => {
       expect(screen.getByText(/Hold · 3/)).toBeInTheDocument();
     } finally { vi.useRealTimers(); }
   });
-  it("Lab Book lists markers and the lift log", async () => {
+  it("Lab Book lists markers only (lifting sessions moved to Training › Sessions)", async () => {
     invoke.mockImplementation(route({ noop_lab_book: [{ id: "1", markerKey: "ferritin", category: "blood", day: "2026-11-01", value: 80, valueText: null, unit: "ng/mL", source: "manual", note: null }], noop_lift_log: [{ startTs: Date.parse("2026-11-20T00:00:00Z") / 1000, endTs: 0, sport: "strength", source: "hevy", notes: null, sets: 12, volumeKg: 5400 }] }));
     render(<LabBookPanel />);
-    expect(await screen.findByRole("heading", { name: "Ferritin" })).toBeInTheDocument();
-    expect(await screen.findByText(/strength, 12 sets/)).toBeInTheDocument();
+    expect(await screen.findByText("Ferritin")).toBeInTheDocument();
+    expect(screen.getByRole("list", { name: "Lab markers" })).toHaveTextContent("80 ng/mL");
+    expect(screen.queryByText(/strength, 12 sets/)).toBeNull();
+    expect(invoke).not.toHaveBeenCalledWith("noop_lift_log", undefined, undefined);
   });
   it("Data & app keeps strap alarms off and imports on this Mac", async () => {
     invoke.mockImplementation(route({ whoop_stress: STRESS, whoop_illness: ILL, whoop_sync_status: { state: "off", enabled: false }, whoop_score_status: { available: true, running: false, last: null }, noop_import_file: { ok: true, message: "Imported 2 readings (1 markers)" } }));

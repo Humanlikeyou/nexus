@@ -1,11 +1,12 @@
 // design-1202 round 3: test-only values in the real command shapes for the premium health pages.
-import { NOOP_HYPNOGRAM, NOOP_SERIES_BY_KEY, NOOP_SNAPSHOT, NOOP_WORKOUTS, responses } from "./snapshot";
+import { NOOP_HYPNOGRAM, NOOP_SERIES_BY_KEY, NOOP_SNAPSHOT, NOOP_WORKOUTS, WORKOUT_ENGINE_EMPTY, responses } from "./snapshot";
 
 const day = (i: number) => new Date(Date.UTC(2026, 8, 30 + i)).toISOString().slice(0, 10);
 const series = (n: number, f: (i: number) => number) => Array.from({ length: n }, (_, i) => ({ day: day(i), value: f(i) }));
 const hours = [7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18].map((h, i) => ({ hour: h, startTs: 0, level: [0.4, 0.7, 1.1, 1.4, 0.9, 1.2, 2.1, 2.4, 1.8, 1.3, 0.8, 0.6][i], meanHr: 62 + i * 2, rmssd: 40 }));
 export const R3_DATA = {
   ...responses(),
+  ...WORKOUT_ENGINE_EMPTY,
   noop_recent_workouts: [{ ...NOOP_WORKOUTS[0], day: "2026-10-28", startedAt: "2026-10-28T07:10:00+09:00", endedAt: "2026-10-28T07:55:00+09:00" }, ...NOOP_WORKOUTS],
   noop_workout_hr: Array.from({ length: 168 }, (_, i) => { const ts = Date.parse("2026-10-28T00:00:00+09:00") / 1000 + i * 300; const h = i / 12; const run = h >= 7.15 && h <= 7.9; return { ts, bpm: h < 7.2 ? 50 + 3 * Math.sin(i / 7) : run ? 120 + 30 * Math.sin((h - 7.15) * 4) : 68 + 10 * Math.sin(i / 9) + (h > 13 && h < 14.2 ? 12 : 0) }; }),
   noop_hypnogram: NOOP_HYPNOGRAM,

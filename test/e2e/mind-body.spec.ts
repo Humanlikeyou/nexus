@@ -18,12 +18,15 @@ test.describe("Mind–Body", () => {
     await openMore(page);
     for (const name of ["Readiness", "Focus drivers", "Session body context"]) await expect(f.getByRole("heading", { level: 2, name })).toBeVisible();
     await expect(f.getByLabel(/^Readiness: (High|Moderate|Low)$/)).toBeVisible();
-    await expect(f.getByText("91% efficient")).toBeVisible();
+    // Round 4 (Taisun's pick 2a): a slim overview with no take; sleep, trends and training load live in Fitness only.
+    await expect(f.getByText("91% efficient")).toHaveCount(0);
+    for (const gone of ["Sleep", "Training load", "Week and month"]) await expect(f.getByRole("heading", { level: 2, name: gone, exact: true })).toHaveCount(0);
+    await expect(f.getByRole("button", { name: /Open Fitness/ })).toBeVisible();
     await expect(f.getByText("Collecting data: 1/15 sessions")).toBeVisible();
     await expect(f.getByText("n = 1 matched sessions")).toBeVisible();
     await expect(f.getByText("Correlation, not causation.")).toBeVisible();
     await expect(f.getByText("Personal estimates, not medical data.").last()).toBeVisible();
-    await expect(f.getByRole("img", { name: /^HRV, last \d+ days/ }).or(f.getByRole("group", { name: /^HRV, last \d+ days/ }))).toBeVisible();
+    await expect(f.getByRole("list", { name: "What's driving today" }).getByText("HRV", { exact: true })).toBeVisible();
     expect(consoleErrors).toEqual([]);
     await shot(page, `data-${theme}`);
   });
@@ -50,9 +53,10 @@ test.describe("Mind–Body", () => {
     await expect(f.getByRole("button", { name: "Retry" })).toBeVisible();
   });
 
-  test("Settings › Devices › WHOOP connection", async ({ page, theme }) => {
+  // Round 4 (Taisun's pick 4a): the WHOOP connection paths live once, in Settings › Health data.
+  test("Settings › Health data › WHOOP connection", async ({ page, theme }) => {
     await openApp(page, { theme });
-    const f = await openSettingsTab(page, "Devices");
+    const f = await openSettingsTab(page, "Health data");
     await openMore(page);
     await expect(f.getByRole("radio", { name: "Health sync (recommended)" })).toHaveAttribute("aria-checked", "true");
     await f.getByLabel("Health reader path").fill("relative/noop");

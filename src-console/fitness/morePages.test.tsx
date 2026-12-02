@@ -8,6 +8,7 @@ import { effect, normalCDF, rank, rankedSentence, sentence, shiftDay } from "./e
 import { editableSettings, keyLabel, normalise, notifPrefs, trendsCsv } from "./noopPagesModel";
 import { BackupCard, ExplorePanel, FusedDayCard, NapForm, OverlayChart, SettingsCard, TestCentreCard, WorkoutHrTrace, movesYou } from "./MorePages";
 import type { TrendsData } from "./noopData";
+import { setField } from "../../test/helpers/select";
 
 const route = (h: Record<string, unknown>) => (cmd: string) => (cmd in h ? Promise.resolve(h[cmd]) : Promise.reject("unknown"));
 beforeEach(() => { invoke.mockReset(); localStorage.clear(); vi.spyOn(console, "warn").mockImplementation(() => {}); });
@@ -70,7 +71,7 @@ describe("more pages", () => {
   it("nap form sends JST times", async () => {
     invoke.mockResolvedValue(true);
     render(<NapForm />);
-    fireEvent.change(screen.getByLabelText("Nap day"), { target: { value: "2026-12-01" } });
+    setField(screen.getByLabelText("Nap day"), "2026-12-01");
     fireEvent.click(screen.getByRole("button", { name: "Add nap" }));
     const s = Date.parse("2026-12-01T13:00:00+09:00") / 1000;
     await waitFor(() => expect(invoke).toHaveBeenCalledWith("noop_nap_add", { startTs: s, endTs: s + 1800 }, undefined));
@@ -80,7 +81,7 @@ describe("more pages", () => {
     invoke.mockImplementation(route({ noop_metric_catalog: [{ key: "recovery", source: "daily", count: 3, lastDay: "2026-12-01" }, { key: "vo2max_est", source: "series", count: 2, lastDay: "2026-12-01" }], noop_metric_any: [{ day: "2026-11-30", value: 44 }, { day: "2026-12-01", value: 45 }] }));
     render(<ExplorePanel />);
     expect(await screen.findByText("2 metrics")).toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText("Metric"), { target: { value: "series:vo2max_est" } });
+    setField(screen.getByLabelText("Metric"), "series:vo2max_est");
     await waitFor(() => expect(invoke).toHaveBeenCalledWith("noop_metric_any", { key: "vo2max_est", source: "series", days: 365 }, undefined));
   });
   it("overlay chart names both lines", () => {

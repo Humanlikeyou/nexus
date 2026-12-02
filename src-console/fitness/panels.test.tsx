@@ -10,31 +10,36 @@ import { HealthField } from "../screens/HealthScreen";
 import type { NoopDailyMetric, NoopHealthSnapshot, SystemSnapshot } from "../types";
 import { SleepDetailPanel } from "./SleepDetailPanel";
 import { TrendsExplorer } from "./TrendsExplorer";
-import { WorkoutsPanel } from "./WorkoutsPanel";
+import { chooseValue } from "../../test/helpers/select";
+import { TrainingSessions } from "./Training";
+
+/** Fitness › Training › Sessions with no plan sessions: the strap list the old Body › Workouts showed. */
+const WorkoutsPanel = () => <TrainingSessions plans={[]} links={new Map()} reload={() => {}} days={[]} />;
 
 const sampleOn = () => localStorage.setItem(SAMPLE_ADAPTERS_KEY, "1");
 beforeEach(() => { invoke.mockReset(); localStorage.removeItem(SAMPLE_ADAPTERS_KEY); vi.spyOn(console, "warn").mockImplementation(() => {}); });
 
 const workout = (over = {}) => ({ day: "2026-11-10", startedAt: "2026-11-10T07:10:00+09:00", endedAt: "2026-11-10T07:55:00+09:00", sport: "running", durationMin: 45, energyKcal: 300, avgHr: 140, maxHr: 170, strain: 9, distanceM: 6000, steps: 7000, zoneMinutes: [5, 15, 15, 8, 2], ...over });
 
-describe("WorkoutsPanel", () => {
+describe("Training › Sessions (was WorkoutsPanel)", () => {
   it("loading, then live rows with zone minutes as text", async () => {
     invoke.mockResolvedValue([workout(), workout({ startedAt: "2026-11-09T07:00:00+09:00", day: "2026-11-09", sport: "aikido", zoneMinutes: null, distanceM: null })]);
     render(<WorkoutsPanel />);
     expect(screen.getByRole("status")).toHaveTextContent("Loading workouts");
-    expect(await screen.findByRole("list", { name: "Workouts" })).toBeInTheDocument();
+    expect(await screen.findByRole("list", { name: "Sessions" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Running" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Aikido" })).toBeInTheDocument();
     expect(screen.getByRole("img", { name: "Running heart-rate zones: Zone 1 5m, Zone 2 15m, Zone 3 15m, Zone 4 8m, Zone 5 2m" })).toBeInTheDocument();
-    expect(screen.getByText("No zone data for this session.")).toBeInTheDocument();
+    expect(screen.queryByRole("img", { name: /^Aikido heart-rate zones/ })).toBeNull();
     expect(screen.getByText(/1 session has no zone data/)).toBeInTheDocument();
     expect(screen.queryByText("Sample data")).toBeNull();
   });
   it("changing the range asks again with that many days", async () => {
     invoke.mockResolvedValue([workout()]);
     render(<WorkoutsPanel />);
-    await screen.findByRole("list", { name: "Workouts" });
+    await screen.findByRole("list", { name: "Sessions" });
     fireEvent.click(screen.getByRole("radio", { name: "3 months" }));
-    await waitFor(() => expect(invoke).toHaveBeenLastCalledWith("noop_recent_workouts", { days: 90 }, undefined));
+    await waitFor(() => expect(invoke).toHaveBeenCalledWith("noop_recent_workouts", { days: 90 }, undefined));
   });
   it("empty: honest sentence, no numbers", async () => {
     invoke.mockResolvedValue([]);
@@ -54,12 +59,12 @@ describe("WorkoutsPanel", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("couldn't read workouts");
     expect(container.textContent).not.toMatch(/secret|sqlite|NOOP store/);
     fireEvent.click(screen.getByRole("button", { name: "Retry" }));
-    expect(await screen.findByRole("list", { name: "Workouts" })).toBeInTheDocument();
+    expect(await screen.findByRole("list", { name: "Sessions" })).toBeInTheDocument();
   });
   it("sample: tagged Sample data, no backend call", async () => {
     sampleOn();
     render(<WorkoutsPanel />);
-    expect(await screen.findByRole("list", { name: "Workouts" })).toBeInTheDocument();
+    expect(await screen.findByRole("list", { name: "Sessions" })).toBeInTheDocument();
     expect(screen.getByText("Sample data")).toBeInTheDocument();
     expect(invoke).not.toHaveBeenCalled();
   });
@@ -71,7 +76,7 @@ const T0 = Date.parse("2026-11-09T23:00:00+09:00") / 1000;
 const hypno = { day: "2026-11-10", startedAt: "", endedAt: "", segments: [{ start: T0, end: T0 + 3600, stage: "light" }, { start: T0 + 3600, end: T0 + 7200, stage: "deep" }, { start: T0 + 7200, end: T0 + 7800, stage: "awake" }, { start: T0 + 7800, end: T0 + 9600, stage: "rem" }] };
 
 describe("SleepDetailPanel", () => {
-  it("live: hypnogram with a text alternative, stage breakdown, 14-night charts", async () => {
+  it("live: hypnogram with a text alternative and stage breakdown; no 14-night charts (Last 14 days is in Insights)", async () => {
     invoke.mockResolvedValue(hypno);
     render(<SleepDetailPanel days={days} />);
     expect(screen.getByRole("status")).toHaveTextContent("Loading sleep stages");
@@ -79,28 +84,26 @@ describe("SleepDetailPanel", () => {
     expect(chart).toBeInTheDocument();
     expect(screen.getByRole("img", { name: /Time in each sleep stage: Deep 1h 0m/ })).toBeInTheDocument();
     expect(screen.getByText("Stage timeline as text")).toBeInTheDocument();
-    expect(screen.getByRole("img", { name: /^Time asleep, last 14 nights/ })).toBeInTheDocument();
+    expect(screen.queryByRole("img", { name: /^Time asleep, last 14 nights/ })).toBeNull();
     expect(invoke).toHaveBeenCalledWith("noop_hypnogram", { day: null }, undefined);
   });
   it("picking a night asks for that day", async () => {
     invoke.mockResolvedValue(hypno);
     render(<SleepDetailPanel days={days} />);
     await screen.findByRole("img", { name: /^Sleep stages/ });
-    fireEvent.change(screen.getByRole("combobox", { name: "Night to show" }), { target: { value: "2026-11-08" } });
+    chooseValue("Night to show", "2026-11-08");
     await waitFor(() => expect(invoke).toHaveBeenLastCalledWith("noop_hypnogram", { day: "2026-11-08" }, undefined));
   });
-  it("empty: no segments means no chart and an honest line; 14-night card still works from the snapshot", async () => {
+  it("empty: no segments means no chart and an honest line", async () => {
     invoke.mockResolvedValue(null);
     render(<SleepDetailPanel days={days} />);
     expect(await screen.findByText("No sleep stages yet.")).toBeInTheDocument();
     expect(screen.queryByRole("img", { name: /^Sleep stages/ })).toBeNull();
-    expect(screen.getByRole("img", { name: /^Time asleep/ })).toBeInTheDocument();
   });
   it("unwired and error states", async () => {
     invoke.mockRejectedValueOnce("NOOP has not created its local health store yet.");
     const { unmount } = render(<SleepDetailPanel days={[]} />);
     expect(await screen.findByText("Needs wiring")).toBeInTheDocument();
-    expect(screen.getByText("Nightly charts appear after two nights of sleep records.")).toBeInTheDocument();
     unmount();
     invoke.mockRejectedValueOnce("boom");
     render(<SleepDetailPanel days={days} />);
@@ -118,12 +121,12 @@ const seriesFor = (key: string) => ({ key, points: Array.from({ length: 40 }, (_
 const answer = () => invoke.mockImplementation(async (_c: string, a: { args: { key: string } }) => seriesFor(a.args.key));
 
 describe("TrendsExplorer", () => {
-  it("live: a chart with a text alternative, a metric picker with all 9, a tile per metric", async () => {
+  it("live: a chart with a text alternative and a tile per metric (the tiles are the picker)", async () => {
     answer();
     render(<TrendsExplorer />);
     const chart = await screen.findByRole("img", { name: /^Recovery, last 30 days: lowest/ });
     expect(chart).toBeInTheDocument();
-    expect(within(screen.getByLabelText("Metric")).getAllByRole("option")).toHaveLength(9);
+    expect(screen.queryByRole("combobox", { name: "Metric" })).toBeNull();
     expect(within(screen.getByRole("list", { name: "All metrics" })).getAllByRole("button")).toHaveLength(9);
     expect(screen.queryByText("Sample data")).toBeNull();
   });
@@ -136,7 +139,7 @@ describe("TrendsExplorer", () => {
     expect(screen.getByRole("button", { name: /^Sleep/ })).toHaveAttribute("aria-pressed", "true");
     fireEvent.click(screen.getByRole("radio", { name: "Week" }));
     expect(await screen.findByRole("img", { name: /^Sleep, last 7 days/ })).toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText("Metric"), { target: { value: "steps" } });
+    fireEvent.click(screen.getByRole("button", { name: /^Steps/ }));
     expect(await screen.findByRole("img", { name: /^Steps, last 7 days/ })).toBeInTheDocument();
     expect(invoke).toHaveBeenCalledTimes(9); // the range only slices what was read
   });
@@ -144,7 +147,7 @@ describe("TrendsExplorer", () => {
     invoke.mockImplementation(async (_c: string, a: { args: { key: string } }) => (a.args.key === "spo2" ? { key: "spo2", points: [] } : seriesFor(a.args.key)));
     render(<TrendsExplorer />);
     await screen.findByRole("img", { name: /^Recovery, last/ });
-    fireEvent.change(screen.getByLabelText("Metric"), { target: { value: "spo2" } });
+    fireEvent.click(screen.getByRole("button", { name: /^Blood oxygen/ }));
     expect(await screen.findByText("No blood oxygen readings yet.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /^Blood oxygen\s*No readings/ })).toBeInTheDocument();
   });
@@ -174,24 +177,33 @@ describe("Fitness tabs", () => {
   const dm = (d: string): NoopDailyMetric => night(d, 450);
   const ready: Partial<NoopHealthSnapshot> = { status: "ready", generatedAt: "2026-11-10T07:30:00+09:00", dataAgeDays: 0, deviceId: "noop-1", latestDay: "2026-11-10", today: dm("2026-11-10"), recentDays: [dm("2026-11-08"), dm("2026-11-09")], latestNight: null, latestSleep: null, battery: null, insights: [], message: null };
   const data: SystemSnapshot = { ...INITIAL_SNAPSHOT, refreshedAt: INITIAL_SNAPSHOT.refreshedAt + 1, noop: { ...INITIAL_SNAPSHOT.noop, ...ready } };
-  it("Today is the default; Sleep, Body and Insights open their sections (design-1202 round 2)", async () => {
+  it("Today is the default; Sleep, Training, Body and Insights open their sections (design-1202 rounds 2 and 4)", async () => {
     invoke.mockResolvedValue([]);
     const onOpen = vi.fn();
     const { container } = render(<HealthField data={data} onOpen={onOpen} />);
     const tabs = screen.getByRole("radiogroup", { name: "Fitness section" });
-    expect(within(tabs).getAllByRole("radio").map((r) => r.getAttribute("aria-label") ?? r.textContent)).toEqual(["Today", "Sleep", "Body", "Insights", "Mind ↗"]);
+    expect(within(tabs).getAllByRole("radio").map((r) => r.getAttribute("aria-label") ?? r.textContent)).toEqual(["Today", "Sleep", "Training", "Body", "Insights", "Mind ↗"]);
     expect(within(tabs).getByRole("radio", { name: "Today" })).toBeChecked();
     expect(container.querySelector(".fitness__row--today")).not.toBeNull();
     expect(screen.getByRole("heading", { name: "Your day so far" })).toBeInTheDocument();
-    fireEvent.click(within(tabs).getByRole("radio", { name: "Body" }));
+    // Round 4 (Taisun's pick 1a): one Training tab; no Workout button in the hero, no Workouts under Body.
+    expect(screen.queryByRole("button", { name: "Workout" })).toBeNull();
+    fireEvent.click(within(tabs).getByRole("radio", { name: "Training" }));
     expect(container.querySelector(".fitness__row--today")).toBeNull();
-    expect(await screen.findByRole("heading", { name: "Workouts" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Sessions" })).toBeInTheDocument();
+    expect(within(screen.getByRole("radiogroup", { name: "Training section" })).getAllByRole("radio").map((r) => r.textContent)).toEqual(["Sessions", "Plans", "Library"]);
+    fireEvent.click(within(tabs).getByRole("radio", { name: "Body" }));
     const body = screen.getByRole("radiogroup", { name: "Body section" });
-    expect(within(body).getAllByRole("radio").map((r) => r.getAttribute("aria-label") ?? r.textContent)).toEqual(["Workouts", "Stress", "Health monitor", "Breathe"]);
+    expect(within(body).getAllByRole("radio").map((r) => r.getAttribute("aria-label") ?? r.textContent)).toEqual(["Stress", "Health monitor", "Breathe"]);
+    expect(await screen.findByRole("heading", { name: "Hour by hour" })).toBeInTheDocument();
     fireEvent.click(within(tabs).getByRole("radio", { name: "Sleep" }));
     expect(await screen.findByRole("heading", { name: "Sleep stages" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Naps" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Add a nap" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Last 14 nights" })).toBeNull();
     fireEvent.click(within(tabs).getByRole("radio", { name: "Insights" }));
     expect(await screen.findByRole("heading", { name: "Trends" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "What the numbers say" })).toBeInTheDocument();
     expect(within(screen.getByRole("radiogroup", { name: "Insights section" })).getAllByRole("radio").map((r) => r.getAttribute("aria-label") ?? r.textContent)).toEqual(["Trends", "What moves you", "Lab Book"]);
     fireEvent.click(within(tabs).getByRole("radio", { name: "Mind ↗" }));
     expect(onOpen).toHaveBeenCalledWith({ id: "mindbody", view: "neuro" });
