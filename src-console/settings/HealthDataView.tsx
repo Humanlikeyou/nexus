@@ -26,7 +26,7 @@ export function HealthDataView({ adapter, data }: { adapter?: StandaloneAdapter;
   const strapOn = useStrapOn();
   return (
     <div className="settings hx-health-data fx pk-host" data-tab="health-data">
-      <PageHero title="Settings" statement="Health data, all on this Mac" />
+      <PageHero title="Health data" statement="Strap, store and imports" />
       <HpPage domain="charge" label="Health data">
       <HealthDataScene />
       <Group id="hd-strap" title="WHOOP strap">

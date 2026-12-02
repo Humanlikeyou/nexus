@@ -30,7 +30,7 @@ export function WhoopPanel({ adapter, data, embedded = false }: { adapter: Stand
   const detail = !w ? <>{data.noop.generatedAt ? `Health data updated ${dateTime(data.noop.generatedAt)}` : "Pair, sync and battery for your strap"} <DataTag kind="wire" /></>
     : locked ? `Amara reads your health data for now · ${w.lastSync.toLowerCase()}` : `Synced ${w.lastSync.replace(/ ·.*/, "")} · battery ${battery ?? "—"}% · live heart rate ${w.liveHr === "live" ? "on" : "off"}`;
   return (
-    <>
+    <div className={embedded ? "sa-whoop sa-whoop--embedded" : "sa-whoop"} style={{ display: "contents" }}>
       {embedded ? <p className="pk-note sa-whoop-line">{statement} · {detail}</p> : <PageHero title="Devices" statement={statement} detail={detail} />}
       {locked && (
         <div className="pk-lock" role="region" aria-label="WHOOP handover">
@@ -103,6 +103,6 @@ export function WhoopPanel({ adapter, data, embedded = false }: { adapter: Stand
         <p>WHOOP 4 needs no account and no password. Re-pairing never deletes health history.</p>
         <div className="pk-sheet__actions"><Button size="small" variant="secondary" onClick={() => setPairing(false)}>Cancel</Button><Button size="small" variant="primary" disabled>Pair</Button></div>
       </Dialog>
-    </>
+    </div>
   );
 }

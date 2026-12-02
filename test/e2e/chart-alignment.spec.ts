@@ -19,7 +19,8 @@ async function openOverview(page: Page, theme: "light" | "dark") {
   await openApp(page, { theme });
   await navButton(page, "Mind–Body").click();
   const field = activeField(page, "Mind–Body");
-  await field.locator(".mb-chart").first().waitFor();
+  await field.locator(".mb-drivers li").first().waitFor();
+  await field.locator(".mind-body__chart").first().waitFor();
   await routeSettled(page);
   return field;
 }
@@ -28,54 +29,34 @@ for (const size of SIZES) {
   test.describe(`${size.width}x${size.height}`, () => {
     test.beforeEach(async ({ page }) => { await page.setViewportSize(size); });
 
-    test("Mind–Body: every plot shares the same left and right edges", async ({ page, theme }) => {
+    // design-1202 round 4 (Taisun's pick 2a): the overview is slim (Readiness, Focus drivers, Session body context);
+    // the Sleep, Trends and Training load plots live in Fitness. What remains still shares one grid.
+    test("Mind–Body: headers, driver values and the focus plot sit on one grid", async ({ page, theme }) => {
       await openOverview(page, theme);
-      for (const range of ["Month", "Week"]) {
-        await page.getByRole("radio", { name: range, exact: true }).click();
-        await page.waitForTimeout(50);
-        // design-1110c C7/C8: Sleep and Trends rows stack the header above a full-width plot, so those plots span the card's content edges.
-        const [section] = await boxes(page, ".mb-section");
-        const stacked = await boxes(page, ".mind-body .mb-row--stack [data-plot]");
-        expect(stacked.length).toBeGreaterThanOrEqual(6);
-        sameEdges(stacked, { left: section.inner, right: section.innerRight }, `${range} stacked`);
-        // The remaining rows keep the label column: their plots still share one left and right edge.
-        const plots = await boxes(page, ".mind-body .mb-row:not(.mb-row--stack) [data-plot]");
-        expect(plots.length).toBeGreaterThanOrEqual(2);
-        sameEdges(plots, plots[0], range);
-        // Load bars and the scatter are on it.
-        expect((await boxes(page, ".mind-body .mind-body__chart svg, .mind-body .gfx--load")).length).toBeGreaterThanOrEqual(2);
-        sameEdges(await boxes(page, ".mind-body .mind-body__chart svg, .mind-body .gfx--load"), plots[0], `${range} svg`);
-      }
-    });
-
-    test("Mind–Body: labels, drivers and the table sit on the same grid as the plots", async ({ page, theme }) => {
-      await openOverview(page, theme);
-      const [plot] = await boxes(page, ".mind-body .mb-row:not(.mb-row--stack) [data-plot]");
-      const [section] = await boxes(page, ".mb-section");
-      for (const head of await boxes(page, ".mb-row__head, .mb-row--stack .chart-head")) expect(Math.abs(head.left - section.inner)).toBeLessThanOrEqual(TOLERANCE);
-      for (const value of await boxes(page, ".mb-drivers__value")) expect(Math.abs(value.left - plot.left), "driver values").toBeLessThanOrEqual(TOLERANCE);
-      const [week] = await boxes(page, ".mb-table thead th:nth-child(2)");
-      expect(Math.abs(week.left - plot.left), "table columns").toBeLessThanOrEqual(TOLERANCE);
+      const sections = await boxes(page, ".mb-section");
+      expect(sections.length).toBe(3);
+      sameEdges(sections, sections[0], "sections");
+      const [section] = sections;
+      const plots = await boxes(page, ".mind-body .mb-row [data-plot]");
+      expect(plots.length).toBeGreaterThanOrEqual(1);
+      const [plot] = plots;
+      for (const head of await boxes(page, ".mb-row__head")) expect(Math.abs(head.left - section.inner), "row head").toBeLessThanOrEqual(TOLERANCE);
+      expect(plot.right).toBeLessThanOrEqual(section.innerRight + TOLERANCE);
+      const values = await boxes(page, ".mb-drivers__value");
+      expect(values.length).toBeGreaterThanOrEqual(3);
+      for (const v of values) expect(Math.abs(v.left - values[0].left), "driver values").toBeLessThanOrEqual(TOLERANCE);
       for (const line of await boxes(page, ".mb-drivers__usual")) expect(Math.abs(line.right - section.innerRight), "usual column").toBeLessThanOrEqual(TOLERANCE);
     });
 
     test("Mind–Body: nothing overflows its plot", async ({ page, theme }) => {
       await openOverview(page, theme);
-      const inside = await page.locator(".mb-chart").evaluateAll((charts) => charts.map((chart) => {
+      const inside = await page.locator(".mind-body__chart").evaluateAll((charts) => charts.map((chart) => {
         const box = chart.getBoundingClientRect();
-        const dot = chart.querySelector(".mb-chart__now")?.getBoundingClientRect();
-        const line = chart.querySelector("path")?.getBoundingClientRect();
-        return { dot: dot ? dot.left >= box.left - .5 && dot.right <= box.right + .5 : true, line: line ? line.left >= box.left - .5 && line.right <= box.right + .5 : true };
+        return [...chart.querySelectorAll(".mind-body__dot, path")].every((el) => { const r = el.getBoundingClientRect(); return r.width === 0 || (r.left >= box.left - .5 && r.right <= box.right + .5); });
       }));
-      expect(inside.length).toBeGreaterThanOrEqual(5);
-      expect(inside.every((item) => item.dot && item.line)).toBe(true);
-      // The SVG fallback load chart (no WebGL): its bars fill the plot edge to edge. The Three.js chart keeps an axis gutter and is held to the plot edges above.
-      const bars = await boxes(page, ".mind-body__bar");
-      const chart = (await boxes(page, ".mind-body__chart"))[0];
-      if (bars.length > 0) {
-        expect(Math.abs(bars[0].left - chart.left), "first bar").toBeLessThanOrEqual(TOLERANCE);
-        expect(Math.abs(bars[bars.length - 1].right - chart.right), "last bar").toBeLessThanOrEqual(TOLERANCE);
-      }
+      expect(inside.length).toBeGreaterThanOrEqual(1);
+      expect(inside.every(Boolean)).toBe(true);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), "no sideways scroll").toBe(true);
     });
 
     test("Fitness: rings and detail rows share three columns", async ({ page, theme }) => {

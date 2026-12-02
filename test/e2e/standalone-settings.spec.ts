@@ -13,7 +13,7 @@ const preview = (page: Page, opts: Record<string, unknown> = {}) => page.addInit
   localStorage.setItem("nexus.standalonePreview", JSON.stringify(o));
 }, opts);
 
-const TABS = ["General", "Services", "Devices", "Notifications", "Backup"];
+const TABS = ["General", "Services", "Devices", "Health data", "Notifications", "Backup"];
 for (const sample of [false, true]) {
   for (const tab of TABS) {
     test(`(1111s) Settings › ${tab}${sample ? " with sample adapters" : ""}: axe clean (incl. 4.5:1), no NOOP/OpenClaw framing, honest tags`, async ({ page, theme }) => {
@@ -23,8 +23,10 @@ for (const sample of [false, true]) {
       await expect(field.getByRole("heading", { level: 1 })).toHaveText(tab === "General" ? "Settings" : tab);
       await page.waitForTimeout(300);
       expect(await blocking(page)).toEqual([]);
-      expect(await field.textContent()).not.toMatch(FORBIDDEN);
-      if (!sample) await expect(field.getByText("Sample data")).toHaveCount(0);
+      // Health data is the strap-takeover page (round 2/3, approved): it names the health reader on purpose. Its WHOOP panel doesn't.
+      expect(await (tab === "Health data" ? field.locator(".sa-whoop") : field).textContent()).not.toMatch(FORBIDDEN);
+      // Round 4 (pick 4a): Devices lists the snapshot's own rows; the sample WHOOP panel lives in Health data.
+      if (!sample || tab === "Devices") await expect(field.getByText("Sample data")).toHaveCount(0);
       else await expect(field.getByText("Sample data").first()).toBeVisible();
     });
   }
@@ -81,14 +83,14 @@ test("(1111s) Notifications: no quiet hours or rate limit; the token is write-on
   await expect(field.getByRole("button", { name: "Change…" })).toBeVisible(); // token row now reads Set
 });
 
-test("(1111s) Devices: the takeover notice shows only during the transition", async ({ page, theme }) => {
+test("(1111s) Health data: the takeover notice shows only during the transition", async ({ page, theme }) => {
   await preview(page, { whoopOwner: "legacy" });
   await openApp(page, { theme, reduceMotion: true });
-  const field = await openSettingsTab(page, "Devices");
+  const field = await openSettingsTab(page, "Health data");
   await expect(field.getByRole("heading", { name: "Another app is using your WHOOP; Amara will take over" })).toBeVisible();
   await expect(field.getByRole("button", { name: "Sync Now" })).toBeDisabled();
   expect(await blocking(page)).toEqual([]);
-  expect(await field.textContent()).not.toMatch(FORBIDDEN);
+  expect(await field.locator(".sa-whoop").textContent()).not.toMatch(FORBIDDEN);
 });
 
 test("(1111s) Backup: restore asks first and saves today; first-run opens from General and walks its steps", async ({ page, theme }) => {
