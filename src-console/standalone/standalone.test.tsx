@@ -87,6 +87,11 @@ describe("Services", () => {
 describe("Notifications (Telegram relay)", () => {
   it("no quiet hours and no rate limit: only the switch, the keys, the alert choices and the preview", () => {
     const { container } = render(<NotificationsView adapter={sampleStandalone()} />);
+    // Round 4 (Taisun's pick 4a): health alerts live here too, in their own card; the relay itself still has no quiet hours or rate limit.
+    const health = container.querySelector(".sa-health-alerts");
+    expect(health).not.toBeNull();
+    expect(within(health as HTMLElement).getByRole("heading", { name: "Health alerts" })).toBeInTheDocument();
+    health?.remove();
     expect(container.textContent).not.toMatch(/Quiet hours|At most|\/ 30 min|per hour|quiet/i);
     expect(screen.getByRole("switch", { name: "Telegram relay" })).toHaveAttribute("aria-checked", "true");
     expect(screen.getByRole("group", { name: "Alerts to send" }).querySelectorAll("button")).toHaveLength(7);

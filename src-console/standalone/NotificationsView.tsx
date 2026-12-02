@@ -4,6 +4,8 @@ import { valueOf } from "../lib/sampleAdapters";
 import { ALERT_KINDS, type AlertKind, type Outcome, type SecretName, type StandaloneAdapter } from "./adapters";
 import { KeyState, SaCard, WireNote } from "./parts";
 import { SecretSheet } from "./SecretSheet";
+import { HealthNotificationsCard } from "../fitness/NoopPages";
+import "../fitness/fitness.css";
 
 /** Plain-words result of Send Test (decision 0042): outbound off, declined, missing keys, or a Telegram error each say so. */
 export function sendTestNote(r: Outcome): string {
@@ -82,6 +84,8 @@ export function NotificationsView({ adapter }: { adapter: StandaloneAdapter }) {
         onClose={(saved, wired) => { setSheet(null); if (!wired) setNote("Saving to the Keychain needs wiring. Nothing was stored."); else if (saved) savedNote("telegram_bot_token"); bump((n) => n + 1); }} />
       <SecretSheet open={sheet === "telegram_chat_id"} name="telegram_chat_id" title="Telegram chat" intro="Paste your chat ID. Only this chat receives messages." set={chat} adapter={adapter}
         onClose={(saved, wired) => { setSheet(null); if (!wired) setNote("Saving to the Keychain needs wiring. Nothing was stored."); else if (saved) savedNote("telegram_chat_id"); bump((n) => n + 1); }} />
+      {/* design-1202 round 4 (Taisun's pick 4a): the in-app health alerts moved here from Settings › Health data. */}
+      <div className="fx sa-health-alerts"><HealthNotificationsCard /></div>
     </div>
   );
 }

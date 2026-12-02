@@ -8,7 +8,6 @@ import { dateTime, humanize } from "../lib/format";
 import { AllowClaudeGroup } from "../settings/AllowClaude";
 import { StartupGroup } from "../settings/OpenAtLogin";
 import { HomeAssistantSettingsGroup } from "../settings/HomeAssistantSettingsGroup";
-import { NoopSettingsGroup } from "../settings/NoopSettingsGroup";
 import { HealthDataView } from "../settings/HealthDataView";
 import type { MuseDevice, SystemSnapshot } from "../types";
 import { Button, InsetGroup, ListRow, More, PageHero, SegmentedControl, Toggle, Wordmark } from "../ui";
@@ -23,7 +22,6 @@ import { NotificationsView } from "../standalone/NotificationsView";
 import { TelegramCheckins } from "../settings/TelegramCheckins";
 import { BackupView } from "../standalone/BackupView";
 import { UpdatesSection } from "../standalone/UpdatesSection";
-import { WhoopPanel } from "../standalone/WhoopPanel";
 import { VoiceField } from "./VoiceScreen";
 import { MemorySection } from "../personal/PageViews";
 import { personalAdapter } from "../personal/adapters";
@@ -81,18 +79,15 @@ export function SettingsField(props: SettingsFieldProps) {
   // Execution-integrity completion (Taisun's prompt, 2026-11-27): action history and skill review.
   if (tab === "actions") return <div className="page-inset cc-page settings-tab pk-host" data-tab="actions" id="actions"><ActionsAndSkills /></div>;
   if (tab === "memory") return <div className="page-inset cc-page settings-tab" data-tab="memory" id="memory"><MemorySection adapter={personalAdapter()} /></div>;
-  if (tab === "health-data") return <div className="page-inset cc-page settings-tab" data-tab="health-data" id="health-data"><HealthDataView /></div>;
+  if (tab === "health-data") return <div className="page-inset cc-page settings-tab" data-tab="health-data" id="health-data"><HealthDataView adapter={adapter} data={data} /></div>;
   if (tab === "devices") return (
     <div className="page-inset cc-page settings-tab pk-host sa-page" data-tab="devices">
-      <WhoopPanel adapter={adapter} data={data} />
-      <DevicesGroup data={data} devices={devices} operation={operation} error={error} onScan={onScan} onConnect={onConnect} onDisconnect={onDisconnect} onRetry={onRetry} />
+      <PageHero title="Devices" statement="Strap, headband and home" />
+      {/* design-1202 round 4 (Taisun's pick 4a): one WHOOP row, in Devices. Pairing, sync, the store, imports and the
+          WHOOP connection paths live once, in Settings › Health data. */}
+      <DevicesGroup data={data} devices={devices} operation={operation} error={error} onScan={onScan} onConnect={onConnect} onDisconnect={onDisconnect} onRetry={onRetry}
+        onOpenHealthData={props.onOpenView ? () => props.onOpenView?.("health-data") : undefined} />
       <HomeAssistantSettingsGroup onOpenSmartHome={props.onOpenSmartHome} />
-      <NoopSettingsGroup />
-      {/* design-1202 round 2 (Taisun's pick 4): the NOOP import and strap rows moved to Settings › Health data. */}
-      <InsetGroup title="Health import and strap">
-        <ListRow title="Moved to Health data" subtitle="Your health history import, the health store and who owns the strap."
-          accessory={props.onOpenView ? <Button size="small" variant="secondary" onClick={() => props.onOpenView?.("health-data")}>Open Health data</Button> : undefined} />
-      </InsetGroup>
     </div>
   );
   return <GeneralTab {...props} adapter={adapter} />;

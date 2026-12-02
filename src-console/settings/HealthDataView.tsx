@@ -1,46 +1,58 @@
+import type { ReactNode } from "react";
 import { More, PageHero } from "../ui";
+import type { SystemSnapshot } from "../types";
+import type { StandaloneAdapter } from "../standalone/adapters";
+import { WhoopPanel } from "../standalone/WhoopPanel";
 import { AutomationsCard, FusedCard } from "../fitness/ComparePanel";
-import { BackupCard, FusedDayCard, SettingsCard, TestCentreCard } from "../fitness/MorePages";
-import { HealthNotificationsCard, ImportsCard, LimitsCard, StrapControlsCard, useStrapOn } from "../fitness/NoopPages";
+import { FusedDayCard, SettingsCard, TestCentreCard } from "../fitness/MorePages";
+import { ImportsCard, LimitsCard, StrapControlsCard, useStrapOn } from "../fitness/NoopPages";
 import { StorageCard, TakeoverStepper } from "../fitness/HealthRound2";
 import { StrapPanel } from "../fitness/StrapPanel";
+import { NoopSettingsGroup } from "./NoopSettingsGroup";
 import { NoopTakeoverGroup } from "./NoopTakeoverGroup";
 import { HealthDataScene, HpPage, StrapOnlyPreview } from "../fitness/Round3";
 import "../fitness/fitness.css";
 
+function Group({ id, title, children }: { id: string; title: string; children: ReactNode }) {
+  return <section className="hx-group" aria-labelledby={id}><h2 id={id} className="hx-group__title">{title}</h2>{children}</section>;
+}
+
 /**
- * Settings › Health data (design-1202 round 2, Taisun's picks 3 and 4): where the health data comes from, how
- * much is on this Mac, the strap takeover, notifications, backup and the advanced NOOP pieces. The NOOP import
- * and strap rows moved here from Settings › Devices, which keeps a link. Round 3 (Dec 2): a premium scene leads
- * the page, and the strap-only controls show greyed out until Amara owns the strap (Taisun's pick).
+ * Settings › Health data (design-1202 round 2 → round 4, Taisun's pick 4a): the one home for the strap, the
+ * health store and imports. Devices keeps a single WHOOP row that opens this page; Notifications and Backup
+ * have their own tabs. The strap-only controls stay greyed until Amara owns the strap (round 3 pick).
  */
-export function HealthDataView() {
+export function HealthDataView({ adapter, data }: { adapter?: StandaloneAdapter; data?: SystemSnapshot }) {
   const strapOn = useStrapOn();
   return (
     <div className="settings hx-health-data fx pk-host" data-tab="health-data">
       <PageHero title="Settings" statement="Health data, all on this Mac" />
       <HpPage domain="charge" label="Health data">
       <HealthDataScene />
-      <div className="hx-row hx-row--g2">
-        <NoopTakeoverGroup />
-        <StorageCard />
-      </div>
-      <TakeoverStepper />
-      <div className="hx-row hx-row--g2">
-        <StrapPanel />
-        <ImportsCard />
-      </div>
-      <div className="hx-row hx-row--g2">
-        <HealthNotificationsCard />
-        <BackupCard />
-      </div>
-      <More label="Advanced">
+      <Group id="hd-strap" title="WHOOP strap">
+        {adapter && data && <WhoopPanel adapter={adapter} data={data} embedded />}
+        <div className="hx-row hx-row--g2">
+          <StrapPanel />
+          <NoopTakeoverGroup />
+        </div>
+        <TakeoverStepper />
+      </Group>
+      <Group id="hd-store" title="Store and imports">
+        <div className="hx-row hx-row--g2">
+          <StorageCard />
+          <ImportsCard />
+        </div>
+        <NoopSettingsGroup />
+      </Group>
+      <Group id="hd-body" title="Body and goals">
+        <SettingsCard />
+      </Group>
+      <More label="Checks and strap-only controls">
         <div className="fx">
-          <SettingsCard />
           <TestCentreCard />
+          <LimitsCard />
           <FusedCard />
           <FusedDayCard />
-          <LimitsCard />
           {strapOn ? <><StrapControlsCard strapOn={strapOn} /><AutomationsCard strapOn /></> : (
             <StrapOnlyPreview><StrapControlsCard strapOn={false} /><AutomationsCard strapOn={false} /></StrapOnlyPreview>
           )}

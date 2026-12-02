@@ -13,7 +13,7 @@ export const TAKEOVER_TITLE = "Another app is using your WHOOP; Amara will take 
  * Settings › Devices › WHOOP 4 (design-1111s s6a–s6c). Health sync is built into Amara.
  * The single-owner notice shows only during the transition, while a legacy helper still holds the strap.
  */
-export function WhoopPanel({ adapter, data }: { adapter: StandaloneAdapter; data: SystemSnapshot }) {
+export function WhoopPanel({ adapter, data, embedded = false }: { adapter: StandaloneAdapter; data: SystemSnapshot; /** Settings › Health data (round 4): no page hero, no Other devices card. */ embedded?: boolean }) {
   const [, bump] = useState(0);
   const [pairing, setPairing] = useState(false);
   const [confirm, setConfirm] = useState(false);
@@ -31,7 +31,7 @@ export function WhoopPanel({ adapter, data }: { adapter: StandaloneAdapter; data
     : locked ? `Amara reads your health data for now · ${w.lastSync.toLowerCase()}` : `Synced ${w.lastSync.replace(/ ·.*/, "")} · battery ${battery ?? "—"}% · live heart rate ${w.liveHr === "live" ? "on" : "off"}`;
   return (
     <>
-      <PageHero title="Devices" statement={statement} detail={detail} />
+      {embedded ? <p className="pk-note sa-whoop-line">{statement} · {detail}</p> : <PageHero title="Devices" statement={statement} detail={detail} />}
       {locked && (
         <div className="pk-lock" role="region" aria-label="WHOOP handover">
           <span className="pk-lock__ic" aria-hidden="true">🔒</span>
@@ -89,9 +89,9 @@ export function WhoopPanel({ adapter, data }: { adapter: StandaloneAdapter; data
               <Row title="Lucid Dream cues" sub="From this Mac through the strap"><Toggle aria-label="Lucid cues" checked={w.lucid} onCheckedChange={(v) => { void act(v ? "lucid_on" : "lucid_off", v ? "Lucid cues on." : "Lucid cues off."); }} /></Row>
             </>) : <WireNote>Needs wiring: where your health history lives and when it was last checked.</WireNote>}
           </SaCard>
-          <SaCard title="Other devices">
+          {!embedded && <SaCard title="Other devices">
             <Row title="Muse headband" sub={w?.muse ?? "In-app Bluetooth"}>{data.muse.connected ? <StatusText kind="ok">Connected</StatusText> : <StatusText kind="ok">Ready</StatusText>}</Row>
-          </SaCard>
+          </SaCard>}
         </div>
       </div>
       {note && <p className="pk-note" role="status">{note}</p>}

@@ -17,6 +17,8 @@ export type DevicesGroupProps = {
   onConnect: (device: MuseDevice) => void;
   onDisconnect: () => void;
   onRetry?: () => void;
+  /** Settings › Devices (round 4, pick 4a): the WHOOP row points to Health data, its one home. */
+  onOpenHealthData?: () => void;
 };
 
 function noopBadge(status: SystemSnapshot["noop"]["status"]): { tone: Tone; label: string } {
@@ -26,7 +28,7 @@ function noopBadge(status: SystemSnapshot["noop"]["status"]): { tone: Tone; labe
   return { tone: "neutral", label: "Unavailable" };
 }
 
-export function DevicesGroup({ data, devices, operation, error, onScan: scan, onConnect, onDisconnect, onRetry }: DevicesGroupProps) {
+export function DevicesGroup({ data, devices, operation, error, onScan: scan, onConnect, onDisconnect, onRetry, onOpenHealthData }: DevicesGroupProps) {
   const { muse, noop } = data;
   const [scanned, setScanned] = useState(false);
   const onScan = () => { setScanned(true); scan(); };
@@ -53,7 +55,10 @@ export function DevicesGroup({ data, devices, operation, error, onScan: scan, on
           value={battery}
           accessory={noopDown && onRetry
             ? <Button variant="secondary" size="small" icon={RefreshCw} onClick={onRetry}>Retry</Button>
-            : <Badge tone={nb.tone}>{nb.label}</Badge>} />
+            : <span className="settings__row-actions">
+                <Badge tone={nb.tone}>{nb.label}</Badge>
+                {onOpenHealthData && <Button variant="secondary" size="small" onClick={onOpenHealthData}>Open Health data</Button>}
+              </span>} />
       </InsetGroup>
       {error && (
         <div className="settings__alert" role="alert">

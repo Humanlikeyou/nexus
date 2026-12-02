@@ -4,6 +4,8 @@ import { valueOf } from "../lib/sampleAdapters";
 import { BACKUP_CONTENTS, BACKUP_DEFAULTS, type RestorePreview, type StandaloneAdapter } from "./adapters";
 import { Bar, KeyState, Row, SaCard, WireNote } from "./parts";
 import { BackupSection, RESTORE_SAFETY_NOTE, RESTORE_WARNING } from "../settings/BackupSection";
+import { BackupCard } from "../fitness/MorePages";
+import "../fitness/fitness.css";
 
 /** Wording for the verify result: only a per-file sha256 match is called a checksum. */
 const checkWord = (l: { checksumOk: boolean | null; checks?: string }) => (l.checksumOk === null ? "not checked yet" : l.checksumOk ? (l.checks === "sha256" ? "checksum OK" : "readable, no key files found") : "check failed");
@@ -159,6 +161,8 @@ export function BackupView({ adapter }: { adapter: StandaloneAdapter }) {
         <div className="pk-sheet__actions"><Button size="small" variant="secondary" onClick={closeRestore}>Cancel</Button><Button size="small" variant="destructive" disabled={!ready || !ready.checksumOk} onClick={runRestore}>Save Today, Then Restore</Button></div>
       </Dialog>
       <KeyFileSheet open={keySheet} adapter={adapter} onClose={(m) => { setKeySheet(false); if (m) setNote(m); bump((n) => n + 1); }} />
+      {/* design-1202 round 4 (Taisun's pick 4a): the health store's own backups moved here from Settings › Health data. */}
+      <div className="fx sa-health-backup"><BackupCard /></div>
     </div>
   );
 }

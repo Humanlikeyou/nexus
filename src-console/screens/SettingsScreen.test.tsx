@@ -52,11 +52,19 @@ describe("Settings (§11) + Devices (§9)", () => {
     expect(screen.getAllByText("Unavailable").length).toBeGreaterThanOrEqual(2);
   });
   it("design-1111s tabs: each tab renders its own page, old anchors land on their tab", () => {
-    const { unmount } = render(<SettingsField data={snap()} {...base} view="devices" />);
+    const onOpenView = vi.fn();
+    const { unmount } = render(<SettingsField data={snap()} {...base} view="devices" onOpenView={onOpenView} />);
     expect(screen.getByRole("heading", { level: 1, name: "Devices" })).toBeInTheDocument();
     expect(document.getElementById("home-assistant")).not.toBeNull();
-    expect(document.getElementById("noop-settings")).not.toBeNull();
+    // Round 4 (Taisun's pick 4a): Devices has one WHOOP row; the strap, store and imports live only in Health data.
+    expect(screen.getByText("WHOOP 4")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Open Health data" }));
+    expect(onOpenView).toHaveBeenCalledWith("health-data");
+    expect(document.getElementById("noop-settings")).toBeNull();
     unmount();
+    const hd = render(<SettingsField data={snap()} {...base} view="health-data" />);
+    expect(document.getElementById("noop-settings")).not.toBeNull();
+    hd.unmount();
     render(<SettingsField data={snap()} {...base} view="home-assistant" />);
     expect(screen.getByRole("heading", { level: 1, name: "Devices" })).toBeInTheDocument();
   });
