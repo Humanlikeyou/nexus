@@ -81,6 +81,9 @@ export function makeLiveRoadmaps(deps: RoadmapDeps = defaultDeps): LiveRoadmapAd
   const lastWrite = new Map<string, string>(); // `${goalId}/${stepId}` -> History id, for Undo
   const cache = new Map<string, Roadmap | null>();
   const loading = new Set<string>();
+  // goalId -> the day its roadmap read failed. Like the question below, a failed read waits for the next day (or an
+  // explicit reload/write): re-reading on every render looped render -> fail -> notify -> render and froze the page.
+  const failedDay = new Map<string, string>();
   let question: StepQuestion | null | undefined; // undefined = not read yet
   let questionDay = "";
   // a failed load waits for the next day: retrying on every render spun forever (it froze Enterprise under the e2e mock)
@@ -88,7 +91,7 @@ export function makeLiveRoadmaps(deps: RoadmapDeps = defaultDeps): LiveRoadmapAd
   let questionLoading = false;
 
   async function loadRoadmap(goalId: string): Promise<void> {
-    try { cache.set(goalId, mapRoadmap(await deps.call("roadmap_get", { goalId }))); } catch { /* stays as it was */ }
+    try { cache.set(goalId, mapRoadmap(await deps.call("roadmap_get", { goalId }))); failedDay.delete(goalId); } catch { failedDay.set(goalId, deps.today()); /* stays as it was */ }
   }
   async function loadQuestion(): Promise<void> {
     const day = deps.today();
@@ -130,7 +133,7 @@ export function makeLiveRoadmaps(deps: RoadmapDeps = defaultDeps): LiveRoadmapAd
       return ok;
     },
     roadmap(goalId) {
-      if (!cache.has(goalId) && !loading.has(goalId)) { loading.add(goalId); touch(loadRoadmap(goalId), () => loading.delete(goalId)); }
+      if (!cache.has(goalId) && !loading.has(goalId) && failedDay.get(goalId) !== deps.today()) { loading.add(goalId); touch(loadRoadmap(goalId), () => loading.delete(goalId)); }
       return cache.has(goalId) ? live(cache.get(goalId) ?? null) : UNWIRED;
     },
     async request(goalId) {
