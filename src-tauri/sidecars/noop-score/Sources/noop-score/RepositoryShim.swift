@@ -6,6 +6,7 @@
 import Foundation
 import WhoopStore
 import StrandAnalytics
+import WhoopProtocol
 
 @MainActor
 final class Repository {
@@ -67,5 +68,56 @@ final class Repository {
     func dismissedSleepWindows() -> [(start: Int, end: Int)] {
         DismissedSleepSpans.windows(
             from: UserDefaults.standard.stringArray(forKey: Self.dismissedSleepDefaultsKey) ?? [])
+    }
+
+    // ── Raw reads used by the vendored StressDayCurve / DaytimeStressMode (single-device paths) ──
+
+    func hrFingerprint(from: Int, to: Int) async -> (count: Int, maxTs: Int)? {
+        guard let store = await storeHandle() else { return nil }
+        guard let fp = try? await store.hrFingerprint(deviceId: deviceId, from: from, to: to) else { return (0, 0) }
+        return (fp.count, fp.maxTs)
+    }
+
+    func hrFingerprintUnion(from: Int, to: Int) async -> String {
+        guard let store = await storeHandle() else { return "" }
+        let fp = (try? await store.hrFingerprint(deviceId: deviceId, from: from, to: to)) ?? (count: 0, maxTs: 0)
+        return "\(deviceId):\(fp.count):\(fp.maxTs)"
+    }
+
+    func hrSamples(from: Int, to: Int, limit: Int = 8000) async -> [HRSample] {
+        guard let store = await storeHandle() else { return [] }
+        return (try? await store.hrSamples(deviceId: deviceId, from: from, to: to, limit: limit)) ?? []
+    }
+
+    func rrIntervals(from: Int, to: Int, limit: Int = 8000) async -> [RRInterval] {
+        guard let store = await storeHandle() else { return [] }
+        return (try? await store.rrIntervals(deviceId: deviceId, from: from, to: to, limit: limit)) ?? []
+    }
+
+    func gravitySamplesUnion(from: Int, to: Int, limit: Int = 200_000) async -> [GravitySample] {
+        guard let store = await storeHandle() else { return [] }
+        return (try? await store.gravitySamples(deviceId: deviceId, from: from, to: to, limit: limit)) ?? []
+    }
+
+    static let journalDeviceId = "noop-journal"
+
+    /// NOOP `journalEntries(days:)`: imported strap journal plus NOOP's own native journal.
+    func journalEntries(days: Int = 4000) async -> [JournalEntry] {
+        guard let store = await storeHandle() else { return [] }
+        let now = Date()
+        let from = Self.dayKey(now.addingTimeInterval(-Double(days) * 86_400))
+        let to = Self.dayKey(now.addingTimeInterval(86_400))
+        let imported = (try? await store.journalEntries(deviceId: deviceId, from: from, to: to)) ?? []
+        let native = (try? await store.journalEntries(deviceId: Self.journalDeviceId, from: from, to: to)) ?? []
+        return imported + native
+    }
+
+    nonisolated static func dayKey(_ d: Date) -> String {
+        let f = DateFormatter()
+        f.calendar = Calendar(identifier: .gregorian)
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.timeZone = .current
+        f.dateFormat = "yyyy-MM-dd"
+        return f.string(from: d)
     }
 }

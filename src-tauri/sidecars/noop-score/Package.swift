@@ -16,11 +16,12 @@ let package = Package(
         .package(path: noop + "/Packages/WhoopProtocol"),
         .package(path: noop + "/Packages/WhoopStore"),
         .package(path: noop + "/Packages/StrandAnalytics"),
+        .package(path: noop + "/Packages/StrandImport"),
     ],
     targets: [
         .executableTarget(
             name: "noop-score",
-            dependencies: ["WhoopProtocol", "WhoopStore", "StrandAnalytics"],
+            dependencies: ["WhoopProtocol", "WhoopStore", "StrandAnalytics", "StrandImport"],
             swiftSettings: [.unsafeFlags(["-suppress-warnings"])]
         ),
     ]
