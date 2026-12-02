@@ -84,6 +84,27 @@ export const getTelegramMessages = (limit?: number) =>
 export const sendTelegramMessage = (text: string) =>
   invokeBound<TelegramMessage>("send_telegram_message", { text });
 
+/** The execution record the controlled send returns (only the fields the jobs read). */
+type ControlledSend = { executionId: string; status: string; error: string | null; permission: string | null } | undefined;
+
+const djb2 = (t: string) => { let h = 5381; for (let i = 0; i < t.length; i++) h = ((h * 33) ^ t.charCodeAt(i)) >>> 0; return h.toString(36); };
+
+/**
+ * Completion 2026-11-27: every scheduled or model-written Telegram message goes through the
+ * execution controller (`telegram_send_controlled`), so it is permission-checked, recorded and never
+ * sent twice for the same key. It throws like the old send when nothing was sent, with the same
+ * NEXUS_OUTBOUND_DISABLED text for the kill switch, so callers keep their suppressed/failed handling.
+ * The default key is the job, the text and the minute: a double submit of one message is a no-op.
+ */
+export async function sendTelegramControlled(purpose: string, text: string, key?: string): Promise<void> {
+  const minute = new Date().toISOString().slice(0, 16);
+  const rec = await invokeBound<ControlledSend>("telegram_send_controlled", {
+    purpose, text, idempotencyKey: key ?? `${purpose}:${djb2(text)}:${minute}`, workflowId: null,
+  });
+  if (rec && rec.status === "NOT_AUTHORIZED") throw new Error(`Telegram not configured. Set bot token and chat ID in Settings. (${rec.permission ?? "not permitted"})`);
+  if (rec && (rec.status === "FAILED" || rec.status === "PARTIAL")) throw new Error(rec.error ?? "Telegram send failed");
+}
+
 export const testTelegramConnection = () =>
   invokeBound<string>("test_telegram_connection");
 

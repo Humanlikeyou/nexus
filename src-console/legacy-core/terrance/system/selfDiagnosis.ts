@@ -11,6 +11,7 @@
  */
 
 import { invokeBound } from "../../../bridge";
+import { sendTelegramControlled } from "../../lib/api";
 import type { DiagnosticReport, DiagnosticIssue, HealingAction } from "../../lib/types";
 import { loadContext, saveContext } from "./continuity";
 import { activityBus } from "./activityBus";
@@ -154,7 +155,7 @@ function quietNotice(message: string): void {
 
 async function telegramAlert(text: string): Promise<void> {
   try {
-    await invokeBound<void>("send_telegram_message", { text });
+    await sendTelegramControlled("self-diagnosis alert", text);
   } catch {
     console.error("[self-diagnosis] Failed to send Telegram alert");
   }

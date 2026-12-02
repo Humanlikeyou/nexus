@@ -40,6 +40,26 @@ pub enum SkillState {
     Rejected,
     /// Was active; replaced by another version.
     Retired,
+    /// Completion 2026-11-27: Taisun allowed this exact text (checksum) in the review dialog.
+    Approved,
+    /// Was active; switched off by Taisun (no version of this skill is live from the learned folder).
+    Disabled,
+    /// Activation ran, but the read-back didn't show this exact version live.
+    FailedVerification,
+}
+
+/// The review vocabulary the app shows (the completion prompt's states).
+pub(crate) fn review_state(s: SkillState) -> &'static str {
+    match s {
+        SkillState::Proposed | SkillState::Validated | SkillState::Stored => "proposed",
+        SkillState::ReadBackVerified => "pending_review",
+        SkillState::Approved => "approved",
+        SkillState::Active => "active",
+        SkillState::Rejected => "rejected",
+        SkillState::Retired => "replaced",
+        SkillState::Disabled => "disabled",
+        SkillState::FailedVerification => "failed_verification",
+    }
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, specta::Type)]
@@ -365,6 +385,72 @@ impl Operation for Activate {
     }
 }
 
+const DEACTIVATE_SPEC: OperationSpec = OperationSpec {
+    action_id: "skill.deactivate",
+    tool_id: "skills.live_store",
+    target_system: "skill_store",
+    class: ActionClass::ReversibleLocal,
+    risk: Risk::Medium,
+    scope: DataScope::System,
+    timeout: Duration::from_secs(10),
+    retry: RetryPolicy::Never,
+    personal_fields: &[],
+};
+
+/// Removes the live copy of the active version from the learned folder. The version itself stays
+/// in `skill_versions/` (re-activating restores it). Refuses if the live file isn't the expected
+/// version, so a file changed outside the app is never removed blindly.
+struct Deactivate(SkillDirs);
+
+impl Operation for Deactivate {
+    fn spec(&self) -> &OperationSpec {
+        &DEACTIVATE_SPEC
+    }
+    fn validate(&self, p: &Value) -> Result<(), String> {
+        stem_of(p["stem"].as_str().ok_or("stem required")?)?;
+        p["sha256"].as_str().ok_or("sha256 required")?;
+        Ok(())
+    }
+    fn target_ref(&self, p: &Value) -> Option<String> {
+        p["stem"].as_str().map(|s| format!("{s}.md"))
+    }
+    fn expected_state(&self, p: &Value) -> Option<Value> {
+        Some(json!({"not_live": p["sha256"]}))
+    }
+    fn execute(&self, p: &Value) -> Result<Value, OpError> {
+        let fail = |m: String| OpError::Failed {
+            message: m,
+            submitted: false,
+        };
+        let stem = p["stem"].as_str().unwrap_or_default();
+        let live = self.0.live_path(stem).map_err(fail)?;
+        let bytes = std::fs::read(&live).map_err(|_| fail("no live copy to switch off".into()))?;
+        if sha256_hex(&bytes) != p["sha256"].as_str().unwrap_or("") {
+            return Err(fail(
+                "the live file isn't the active version; nothing removed".into(),
+            ));
+        }
+        std::fs::remove_file(&live).map_err(|e| OpError::Failed {
+            message: e.to_string(),
+            submitted: true,
+        })?;
+        Ok(json!({"removed": format!("{stem}.md")}))
+    }
+    /// What `read_skills` loads now: the expected version must not be it.
+    fn read_back(&self, p: &Value) -> Option<Result<Value, String>> {
+        let stem = p["stem"].as_str()?;
+        Some(match self.0.resolve(stem) {
+            None => Ok(json!({"live_sha256": null})),
+            Some(path) => std::fs::read(path)
+                .map(|b| json!({"live_sha256": sha256_hex(&b)}))
+                .map_err(|e| e.to_string()),
+        })
+    }
+    fn matches(&self, expected: &Value, actual: &Value) -> bool {
+        expected["not_live"] != actual["live_sha256"]
+    }
+}
+
 pub(crate) fn operations() -> Vec<Arc<dyn Operation>> {
     operations_for(SkillDirs::live())
 }
@@ -372,8 +458,141 @@ pub(crate) fn operations() -> Vec<Arc<dyn Operation>> {
 pub(crate) fn operations_for(dirs: SkillDirs) -> Vec<Arc<dyn Operation>> {
     vec![
         Arc::new(StoreVersion(dirs.clone())),
-        Arc::new(Activate(dirs)),
+        Arc::new(Activate(dirs.clone())),
+        Arc::new(Deactivate(dirs)),
     ]
+}
+
+/// Switches the active version off, through the controller, and records DISABLED.
+pub(crate) fn deactivate(
+    dirs: &SkillDirs,
+    controller: &Controller,
+    name: &str,
+    origin: Origin,
+) -> Result<SkillOutcome, String> {
+    let stem = stem_of(name)?;
+    let _g = MANIFEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+    let mut m = load(dirs)?;
+    let rec = m.skills.get_mut(&stem).ok_or("no such skill")?;
+    let version = rec
+        .active_version
+        .ok_or("no version of this skill is active")?;
+    let sha = rec
+        .versions
+        .iter()
+        .find(|v| v.version == version)
+        .map(|v| v.sha256.clone())
+        .ok_or("the active version is missing from the manifest")?;
+    let submitted = controller
+        .submit(&ExecRequest {
+            action_id: DEACTIVATE_SPEC.action_id.to_string(),
+            workflow_id: format!("skill:{stem}"),
+            idempotency_key: format!(
+                "skill:{stem}:deactivate:v{version}:{}",
+                uuid::Uuid::new_v4()
+            ),
+            origin,
+            actor: actor_of(origin).into(),
+            purpose: "switch off a skill".into(),
+            params: json!({"stem": stem, "sha256": sha}),
+            approval_id: None,
+        })
+        .map_err(|e| e.to_string())?;
+    let exec = submitted.record().clone();
+    if exec.status != ExecStatus::Verified {
+        return Err(format!(
+            "{stem} was not switched off ({}): {}",
+            exec.status.as_str(),
+            exec.error.unwrap_or_default()
+        ));
+    }
+    let rec = m.skills.get_mut(&stem).expect("present");
+    if let Some(v) = rec.versions.iter_mut().find(|v| v.version == version) {
+        push_state(
+            v,
+            SkillState::Disabled,
+            Some("switched off by Taisun".into()),
+        );
+    }
+    rec.active_version = None;
+    save(dirs, &m)?;
+    Ok(SkillOutcome {
+        name: stem,
+        version,
+        state: SkillState::Disabled,
+        execution_id: Some(exec.execution_id),
+        note: None,
+    })
+}
+
+/// What review shows: the proposed text, what `read_skills` loads now for that name (and from
+/// which level), and a line diff between them.
+#[derive(Serialize, Clone, Debug, PartialEq, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct SkillReview {
+    pub name: String,
+    pub version: u32,
+    /// The review vocabulary: proposed, pending_review, approved, active, rejected, replaced,
+    /// disabled, failed_verification.
+    pub review_state: String,
+    pub sha256: String,
+    pub proposed: String,
+    /// `project`, `learned` or `legacy`: the level the current skill loads from; `None` = no skill
+    /// of this name loads today.
+    pub current_level: Option<String>,
+    pub current: Option<String>,
+    pub current_sha256: Option<String>,
+    pub diff: Vec<super::business_workspace::site_ops::BusinessDiffLine>,
+    /// A project-level skill with this name wins over learned skills: activation would never load.
+    pub shadowed_by_project: bool,
+    pub history: Vec<StateEntry>,
+}
+
+pub(crate) fn review(dirs: &SkillDirs, name: &str, version: u32) -> Result<SkillReview, String> {
+    let stem = stem_of(name)?;
+    let m = load(dirs)?;
+    let rec = m.skills.get(&stem).ok_or("no such skill")?;
+    let v = rec
+        .versions
+        .iter()
+        .find(|x| x.version == version)
+        .ok_or("no such version")?;
+    let (proposed, sha) = version_content(dirs, &stem, version)?;
+    let winner = dirs.resolve(&stem);
+    let level = winner.as_ref().map(|w| {
+        if w.starts_with(&dirs.learned) {
+            "learned"
+        } else if dirs.search_order.first().is_some_and(|d| w.starts_with(d)) {
+            "project"
+        } else {
+            "legacy"
+        }
+    });
+    let current_bytes = winner.as_ref().and_then(|w| std::fs::read(w).ok());
+    let current = current_bytes
+        .as_ref()
+        .map(|b| String::from_utf8_lossy(b).to_string());
+    let learned_pos = dirs.search_order.iter().position(|d| d == &dirs.learned);
+    let shadowed = winner.as_ref().is_some_and(|w| {
+        !w.starts_with(&dirs.learned)
+            && dirs.search_order.iter().position(|d| w.starts_with(d)) < learned_pos
+    });
+    Ok(SkillReview {
+        name: stem,
+        version,
+        review_state: review_state(v.state).into(),
+        sha256: sha,
+        diff: super::business_workspace::site_ops::diff(
+            current.as_deref().unwrap_or(""),
+            &proposed,
+        ),
+        proposed,
+        current_level: level.map(str::to_string),
+        current_sha256: current_bytes.as_ref().map(|b| sha256_hex(b)),
+        current,
+        shadowed_by_project: shadowed,
+        history: v.history.clone(),
+    })
 }
 
 // ─── Lifecycle functions ──────────────────────────────────────────────────────
@@ -436,6 +655,8 @@ pub(crate) fn propose(
             workflow_id: format!("skill:{stem}"),
             idempotency_key: format!("skill:{stem}:v{version}:{sha}"),
             origin,
+            actor: actor_of(origin).into(),
+            purpose: "stage a skill version".into(),
             params: json!({"stem": stem, "version": version, "sha256": sha, "content": content}),
             approval_id: None,
         })
@@ -526,7 +747,12 @@ fn activate_inner(
     }
     if !matches!(
         target.state,
-        SkillState::ReadBackVerified | SkillState::Retired | SkillState::Active
+        SkillState::ReadBackVerified
+            | SkillState::Retired
+            | SkillState::Active
+            | SkillState::Approved
+            | SkillState::Disabled
+            | SkillState::FailedVerification
     ) {
         return Err(format!(
             "{stem} v{version} is {:?}; only a read-back-verified version can be activated",
@@ -566,18 +792,54 @@ fn activate_inner(
             save(dirs, &m)?;
         }
     }
+    // The explicit approval: recorded before anything goes live, bound to the checksum shown.
+    if let Some(shown) = shown_sha {
+        let rec = m.skills.get_mut(&stem).expect("present");
+        if let Some(v) = rec.versions.iter_mut().find(|v| v.version == version) {
+            push_state(
+                v,
+                SkillState::Approved,
+                Some(format!(
+                    "allowed in the review dialog, sha256 {}",
+                    &shown[..shown.len().min(12)]
+                )),
+            );
+        }
+        save(dirs, &m)?;
+    }
     let submitted = controller
         .submit(&ExecRequest {
             action_id: ACTIVATE_SPEC.action_id.to_string(),
             workflow_id: format!("skill:{stem}"),
             idempotency_key: format!("skill:{stem}:activate:v{version}:{}", uuid::Uuid::new_v4()),
             origin,
+            actor: actor_of(origin).into(),
+            purpose: "activate a reviewed skill version".into(),
             params: json!({"stem": stem, "version": version, "sha256": target.sha256}),
             approval_id,
         })
         .map_err(|e| e.to_string())?;
     let exec = submitted.record().clone();
     if exec.status != ExecStatus::Verified {
+        // Executed but the read-back didn't confirm it (or it failed): record it on the version.
+        if matches!(
+            exec.status,
+            ExecStatus::Failed | ExecStatus::Unverified | ExecStatus::Partial
+        ) {
+            let rec = m.skills.get_mut(&stem).expect("present");
+            if let Some(v) = rec.versions.iter_mut().find(|v| v.version == version) {
+                push_state(
+                    v,
+                    SkillState::FailedVerification,
+                    Some(format!(
+                        "execution {} ended {}",
+                        exec.execution_id,
+                        exec.status.as_str()
+                    )),
+                );
+            }
+            save(dirs, &m)?;
+        }
         return Err(format!(
             "{stem} v{version} was not activated ({}): {}",
             exec.status.as_str(),
@@ -789,6 +1051,48 @@ pub async fn activate_skill_version(
 #[specta::specta]
 pub fn reject_skill_version(name: String, version: u32) -> Result<SkillOutcome, String> {
     reject(&SkillDirs::live(), &name, version, "rejected by the user")
+}
+
+/// The review screen's data for one version (read-only).
+#[tauri::command]
+#[specta::specta]
+pub fn skill_review(name: String, version: u32) -> Result<SkillReview, String> {
+    review(&SkillDirs::live(), &name, version)
+}
+
+/// Switches the active version off after the user confirms it in a native dialog.
+#[tauri::command]
+#[specta::specta]
+pub async fn deactivate_skill(app: tauri::AppHandle, name: String) -> Result<SkillOutcome, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind};
+        let stem = stem_of(&name)?;
+        let _guard = super::approval_gate::InFlightGuard::acquire_all(&[format!("skill:{stem}")])?;
+        let ok = app
+            .dialog()
+            .message(format!(
+                "Switch off the skill “{stem}”? Amara stops using it on the next prompt. The version stays stored, so you can turn it back on."
+            ))
+            .title(super::approval_gate::APPROVAL_DIALOG_TITLE)
+            .kind(MessageDialogKind::Warning)
+            .buttons(MessageDialogButtons::OkCancelCustom("Switch off".into(), "Keep".into()))
+            .blocking_show();
+        if !ok {
+            return Err(super::approval_gate::denied_message());
+        }
+        deactivate(&SkillDirs::live(), &super::execution::live_controller(), &stem, Origin::User)
+    })
+    .await
+    .map_err(|e| format!("Skill task failed: {e}"))?
+}
+
+/// Who acted, from where the request came.
+fn actor_of(origin: Origin) -> &'static str {
+    match origin {
+        Origin::User => "taisun",
+        Origin::Model => "amara",
+        Origin::Scheduler => "scheduler",
+    }
 }
 
 #[cfg(test)]

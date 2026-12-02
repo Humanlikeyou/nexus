@@ -9,7 +9,7 @@
  */
 
 import { invokeBound } from "../../../bridge";
-import { getConfig } from "../../lib/api";
+import { getConfig, sendTelegramControlled } from "../../lib/api";
 import { buildRouterConfig } from "../../lib/llm-router";
 import { parseSchedule, shouldRunNow, type ParsedSchedule } from "./cronParser";
 import type { RouterResponse } from "../../lib/types";
@@ -180,9 +180,7 @@ export async function runJob(job: CustomJob): Promise<JobRunResult> {
     if (!shouldSuppress) {
       try {
         activityBus.update(taskId, "running", "Sending to Telegram...");
-        await invokeBound<void>("send_telegram_message", {
-          text: `[${job.name}]\n\n${output}`,
-        });
+        await sendTelegramControlled("custom job", `[${job.name}]\n\n${output}`);
         delivered = true;
       } catch (e) {
         console.error(`[custom-jobs] Telegram delivery failed for "${job.name}":`, e);

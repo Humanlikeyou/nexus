@@ -26,6 +26,7 @@ import { WhoopPanel } from "../standalone/WhoopPanel";
 import { VoiceField } from "./VoiceScreen";
 import { MemorySection } from "../personal/PageViews";
 import { personalAdapter } from "../personal/adapters";
+import { ActionsAndSkills } from "../settings/ExecutionView";
 import "../ui/PanelKit.css";
 import "../standalone/standalone.css";
 import "./SettingsScreen.css";
@@ -74,6 +75,8 @@ export function SettingsField(props: SettingsFieldProps) {
   if (tab === "notifications") return <div className="page-inset cc-page settings-tab" data-tab="notifications"><NotificationsView adapter={adapter} /></div>;
   if (tab === "backup") return <div className="page-inset cc-page settings-tab" data-tab="backup" id="backup"><BackupView adapter={adapter} /></div>;
   if (tab === "voice") return <div className="settings-tab settings-tab--plain" data-tab="voice" id="voice"><VoiceField /></div>;
+  // Execution-integrity completion (Taisun's prompt, 2026-11-27): action history and skill review.
+  if (tab === "actions") return <div className="page-inset cc-page settings-tab pk-host" data-tab="actions" id="actions"><ActionsAndSkills /></div>;
   if (tab === "memory") return <div className="page-inset cc-page settings-tab" data-tab="memory" id="memory"><MemorySection adapter={personalAdapter()} /></div>;
   if (tab === "devices") return (
     <div className="page-inset cc-page settings-tab pk-host sa-page" data-tab="devices">

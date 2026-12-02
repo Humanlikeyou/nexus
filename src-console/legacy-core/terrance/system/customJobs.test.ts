@@ -10,11 +10,11 @@ const m = vi.hoisted(() => ({
 vi.mock("@tauri-apps/api/core", () => ({
   invoke: vi.fn(async (cmd: string) => {
     if (cmd === "chat_with_router") return m.llm();
-    if (cmd === "send_telegram_message") return m.send();
+    if (cmd === "telegram_send_controlled") return m.send();
     return null;
   }),
 }));
-vi.mock("../../lib/api", () => ({ getConfig: vi.fn(async () => ({})) }));
+vi.mock("../../lib/api", () => ({ getConfig: vi.fn(async () => ({})), sendTelegramControlled: vi.fn(async () => m.send()) }));
 vi.mock("../../lib/llm-router", () => ({ buildRouterConfig: vi.fn() }));
 vi.mock("./activityBus", () => ({ activityBus: m.bus }));
 vi.mock("./deliberation", () => ({ deliberate: vi.fn() }));

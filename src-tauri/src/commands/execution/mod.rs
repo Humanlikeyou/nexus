@@ -15,6 +15,7 @@
 //! Direct user workflows (a click in the app) keep their own paths; they may use the controller
 //! with [`Origin::User`], where reversible local changes need no extra approval.
 
+pub(crate) mod adapters;
 pub(crate) mod ledger;
 pub(crate) mod redact;
 
@@ -22,9 +23,9 @@ use chrono::{DateTime, Duration as ChronoDuration, Utc};
 use serde::Serialize;
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
-use std::sync::{mpsc, Arc};
+use std::sync::{mpsc, Arc, Mutex};
 use std::time::Duration;
 
 pub(crate) use ledger::{ExecStatus, ExecutionRecord, Fields, Ledger, LedgerError, NewExecution};
@@ -162,9 +163,23 @@ pub trait Operation: Send + Sync {
     fn compensate(&self, _params: &Value, _completed: &[String]) -> Option<Result<(), String>> {
         None
     }
+    /// A standing permission that may stand in for a per-call approval. `None` = always a dialog.
+    fn standing(&self) -> Option<Standing> {
+        None
+    }
 }
 
 pub(crate) type Registry = HashMap<&'static str, Arc<dyn Operation>>;
+
+/// A standing permission (completion, 2026-11-27): a user-owned setting that, while on, authorizes
+/// this operation for a model or scheduler origin without a per-call dialog. It is read in Rust at
+/// execution time from the app data folder; no IPC path lets a model change it. Never applies to
+/// high-risk operations or to the user's own origin (which needs nothing extra anyway).
+#[derive(Clone, Copy)]
+pub struct Standing {
+    pub setting: &'static str,
+    pub check: fn(&std::path::Path) -> bool,
+}
 
 // ─── Requests and results ─────────────────────────────────────────────────────
 
@@ -176,6 +191,10 @@ pub struct ExecRequest {
     /// Same key = same request: never executed twice.
     pub idempotency_key: String,
     pub origin: Origin,
+    /// Who acted: `taisun`, `amara`, `hermes`, `scheduler` or `system`.
+    pub actor: String,
+    /// Why, in a few words. Fixed text from Rust or the caller's job name; never model output.
+    pub purpose: String,
     pub params: Value,
     pub approval_id: Option<String>,
 }
@@ -329,6 +348,8 @@ impl Controller {
             params_redacted: &params_red,
             params_fingerprint: &fp,
             expected_state: expected_red.as_deref(),
+            actor: &redact::text(&req.actor),
+            purpose: &redact::text(&req.purpose),
         });
         let rec = match inserted {
             Ok(r) => r,
@@ -340,30 +361,35 @@ impl Controller {
         };
         let id = rec.execution_id.clone();
 
-        // Authorization.
-        if let Err(why) = self.authorize(&spec, req, &fp, &id)? {
-            let r = self.ledger.transition(
-                &id,
-                ExecStatus::Requested,
-                ExecStatus::NotAuthorized,
-                &Fields {
-                    error: Some(why.to_string()),
-                    ..Default::default()
-                },
-                &json!({"reason": why}),
-            )?;
-            log_rest(&r);
-            return Ok(Submitted::Ran(r));
-        }
+        // Authorization. A denied request never executes.
+        let permission = match self.authorize(op.as_ref(), &spec, req, &fp, &id)? {
+            Ok(p) => p,
+            Err(why) => {
+                let r = self.ledger.transition(
+                    &id,
+                    ExecStatus::Requested,
+                    ExecStatus::NotAuthorized,
+                    &Fields {
+                        error: Some(why.to_string()),
+                        permission: Some(format!("denied:{why}")),
+                        ..Default::default()
+                    },
+                    &json!({"reason": why}),
+                )?;
+                log_rest(&r);
+                return Ok(Submitted::Ran(r));
+            }
+        };
         self.ledger.transition(
             &id,
             ExecStatus::Requested,
             ExecStatus::Authorized,
             &Fields {
                 approval_id: req.approval_id.clone(),
+                permission: Some(permission.clone()),
                 ..Default::default()
             },
-            &json!({"requirement": format!("{:?}", required_authorization(&spec, req.origin))}),
+            &json!({"requirement": format!("{:?}", required_authorization(&spec, req.origin)), "permission": permission}),
         )?;
         let r = self.attempt_and_verify(
             &id,
@@ -376,26 +402,40 @@ impl Controller {
         Ok(Submitted::Ran(r))
     }
 
+    /// The permission decision, as recorded: `none_required`, `user_approval:<id>` or
+    /// `standing:<setting>`; or the reason it was refused.
     fn authorize(
         &self,
+        op: &dyn Operation,
         spec: &OperationSpec,
         req: &ExecRequest,
         fp: &str,
         execution_id: &str,
-    ) -> Result<Result<(), &'static str>, ControllerError> {
+    ) -> Result<Result<String, &'static str>, ControllerError> {
         match required_authorization(spec, req.origin) {
-            Requirement::None => Ok(Ok(())),
+            Requirement::None => Ok(Ok("none_required".into())),
             Requirement::UserApproval => {
-                let Some(aid) = req.approval_id.as_deref() else {
-                    return Ok(Err("approval_required"));
-                };
-                Ok(self.ledger.consume_approval(
-                    aid,
-                    &req.action_id,
-                    fp,
-                    execution_id,
-                    (self.now)(),
-                )?)
+                if let Some(aid) = req.approval_id.as_deref() {
+                    return Ok(self
+                        .ledger
+                        .consume_approval(aid, &req.action_id, fp, execution_id, (self.now)())?
+                        .map(|()| format!("user_approval:{aid}")));
+                }
+                match op.standing() {
+                    Some(st) if spec.risk != Risk::High && req.origin != Origin::User => {
+                        let data = self
+                            .ledger
+                            .path()
+                            .parent()
+                            .unwrap_or(std::path::Path::new("."));
+                        if (st.check)(data) {
+                            Ok(Ok(format!("standing:{}", st.setting)))
+                        } else {
+                            Ok(Err("standing_permission_off"))
+                        }
+                    }
+                    _ => Ok(Err("approval_required")),
+                }
             }
         }
     }
@@ -427,7 +467,7 @@ impl Controller {
                 &json!({"attempt": attempt, "timeout_ms": spec.timeout.as_millis() as u64}),
             )?;
             state = ExecStatus::Attempted;
-            match run_with_timeout(Arc::clone(op), params.clone(), spec.timeout) {
+            match run_with_timeout(Arc::clone(op), params.clone(), spec.timeout, id) {
                 Outcome::Done(Ok(resp)) => {
                     let (inline, reference) =
                         self.capture(id, &redact::value(&resp, spec.personal_fields))?;
@@ -717,8 +757,7 @@ impl Controller {
     }
 
     /// Later reconciliation of an UNVERIFIED or PARTIAL execution: read-back only, never a re-run.
-    /// No production caller yet (it needs the unredacted parameters the caller still holds).
-    #[allow(dead_code)]
+    /// Production caller: [`Controller::reconcile_pending`] (startup, every 15 minutes, "Check again").
     pub(crate) fn reconcile(
         &self,
         id: &str,
@@ -752,6 +791,97 @@ impl Controller {
     }
 }
 
+/// What a reconciliation pass found (completion, 2026-11-27).
+#[derive(Serialize, Clone, Debug, Default, PartialEq, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct ReconcileReport {
+    pub checked: u32,
+    /// Read-back now shows the expected state: VERIFIED.
+    pub completed: u32,
+    /// The operation's thread is still running in this process: left as it is.
+    pub still_running: u32,
+    /// No read-back, a different state, or a read-back error: still UNVERIFIED (or PARTIAL).
+    pub unknown: u32,
+    /// The stored parameters were redacted, so a read-back would not be meaningful.
+    pub skipped_redacted: u32,
+}
+
+impl Controller {
+    /// The production reconciler: every UNVERIFIED or PARTIAL execution from the last
+    /// `max_age_days` days is read back again. Never re-runs anything. Each check of an execution
+    /// that stays unsettled is recorded as an audit note, at most once an hour per execution.
+    pub(crate) fn reconcile_pending(
+        &self,
+        max_age_days: i64,
+    ) -> Result<ReconcileReport, ControllerError> {
+        let mut rep = ReconcileReport::default();
+        let cutoff = (self.now)() - ChronoDuration::days(max_age_days);
+        for rec in self
+            .ledger
+            .in_status(&[ExecStatus::Unverified, ExecStatus::Partial])?
+        {
+            let created = DateTime::parse_from_rfc3339(&rec.created_at)
+                .map(|t| t.with_timezone(&Utc))
+                .unwrap_or(cutoff);
+            if created < cutoff {
+                continue;
+            }
+            rep.checked += 1;
+            let note = |what: &str| -> Result<(), ControllerError> {
+                let last = self.ledger.history(&rec.execution_id)?;
+                let recent = last.last().is_some_and(|t| {
+                    t.from_status == Some(t.to_status)
+                        && t.detail.contains(what)
+                        && DateTime::parse_from_rfc3339(&t.at)
+                            .map(|at| {
+                                (self.now)() - at.with_timezone(&Utc) < ChronoDuration::hours(1)
+                            })
+                            .unwrap_or(false)
+                });
+                if !recent {
+                    match self.ledger.note(
+                        &rec.execution_id,
+                        rec.status,
+                        None,
+                        &json!({"reconciliation": what}),
+                    ) {
+                        Ok(_) | Err(LedgerError::Conflict { .. }) => {}
+                        Err(e) => return Err(e.into()),
+                    }
+                }
+                Ok(())
+            };
+            if still_running(&rec.execution_id) {
+                rep.still_running += 1;
+                note("still_running")?;
+                continue;
+            }
+            if rec.params_redacted.contains(redact::REDACTED)
+                || rec.params_redacted.contains(redact::PERSONAL)
+                || rec.params_redacted.contains(redact::TRUNCATED_MARK)
+            {
+                rep.skipped_redacted += 1;
+                note("not_checkable_redacted_parameters")?;
+                continue;
+            }
+            let params: Value = serde_json::from_str(&rec.params_redacted).unwrap_or(Value::Null);
+            match self.reconcile(&rec.execution_id, &params) {
+                Ok(r) if r.status == ExecStatus::Verified => rep.completed += 1,
+                Ok(_) => {
+                    rep.unknown += 1;
+                    note("still_unknown")?;
+                }
+                Err(ControllerError::UnknownAction(_)) => {
+                    rep.unknown += 1;
+                    note("operation_no_longer_registered")?;
+                }
+                Err(e) => return Err(e),
+            }
+        }
+        Ok(rep)
+    }
+}
+
 // ─── Live wiring ──────────────────────────────────────────────────────────────
 
 /// Every registered operation. A closed list: adding one is a code change with its own tests.
@@ -761,6 +891,7 @@ pub(crate) fn registry() -> Registry {
         .into_iter()
         .chain(crate::commands::skills_lifecycle::operations())
         .chain(crate::commands::business_workspace::ops::operations())
+        .chain(adapters::operations(&crate::app_paths::data_dir()))
     {
         ops.insert(op.spec().action_id, op);
     }
@@ -785,6 +916,68 @@ pub(crate) fn recover_on_startup() {
         Ok(_) => {}
         Err(e) => eprintln!("[execution] action reconcile failed: {e}"),
     }
+    match c.reconcile_pending(RECONCILE_MAX_AGE_DAYS) {
+        Ok(r) if r.checked > 0 => eprintln!(
+            "[execution] reconciled: {} checked, {} completed, {} unknown",
+            r.checked, r.completed, r.unknown
+        ),
+        Ok(_) => {}
+        Err(e) => eprintln!("[execution] reconciliation failed: {e}"),
+    }
+}
+
+pub(crate) const RECONCILE_MAX_AGE_DAYS: i64 = 7;
+const RECONCILE_EVERY: Duration = Duration::from_secs(15 * 60);
+
+/// The reconciler while the app runs: every 15 minutes, read-back only.
+pub(crate) fn start_reconciler() {
+    tauri::async_runtime::spawn(async move {
+        loop {
+            tokio::time::sleep(RECONCILE_EVERY).await;
+            let _ = tauri::async_runtime::spawn_blocking(|| {
+                if let Err(e) = live_controller().reconcile_pending(RECONCILE_MAX_AGE_DAYS) {
+                    eprintln!("[execution] reconciliation failed: {e}");
+                }
+            })
+            .await;
+        }
+    });
+}
+
+/// "Check again" from the history view: one reconciliation pass now.
+#[tauri::command]
+#[specta::specta]
+pub async fn execution_reconcile_now() -> Result<ReconcileReport, String> {
+    tauri::async_runtime::spawn_blocking(|| {
+        live_controller()
+            .reconcile_pending(RECONCILE_MAX_AGE_DAYS)
+            .map_err(|e| e.to_string())
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+/// One execution with its full, append-only history (for the details view).
+#[derive(Serialize, Clone, Debug, PartialEq, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct ExecutionDetail {
+    pub record: ExecutionRecord,
+    pub transitions: Vec<ledger::Transition>,
+    pub still_running: bool,
+}
+
+#[tauri::command]
+#[specta::specta]
+pub fn execution_detail(execution_id: String) -> Result<Option<ExecutionDetail>, String> {
+    let l = Ledger::at(ledger::default_path());
+    let Some(record) = l.get(&execution_id).map_err(|e| e.to_string())? else {
+        return Ok(None);
+    };
+    Ok(Some(ExecutionDetail {
+        transitions: l.history(&execution_id).map_err(|e| e.to_string())?,
+        still_running: still_running(&execution_id),
+        record,
+    }))
 }
 
 // ─── Read-only queries for the app ────────────────────────────────────────────
@@ -812,13 +1005,39 @@ enum Outcome {
     TimedOut,
 }
 
+/// Executions whose operation thread is running in this process right now.
+static RUNNING: Mutex<Option<HashSet<String>>> = Mutex::new(None);
+
+pub(crate) fn still_running(id: &str) -> bool {
+    RUNNING
+        .lock()
+        .map(|g| g.as_ref().is_some_and(|s| s.contains(id)))
+        .unwrap_or(false)
+}
+
+fn set_running(id: &str, on: bool) {
+    if let Ok(mut g) = RUNNING.lock() {
+        let s = g.get_or_insert_with(HashSet::new);
+        if on {
+            s.insert(id.to_string());
+        } else {
+            s.remove(id);
+        }
+    }
+}
+
 /// Runs the operation on its own thread with a hard deadline. A thread that outlives the deadline
 /// is left to finish (Rust can't kill it); its late result is dropped and the outcome is treated as
-/// unknown, so the caller reconciles instead of resubmitting.
-fn run_with_timeout(op: Arc<dyn Operation>, params: Value, timeout: Duration) -> Outcome {
+/// unknown, so the caller reconciles instead of resubmitting. While it runs, the execution is
+/// "still running" to the reconciler.
+fn run_with_timeout(op: Arc<dyn Operation>, params: Value, timeout: Duration, id: &str) -> Outcome {
     let (tx, rx) = mpsc::channel();
+    set_running(id, true);
+    let owned = id.to_string();
     std::thread::spawn(move || {
-        let _ = tx.send(op.execute(&params));
+        let r = op.execute(&params);
+        set_running(&owned, false);
+        let _ = tx.send(r);
     });
     match rx.recv_timeout(timeout) {
         Ok(r) => Outcome::Done(r),

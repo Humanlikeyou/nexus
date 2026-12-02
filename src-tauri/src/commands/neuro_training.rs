@@ -522,4 +522,4 @@ pub(crate) fn context_lines_with(
 pub(crate) const CONTEXT_BUDGET: usize = 2_400;
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;

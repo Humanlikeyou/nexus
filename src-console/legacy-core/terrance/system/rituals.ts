@@ -5,6 +5,7 @@
  */
 
 import { invokeBound } from "../../../bridge";
+import { sendTelegramControlled } from "../../lib/api";
 import { activityBus } from "./activityBus";
 import { Backoff } from "./backoff";
 import { isOutboundSuppressed, jobFailureReason } from "./continuity";
@@ -342,7 +343,7 @@ export async function tickRituals(): Promise<void> {
     }
 
     try {
-      await invokeBound<void>("send_telegram_message", { text: message });
+      await sendTelegramControlled(`ritual ${ritual.id}`, message);
       state.lastRunTimestamps[ritual.id] = now.getTime();
       sendBackoff.recordSuccess(ritual.id);
       activityBus.complete(taskId, `Sent: ${ritual.name}`);

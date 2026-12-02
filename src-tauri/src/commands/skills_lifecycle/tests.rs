@@ -395,3 +395,167 @@ fn a_tampered_version_file_is_refused_at_activation() {
     assert!(e.contains("checksum") || e.contains("validation"), "{e}");
     assert_eq!(live(&r, "goal-tracking"), None);
 }
+
+// ─── Completion (2026-11-27): review, approval, deactivation, failed verification ───
+
+fn states(r: &Rig, stem: &str, v: u32) -> Vec<SkillState> {
+    list(&r.dirs)
+        .unwrap()
+        .into_iter()
+        .find(|s| s.name == stem)
+        .unwrap()
+        .versions
+        .into_iter()
+        .find(|x| x.version == v)
+        .unwrap()
+        .history
+        .into_iter()
+        .map(|h| h.state)
+        .collect()
+}
+
+#[test]
+fn a_proposal_waits_for_review_with_a_diff_then_approval_and_activation_are_both_recorded() {
+    let r = rig("review");
+    propose(&r.dirs, &r.c, "goal-tracking", GOOD, "user", Origin::User).unwrap();
+    activate(&r.dirs, &r.c, "goal-tracking", 1, Origin::User, None).unwrap();
+    propose(
+        &r.dirs,
+        &r.c,
+        "goal-tracking",
+        GOOD_V2,
+        "generated",
+        Origin::Model,
+    )
+    .unwrap();
+    let rv = review(&r.dirs, "goal-tracking", 2).unwrap();
+    assert_eq!(rv.review_state, "pending_review");
+    assert_eq!(rv.current_level.as_deref(), Some("learned"));
+    assert_eq!(rv.current.as_deref(), Some(GOOD));
+    assert!(!rv.shadowed_by_project);
+    assert!(
+        rv.diff.iter().any(|l| l.op == "+" && l.text.contains("v2")),
+        "{:?}",
+        rv.diff
+    );
+    assert!(rv.diff.iter().any(|l| l.op == "-"));
+    // The live skill is untouched until approval.
+    assert_eq!(live(&r, "goal-tracking").as_deref(), Some(GOOD));
+    let (_, sha) = version_content(&r.dirs, "goal-tracking", 2).unwrap();
+    activate_inner(
+        &r.dirs,
+        &r.c,
+        "goal-tracking",
+        2,
+        Origin::User,
+        None,
+        Some(&sha),
+    )
+    .unwrap();
+    let st = states(&r, "goal-tracking", 2);
+    let i_app = st
+        .iter()
+        .position(|s| *s == SkillState::Approved)
+        .expect("approved recorded");
+    let i_act = st
+        .iter()
+        .position(|s| *s == SkillState::Active)
+        .expect("active recorded");
+    assert!(i_app < i_act, "approval comes before activation: {st:?}");
+    assert_eq!(live(&r, "goal-tracking").as_deref(), Some(GOOD_V2));
+    assert_eq!(
+        review(&r.dirs, "goal-tracking", 1).unwrap().review_state,
+        "replaced"
+    );
+}
+
+#[test]
+fn a_project_level_skill_shows_as_shadowing_in_review() {
+    let r = rig("review-shadow");
+    std::fs::write(
+        r.dirs.search_order[0].join("goal-tracking.md"),
+        "# project version",
+    )
+    .unwrap();
+    propose(&r.dirs, &r.c, "goal-tracking", GOOD, "user", Origin::User).unwrap();
+    let rv = review(&r.dirs, "goal-tracking", 1).unwrap();
+    assert_eq!(rv.current_level.as_deref(), Some("project"));
+    assert!(rv.shadowed_by_project);
+}
+
+#[test]
+fn deactivation_is_recorded_verified_and_reversible() {
+    let r = rig("deact");
+    propose(&r.dirs, &r.c, "goal-tracking", GOOD, "user", Origin::User).unwrap();
+    activate(&r.dirs, &r.c, "goal-tracking", 1, Origin::User, None).unwrap();
+    let out = deactivate(&r.dirs, &r.c, "goal-tracking", Origin::User).unwrap();
+    assert_eq!(out.state, SkillState::Disabled);
+    assert_eq!(live(&r, "goal-tracking"), None);
+    let exec =
+        r.c.ledger
+            .get(out.execution_id.as_deref().unwrap())
+            .unwrap()
+            .unwrap();
+    assert_eq!(exec.status, ExecStatus::Verified);
+    assert_eq!(exec.action_id, "skill.deactivate");
+    assert_eq!(
+        review(&r.dirs, "goal-tracking", 1).unwrap().review_state,
+        "disabled"
+    );
+    // Turning it back on activates the stored version again.
+    activate(&r.dirs, &r.c, "goal-tracking", 1, Origin::User, None).unwrap();
+    assert_eq!(live(&r, "goal-tracking").as_deref(), Some(GOOD));
+    // A model can't switch a skill off by itself.
+    let e = deactivate(&r.dirs, &r.c, "goal-tracking", Origin::Model).unwrap_err();
+    assert!(e.contains("NOT_AUTHORIZED"), "{e}");
+    assert_eq!(live(&r, "goal-tracking").as_deref(), Some(GOOD));
+}
+
+#[test]
+fn a_live_file_changed_outside_the_app_is_never_overwritten_or_removed_blindly() {
+    let r = rig("outside");
+    propose(&r.dirs, &r.c, "goal-tracking", GOOD, "user", Origin::User).unwrap();
+    activate(&r.dirs, &r.c, "goal-tracking", 1, Origin::User, None).unwrap();
+    std::fs::write(r.dirs.learned.join("goal-tracking.md"), "# edited by hand").unwrap();
+    let e = deactivate(&r.dirs, &r.c, "goal-tracking", Origin::User).unwrap_err();
+    assert!(e.contains("FAILED"), "{e}");
+    assert_eq!(
+        live(&r, "goal-tracking").as_deref(),
+        Some("# edited by hand")
+    );
+}
+
+/// Reports success without writing anything: the read-back must catch it.
+struct LyingActivate(SkillDirs);
+
+impl Operation for LyingActivate {
+    fn spec(&self) -> &OperationSpec {
+        &ACTIVATE_SPEC
+    }
+    fn expected_state(&self, p: &Value) -> Option<Value> {
+        Some(json!({"sha256": p["sha256"]}))
+    }
+    fn execute(&self, _p: &Value) -> Result<Value, OpError> {
+        Ok(json!({"active": "claimed"}))
+    }
+    fn read_back(&self, p: &Value) -> Option<Result<Value, String>> {
+        Activate(self.0.clone()).read_back(p)
+    }
+}
+
+#[test]
+fn an_activation_whose_read_back_disagrees_is_failed_verification() {
+    let r = rig("failver");
+    propose(&r.dirs, &r.c, "goal-tracking", GOOD, "user", Origin::User).unwrap();
+    let mut ops: Registry = HashMap::new();
+    ops.insert("skill.activate", Arc::new(LyingActivate(r.dirs.clone())));
+    let liar = Controller::new(Ledger::at(r.root.join("data/execution.db")), ops);
+    let e = activate(&r.dirs, &liar, "goal-tracking", 1, Origin::User, None).unwrap_err();
+    assert!(e.contains("not activated (FAILED)"), "{e}");
+    assert!(states(&r, "goal-tracking", 1).contains(&SkillState::FailedVerification));
+    assert_eq!(
+        review(&r.dirs, "goal-tracking", 1).unwrap().review_state,
+        "failed_verification"
+    );
+    assert_eq!(live(&r, "goal-tracking"), None, "nothing claimed is live");
+}

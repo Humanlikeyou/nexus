@@ -133,6 +133,7 @@ pub mod local_store;
 pub mod login_item;
 pub mod market_feed;
 pub mod needs_you;
+pub mod neuro_take;
 pub mod patterns;
 pub mod patterns_generic;
 pub mod proactive;

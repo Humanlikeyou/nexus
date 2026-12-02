@@ -17,7 +17,7 @@
 import { invokeBound } from "../../../bridge";
 import type { LlmRouterConfig, RouterResponse } from "../../lib/types";
 import { buildRouterConfig, tierSource } from "../../lib/llm-router";
-import { getConfig } from "../../lib/api";
+import { getConfig, sendTelegramControlled } from "../../lib/api";
 import { sanitizeMemoryEntries, sanitizeSkillContent } from "./injectionGuard";
 import { deliberate } from "./deliberation";
 
@@ -485,7 +485,7 @@ export async function generateDailySummary(): Promise<{ sent: boolean; summary: 
 
     // Send via Telegram
     try {
-      await invokeBound<void>("send_telegram_message", { text: summary });
+      await sendTelegramControlled("daily summary", summary);
     } catch (telegramErr) {
       // Delivery failure counts as a job failure (scheduler backs off and retries);
       // the timestamp is not advanced.
@@ -557,7 +557,7 @@ export async function generateMiddayCorrection(): Promise<{ sent: boolean; messa
     const message = resp.content.trim();
 
     try {
-      await invokeBound<void>("send_telegram_message", { text: message });
+      await sendTelegramControlled("midday correction", message);
     } catch (e) {
       console.error("[midday-correction] Telegram send failed:", e);
       return { sent: false, message, reason: jobFailureReason(e) };
@@ -629,7 +629,7 @@ export async function generateEveningIntegration(): Promise<{ sent: boolean; mes
     const message = resp.content.trim();
 
     try {
-      await invokeBound<void>("send_telegram_message", { text: message });
+      await sendTelegramControlled("evening integration", message);
     } catch (e) {
       console.error("[evening-integration] Telegram send failed:", e);
       return { sent: false, message, reason: jobFailureReason(e) };

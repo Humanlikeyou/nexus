@@ -231,6 +231,20 @@ fn apply_habit(data: &Path, p: Value, now: DateTime<FixedOffset>) -> Result<Appl
 }
 
 fn apply_money(data: &Path, p: Value, now: DateTime<FixedOffset>) -> Result<Applied, Rejected> {
+    let draft = money_draft(p, now)?;
+    super::money_entries::entry_add_in(data, &draft, day_of(&now))
+        .map_err(|e| format!("money: not saved ({e})"))?;
+    Ok(Applied {
+        kind: "money",
+        note: None,
+    })
+}
+
+/// The entry a money reply becomes (validation included), shared by the applier and the read-back.
+fn money_draft(
+    p: Value,
+    now: DateTime<FixedOffset>,
+) -> Result<super::money_entries::EntryDraft, Rejected> {
     let p: MoneyP = serde_json::from_value(p).or_else(|_| rej("money: bad payload"))?;
     if !matches!(
         p.kind.as_str(),
@@ -282,15 +296,115 @@ fn apply_money(data: &Path, p: Value, now: DateTime<FixedOffset>) -> Result<Appl
         note: Some(note),
         source: Some("telegram".into()),
     };
-    super::money_entries::entry_add_in(data, &draft, today)
-        .map_err(|e| format!("money: not saved ({e})"))?;
-    Ok(Applied {
-        kind: "money",
-        note: None,
+    Ok(draft)
+}
+
+// ---- 0067: the Hermes adapter's verification (read-back from the owning store) ----
+
+/// Applies one validated reply of `kind` (the controller's execute step).
+pub(crate) fn apply_kind(
+    data: &Path,
+    kind: &str,
+    payload: Value,
+    now: DateTime<FixedOffset>,
+) -> Result<Applied, Rejected> {
+    match kind {
+        "checkin" => apply_checkin(data, payload, now),
+        "habit" => apply_habit(data, payload, now),
+        "money" => apply_money(data, payload, now),
+        _ => rej("unknown kind"),
+    }
+}
+
+fn habit_target(
+    data: &Path,
+    payload: &Value,
+    now: DateTime<FixedOffset>,
+) -> Option<(String, String, bool)> {
+    let p: HabitP = serde_json::from_value(payload.clone()).ok()?;
+    let goals: Vec<Goal> = read_json(&data.join("goals.json"), adds::MAX_MD_BYTES).ok()?;
+    let id = resolve_habit(&goals, &p.habit).ok()?;
+    let day = if p.day.trim().is_empty() {
+        day_key(day_of(&now))
+    } else {
+        p.day.trim().to_string()
+    };
+    Some((id, day, p.done))
+}
+
+/// What the owning store should show once the reply is applied. `None` when it can't be stated.
+pub(crate) fn expected_of(
+    data: &Path,
+    kind: &str,
+    payload: &Value,
+    now: DateTime<FixedOffset>,
+) -> Option<Value> {
+    Some(match kind {
+        "checkin" => {
+            let p: CheckinP = serde_json::from_value(payload.clone()).ok()?;
+            serde_json::json!({"kind": "checkin", "at": iso(&now), "mood": p.mood, "energy": p.energy})
+        }
+        "habit" => {
+            let (id, day, done) = habit_target(data, payload, now)?;
+            serde_json::json!({"kind": "habit", "habit_id": id, "day": day, "done": done})
+        }
+        "money" => {
+            let d = money_draft(payload.clone(), now).ok()?;
+            serde_json::json!({"kind": "money", "entry_kind": d.kind, "amount_minor": d.amount_minor,
+                "currency": d.currency, "date": d.date, "source": "telegram"})
+        }
+        _ => return None,
     })
 }
 
-fn apply_in(data: &Path, env: Envelope, now: DateTime<FixedOffset>) -> Result<Applied, Rejected> {
+/// Reads the owning store, independently of the applier, in the same shape as [`expected_of`].
+/// A missing record reads as `{"kind": .., "found": false}` (a mismatch, so FAILED).
+pub(crate) fn read_back_of(
+    data: &Path,
+    kind: &str,
+    payload: &Value,
+    now: DateTime<FixedOffset>,
+) -> Result<Value, String> {
+    let missing = serde_json::json!({"kind": kind, "found": false});
+    match kind {
+        "checkin" => {
+            let at = iso(&now);
+            let list = super::checkin::list_in(&super::checkin::dir_in(data), 400)?;
+            Ok(list
+                .iter()
+                .find(|e| e.at == at)
+                .map(|e| serde_json::json!({"kind": "checkin", "at": e.at, "mood": e.mood, "energy": e.energy}))
+                .unwrap_or(missing))
+        }
+        "habit" => {
+            let Some((id, day, _)) = habit_target(data, payload, now) else {
+                return Ok(missing);
+            };
+            let rows = super::habits::rows_in(&super::habits::dir_in(data))?;
+            Ok(rows
+                .iter()
+                .find(|r| r.habit_id == id && r.day == day)
+                .map(|r| serde_json::json!({"kind": "habit", "habit_id": r.habit_id, "day": r.day, "done": r.done}))
+                .unwrap_or(missing))
+        }
+        "money" => {
+            let Ok(d) = money_draft(payload.clone(), now) else {
+                return Ok(missing);
+            };
+            let (entries, _) = super::money_entries::load(data)?;
+            Ok(entries
+                .iter()
+                .filter(|e| e.voided_by.is_none() && e.source == "telegram")
+                .find(|e| e.kind == d.kind && e.amount_minor == d.amount_minor && e.currency == d.currency && e.date == d.date)
+                .map(|e| serde_json::json!({"kind": "money", "entry_kind": e.kind, "amount_minor": e.amount_minor,
+                    "currency": e.currency, "date": e.date, "source": "telegram"}))
+                .unwrap_or(missing))
+        }
+        _ => Ok(missing),
+    }
+}
+
+fn check_envelope(env: &Envelope) -> Result<(), Rejected> {
     if env.v != 1 {
         return rej("unsupported version");
     }
@@ -300,11 +414,81 @@ fn apply_in(data: &Path, env: Envelope, now: DateTime<FixedOffset>) -> Result<Ap
     if env.at.len() > 40 || DateTime::parse_from_rfc3339(&env.at).is_err() {
         return rej("bad timestamp");
     }
-    match env.kind.as_str() {
-        "checkin" => apply_checkin(data, env.payload, now),
-        "habit" => apply_habit(data, env.payload, now),
-        "money" => apply_money(data, env.payload, now),
-        _ => rej("unknown kind"),
+    Ok(())
+}
+
+/// The appliers without the controller (tests of payload handling only).
+#[cfg(test)]
+fn apply_in(data: &Path, env: Envelope, now: DateTime<FixedOffset>) -> Result<Applied, Rejected> {
+    check_envelope(&env)?;
+    apply_kind(data, env.kind.as_str(), env.payload, now)
+}
+
+/// 0067: one inbox file becomes one execution-controller request (the Hermes adapter,
+/// `execution::adapters`). Permission is the matching proactive setting (checked in Rust), the
+/// write is verified by reading the owning store back, and the file's SHA-256 is the idempotency
+/// key, so the same reply is never applied twice even if the file reappears.
+fn apply_controlled(
+    data: &Path,
+    env: Envelope,
+    text: &str,
+    now: DateTime<FixedOffset>,
+) -> Result<Applied, Rejected> {
+    use super::execution::{adapters, ExecRequest, ExecStatus, Ledger, Origin, Submitted};
+    use sha2::{Digest, Sha256};
+    check_envelope(&env)?;
+    let Some(action) = adapters::action_for(&env.kind) else {
+        return rej("unknown kind");
+    };
+    let kind: &'static str = match env.kind.as_str() {
+        "checkin" => "checkin",
+        "habit" => "habit",
+        _ => "money",
+    };
+    let sha = hex::encode(Sha256::digest(text.as_bytes()));
+    let mut ops = super::execution::Registry::new();
+    for op in adapters::operations(data) {
+        ops.insert(op.spec().action_id, op);
+    }
+    let c = super::execution::Controller::new(Ledger::at(data.join("execution.db")), ops);
+    let submitted = c
+        .submit(&ExecRequest {
+            action_id: action.into(),
+            workflow_id: "hermes:inbox".into(),
+            idempotency_key: format!("hermes-inbox:{sha}"),
+            origin: Origin::Model,
+            actor: "hermes".into(),
+            purpose: "telegram reply via Hermes".into(),
+            params: serde_json::json!({"kind": kind, "payload": env.payload, "now": iso(&now), "file_sha256": sha}),
+            approval_id: None,
+        })
+        .map_err(|e| format!("not applied: {e}"))?;
+    let rec = match submitted {
+        Submitted::Duplicate(_) => return rej("already applied (the same reply was seen before)"),
+        Submitted::Ran(r) => r,
+    };
+    let note = rec
+        .response
+        .as_deref()
+        .and_then(|r| serde_json::from_str::<Value>(r).ok())
+        .and_then(|v| v["note"].as_str().map(str::to_string));
+    let note: Option<&'static str> = match note.as_deref() {
+        Some("second_checkin_today") => Some("second_checkin_today"),
+        Some("already_marked") => Some("already_marked"),
+        _ => None,
+    };
+    match rec.status {
+        ExecStatus::Verified => Ok(Applied { kind, note }),
+        // Applied, but the store couldn't be read back: say so rather than claim it.
+        ExecStatus::Unverified => Ok(Applied {
+            kind,
+            note: Some("unverified"),
+        }),
+        ExecStatus::NotAuthorized => Err(format!(
+            "not permitted: the {kind} setting is off ({})",
+            rec.permission.as_deref().unwrap_or("denied")
+        )),
+        _ => Err(rec.error.unwrap_or_else(|| format!("{kind}: not applied"))),
     }
 }
 
@@ -527,7 +711,7 @@ pub(crate) fn ingest_pass_in(data: &Path, now: DateTime<FixedOffset>) -> PassRep
                     return rej("daily limit reached for this kind of reply");
                 }
             }
-            apply_in(data, env, now)
+            apply_controlled(data, env, &text, now)
         });
         match result {
             Ok(a) => {

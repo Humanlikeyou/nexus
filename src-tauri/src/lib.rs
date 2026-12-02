@@ -150,6 +150,8 @@ pub fn run() {
             let _ = terrence_actions::reconcile_interrupted_conversations();
             // 0052: settle executions a quit or crash interrupted (read-back only, never a re-run).
             std::thread::spawn(commands::execution::recover_on_startup);
+            // Completion 2026-11-27: read-back reconciliation every 15 minutes while the app runs.
+            commands::execution::start_reconciler();
             // 0053 step 1: create the activity and recommendation stores (idempotent; no existing file touched).
             std::thread::spawn(|| commands::amara_store::init_on_startup(&app_paths::data_dir()));
             // Navy local-only is session-only: off at every start, and the voice loop's flag file says so.
@@ -257,8 +259,13 @@ pub fn run() {
             commands::skills_lifecycle::propose_skill_version,
             commands::skills_lifecycle::activate_skill_version,
             commands::skills_lifecycle::reject_skill_version,
+            commands::skills_lifecycle::skill_review,
+            commands::skills_lifecycle::deactivate_skill,
             commands::execution::list_executions,
             commands::execution::execution_history,
+            commands::execution::execution_reconcile_now,
+            commands::execution::execution_detail,
+            commands::execution::adapters::telegram_send_controlled,
             commands::amara_store::commands::activity_list,
             commands::amara_store::commands::recommendation_list,
             commands::amara_store::commands::recommendation_get,
@@ -287,6 +294,7 @@ pub fn run() {
             commands::briefings::briefing_week,
             commands::briefings::briefing_runtime,
             commands::briefings::briefing_recommendations,
+            commands::neuro_take::neuro_take_basis,
             commands::muse::muse_stream_continuity,
             commands::neuro_baseline::neuro_calibration_save,
             commands::neuro_baseline::neuro_calibration_list,

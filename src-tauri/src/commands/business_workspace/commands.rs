@@ -105,6 +105,8 @@ pub(crate) fn approve_proposal_in(
             workflow_id: format!("business:{business_id}"),
             idempotency_key: format!("biz-proposal:{business_id}:{proposal_id}"),
             origin: Origin::Model,
+            actor: "amara".into(),
+            purpose: "business proposal".into(),
             params,
             approval_id: Some(approval),
         })

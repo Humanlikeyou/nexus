@@ -219,9 +219,27 @@ pub(crate) fn learned_skills_dir() -> PathBuf {
 #[tauri::command]
 #[specta::specta]
 pub fn save_skill(name: String, content: String) -> Result<(), String> {
-    save_skill_in(&app_workspace().join("skills"), &name, content)
+    // Completion 2026-11-27: no direct write to a live skill. A save becomes a proposed version that
+    // waits for review (`skill_review` → `activate_skill_version`), so an active skill is never
+    // overwritten silently.
+    let out = super::skills_lifecycle::propose(
+        &super::skills_lifecycle::SkillDirs::live(),
+        &super::execution::live_controller(),
+        &name,
+        &content,
+        "user",
+        super::execution::Origin::User,
+    )?;
+    match out.state {
+        super::skills_lifecycle::SkillState::ReadBackVerified => Ok(()),
+        s => Err(format!(
+            "not stored for review ({s:?}): {}",
+            out.note.unwrap_or_default()
+        )),
+    }
 }
 
+#[cfg(test)]
 fn save_skill_in(dir: &std::path::Path, name: &str, content: String) -> Result<(), String> {
     if content.len() > MAX_SKILL_BYTES {
         return Err(format!("Skill is larger than {MAX_SKILL_BYTES} bytes"));
@@ -232,7 +250,8 @@ fn save_skill_in(dir: &std::path::Path, name: &str, content: String) -> Result<(
 }
 
 /// Map a user-facing skill name ("Daily Brief") to `<dir>/daily-brief.md`,
-/// rejecting anything that could escape the skills directory.
+/// rejecting anything that could escape the skills directory. Test-only since 0067.
+#[cfg(test)]
 fn skill_path(dir: &std::path::Path, name: &str) -> Result<PathBuf, String> {
     let stem = name.trim().replace(' ', "-").to_lowercase();
     super::path_safety::validate_name(&stem)?;
@@ -243,9 +262,13 @@ fn skill_path(dir: &std::path::Path, name: &str) -> Result<PathBuf, String> {
 #[tauri::command]
 #[specta::specta]
 pub fn delete_skill(name: String) -> Result<bool, String> {
-    delete_skill_in(&app_workspace().join("skills"), &name)
+    // Completion 2026-11-27: a live skill is switched off through review (`deactivate_skill`, with
+    // its dialog and ledger record), never deleted here.
+    let _ = name;
+    Err("Skills are switched off from the skill review, so the change is recorded. Nothing was deleted.".into())
 }
 
+#[cfg(test)]
 fn delete_skill_in(dir: &std::path::Path, name: &str) -> Result<bool, String> {
     let path = skill_path(dir, name)?;
     if path.is_file() {
@@ -550,8 +573,31 @@ mod input_tests {
 
     #[test]
     fn save_skill_refuses_oversized_content_before_touching_disk() {
-        let err = save_skill("too-big".into(), "x".repeat(MAX_SKILL_BYTES + 1)).unwrap_err();
+        let dir = std::env::temp_dir().join(format!("skill-big-{}", uuid::Uuid::new_v4()));
+        let err = save_skill_in(&dir, "too-big", "x".repeat(MAX_SKILL_BYTES + 1)).unwrap_err();
         assert!(err.contains("larger"), "{err}");
+        assert!(!dir.exists());
+    }
+
+    /// 0067: the IPC commands never write or delete a live skill: a save stages a version for review
+    /// and a delete is refused (switching off goes through `deactivate_skill`).
+    #[test]
+    fn save_and_delete_skill_never_touch_the_live_skill_file() {
+        let src = include_str!("openclaw.rs");
+        let body = |name: &str| {
+            let start = src.find(&format!("pub fn {name}(")).unwrap();
+            let end = src[start..].find("\n}\n").unwrap() + start;
+            src[start..end].to_string()
+        };
+        let save = body("save_skill");
+        assert!(save.contains("skills_lifecycle::propose"), "{save}");
+        assert!(!save.contains("write_private") && !save.contains("save_skill_in"));
+        let del = body("delete_skill");
+        assert!(
+            !del.contains("remove_file") && !del.contains("delete_skill_in"),
+            "{del}"
+        );
+        assert!(delete_skill("anything".into()).is_err());
     }
 
     #[test]

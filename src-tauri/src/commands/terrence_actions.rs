@@ -2091,6 +2091,8 @@ pub(super) fn execute_through_controller(
             .unwrap_or_else(|| action.id.clone()),
         idempotency_key: action_idempotency_key(&action.id),
         origin: Origin::Model,
+        actor: "amara".into(),
+        purpose: "chat action".into(),
         params: action.parameters.clone(),
         approval_id: Some(approval),
     });

@@ -289,6 +289,8 @@ fn req(action: &str, key: &str, origin: Origin, params: Value) -> ExecRequest {
         workflow_id: "wf-1".into(),
         idempotency_key: key.into(),
         origin,
+        actor: "test".into(),
+        purpose: "test".into(),
         params,
         approval_id: None,
     }
@@ -665,6 +667,8 @@ fn concurrent_transitions_of_one_execution_have_exactly_one_winner() {
                 workflow_id: "w",
                 idempotency_key: "k",
                 origin: "user",
+                actor: "test",
+                purpose: "test",
                 action_id: "test.write_file",
                 tool_id: "t",
                 target_system: "s",
@@ -938,6 +942,8 @@ fn crashed_at(c: &Controller, key: &str, params: &Value, status: ExecStatus) -> 
             params_redacted: &params.to_string(),
             params_fingerprint: &fingerprint("test.write_file", params),
             expected_state: Some(&json!({"content": params["content"]}).to_string()),
+            actor: "amara",
+            purpose: "test",
         })
         .unwrap();
     let id = rec.execution_id;
@@ -1140,4 +1146,319 @@ fn unknown_actions_and_invalid_parameters_are_refused_before_any_record() {
         Err(ControllerError::InvalidParams(_))
     ));
     assert!(r.c.ledger.recent(10).unwrap().is_empty());
+}
+
+// ─── Completion (2026-11-27): permissions, reconciliation, ledger v2, audit ───
+
+/// A test operation that may stand in a standing permission, read from a flag file in the data
+/// folder (the ledger's folder), the way the real adapters read their settings.
+struct StandingWrite(WriteFile);
+
+fn flag_on(d: &std::path::Path) -> bool {
+    d.join("standing.flag").exists()
+}
+
+impl Operation for StandingWrite {
+    fn spec(&self) -> &OperationSpec {
+        &self.0.spec
+    }
+    fn validate(&self, p: &Value) -> Result<(), String> {
+        self.0.validate(p)
+    }
+    fn expected_state(&self, p: &Value) -> Option<Value> {
+        self.0.expected_state(p)
+    }
+    fn execute(&self, p: &Value) -> Result<Value, OpError> {
+        self.0.execute(p)
+    }
+    fn read_back(&self, p: &Value) -> Option<Result<Value, String>> {
+        self.0.read_back(p)
+    }
+    fn standing(&self) -> Option<Standing> {
+        Some(Standing {
+            setting: "test.flag",
+            check: flag_on,
+        })
+    }
+}
+
+fn standing_rig(tag: &str) -> (Rig, Arc<StandingWrite>) {
+    let op = Arc::new(StandingWrite(WriteFile::new(
+        "test.standing",
+        ActionClass::ReversibleLocal,
+    )));
+    let o2 = op.clone();
+    (
+        rig_with(tag, move |ops| {
+            ops.insert("test.standing", o2);
+        }),
+        op,
+    )
+}
+
+#[test]
+fn a_denied_action_never_executes_and_the_decision_is_recorded() {
+    let (r, op) = standing_rig("deny");
+    let path = r.tmp.path("x.txt");
+    let rec =
+        r.c.submit(&req(
+            "test.standing",
+            "d1",
+            Origin::Model,
+            json!({"path": path, "content": "a"}),
+        ))
+        .unwrap()
+        .record()
+        .clone();
+    assert_eq!(rec.status, ExecStatus::NotAuthorized);
+    assert_eq!(
+        rec.permission.as_deref(),
+        Some("denied:standing_permission_off")
+    );
+    assert_eq!(op.0.runs.load(Ordering::SeqCst), 0, "never executed");
+    assert!(!path.exists());
+    assert_eq!(
+        (rec.actor.as_deref(), rec.purpose.as_deref()),
+        (Some("test"), Some("test"))
+    );
+    // The setting on: authorized by it, recorded as such, verified by read-back.
+    std::fs::write(r.tmp.path("standing.flag"), "").unwrap();
+    let rec =
+        r.c.submit(&req(
+            "test.standing",
+            "d2",
+            Origin::Model,
+            json!({"path": path, "content": "a"}),
+        ))
+        .unwrap()
+        .record()
+        .clone();
+    assert_eq!(rec.status, ExecStatus::Verified);
+    assert_eq!(rec.permission.as_deref(), Some("standing:test.flag"));
+    // A model can't use a standing permission for a high-risk operation.
+    let mut high = WriteFile::new("test.high", ActionClass::ReversibleLocal);
+    high.spec.risk = Risk::High;
+    let h = Arc::new(StandingWrite(high));
+    let (r2, _) = standing_rig("deny-high");
+    let mut ops = registry_of(&r2);
+    ops.insert("test.high", h.clone());
+    let c = Controller::new(Ledger::at(r2.tmp.path("execution.db")), ops);
+    std::fs::write(r2.tmp.path("standing.flag"), "").unwrap();
+    let rec = c
+        .submit(&req(
+            "test.high",
+            "h1",
+            Origin::Model,
+            json!({"path": r2.tmp.path("h.txt"), "content": "a"}),
+        ))
+        .unwrap()
+        .record()
+        .clone();
+    assert_eq!(rec.status, ExecStatus::NotAuthorized);
+    assert_eq!(h.0.runs.load(Ordering::SeqCst), 0);
+}
+
+fn registry_of(r: &Rig) -> Registry {
+    let mut ops: Registry = HashMap::new();
+    ops.insert("test.write_file", r.write.clone());
+    ops
+}
+
+#[test]
+fn an_approval_is_bound_to_the_exact_parameters() {
+    let r = rig("fp");
+    let a = json!({"path": r.tmp.path("a.txt"), "content": "one"});
+    let b = json!({"path": r.tmp.path("a.txt"), "content": "two"});
+    let approval =
+        r.c.grant_user_approval("test.write_file", &a, Duration::from_secs(60))
+            .unwrap();
+    let mut q = req("test.write_file", "fp1", Origin::Model, b);
+    q.approval_id = Some(approval.clone());
+    let rec = r.c.submit(&q).unwrap().record().clone();
+    assert_eq!(
+        rec.status,
+        ExecStatus::NotAuthorized,
+        "a changed parameter invalidates the approval"
+    );
+    assert!(rec.permission.unwrap().starts_with("denied:"));
+    assert_eq!(r.write.runs.load(Ordering::SeqCst), 0);
+    let mut q = req("test.write_file", "fp2", Origin::Model, a);
+    q.approval_id = Some(approval);
+    let rec = r.c.submit(&q).unwrap().record().clone();
+    assert_eq!(rec.status, ExecStatus::Verified);
+    assert!(rec.permission.unwrap().starts_with("user_approval:"));
+}
+
+#[test]
+fn the_reconciler_tells_still_running_completed_and_unknown_apart_and_audits_each_check() {
+    let slow = Arc::new({
+        let mut w = WriteFile::new("test.write_file", ActionClass::ReversibleLocal);
+        w.delay = Duration::from_millis(500);
+        w.spec.timeout = Duration::from_millis(40);
+        w
+    });
+    let s2 = slow.clone();
+    let r = rig_with("recon", move |ops| {
+        ops.insert("test.write_file", s2);
+    });
+    let path = r.tmp.path("late.txt");
+    let rec =
+        r.c.submit(&req(
+            "test.write_file",
+            "r1",
+            Origin::User,
+            json!({"path": path, "content": "late"}),
+        ))
+        .unwrap()
+        .record()
+        .clone();
+    assert_eq!(rec.status, ExecStatus::Unverified);
+    // While the thread still runs: still running, not re-run, and the check is recorded.
+    let rep = r.c.reconcile_pending(7).unwrap();
+    assert_eq!((rep.checked, rep.still_running, rep.completed), (1, 1, 0));
+    // A second pass within the hour adds no second identical note.
+    r.c.reconcile_pending(7).unwrap();
+    let notes = |c: &Controller| {
+        c.ledger
+            .history(&rec.execution_id)
+            .unwrap()
+            .iter()
+            .filter(|t| t.from_status == Some(t.to_status))
+            .count()
+    };
+    assert_eq!(notes(&r.c), 1);
+    std::thread::sleep(Duration::from_millis(700));
+    let rep = r.c.reconcile_pending(7).unwrap();
+    assert_eq!(rep.completed, 1);
+    let now = r.c.ledger.get(&rec.execution_id).unwrap().unwrap();
+    assert_eq!(now.status, ExecStatus::Verified);
+    assert_eq!(slow.runs.load(Ordering::SeqCst), 1, "never re-run");
+    // The original record's history is kept whole: the uncertain step, the note, the settlement.
+    let st = statuses(&r.c, &rec.execution_id);
+    assert_eq!(
+        st,
+        [
+            "REQUESTED",
+            "AUTHORIZED",
+            "ATTEMPTED",
+            "UNVERIFIED",
+            "UNVERIFIED",
+            "VERIFIED"
+        ]
+    );
+}
+
+#[test]
+fn reconciliation_never_reads_back_with_redacted_parameters() {
+    let r = rig("recon-red");
+    // A crash mid-attempt whose stored parameters had a personal field redacted.
+    // As stored after redaction (the controller writes `[personal]` for personal fields).
+    let params = json!({"path": r.tmp.path("p.txt"), "content": "x", "diary": redact::PERSONAL});
+    let id = crashed_at(&r.c, "red1", &params, ExecStatus::Attempted);
+    r.c.recover_after_restart().unwrap();
+    let rec = r.c.ledger.get(&id).unwrap().unwrap();
+    assert_eq!(rec.status, ExecStatus::Unverified);
+    let rep = r.c.reconcile_pending(7).unwrap();
+    assert_eq!(rep.skipped_redacted, 1);
+    assert_eq!(
+        r.c.ledger.get(&id).unwrap().unwrap().status,
+        ExecStatus::Unverified
+    );
+}
+
+#[test]
+fn a_crash_during_execution_restarts_into_reconciliation_not_a_rerun() {
+    let r = rig("crash");
+    let path = r.tmp.path("c.txt");
+    let params = json!({"path": path, "content": "landed"});
+    // The app died after the write landed but before the result was recorded.
+    let id = crashed_at(&r.c, "c1", &params, ExecStatus::Attempted);
+    std::fs::write(&path, "landed").unwrap();
+    // A new process: a new controller on the same ledger.
+    let c2 = Controller::new(Ledger::at(r.tmp.path("execution.db")), registry_of(&r));
+    assert_eq!(c2.recover_after_restart().unwrap(), 1);
+    let rec = c2.ledger.get(&id).unwrap().unwrap();
+    assert_eq!(rec.status, ExecStatus::Verified, "read back, not re-run");
+    assert_eq!(r.write.runs.load(Ordering::SeqCst), 0);
+    // The app died before the attempt: cancelled, never executed.
+    let id2 = crashed_at(
+        &c2,
+        "c2",
+        &json!({"path": r.tmp.path("n.txt"), "content": "no"}),
+        ExecStatus::Authorized,
+    );
+    c2.recover_after_restart().unwrap();
+    assert_eq!(
+        c2.ledger.get(&id2).unwrap().unwrap().status,
+        ExecStatus::Cancelled
+    );
+    assert!(!r.tmp.path("n.txt").exists());
+}
+
+#[test]
+fn audit_rows_including_notes_can_never_be_changed_or_deleted() {
+    let r = rig("audit");
+    let rec =
+        r.c.submit(&req(
+            "test.write_file",
+            "a1",
+            Origin::User,
+            json!({"path": r.tmp.path("a.txt"), "content": "a"}),
+        ))
+        .unwrap()
+        .record()
+        .clone();
+    r.c.ledger
+        .note(
+            &rec.execution_id,
+            rec.status,
+            Some("checked"),
+            &json!({"reconciliation": "test"}),
+        )
+        .unwrap();
+    let conn = rusqlite::Connection::open(r.tmp.path("execution.db")).unwrap();
+    assert!(conn
+        .execute("UPDATE execution_transitions SET detail = '{}'", [])
+        .is_err());
+    assert!(conn
+        .execute("DELETE FROM execution_transitions", [])
+        .is_err());
+    assert_eq!(r.c.ledger.history(&rec.execution_id).unwrap().len(), 6);
+}
+
+#[test]
+fn a_v1_ledger_migrates_to_v2_with_a_backup_and_keeps_its_rows() {
+    let t = Tmp::new("v2");
+    let db = t.path("execution.db");
+    {
+        let l = Ledger::at(&db);
+        l.open().unwrap();
+        let c = rusqlite::Connection::open(&db).unwrap();
+        c.execute_batch(
+            "ALTER TABLE executions DROP COLUMN actor; ALTER TABLE executions DROP COLUMN purpose;
+             ALTER TABLE executions DROP COLUMN permission;
+             UPDATE schema_meta SET value = '1' WHERE key = 'schema_version';
+             INSERT INTO executions (execution_id, workflow_id, idempotency_key, created_at, updated_at, origin,
+               action_id, tool_id, target_system, action_class, risk, data_scope, params_redacted,
+               params_fingerprint, status) VALUES ('old','w','k','t','t','user','a','t','s','staging','low','none','{}','f','VERIFIED');",
+        )
+        .unwrap();
+    }
+    let l = Ledger::at(&db);
+    let old = l.get("old").unwrap().unwrap();
+    assert_eq!(old.actor, None, "v1 rows have no actor");
+    let v: String = rusqlite::Connection::open(&db)
+        .unwrap()
+        .query_row(
+            "SELECT value FROM schema_meta WHERE key='schema_version'",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert_eq!(v, "2");
+    assert!(std::fs::read_dir(&t.0).unwrap().any(|e| e
+        .unwrap()
+        .file_name()
+        .to_string_lossy()
+        .starts_with("execution.db.v1-")));
 }

@@ -47,6 +47,7 @@ describe("⌘K command palette", () => {
         "Settings › Backup",
         "Settings › Voice",
         "Settings › Memory",
+        "Settings › Actions & skills",
         "Home › Today",
         "Today › Needs you today",
         "Today › Check-in",

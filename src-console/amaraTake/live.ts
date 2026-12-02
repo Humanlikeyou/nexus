@@ -29,6 +29,12 @@ export const liveDeps: TakeDeps = {
     const resp = await invokeBound<RouterResponse>("chat_with_router", { text: prompt, config: routerConfig, tags: [], forceProvider: "light", anthropicApiKey: undefined, localOnly: true });
     return { content: resp.content, tier: resp.tier };
   },
+  // Neuro with no session today: a general practice and, when the evidence allows, a Neuro-informed part (Rust).
+  fallback: async (page, today) => {
+    if (page !== "neuro") return null;
+    const b = await invokeBound<{ text: string; fingerprint: string }>("neuro_take_basis", { day: today }).catch(() => null);
+    return b ? { page, day: today, text: b.text, cited: [], fingerprint: b.fingerprint, generatedAt: Date.now() } : null;
+  },
   facts: async (page, today) => {
     switch (page) {
       case "mindBody": return mindBodyFacts(await snapshot(), today);

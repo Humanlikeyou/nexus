@@ -453,10 +453,22 @@ export const commands = {
 	/**  Activates (or restores) a version after the user allows it in the native approval dialog. */
 	activateSkillVersion: (name: string, version: number, options?: InvokeOptions) => __TAURI_INVOKE<SkillOutcome_Serialize>("activate_skill_version", { name, version }, options),
 	rejectSkillVersion: (name: string, version: number, options?: InvokeOptions) => __TAURI_INVOKE<SkillOutcome_Serialize>("reject_skill_version", { name, version }, options),
+	/**  The review screen's data for one version (read-only). */
+	skillReview: (name: string, version: number, options?: InvokeOptions) => __TAURI_INVOKE<SkillReview_Serialize>("skill_review", { name, version }, options),
+	/**  Switches the active version off after the user confirms it in a native dialog. */
+	deactivateSkill: (name: string, options?: InvokeOptions) => __TAURI_INVOKE<SkillOutcome_Serialize>("deactivate_skill", { name }, options),
 	/**  The most recent executions, newest first (current state only). */
 	listExecutions: (limit: number | null, options?: InvokeOptions) => __TAURI_INVOKE<ExecutionRecord_Serialize[]>("list_executions", { limit }, options),
 	/**  Every state transition of one execution, in order. */
 	executionHistory: (executionId: string, options?: InvokeOptions) => __TAURI_INVOKE<Transition_Serialize[]>("execution_history", { executionId }, options),
+	/**  "Check again" from the history view: one reconciliation pass now. */
+	executionReconcileNow: (options?: InvokeOptions) => __TAURI_INVOKE<ReconcileReport>("execution_reconcile_now", undefined, options),
+	executionDetail: (executionId: string, options?: InvokeOptions) => __TAURI_INVOKE<ExecutionDetail_Serialize | null>("execution_detail", { executionId }, options),
+	/**
+	 *  Renderer jobs call this instead of `send_telegram_message`. `purpose` names the job (fixed text
+	 *  from the job, never model output); `idempotency_key` makes a repeated submit a no-op.
+	 */
+	telegramSendControlled: (purpose: string, text: string, idempotencyKey: string, workflowId: string | null, options?: InvokeOptions) => __TAURI_INVOKE<ExecutionRecord_Serialize>("telegram_send_controlled", { purpose, text, idempotencyKey, workflowId }, options),
 	activityList: (scope: string, subjectRef: string | null, since: string | null, limit: number | null, options?: InvokeOptions) => __TAURI_INVOKE<ActivityRow_Serialize[]>("activity_list", { scope, subjectRef, since, limit }, options),
 	recommendationList: (scope: string, status: string | null, limit: number | null, options?: InvokeOptions) => __TAURI_INVOKE<RecommendationRow_Serialize[]>("recommendation_list", { scope, status, limit }, options),
 	recommendationGet: (scope: string, id: string, options?: InvokeOptions) => __TAURI_INVOKE<RecommendationDetail_Serialize | null>("recommendation_get", { scope, id }, options),
@@ -487,6 +499,8 @@ export const commands = {
 	briefingWeek: (weekStart: string, options?: InvokeOptions) => __TAURI_INVOKE<WeekCrossDomain_Serialize>("briefing_week", { weekStart }, options),
 	briefingRuntime: (options?: InvokeOptions) => __TAURI_INVOKE<BriefingRuntime_Serialize>("briefing_runtime", undefined, options),
 	briefingRecommendations: (scope: string, businessId: string | null, options?: InvokeOptions) => __TAURI_INVOKE<RecommendationDetail_Serialize[]>("briefing_recommendations", { scope, businessId }, options),
+	/**  The Neuro page's take when there are no facts for today (the frontend's fallback). */
+	neuroTakeBasis: (day: string, options?: InvokeOptions) => __TAURI_INVOKE<NeuroTakeBasis_Serialize>("neuro_take_basis", { day }, options),
 	/**
 	 *  Packet continuity of the live stream since it started: per channel, packets received, packets
 	 *  the counter says never arrived, and repeats dropped.
@@ -3366,6 +3380,23 @@ export type EvidenceRow_Serialize = {
 
 export type ExecStatus = "REQUESTED" | "AUTHORIZED" | "ATTEMPTED" | "EXECUTED" | "VERIFIED" | "FAILED" | "PARTIAL" | "CANCELLED" | "UNVERIFIED" | "NOT_AUTHORIZED";
 
+/**  One execution with its full, append-only history (for the details view). */
+export type ExecutionDetail = ExecutionDetail_Serialize | ExecutionDetail_Deserialize;
+
+/**  One execution with its full, append-only history (for the details view). */
+export type ExecutionDetail_Deserialize = {
+	record: ExecutionRecord_Deserialize,
+	transitions: Transition_Deserialize[],
+	stillRunning: boolean,
+};
+
+/**  One execution with its full, append-only history (for the details view). */
+export type ExecutionDetail_Serialize = {
+	record: ExecutionRecord_Serialize,
+	transitions: Transition_Serialize[],
+	stillRunning: boolean,
+};
+
 /**  One execution's current state. */
 export type ExecutionRecord = ExecutionRecord_Serialize | ExecutionRecord_Deserialize;
 
@@ -3397,6 +3428,15 @@ export type ExecutionRecord_Deserialize = {
 	verificationResult?: string | null,
 	error?: string | null,
 	recovery?: string | null,
+	/**  v2: who acted (`taisun`, `amara`, `hermes`, `scheduler`, `system`). Null on v1 rows. */
+	actor?: string | null,
+	/**  v2: why, in a few words (`chat action`, `telegram reply via Hermes`, `daily summary`). */
+	purpose?: string | null,
+	/**
+	 *  v2: the permission decision: `none_required`, `user_approval:<id>`, `standing:<setting>`,
+	 *  or `denied:<reason>`.
+	 */
+	permission?: string | null,
 };
 
 /**  One execution's current state. */
@@ -3427,6 +3467,15 @@ export type ExecutionRecord_Serialize = {
 	verificationResult: string | null,
 	error: string | null,
 	recovery: string | null,
+	/**  v2: who acted (`taisun`, `amara`, `hermes`, `scheduler`, `system`). Null on v1 rows. */
+	actor: string | null,
+	/**  v2: why, in a few words (`chat action`, `telegram reply via Hermes`, `daily summary`). */
+	purpose: string | null,
+	/**
+	 *  v2: the permission decision: `none_required`, `user_approval:<id>`, `standing:<setting>`,
+	 *  or `denied:<reason>`.
+	 */
+	permission: string | null,
 };
 
 export type Exercise = Exercise_Serialize | Exercise_Deserialize;
@@ -5646,6 +5695,20 @@ export type N8nStatus_Serialize = {
 	failures7d: number | null,
 };
 
+export type NeuroEvidence = {
+	/**  What the records show. */
+	observed: string,
+	/**  What it might mean (never a claim about the mind itself). */
+	interpretation: string,
+	/**  A possible explanation that needs more sessions to test. */
+	hypothesis: string,
+	/**  What to try. */
+	recommendation: string,
+	/**  none | low | medium | high (the 0059 trend confidence). */
+	confidence: string,
+	sessions: number,
+};
+
 export type NeuroSummary = NeuroSummary_Serialize | NeuroSummary_Deserialize;
 
 export type NeuroSummary_Deserialize = {
@@ -5676,6 +5739,40 @@ export type NeuroSummary_Serialize = {
 	trends: string[],
 	sourceIds: string[],
 	note: string,
+};
+
+export type NeuroTakeBasis = NeuroTakeBasis_Serialize | NeuroTakeBasis_Deserialize;
+
+export type NeuroTakeBasis_Deserialize = {
+	/**  The practice shown (its id, for rotation and tests). */
+	practiceId: string,
+	practiceCategory: string,
+	/**  The general suggestion, labelled as general practice. */
+	general: string,
+	/**  Present only when the evidence supports it. */
+	evidence?: NeuroEvidence | null,
+	/**  Why there is no Neuro-informed part, when there isn't one. */
+	evidenceNote?: string | null,
+	/**  The full take text the page shows. */
+	text: string,
+	/**  Changes when the practice or the evidence changes (the take cache key). */
+	fingerprint: string,
+};
+
+export type NeuroTakeBasis_Serialize = {
+	/**  The practice shown (its id, for rotation and tests). */
+	practiceId: string,
+	practiceCategory: string,
+	/**  The general suggestion, labelled as general practice. */
+	general: string,
+	/**  Present only when the evidence supports it. */
+	evidence: NeuroEvidence | null,
+	/**  Why there is no Neuro-informed part, when there isn't one. */
+	evidenceNote: string | null,
+	/**  The full take text the page shows. */
+	text: string,
+	/**  Changes when the practice or the evidence changes (the take cache key). */
+	fingerprint: string,
 };
 
 export type NextAction = NextAction_Serialize | NextAction_Deserialize;
@@ -6582,6 +6679,19 @@ export type RecommendationRow_Serialize = {
 	fingerprint: string | null,
 };
 
+/**  What a reconciliation pass found (completion, 2026-11-27). */
+export type ReconcileReport = {
+	checked: number,
+	/**  Read-back now shows the expected state: VERIFIED. */
+	completed: number,
+	/**  The operation's thread is still running in this process: left as it is. */
+	stillRunning: number,
+	/**  No read-back, a different state, or a read-back error: still UNVERIFIED (or PARTIAL). */
+	unknown: number,
+	/**  The stored parameters were redacted, so a read-back would not be meaningful. */
+	skippedRedacted: number,
+};
+
 export type RecordedSession = RecordedSession_Serialize | RecordedSession_Deserialize;
 
 export type RecordedSession_Deserialize = {
@@ -7457,9 +7567,75 @@ export type SkillRecord_Serialize = {
 	activeVersion: number | null,
 };
 
+/**
+ *  What review shows: the proposed text, what `read_skills` loads now for that name (and from
+ *  which level), and a line diff between them.
+ */
+export type SkillReview = SkillReview_Serialize | SkillReview_Deserialize;
+
+/**
+ *  What review shows: the proposed text, what `read_skills` loads now for that name (and from
+ *  which level), and a line diff between them.
+ */
+export type SkillReview_Deserialize = {
+	name: string,
+	version: number,
+	/**
+	 *  The review vocabulary: proposed, pending_review, approved, active, rejected, replaced,
+	 *  disabled, failed_verification.
+	 */
+	reviewState: string,
+	sha256: string,
+	proposed: string,
+	/**
+	 *  `project`, `learned` or `legacy`: the level the current skill loads from; `None` = no skill
+	 *  of this name loads today.
+	 */
+	currentLevel?: string | null,
+	current?: string | null,
+	currentSha256?: string | null,
+	diff: BusinessDiffLine[],
+	/**  A project-level skill with this name wins over learned skills: activation would never load. */
+	shadowedByProject: boolean,
+	history: StateEntry_Deserialize[],
+};
+
+/**
+ *  What review shows: the proposed text, what `read_skills` loads now for that name (and from
+ *  which level), and a line diff between them.
+ */
+export type SkillReview_Serialize = {
+	name: string,
+	version: number,
+	/**
+	 *  The review vocabulary: proposed, pending_review, approved, active, rejected, replaced,
+	 *  disabled, failed_verification.
+	 */
+	reviewState: string,
+	sha256: string,
+	proposed: string,
+	/**
+	 *  `project`, `learned` or `legacy`: the level the current skill loads from; `None` = no skill
+	 *  of this name loads today.
+	 */
+	currentLevel: string | null,
+	current: string | null,
+	currentSha256: string | null,
+	diff: BusinessDiffLine[],
+	/**  A project-level skill with this name wins over learned skills: activation would never load. */
+	shadowedByProject: boolean,
+	history: StateEntry_Serialize[],
+};
+
 export type SkillState = "PROPOSED" | "VALIDATED" | "STORED" | "READ_BACK_VERIFIED" | "ACTIVE" | "REJECTED" | 
 /**  Was active; replaced by another version. */
-"RETIRED";
+"RETIRED" | 
+/**  Completion 2026-11-27: Taisun allowed this exact text (checksum) in the review dialog. */
+"APPROVED" | 
+/**  Was active; switched off by Taisun (no version of this skill is live from the learned folder). */
+"DISABLED" | 
+/**  Activation ran, but the read-back didn't show this exact version live. */
+"FAILED_VERIFICATION";
 
 export type SkillVersion = SkillVersion_Serialize | SkillVersion_Deserialize;
 

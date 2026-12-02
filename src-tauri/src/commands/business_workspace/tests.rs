@@ -865,6 +865,8 @@ fn an_amara_proposal_applies_only_with_approval_and_is_verified_by_read_back() {
             workflow_id: "w".into(),
             idempotency_key: "k-no-approval".into(),
             origin: Origin::Model,
+            actor: "amara".into(),
+            purpose: "test".into(),
             params,
             approval_id: None,
         })
@@ -951,6 +953,8 @@ fn a_proposal_fails_cleanly_when_the_item_moved_on_or_the_text_changed() {
             workflow_id: "w".into(),
             idempotency_key: "k2".into(),
             origin: Origin::Model,
+            actor: "amara".into(),
+            purpose: "test".into(),
             params,
             approval_id: Some(approval),
         })

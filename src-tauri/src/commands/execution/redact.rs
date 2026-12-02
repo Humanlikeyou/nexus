@@ -22,6 +22,8 @@ const SAFE_KEYS: [&str; 4] = ["idempotency_key", "keyboard", "monkey", "keynote"
 const MAX_TEXT_CHARS: usize = 500;
 pub(crate) const REDACTED: &str = "[redacted]";
 pub(crate) const PERSONAL: &str = "[personal]";
+/// What marks a string cut to `MAX_TEXT_CHARS` (so a reconciler knows the value is not the original).
+pub(crate) const TRUNCATED_MARK: &str = "… (";
 
 fn secret_key(k: &str) -> bool {
     let low = k.to_ascii_lowercase();
@@ -71,7 +73,7 @@ pub(crate) fn text(s: &str) -> String {
         joined
     } else {
         let cut: String = joined.chars().take(MAX_TEXT_CHARS).collect();
-        format!("{cut}… ({n} chars)")
+        format!("{cut}{TRUNCATED_MARK}{n} chars)")
     }
 }
 

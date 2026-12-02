@@ -461,6 +461,19 @@ pub(crate) async fn send_plain_gated(text: String, disabled: bool) -> Result<(),
     send_inner(text, disabled, None).await.map(|_| ())
 }
 
+/// 0067: the controller's send (`execution::adapters::TelegramSend`). The error says whether the
+/// request may have reached Telegram: a refusal before sending (kill switch, not configured, an API
+/// rejection) did not; a network failure or unreadable answer after sending might have.
+pub(crate) async fn send_for_controller(text: String) -> Result<serde_json::Value, (String, bool)> {
+    match send_inner(text, outbound_disabled(), Some("Markdown")).await {
+        Ok(m) => Ok(serde_json::to_value(m).unwrap_or(serde_json::Value::Null)),
+        Err(e) => {
+            let maybe_sent = e.starts_with("Network error") || e.contains("unreadable response");
+            Err((e, maybe_sent))
+        }
+    }
+}
+
 async fn send_inner(
     text: String,
     disabled: bool,

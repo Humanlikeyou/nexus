@@ -18,7 +18,7 @@ const m = vi.hoisted(() => ({
 }));
 vi.mock("@tauri-apps/api/core", () => ({
   invoke: vi.fn(async (cmd: string, args: Record<string, unknown> = {}) => {
-    if (cmd === "send_telegram_message") m.sent.push(String(args.text));
+    if (cmd === "telegram_send_controlled") m.sent.push(String(args.text));
     if (cmd === "store_session_log") m.stored.push(args.entry);
     const ok = m.ok.get(cmd);
     if (ok) return ok(args);
@@ -154,7 +154,7 @@ describe.each(HOSTILE)("hostile error: %s", (_label, hostile) => {
   it("Health Check autoHeal: thrown, refused, and per-service failures (Activity, report, Telegram)", async () => {
     const sd = await import("./selfDiagnosis");
     m.ok.set("store_session_log", () => undefined);
-    m.ok.set("send_telegram_message", () => undefined);
+    m.ok.set("telegram_send_controlled", () => undefined);
     m.ok.set("load_terrance_context", () => "{}");
     m.ok.set("save_terrance_context", () => undefined);
     const report = { issues: [{ service: "n8n", status: "down", message: "x", canAutoHeal: true }] } as never;

@@ -722,6 +722,8 @@ fn records_link_through_the_audit_trail() {
             params_redacted: "{}",
             params_fingerprint: "f",
             expected_state: None,
+            actor: "taisun",
+            purpose: "test",
         })
         .unwrap();
     outcome_in(

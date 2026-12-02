@@ -14,7 +14,7 @@
  */
 
 import { invokeBound } from "../../../bridge";
-import { getConfig } from "../../lib/api";
+import { getConfig, sendTelegramControlled } from "../../lib/api";
 import { buildRouterConfig } from "../../lib/llm-router";
 import { parseSchedule, shouldRunNow, type ParsedSchedule } from "./cronParser";
 import { jobFailureReason, loadIdentity } from "./continuity";
@@ -272,9 +272,7 @@ async function runSubagent(agent: Subagent): Promise<void> {
     if (!trivial) {
       try {
         activityBus.update(taskId, "running", "Sending to Telegram...");
-        await invokeBound<void>("send_telegram_message", {
-          text: `[${agent.name}]\n\n${output}`,
-        });
+        await sendTelegramControlled("subagent", `[${agent.name}]\n\n${output}`);
         activityBus.complete(taskId, "Delivered");
       } catch (e) {
         console.error(`[subagents] Telegram delivery failed for "${agent.name}":`, e);
@@ -327,9 +325,7 @@ async function runSubagentJob(agent: Subagent, job: SubagentJob): Promise<void> 
     const trivial = isTrivialOutput(output);
     if (!trivial) {
       try {
-        await invokeBound<void>("send_telegram_message", {
-          text: `[${agent.name} → ${job.name}]\n\n${output}`,
-        });
+        await sendTelegramControlled("subagent job", `[${agent.name} → ${job.name}]\n\n${output}`);
         activityBus.complete(taskId, "Delivered");
       } catch {
         activityBus.complete(taskId, "LLM complete");

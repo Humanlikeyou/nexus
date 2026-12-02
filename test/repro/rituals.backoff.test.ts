@@ -31,7 +31,7 @@ describe("ritual send backoff", () => {
     invoke.mockImplementation(async (cmd: string, args?: { text?: string }) => {
       if (cmd === "load_kv") return null;
       if (cmd === "save_kv") return undefined;
-      if (cmd === "send_telegram_message") {
+      if (cmd === "telegram_send_controlled") {
         sends.push({ id: byMessage.get(args?.text ?? "") ?? "other", at: Date.now() });
         if (!telegramOk) throw new Error("Telegram not configured. Set bot token and chat ID in Settings.");
         return undefined;

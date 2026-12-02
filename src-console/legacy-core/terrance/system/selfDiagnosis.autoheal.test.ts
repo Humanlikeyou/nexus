@@ -58,7 +58,7 @@ describe("autoHeal (batched restart_services)", () => {
     expect(rs[0][1]).toEqual({ services: ["docker:stack-n8n-1"], deadlineMs: NOW + RESTART_DEADLINE_MS });
     expect(RESTART_DEADLINE_MS).toBeLessThan(60_000);
     expect(r.status).toBe("addressed");
-    expect(calls("send_telegram_message")).toHaveLength(0);
+    expect(calls("telegram_send_controlled")).toHaveLength(0);
   });
 
   it("skips the call entirely when nothing healable is down", async () => {
@@ -73,7 +73,7 @@ describe("autoHeal (batched restart_services)", () => {
     window.addEventListener(NEXUS_NOTICE_EVENT, (e) => notices.push((e as CustomEvent).detail.message));
     const r = await autoHeal(report("n8n"), NOW);
     expect(r.status).toBe("declined");
-    expect(calls("send_telegram_message")).toHaveLength(0);
+    expect(calls("telegram_send_controlled")).toHaveLength(0);
     expect(notices).toContain(RESTART_DECLINED_NOTICE);
     expect(JSON.parse(kv[DECLINE_COOLDOWN_KV_KEY])).toEqual({ "docker:stack-n8n-1": NOW + DECLINE_COOLDOWN_MS });
   });
@@ -93,7 +93,7 @@ describe("autoHeal (batched restart_services)", () => {
     const r = await autoHeal(report("n8n"), NOW);
     expect(r.status).toBe("awaiting");
     expect(kv[DECLINE_COOLDOWN_KV_KEY]).toBeUndefined();
-    expect(calls("send_telegram_message")).toHaveLength(0);
+    expect(calls("telegram_send_controlled")).toHaveLength(0);
   });
 
   it("expired: (late Allow after the deadline) nothing ran, no alert, status awaiting", async () => {
@@ -101,7 +101,7 @@ describe("autoHeal (batched restart_services)", () => {
     const r = await autoHeal(report("n8n"), NOW);
     expect(r.status).toBe("awaiting");
     expect(r.actions).toHaveLength(0);
-    expect(calls("send_telegram_message")).toHaveLength(0);
+    expect(calls("telegram_send_controlled")).toHaveLength(0);
   });
 
   it("refused: logged as a bug, no Telegram", async () => {
@@ -109,7 +109,7 @@ describe("autoHeal (batched restart_services)", () => {
     restart = async () => { throw "refused: too large to show"; };
     const r = await autoHeal(report("n8n"), NOW);
     expect(r.status).toBe("failed");
-    expect(calls("send_telegram_message")).toHaveLength(0);
+    expect(calls("telegram_send_controlled")).toHaveLength(0);
     expect(err.mock.calls.some((c) => String(c[0]).includes("BUG"))).toBe(true);
   });
 
@@ -117,7 +117,7 @@ describe("autoHeal (batched restart_services)", () => {
     restart = async () => { throw "docker daemon unreachable"; };
     const r = await autoHeal(report("n8n"), NOW);
     expect(r.status).toBe("failed");
-    expect(calls("send_telegram_message")).toHaveLength(1);
+    expect(calls("telegram_send_controlled")).toHaveLength(1);
   });
 
   it("per-service ok:false after Allow alerts only for that service; not 'addressed'", async () => {
@@ -126,7 +126,7 @@ describe("autoHeal (batched restart_services)", () => {
     ];
     const r = await autoHeal(report("n8n"), NOW);
     expect(r.status).toBe("failed");
-    const tg = calls("send_telegram_message");
+    const tg = calls("telegram_send_controlled");
     expect(tg).toHaveLength(1);
     expect(String(tg[0][1].text)).toContain("docker:stack-n8n-1");
   });
@@ -148,7 +148,7 @@ describe("autoHeal (batched restart_services)", () => {
     ];
     const r = await autoHeal(report("n8n"), NOW);
     expect(r.status).toBe("awaiting");
-    expect(calls("send_telegram_message")).toHaveLength(0);
+    expect(calls("telegram_send_controlled")).toHaveLength(0);
     expect(kv[DECLINE_COOLDOWN_KV_KEY]).toBeUndefined();
     expect(r.actions).toHaveLength(0);
   });
@@ -160,7 +160,7 @@ describe("autoHeal (batched restart_services)", () => {
     await autoHeal(report("n8n"), NOW);
     restart = async () => [{ service: "docker:stack-n8n-1", ok: false, error: secret }];
     await autoHeal(report("n8n"), NOW);
-    const texts = calls("send_telegram_message").map((c) => String(c[1].text));
+    const texts = calls("telegram_send_controlled").map((c) => String(c[1].text));
     expect(texts).toEqual(["Auto-heal: restart failed (docker:stack-n8n-1)", "Auto-heal: restart failed (docker:stack-n8n-1)"]);
     expect(texts.join(" ")).not.toContain("abc123");
   });

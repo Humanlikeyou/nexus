@@ -35,6 +35,9 @@ export type TakeDeps = {
   log?: (take: AmaraTake, tier: string) => Promise<void>;
   /** Recent take-log entries (all pages). When given, a grounded one-line lift is added and a template take backs up a failed router call. */
   recent?: () => readonly { text: string; generatedAt: number }[];
+  /** Optional: a take when the page has no facts today (Neuro: a general practice, plus a Neuro-informed
+   *  part only when the backend's evidence rules allow it). Composed in Rust; no model call. */
+  fallback?: (page: TakePage, today: string) => Promise<AmaraTake | null>;
 };
 
 /** The router's take plus one grounded lift (at most 3 sentences and MAX_TAKE_CHARS in all); the take alone when no line fits. */
@@ -56,7 +59,17 @@ export async function runTake(page: TakePage, deps: TakeDeps): Promise<TakeResul
   const today = tokyoDay(new Date(deps.now()).toISOString()) ?? "";
   let set: FactSet | null = null;
   try { set = await deps.facts(page, today); } catch { set = null; }
-  if (!set || !set.facts.length) return UNWIRED;
+  if (!set || !set.facts.length) {
+    if (!deps.fallback) return UNWIRED;
+    const prior = await loadStored(page, today, deps.kv);
+    let fb: AmaraTake | null = null;
+    try { fb = await deps.fallback(page, today); } catch { fb = null; }
+    if (!fb) return prior.take ? { state: "live", value: prior.take } : UNWIRED;
+    if (prior.take && prior.fingerprint === fb.fingerprint) return { state: "live", value: prior.take };
+    await saveStored(page, { day: today, attempts: prior.attempts, fingerprint: fb.fingerprint, take: fb }, deps.kv);
+    try { await deps.log?.(fb, "rules"); } catch { /* the daily cache still holds it */ }
+    return { state: "live", value: fb };
+  }
   const stored = await loadStored(page, today, deps.kv);
   const keep = (): TakeResult => (stored.take ? { state: "live", value: stored.take } : UNWIRED);
   if (stored.take && stored.fingerprint === set.fingerprint) return keep();

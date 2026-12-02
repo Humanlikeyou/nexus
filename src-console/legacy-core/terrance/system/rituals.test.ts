@@ -10,7 +10,7 @@ vi.mock("@tauri-apps/api/core", () => ({
   invoke: vi.fn(async (cmd: string, args: Record<string, string>) => {
     if (cmd === "load_kv") return m.kv.get(args.key) ?? null;
     if (cmd === "save_kv") { m.kv.set(args.key, args.value); return; }
-    if (cmd === "send_telegram_message") { if (m.refuse) throw m.refuse; m.sends.push(args.text); return; }
+    if (cmd === "telegram_send_controlled") { if (m.refuse) throw m.refuse; m.sends.push(args.text); return; }
     throw new Error(`unexpected ${cmd}`);
   }),
 }));

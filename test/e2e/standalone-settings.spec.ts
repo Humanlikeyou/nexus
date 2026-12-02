@@ -34,7 +34,7 @@ test("(1111s) the Settings tab bar is the Business bar, in order, and old anchor
   await openApp(page, { theme, reduceMotion: true });
   await navButton(page, "Settings").click();
   const bar = page.locator(".subview-bar[data-host=settings]");
-  await expect(bar.getByRole("radio")).toHaveText(["General", "Services", "Devices", "Notifications", "Backup", "Voice", "Memory"]);
+  await expect(bar.getByRole("radio")).toHaveText(["General", "Services", "Devices", "Notifications", "Backup", "Voice", "Memory", "Actions & skills"]);
   await expect(bar.getByRole("radio", { name: "General" })).toHaveAttribute("aria-checked", "true");
   await navButton(page, "Smart home").click();
   const open = activeField(page, "Smart home").getByRole("button", { name: "Open Home Assistant settings" });

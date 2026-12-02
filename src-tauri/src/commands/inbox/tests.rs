@@ -463,11 +463,15 @@ fn status_counts_files_and_remembers_the_last_apply_without_content() {
 #[test]
 fn replies_are_capped_per_kind_per_day_and_the_cap_resets_the_next_day() {
     let d = temp_dir("inbox-cap");
+    // Five different replies (identical bytes would be one reply: the idempotency key, 0067).
     for i in 0..5 {
         drop_file(
             &d,
             &format!("c{i}.json"),
-            &env("checkin", r#"{"mood":3,"energy":3,"text":"ok","tags":[]}"#),
+            &env(
+                "checkin",
+                &format!(r#"{{"mood":3,"energy":3,"text":"ok {i}","tags":[]}}"#),
+            ),
         );
     }
     let r = ingest_pass_in(&d, now());
@@ -564,4 +568,132 @@ fn a_fifo_in_the_inbox_is_skipped_and_never_blocks_the_pass() {
     let r = ingest_pass_in(&d, now());
     assert_eq!(r.applied, ["checkin"]);
     let _ = fs::remove_dir_all(d);
+}
+
+// ─── 0067: the Hermes adapter (every inbox file goes through the execution controller) ───
+
+fn ledger_rows(d: &Path) -> Vec<super::super::execution::ExecutionRecord> {
+    super::super::execution::Ledger::at(d.join("execution.db"))
+        .recent(50)
+        .unwrap()
+}
+
+fn set_checkins(d: &Path, on: bool) {
+    let mut s = super::super::proactive::load_settings_in(d);
+    s.checkin.enabled = on;
+    super::super::proactive::save_settings_in(d, &s).unwrap();
+}
+
+#[test]
+fn hermes_cannot_write_when_the_setting_is_off_and_nothing_executes() {
+    let d = temp_dir("hermes-off");
+    set_checkins(&d, false);
+    drop_file(
+        &d,
+        "a.json",
+        &env("checkin", r#"{"mood":4,"energy":4,"text":"hello"}"#),
+    );
+    let r = ingest_pass_in(&d, now());
+    assert_eq!(r.rejected, 1);
+    assert!(checkins(&d).is_empty(), "denied actions never execute");
+    let rows = ledger_rows(&d);
+    assert_eq!(rows.len(), 1);
+    assert_eq!(
+        rows[0].status,
+        super::super::execution::ExecStatus::NotAuthorized
+    );
+    assert_eq!(rows[0].actor.as_deref(), Some("hermes"));
+    assert_eq!(rows[0].origin, "model");
+    assert_eq!(
+        rows[0].permission.as_deref(),
+        Some("denied:standing_permission_off")
+    );
+    let why = fs::read_dir(inbox_dir(&d).join("rejected"))
+        .unwrap()
+        .flatten()
+        .find(|e| e.file_name().to_string_lossy().ends_with(".why.txt"))
+        .unwrap();
+    assert!(fs::read_to_string(why.path())
+        .unwrap()
+        .contains("not permitted"));
+}
+
+#[test]
+fn a_hermes_write_is_verified_by_reading_the_store_and_its_text_never_reaches_the_ledger() {
+    let d = temp_dir("hermes-on");
+    set_checkins(&d, true);
+    drop_file(
+        &d,
+        "a.json",
+        &env(
+            "checkin",
+            r#"{"mood":2,"energy":3,"text":"secret diary words"}"#,
+        ),
+    );
+    let r = ingest_pass_in(&d, now());
+    assert_eq!(r.applied, ["checkin"]);
+    assert_eq!(checkins(&d).len(), 1);
+    let rows = ledger_rows(&d);
+    assert_eq!(
+        rows[0].status,
+        super::super::execution::ExecStatus::Verified
+    );
+    assert_eq!(rows[0].verification_method.as_deref(), Some("read_back"));
+    assert_eq!(
+        rows[0].permission.as_deref(),
+        Some("standing:proactive.checkin.enabled")
+    );
+    let raw = fs::read(d.join("execution.db")).unwrap();
+    assert!(!String::from_utf8_lossy(&raw).contains("secret diary words"));
+}
+
+#[test]
+fn the_same_reply_seen_twice_or_concurrently_is_applied_once() {
+    let d = temp_dir("hermes-dup");
+    set_checkins(&d, true);
+    let body = env("checkin", r#"{"mood":3,"energy":3,"text":"once"}"#);
+    let handles: Vec<_> = (0..6)
+        .map(|_| {
+            let (d, body) = (d.clone(), body.clone());
+            std::thread::spawn(move || {
+                let e: Envelope = serde_json::from_str(&body).unwrap();
+                apply_controlled(&d, e, &body, now()).is_ok()
+            })
+        })
+        .collect();
+    let ok = handles
+        .into_iter()
+        .map(|h| h.join().unwrap())
+        .filter(|x| *x)
+        .count();
+    assert_eq!(ok, 1);
+    assert_eq!(checkins(&d).len(), 1);
+    // The same file again later: refused as already applied.
+    drop_file(&d, "again.json", &body);
+    let r = ingest_pass_in(&d, now());
+    assert_eq!(r.rejected, 1);
+    assert_eq!(checkins(&d).len(), 1);
+}
+
+#[test]
+fn hermes_can_only_reach_the_registered_inbox_actions() {
+    let d = temp_dir("hermes-closed");
+    drop_file(
+        &d,
+        "x.json",
+        r#"{"v":1,"kind":"volume","source":"telegram","at":"2026-11-26T10:00:00+09:00","payload":{"level":100}}"#,
+    );
+    let r = ingest_pass_in(&d, now());
+    assert_eq!(r.rejected, 1);
+    assert!(
+        ledger_rows(&d).is_empty(),
+        "nothing outside the closed registry is even requested"
+    );
+    // No inbox kind maps to a shell, file or network operation.
+    for k in ["checkin", "habit", "money"] {
+        assert!(super::super::execution::adapters::action_for(k)
+            .unwrap()
+            .starts_with("hermes.inbox."));
+    }
+    assert!(super::super::execution::adapters::action_for("shell").is_none());
 }
