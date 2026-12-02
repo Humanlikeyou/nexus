@@ -8,6 +8,6 @@ pkg="${NOOP_SRC:?set NOOP_SRC to a scratch NOOP checkout}/Packages/StrandImport"
 cp "$here/SyntheticExportZipTests.swift" "$pkg/Tests/StrandImportTests/"
 # Linux only: GRDB needs an SQLite built with SQLITE_ENABLE_SNAPSHOT (Debian's lacks it). Point
 # SQLITE_SO at one (gcc -O2 -fPIC -shared -DSQLITE_ENABLE_SNAPSHOT sqlite3.c -o libsqlite3.so). Not needed on the Mac.
-extra=()
+extra=() # macOS bash 3.2: an empty array under set -u needs the ${a[@]+...} form below
 if [[ -n "${SQLITE_SO:-}" ]]; then extra=(-Xlinker "$SQLITE_SO"); export LD_LIBRARY_PATH="$(dirname "$SQLITE_SO")"; fi
-cd "$pkg" && SYNTH_XML="$here/synthetic-export.xml" swift test "${extra[@]}" --filter SyntheticExportZipTests
+cd "$pkg" && SYNTH_XML="$here/synthetic-export.xml" swift test ${extra[@]+"${extra[@]}"} --filter SyntheticExportZipTests

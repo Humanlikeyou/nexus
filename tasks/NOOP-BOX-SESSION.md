@@ -61,3 +61,18 @@ git merge --ff-only box-noop-integration                   # only after review; 
 Then on the Mac: the "Needs one run on the Mac" list above, plus
 `npx playwright test test/e2e/fitness-tabs.spec.ts test/e2e/standalone-settings.spec.ts`, and a look at
 Fitness › Today/Sleep/Body/Insights and Settings › Health data in the real app (light and navy themes were not shot on the box).
+
+## Mac run (2026-12-02 evening, after the box commits were fast-forwarded in)
+Bundle `box-commits.bundle` (sha256 51c33475…5897) verified, fetched into `box-noop-integration`, and
+`noop-integration` fast-forwarded to `0f46428`. NEXUS_OUTBOUND_DISABLED=1 throughout.
+- `cargo test --lib`: 2148 pass, 0 fail, 14 ignored (all the macOS-only ones pass here, incl. `whoop::pages`).
+- `UPDATE_BINDINGS=1 cargo test --lib bindings`: `bindings.gen.ts` unchanged.
+- tsc, eslint, check:secrets, test:neuro (21): pass. vitest: 3091 pass; `stageH.test.ts` passes on the Mac.
+  One timing flake in `design1118/__tests__/wiring.test.tsx` (Smart home sliders, a 1 s waitFor) fails in some full
+  runs and passes alone (16/16); that file is not touched by these commits.
+- Production build: `APPLE_SIGNING_IDENTITY=- npx tauri build --bundles app` (ad-hoc, as `bundle:local`), codesign
+  verifies: `src-tauri/target/release/bundle/macos/Amara OS.app` (com.taisun.nexus 0.1.0). Not installed.
+- Scoring check: `NOOP_SRC=<scratch copy of NOOP's source> bash src-tauri/sidecars/noop-score/linux-check/run.sh`
+  passes (SyntheticExportZipTests). Mac-only fix: macOS bash 3.2 treats an empty array as unbound under `set -u`.
+- Still to do by hand: the dialogs (Trends › Export CSV, Back up now, Test Centre, Settings edits, Explore, Add a nap,
+  workout HR trace) and Apple Health with a real export.zip, in the app, when Taisun chooses to install it.
