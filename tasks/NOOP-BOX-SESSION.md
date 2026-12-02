@@ -90,3 +90,14 @@ Taisun approved installing the 0f46428 build as it is now (the later 2bf9b2b com
 4. Check Fitness and Settings › Health data in light and navy themes.
 5. Manual checks in the installed app: Trends › Export CSV, Back up now, Test Centre, Settings edits, Explore, Add a nap, a workout's heart-rate trace, and Apple Health with a real export.zip.
 6. The flaky Smart home slider test in `src-console/design1118/__tests__/wiring.test.tsx` (a 1 s waitFor; fails in some full vitest runs, passes alone). Not caused by these commits.
+
+## Round 2 fixes (box, 2026-12-02 evening; build only, not installed)
+1. Done: the overview Fitness take now shows on Today only (Mind ↗ keeps its own take). Sleep, Body and Insights keep their own headlines, no take.
+2. Done: the sleep-stage chart draws the night's heart rate (real `hrSample` via `noop_workout_hr` over the hypnogram window) with its range and average in the caption.
+3. Done: **Bedtime to wake** card on Sleep, from a new read-only command `noop_sleep_windows` (longest `sleepSession` of 3 h or more per Asia/Tokyo wake day, user-adjusted start wins). Usual bed and wake are medians from 3 nights up; with no sessions the card says the times can't be derived yet.
+4. Done: light and navy screenshots (Playwright on the box) in `/workspace/nexus/design-1202-health/build/r2-themes/`.
+5. Done: Smart home slider tests use fake timers for the 250 ms commit debounce (same assertions); `workflowGaps` "state event refreshes the live panel" now waits for the live panel's list before emitting (it raced under load). 5/5 passes with 16 busy loops.
+- Rhythm: `noop_rr_recent` (newest 5 minutes of beats, one channel, plausible intervals, RMSSD) and a beat-by-beat line in the Rhythm card.
+- Notifications: strap fully charged, wind-down (NOOP's WindDownNudge: usual wake − need − 30 min, shown for 90 min) and strain target (NOOP's optimal band from recovery), each with its own on/off.
+- Intelligence: NOOP's "How Charge is weighed" model in the card.
+- Still left: Intelligence per-day confidence and drivers (needs `noop-score` to emit them; Xcode rebuild), WHOOP export import (NOOP itself doesn't wire its importer), Test Centre strap tests and every other strap takeover item (B2), system notifications and the worn-only rule, and the manual dialog checks in item 5 above.

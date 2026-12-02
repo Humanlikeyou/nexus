@@ -11,7 +11,7 @@ License: NOOP is **PolyForm Noncommercial 1.0.0** (Copyright 2026 NoopApp). Pers
 
 Status: **Skipped by Taisun** = left out on his instruction · **Done** = works in this branch · **Partial** = some of it works · **Missing** = not built yet · **Blocked** = needs Taisun (hardware, a decision, or a permission) · **N/A** = iPhone/Watch only.
 
-Counts (89 items, after the box session): **Done 42 · Partial 22 · Blocked 2 · Missing 18 · Skipped by Taisun 3 · N/A 2** (Mac, after the NOOP pages: Done 31 · Partial 29 · Blocked 2 · Missing 22 · Skipped 3 · N/A 2) (after NOOP scoring: Done 17 · Partial 23 · Blocked 4 · Missing 43 · N/A 2; first pass: Done 15 · Partial 20 · Blocked 8 · Missing 44).
+Counts (89 items, after round 2 on 2026-12-02 evening: Rhythm and battery/bedtime alerts moved to Done): **Done 44 · Partial 20 · Blocked 2 · Missing 18 · Skipped by Taisun 3 · N/A 2** (Mac, after the NOOP pages: Done 31 · Partial 29 · Blocked 2 · Missing 22 · Skipped 3 · N/A 2) (after NOOP scoring: Done 17 · Partial 23 · Blocked 4 · Missing 43 · N/A 2; first pass: Done 15 · Partial 20 · Blocked 8 · Missing 44).
 Taisun (2026-12-02 15:28 JST): skip Coach, every feature that needs the internet, and Mi Band; keep Apple Health as an offline file import.
 
 ## Data and engine
@@ -55,7 +55,7 @@ Taisun (2026-12-02 15:28 JST): skip Coach, every feature that needs the internet
 | 25 | Today key metrics (RHR, HRV, SpO2, skin temp, resp) | Summary tiles | Done |
 | 26 | Today synthesis / card order / hidden cards | Amara's take replaces synthesis; NOOP's order imported, not applied | Partial |
 | 27 | Liquid Today skin | — | Missing |
-| 28 | Intelligence (model status) | Data & app › **Intelligence** card (engine status, scored days, latest day, metrics tracked) + Settings › Devices Scores row; NOOP's calibration detail not ported | Partial |
+| 28 | Intelligence (model status) | Insights › What moves you › **Intelligence** card (engine status, scored days, latest day, metrics tracked, NOOP's "How Charge is weighed" model) + Settings › Devices Scores row. NOOP's per-day confidence tier and Charge drivers are computed in its engine at view time and not stored, so they need the `noop-score` helper to emit them (Xcode rebuild on the Mac) | Partial |
 | 29 | What Moves You (behaviour effects) | Journal tab › **What moves you**: line-for-line TS port of NOOP `BehaviorInsights` + `EffectRanker` (Welch p, Cohen's d, best lag 0/1/2) over recovery, HRV, sleep, resting HR | Done |
 | 30 | Journal / Insights | **Journal** tab (yes-rate, averages, notes) + logging in Fitness › **Log** (deviceId `noop-journal`, as NOOP) | Done |
 | 31 | Sleep: last night, stages, hypnogram | Summary + Sleep detail tab | Done |
@@ -75,7 +75,7 @@ Taisun (2026-12-02 15:28 JST): skip Coach, every feature that needs the internet
 | 45 | Day (coupled signals) | — | Missing |
 | 46 | Deep Timeline (full-day HR) | — | Missing |
 | 47 | HRV reading | Session HRV from strap R-R (`noop_rr`) | Partial |
-| 48 | Rhythm (beat-to-beat) | Fitness › Compare › **Rhythm** card: beats in the last 24 h, newest beat, source; beat-by-beat view needs a new R-R reader command (Rust, wait for Mac) | Partial |
+| 48 | Rhythm (beat-to-beat) | Insights › Compare two › **Rhythm** card: beats in the last 24 h, newest beat, source, and the newest 5 minutes beat by beat (`noop_rr_recent`: one channel, suspect timestamps and implausible intervals left out, RMSSD) | Done |
 | 49 | Lab Book (0 rows today; imported) | Fitness › **Lab Book**: markers with history, add a result, CSV import (NOOP `LabMarkerCsvImport` / WHOOP biomarker parser) | Done |
 | 50 | Your Data, Fused (per-source) | Data & app › **Your data, fused** (records by source) + **One day, every source** (`noop_fused_day`) (box-built; Rust run on Linux, Mac run pending) | Done |
 | 51 | Hydration | Fitness › **Log**: water buttons and today's total (Amara's own `<health>/intake-log.json`; NOOP kept these in its app settings) | Done |
@@ -119,7 +119,7 @@ Taisun (2026-12-02 15:28 JST): skip Coach, every feature that needs the internet
 
 | # | NOOP item | Amara | Status |
 |---|---|---|---|
-| 77 | Battery low/full/bedtime alerts | Low-battery notice in Data & app › Notifications (in-app). Full/bedtime alerts not built | Partial |
+| 77 | Battery low/full/bedtime alerts | In-app notices: low battery, strap fully charged (100%), and the wind-down nudge (usual wake − sleep need − 30 min, NOOP's WindDownNudge), plus NOOP's strain target (optimal band from recovery) | Done |
 | 78 | Illness watch | NOOP `IllnessSignalEngine` + `IllnessDistance` in the helper (`illness`), journal confounders as in AppModel; Fitness › Health card + in-app notification | Done |
 | 79 | Strain target nudge | — | Missing |
 | 80 | Wind-down / bedtime | Imported value only | Missing |
@@ -147,14 +147,14 @@ Where each page of NOOP's Mac sidebar lives in Amara (Mind–Body › Fitness ta
 | BODY › Stress | Stress tab | Done |
 | BODY › Intervals | Breathe tab › Interval timer | Done |
 | BODY › Breathe | Breathe tab | Done |
-| INSIGHTS › Intelligence | Data & app › Intelligence card + Settings › Devices Scores row; calibration detail not ported | Partial |
+| INSIGHTS › Intelligence | Intelligence card (status + Charge model) + Settings › Devices Scores row; per-day confidence and drivers need the helper to emit them | Partial |
 | INSIGHTS › What Moves You | Journal tab › What moves you (NOOP's EffectRanker, ported) | Done |
 | INSIGHTS › Coach | — | Skipped by Taisun |
 | INSIGHTS › Explore | Explore tab (every metric key in the store) | Done |
 | INSIGHTS › Compare | Compare tab (overlay chart, same/next day, plain-words correlation) | Done |
 | INSIGHTS › Insights | Journal tab (habits) + What moves you + Log journal | Done |
 | INSIGHTS › Lab Book | Lab Book tab (markers, add, CSV import, lift log) | Done |
-| INSIGHTS › Rhythm | Compare tab › Rhythm card (R-R status); beat-by-beat view waits for a Rust reader | Partial |
+| INSIGHTS › Rhythm | Compare two › Rhythm card (R-R status + newest 5 minutes beat by beat) | Done |
 | INSIGHTS › Trends | Trends tab + Export CSV | Done |
 | DATA & APP › Devices | Settings › Devices (import, scores, strap) | Done |
 | DATA & APP › NOOP Limitations | Data & app › "What Amara can and can't do yet" | Done |
@@ -163,14 +163,14 @@ Where each page of NOOP's Mac sidebar lives in Amara (Mind–Body › Fitness ta
 | DATA & APP › Mi Band | — | Skipped by Taisun |
 | DATA & APP › Backup & Sync | Data & app › Backup (local copies); sync needs the internet, skipped by Taisun | Done |
 | DATA & APP › Your Data Fused | Data & app › Your data, fused + One day, every source | Done |
-| DATA & APP › Notifications | Data & app › Notifications, in-app only (illness, stress, sleep debt, water, low battery) with on/off per kind; wind-down/strain target not built | Partial |
+| DATA & APP › Notifications | Notifications, in-app only (illness, stress, sleep debt, water, low battery, fully charged, wind-down, strain target) with on/off per kind; system notifications and the worn-only rule not built | Partial |
 | DATA & APP › Automations | Data & app › Automations (double-tap, strap-off lock, sitting buzz), disabled while the strap switch is off | Blocked (B2) |
 | DATA & APP › Alarms | Data & app wake-alarm field, disabled while the strap switch is off | Blocked (B2) |
 | DATA & APP › Power saving | Data & app toggle, disabled while the strap switch is off | Blocked (B2) |
 | DATA & APP › Settings | Data & app › Settings (editable where NOOP allows) + Settings › Devices | Done |
 | DATA & APP › Test Centre | Data & app › Test Centre (store and helper checks); strap tests need the strap | Partial |
 
-Sidebar pages (after the box session): **Done 19 · Partial 5 · Blocked 4 · Missing 0 · Skipped by Taisun 2** (30 pages). "Mac run pending" rows were built on the Linux box on 2026-12-02 and need one run on the Mac.
+Sidebar pages (after round 2: Rhythm moved to Done): **Done 20 · Partial 4 · Blocked 4 · Missing 0 · Skipped by Taisun 2** (30 pages). "Mac run pending" rows were built on the Linux box on 2026-12-02 and need one run on the Mac.
 
 ## Blockers that need Taisun
 
