@@ -516,6 +516,7 @@ export const commands = {
 	neuroTrainingTrends: (options?: InvokeOptions) => __TAURI_INVOKE<TrainingTrends_Serialize>("neuro_training_trends", undefined, options),
 	noopSessionHrv: (start: string, end: string, options?: InvokeOptions) => __TAURI_INVOKE<SessionHrv_Serialize>("noop_session_hrv", { start, end }, options),
 	noopRrStatus: (options?: InvokeOptions) => __TAURI_INVOKE<RrStatus_Serialize>("noop_rr_status", undefined, options),
+	noopRrRecent: (minutes: number | null, options?: InvokeOptions) => __TAURI_INVOKE<RrRecent_Serialize>("noop_rr_recent", { minutes }, options),
 	/**
 	 *  Import all NOOP history into Amara's own store (`<data>/health/whoop.sqlite`), then NOOP's non-secret
 	 *  settings and Lucid log. Click-only, behind the native approval dialog. The NOOP store is only read.
@@ -558,6 +559,7 @@ export const commands = {
 	noopTestCentre: (options?: InvokeOptions) => __TAURI_INVOKE<CheckResult[]>("noop_test_centre", undefined, options),
 	noopJournal: (days: number | null, options?: InvokeOptions) => __TAURI_INVOKE<JournalEntry_Serialize[]>("noop_journal", { days }, options),
 	noopBatteryHistory: (days: number | null, options?: InvokeOptions) => __TAURI_INVOKE<BatteryPoint_Serialize[]>("noop_battery_history", { days }, options),
+	noopSleepWindows: (days: number | null, options?: InvokeOptions) => __TAURI_INVOKE<SleepWindow[]>("noop_sleep_windows", { days }, options),
 	noopStoreSummary: (options?: InvokeOptions) => __TAURI_INVOKE<StoreSummary>("noop_store_summary", undefined, options),
 	noopLucidSummary: (options?: InvokeOptions) => __TAURI_INVOKE<LucidSummary_Serialize>("noop_lucid_summary", undefined, options),
 	noopSettingsImport: (options?: InvokeOptions) => __TAURI_INVOKE<number>("noop_settings_import", undefined, options),
@@ -7378,6 +7380,37 @@ export type RouterResponse = {
 	routing_reason: string,
 };
 
+/**
+ *  design-1202 round 2: NOOP's Rhythm page, beat by beat. The newest few minutes of beats the store holds,
+ *  from one source channel (the one with most beats), plausible intervals only, oldest first.
+ */
+export type RrBeat = {
+	ts: number,
+	rrMs: number,
+};
+
+export type RrRecent = RrRecent_Serialize | RrRecent_Deserialize;
+
+export type RrRecent_Deserialize = {
+	beats: RrBeat[],
+	/**  RMSSD over the accepted successive pairs (same filter as session HRV), when there are any. */
+	rmssdMs?: number | null,
+	meanRrMs?: number | null,
+	/**  The newest beat (RFC 3339); none when the store has no beats. */
+	newestRrAt?: string | null,
+	source: string,
+};
+
+export type RrRecent_Serialize = {
+	beats: RrBeat[],
+	/**  RMSSD over the accepted successive pairs (same filter as session HRV), when there are any. */
+	rmssdMs: number | null,
+	meanRrMs: number | null,
+	/**  The newest beat (RFC 3339); none when the store has no beats. */
+	newestRrAt: string | null,
+	source: string,
+};
+
 /**  For the biofeedback card: is NOOP holding beat-to-beat data for this strap, and up to when. */
 export type RrStatus = RrStatus_Serialize | RrStatus_Deserialize;
 
@@ -8017,6 +8050,15 @@ export type SleepDebtReport_Serialize = {
 	consistency: number | null,
 	consistencyNights: number,
 	error: string | null,
+};
+
+/**  design-1202 round 2: one main sleep per night, for the bedtime-to-wake consistency bars. */
+export type SleepWindow = {
+	/**  The Asia/Tokyo day the sleep ended on (the same day key as the hypnogram). */
+	day: string,
+	/**  Unix seconds; a user-adjusted start wins over the recorded one. */
+	startTs: number,
+	endTs: number,
 };
 
 export type SlotRect = {

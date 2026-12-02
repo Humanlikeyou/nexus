@@ -83,6 +83,56 @@ pub async fn noop_battery_history(days: Option<u32>) -> Result<Vec<BatteryPoint>
     tauri::async_runtime::spawn_blocking(move || battery_in(&p, days.unwrap_or(14))).await.map_err(|e| e.to_string())?
 }
 
+/// design-1202 round 2: one main sleep per night, for the bedtime-to-wake consistency bars.
+#[derive(Debug, Clone, PartialEq, Serialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct SleepWindow {
+    /// The Asia/Tokyo day the sleep ended on (the same day key as the hypnogram).
+    pub day: String,
+    /// Unix seconds; a user-adjusted start wins over the recorded one.
+    pub start_ts: i64,
+    pub end_ts: i64,
+}
+
+/// Shortest session counted as a night's main sleep; anything shorter is a nap and left out.
+const MAIN_SLEEP_MIN_S: i64 = 3 * 3600;
+
+pub(crate) fn sleep_windows_in(p: &Path, days: u32, now: i64) -> Result<Vec<SleepWindow>, String> {
+    let c = open_ro(p)?;
+    let since = now - (days.clamp(1, 90) as i64 + 1) * 86_400;
+    let mut st = c
+        .prepare("SELECT COALESCE(startTsAdjusted, startTs), endTs FROM sleepSession WHERE endTs >= ?1 AND endTs > COALESCE(startTsAdjusted, startTs) ORDER BY endTs LIMIT 2000")
+        .map_err(|e| e.to_string())?;
+    let rows: Vec<(i64, i64)> = st
+        .query_map([since], |r| Ok((r.get(0)?, r.get(1)?)))
+        .map_err(|e| e.to_string())?
+        .collect::<Result<_, _>>()
+        .map_err(|e| e.to_string())?;
+    let jst = chrono::FixedOffset::east_opt(9 * 3600).expect("JST offset");
+    let mut by_day: std::collections::BTreeMap<String, (i64, i64)> = std::collections::BTreeMap::new();
+    for (start, end) in rows {
+        if end - start < MAIN_SLEEP_MIN_S {
+            continue;
+        }
+        let Some(t) = chrono::DateTime::from_timestamp(end, 0) else { continue };
+        let day = t.with_timezone(&jst).format("%Y-%m-%d").to_string();
+        let keep = by_day.get(&day).map_or(true, |(s, e)| end - start > e - s);
+        if keep {
+            by_day.insert(day, (start, end));
+        }
+    }
+    let skip = by_day.len().saturating_sub(days.clamp(1, 90) as usize);
+    Ok(by_day.into_iter().skip(skip).map(|(day, (start_ts, end_ts))| SleepWindow { day, start_ts, end_ts }).collect())
+}
+
+#[tauri::command]
+#[specta::specta]
+pub async fn noop_sleep_windows(days: Option<u32>) -> Result<Vec<SleepWindow>, String> {
+    let p = store()?;
+    let now = chrono::Utc::now().timestamp();
+    tauri::async_runtime::spawn_blocking(move || sleep_windows_in(&p, days.unwrap_or(14), now)).await.map_err(|e| e.to_string())?
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct StoreTable {
@@ -339,6 +389,33 @@ not json"#;
         assert_eq!(battery_in(&p, 1).unwrap()[0].soc, Some(55.0));
         let s = summary_in(&p, "amara").unwrap();
         assert!(s.tables.iter().any(|t| t.name == "journal" && t.rows == 1));
+        let _ = std::fs::remove_dir_all(d);
+    }
+
+    #[test]
+    fn sleep_windows_keep_one_main_sleep_per_wake_day() {
+        let d = std::env::temp_dir().join(format!("amara-windows-{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir_all(&d).unwrap();
+        let p = d.join("s.sqlite");
+        let c = super::super::store::open_rw(&p).unwrap();
+        c.execute_batch(include_str!("testdata/noop-schema-min.sql")).unwrap();
+        // 2026-10-27 23:30 JST → 2026-10-28 07:00 JST, a nap that day, the same night from a second source
+        // (shorter), and the next night with a user-adjusted start.
+        let n1 = 1_793_111_400_i64; // 2026-10-27 23:30 JST
+        let ins = |dev: &str, s: i64, e: i64, adj: Option<i64>| {
+            c.execute("INSERT INTO sleepSession (deviceId, startTs, endTs, userEdited, startTsAdjusted) VALUES (?1, ?2, ?3, 0, ?4)", params![dev, s, e, adj]).unwrap();
+        };
+        ins("my-whoop", n1, n1 + 27_000, None);
+        ins("my-whoop-noop", n1 + 600, n1 + 26_000, None);
+        ins("my-whoop", n1 + 50_000, n1 + 53_600, None); // 1 h nap
+        ins("my-whoop", n1 + 86_400, n1 + 86_400 + 25_000, Some(n1 + 86_400 - 1_800));
+        drop(c);
+        let w = sleep_windows_in(&p, 14, n1 + 3 * 86_400).unwrap();
+        assert_eq!(w.len(), 2);
+        assert_eq!(w[0], SleepWindow { day: "2026-10-28".into(), start_ts: n1, end_ts: n1 + 27_000 });
+        assert_eq!(w[1].day, "2026-10-29");
+        assert_eq!(w[1].start_ts, n1 + 86_400 - 1_800);
+        assert_eq!(sleep_windows_in(&p, 1, n1 + 3 * 86_400).unwrap().len(), 1);
         let _ = std::fs::remove_dir_all(d);
     }
 }

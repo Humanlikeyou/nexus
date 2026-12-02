@@ -1,4 +1,5 @@
 import { Bell, FileUp, Pause, Play, Plus, RotateCcw, Wind } from "lucide-react";
+import { jstClock, useAlertExtra } from "./alertInputs";
 import { useEffect, useMemo, useState } from "react";
 import { commands as bound } from "../bindings.gen";
 import type { HealthMonitor, IntakeEntry_Serialize, LabReading_Serialize, LiftEntry_Serialize } from "../bindings.gen";
@@ -265,18 +266,13 @@ export function HealthNotificationsCard() {
   const [stress] = useLoad(() => loadStress(), "data-stress");
   const [ill] = useLoad(loadIllness, "data-illness");
   const [prefs, setPref] = useNotifPrefs();
-  const [extra, setExtra] = useState<{ debtMin: number | null; batteryPct: number | null; charging: boolean | null; waterMl: number }>({ debtMin: null, batteryPct: null, charging: null, waterMl: 0 });
-  useEffect(() => {
-    void Promise.resolve().then(() => bound.whoopSleepDebt()).then((d) => setExtra((e) => ({ ...e, debtMin: d.ok ? d.debtMin : null })), () => undefined);
-    void Promise.resolve().then(() => bound.noopBatteryHistory(1)).then((b) => { const last = b[b.length - 1]; if (last) setExtra((e) => ({ ...e, batteryPct: last.soc, charging: last.charging })); }, () => undefined);
-    void Promise.resolve().then(() => bound.noopIntakeLog()).then((rows) => setExtra((e) => ({ ...e, waterMl: intakeToday(rows).waterMl })), () => undefined);
-  }, []);
-  const alerts = inAppAlerts({ stress: stress.state === "live" ? stress.value : null, illness: ill.state === "live" ? ill.value : null, ...extra, hour: Number(new Date().toLocaleString("en-GB", { hour: "2-digit", hour12: false, timeZone: "Asia/Tokyo" })) }).filter((a) => prefs[a.id as keyof typeof prefs] !== false);
+  const extra = useAlertExtra();
+  const alerts = inAppAlerts({ stress: stress.state === "live" ? stress.value : null, illness: ill.state === "live" ? ill.value : null, ...extra, ...jstClock() }).filter((a) => prefs[a.id as keyof typeof prefs] !== false);
   return (
     <Card title="Notifications" accessory={<Bell aria-hidden="true" />}>
       <p className="fx-muted">Shown here inside Amara only. Nothing is sent to your phone or the internet.</p>
       <NotifPrefs prefs={prefs} onChange={setPref} />
-      {alerts.length === 0 ? <p className="fx-muted">Nothing needs you right now.</p> : <ul className="fx-list" aria-label="Notifications">{alerts.map((a) => <li key={a.id} className="fx-item"><div className="fx-item__head"><h3 className="fx-item__title">{a.title}</h3><Badge tone={a.tone}>{a.tone === "danger" ? "Important" : "Heads-up"}</Badge></div><p className="fx-item__facts">{a.body}</p></li>)}</ul>}
+      {alerts.length === 0 ? <p className="fx-muted">Nothing needs you right now.</p> : <ul className="fx-list" aria-label="Notifications">{alerts.map((a) => <li key={a.id} className="fx-item"><div className="fx-item__head"><h3 className="fx-item__title">{a.title}</h3><Badge tone={a.tone}>{a.tone === "danger" ? "Important" : a.tone === "success" ? "Done" : "Heads-up"}</Badge></div><p className="fx-item__facts">{a.body}</p></li>)}</ul>}
     </Card>
   );
 }

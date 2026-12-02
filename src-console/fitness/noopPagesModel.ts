@@ -132,14 +132,41 @@ export function intervalAt(p: IntervalPlan, elapsed: number) {
 }
 
 // ── In-app notifications (NOOP's alerts, shown inside Amara only; nothing is sent anywhere) ──
-export type Alert = { id: string; tone: "warning" | "danger" | "neutral"; title: string; body: string };
-export function inAppAlerts(x: { stress: StressView | null; illness: IllnessView | null; debtMin?: number | null; waterMl?: number; hour?: number; batteryPct?: number | null; charging?: boolean | null }): Alert[] {
+export type Alert = { id: string; tone: "warning" | "danger" | "neutral" | "success"; title: string; body: string };
+/** NOOP's recovery → optimal Day Strain band on the 0–21 axis (CoupledView.optimalStrainRange, task #43). Null without recovery. */
+export function optimalStrainBand(recovery: number | null | undefined): [number, number] | null {
+  if (recovery == null || !Number.isFinite(recovery)) return null;
+  return recovery >= 67 ? [14, 18] : recovery >= 34 ? [10, 14] : [4, 10];
+}
+/** Effort is stored 0–100; NOOP's Day Strain axis is 0–21 (WhoopExportImporter.dayStrainToEffortScale). */
+export const effortToStrain21 = (effort: number) => (effort * 21) / 100;
+/** NOOP's wind-down nudge minute (WindDownNudge): earliest wake − sleep need − a 30-minute lead, wrapped into a day. */
+export function windDownMinute(wakeMin: number, needMin: number, leadMin = 30): number {
+  return (((Math.round(wakeMin - needMin - leadMin)) % 1440) + 1440) % 1440;
+}
+const clock = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+
+export type AlertInputs = { stress: StressView | null; illness: IllnessView | null; debtMin?: number | null; waterMl?: number; hour?: number; batteryPct?: number | null; charging?: boolean | null;
+  /** design-1202 round 2: minutes since midnight JST now, your usual wake (minutes) and sleep need, for the wind-down notice. */
+  nowMin?: number; wakeMin?: number | null; needMin?: number | null;
+  /** Today's recovery (%) and effort (0–100), for the strain-target notice. */
+  recovery?: number | null; effort?: number | null };
+export function inAppAlerts(x: AlertInputs): Alert[] {
   const out: Alert[] = [];
   if (x.illness && !x.illness.learning && (x.illness.level === "mild" || x.illness.level === "raised" || x.illness.level === "alreadyUnwell")) out.push({ id: "illness", tone: x.illness.tone === "danger" ? "danger" : "warning", title: `Illness watch: ${x.illness.levelWord}`, body: x.illness.copy ?? "Your body signals moved away from your usual range." });
   if (x.stress?.sustained) out.push({ id: "stress", tone: "warning", title: "Stress has stayed high", body: "The last three hours read high. A short Breathe session might help." });
   if (x.debtMin != null && x.debtMin >= 120) out.push({ id: "debt", tone: "warning", title: "Sleep debt is building", body: `About ${Math.round(x.debtMin / 60)} h behind your sleep need.` });
   if (x.batteryPct != null && x.batteryPct <= 20 && !x.charging) out.push({ id: "battery", tone: "warning", title: "Strap battery low", body: `${Math.round(x.batteryPct)}% left. Charge it before bed so tonight's sleep is recorded.` });
   if ((x.hour ?? 0) >= 15 && (x.waterMl ?? 0) < 500) out.push({ id: "water", tone: "neutral", title: "Drink some water", body: "Less than 500 ml logged so far today." });
+  // design-1202 round 2: NOOP's charged, wind-down and strain-target notices, in-app like the rest.
+  if (x.batteryPct != null && x.batteryPct >= 100) out.push({ id: "batteryFull", tone: "neutral", title: "Strap fully charged", body: "100%. You can put it back on." });
+  if (x.nowMin != null && x.wakeMin != null && x.needMin != null && x.needMin > 0) {
+    const at = windDownMinute(x.wakeMin, x.needMin);
+    const since = (((x.nowMin - at) % 1440) + 1440) % 1440;
+    if (since < 90) out.push({ id: "windDown", tone: "neutral", title: "Time to wind down", body: `To get your ${Math.round(x.needMin / 60 * 10) / 10} h before your usual ${clock(Math.round(x.wakeMin) % 1440)} wake, start winding down from ${clock(at)}.` });
+  }
+  const band = optimalStrainBand(x.recovery);
+  if (band && x.effort != null && effortToStrain21(x.effort) >= band[0]) out.push({ id: "strainTarget", tone: "success", title: "Today's strain target reached", body: effortToStrain21(x.effort) > band[1] ? `Effort is past the top of your optimal band for today's recovery (${band[0]} to ${band[1]} of 21). Ease off if you can.` : `Effort is in your optimal band for today's recovery (${band[0]} to ${band[1]} of 21).` });
   return out;
 }
 
@@ -196,6 +223,7 @@ export const keyLabel = (k: string) => KEY_WORDS[k] ?? k.replace(/[_.]+/g, " ").
 export const NOTIF_KINDS = [
   { id: "illness", label: "Illness watch" }, { id: "stress", label: "Stress stayed high" }, { id: "debt", label: "Sleep debt building" },
   { id: "water", label: "Drink some water" }, { id: "battery", label: "Strap battery low" },
+  { id: "batteryFull", label: "Strap fully charged" }, { id: "windDown", label: "Wind-down reminder" }, { id: "strainTarget", label: "Strain target reached" },
 ] as const;
 export type NotifId = (typeof NOTIF_KINDS)[number]["id"];
 export const NOTIF_KEY = "amara.noop.notifications";

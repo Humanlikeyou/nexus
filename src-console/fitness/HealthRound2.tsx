@@ -18,6 +18,7 @@ import {
   type MonitorRow, type SleepExtras, type StressView,
 } from "./noopPagesModel";
 import "./health2.css";
+import { jstClock, useAlertExtra } from "./alertInputs";
 
 async function read<T>(f: () => Promise<T>, empty: (v: T) => boolean = () => false): Promise<Load<T>> {
   try { const v = await f(); return empty(v) ? { state: "empty" } : { state: "live", value: v }; } catch (e) { return { state: failureState(e) }; }
@@ -102,14 +103,8 @@ export function NeedsYouCard({ go }: { go?: HealthGo }) {
   const [stress] = useLoad(loadStress, "r2-needs-stress");
   const [ill] = useLoad(loadIllness, "r2-needs-illness");
   const [prefs] = useNotifPrefs();
-  const [extra, setExtra] = useState<{ debtMin: number | null; batteryPct: number | null; charging: boolean | null; waterMl: number }>({ debtMin: null, batteryPct: null, charging: null, waterMl: 0 });
-  useEffect(() => {
-    void Promise.resolve().then(() => bound.whoopSleepDebt()).then((d) => setExtra((e) => ({ ...e, debtMin: d.ok ? d.debtMin : null })), () => undefined);
-    void Promise.resolve().then(() => bound.noopBatteryHistory(1)).then((b) => { const last = b[b.length - 1]; if (last) setExtra((e) => ({ ...e, batteryPct: last.soc, charging: last.charging })); }, () => undefined);
-    void Promise.resolve().then(() => bound.noopIntakeLog()).then((rows) => setExtra((e) => ({ ...e, waterMl: intakeToday(rows).waterMl })), () => undefined);
-  }, []);
-  const hour = Number(new Date().toLocaleString("en-GB", { hour: "2-digit", hour12: false, timeZone: "Asia/Tokyo" }));
-  const alerts = inAppAlerts({ stress: value(stress), illness: value(ill), ...extra, hour }).filter((a) => prefs[a.id as keyof typeof prefs] !== false);
+  const extra = useAlertExtra();
+  const alerts = inAppAlerts({ stress: value(stress), illness: value(ill), ...extra, ...jstClock() }).filter((a) => prefs[a.id as keyof typeof prefs] !== false);
   const action: Record<string, ReactNode> = go ? {
     illness: <Button size="small" variant="secondary" onClick={() => go("body", "health")}>Why</Button>,
     stress: <Button size="small" variant="secondary" onClick={() => go("body", "breathe")}>Breathe</Button>,

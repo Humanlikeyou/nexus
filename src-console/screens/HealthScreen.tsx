@@ -27,6 +27,7 @@ import { ComparePanel } from "../fitness/ComparePanel";
 import { ExplorePanel, IntelligenceCard, NapForm } from "../fitness/MorePages";
 import { AddWorkoutCard, BreathePanel, HealthMonitorPanel, JournalLogCard, LabBookPanel, StressPanel } from "../fitness/NoopPages";
 import { NapsCard, SleepRows, TodayRow, type HealthGo } from "../fitness/HealthRound2";
+import { ConsistencyCard } from "../fitness/SleepRound2Cards";
 import { tabHeadline, useBodyHeadlineData, type HeadlineSection, type TabHeadline } from "../fitness/tabHeadline";
 import "../fitness/fitness.css";
 import "./HealthScreen.css";
@@ -323,10 +324,11 @@ function FitnessReady({ health, headerFor, onOpen }: { health: NoopHealthSnapsho
       <SegmentedControl label="Fitness section" size="small" value={tab} options={FITNESS_TABS} onChange={pickTab} />
       {tab === "body" && <SegmentedControl className="hx-sub" label="Body section" size="small" value={body} options={BODY_SECTIONS} onChange={setBody} />}
       {tab === "insights" && <SegmentedControl className="hx-sub" label="Insights section" size="small" value={ins} options={INSIGHT_SECTIONS} onChange={setIns} />}
-      {tab !== "today" && <AmaraTake page="fitness" className="fitness__take" />}
+      {/* Taisun (Dec 2): the Fitness take shows on Today only; Sleep, Body and Insights don't repeat it. */}
       {tab === "sleep" && <>
         <SleepDetailPanel days={fitnessDays(health)} extras={false} />
         <SleepRows />
+        <ConsistencyCard />
         <div className="hx-row hx-row--g2"><NapsCard><NapForm /></NapsCard><LucidPanel /></div>
       </>}
       {tab === "body" && body === "workouts" && <><WorkoutsPanel /><AddWorkoutCard /></>}

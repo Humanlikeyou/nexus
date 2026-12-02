@@ -186,6 +186,56 @@ pub(crate) fn session_hrv_in(conn: &Connection, device: &str, start: i64, end: i
     out
 }
 
+/// design-1202 round 2: NOOP's Rhythm page, beat by beat. The newest few minutes of beats the store holds,
+/// from one source channel (the one with most beats), plausible intervals only, oldest first.
+#[derive(Debug, Clone, PartialEq, Serialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct RrBeat {
+    pub ts: i64,
+    pub rr_ms: i64,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct RrRecent {
+    pub beats: Vec<RrBeat>,
+    /// RMSSD over the accepted successive pairs (same filter as session HRV), when there are any.
+    pub rmssd_ms: Option<f64>,
+    pub mean_rr_ms: Option<f64>,
+    /// The newest beat (RFC 3339); none when the store has no beats.
+    pub newest_rr_at: Option<String>,
+    pub source: String,
+}
+
+pub(crate) fn rr_recent_in(conn: &Connection, device: &str, minutes: u32) -> RrRecent {
+    let empty = |newest: Option<i64>| RrRecent { beats: vec![], rmssd_ms: None, mean_rr_ms: None, newest_rr_at: newest.and_then(iso), source: SOURCE.into() };
+    let Some(newest) = newest_rr(conn, device) else { return empty(None) };
+    let start = newest - i64::from(minutes.clamp(1, 30)) * 60;
+    let rows: Vec<(i64, i64, i64)> = conn
+        .prepare(
+            "SELECT ts, rrMs, IFNULL(srcChannel, -1) FROM rrInterval
+             WHERE deviceId = ?1 AND ts >= ?2 AND ts <= ?3 AND IFNULL(tsSuspect, 0) = 0
+             ORDER BY ts, IFNULL(ord, 0), seq LIMIT ?4",
+        )
+        .and_then(|mut s| s.query_map(params![device, start, newest, MAX_ROWS], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?.collect())
+        .unwrap_or_default();
+    let mut per_channel: BTreeMap<i64, u32> = BTreeMap::new();
+    for (_, _, c) in &rows {
+        *per_channel.entry(*c).or_default() += 1;
+    }
+    let Some(channel) = per_channel.iter().max_by_key(|(c, n)| (**n, -**c)).map(|(c, _)| *c) else { return empty(Some(newest)) };
+    let beats: Vec<(i64, i64)> = rows.iter().filter(|(_, rr, c)| *c == channel && (MIN_RR_MS..=MAX_RR_MS).contains(rr)).map(|(t, rr, _)| (*t, *rr)).collect();
+    let (r, mean, _, _) = rmssd(&beats);
+    let round1 = |v: f64| (v * 10.0).round() / 10.0;
+    RrRecent {
+        beats: beats.iter().map(|(ts, rr_ms)| RrBeat { ts: *ts, rr_ms: *rr_ms }).collect(),
+        rmssd_ms: r.map(round1),
+        mean_rr_ms: mean.map(round1),
+        newest_rr_at: iso(newest),
+        source: SOURCE.into(),
+    }
+}
+
 /// For the biofeedback card: is NOOP holding beat-to-beat data for this strap, and up to when.
 #[derive(Debug, Clone, PartialEq, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
@@ -273,6 +323,16 @@ pub async fn noop_session_hrv(start: String, end: String) -> Result<SessionHrv, 
 
 #[tauri::command]
 #[specta::specta]
+pub async fn noop_rr_recent(minutes: Option<u32>) -> Result<RrRecent, String> {
+    blocking(JoinErr::Plain, move || {
+        let m = minutes.unwrap_or(5);
+        Ok(with_store(|c, d| rr_recent_in(c, d, m), RrRecent { beats: vec![], rmssd_ms: None, mean_rr_ms: None, newest_rr_at: None, source: SOURCE.into() }))
+    })
+    .await
+}
+
+#[tauri::command]
+#[specta::specta]
 pub async fn noop_rr_status() -> Result<RrStatus, String> {
     blocking(JoinErr::Plain, || {
         Ok(with_store(
@@ -304,6 +364,22 @@ mod tests {
             let rr = if i % 2 == 0 { 980 } else { 1020 };
             c.execute("INSERT INTO rrInterval (deviceId, ts, rrMs, seq, ord, srcChannel) VALUES ('d', ?1, ?2, ?3, ?3, ?4)", params![start + i, rr, i, channel]).unwrap();
         }
+    }
+
+    #[test]
+    fn rr_recent_reads_the_newest_minutes_from_one_channel() {
+        let c = store();
+        assert!(rr_recent_in(&c, "d", 5).beats.is_empty());
+        fill(&c, 1_000, 900, Some(1)); // 15 minutes on channel 1
+        c.execute("INSERT INTO rrInterval (deviceId, ts, rrMs, seq, srcChannel) VALUES ('d', 1890, 3000, 9999, 1)", []).unwrap(); // implausible
+        c.execute("INSERT INTO rrInterval (deviceId, ts, rrMs, seq, srcChannel) VALUES ('d', 1880, 900, 9998, 2)", []).unwrap(); // other channel
+        let r = rr_recent_in(&c, "d", 5);
+        assert_eq!(r.beats.first().map(|b| b.ts), Some(1_899 - 300));
+        assert_eq!(r.beats.last().map(|b| b.ts), Some(1_899));
+        assert!(r.beats.iter().all(|b| b.rr_ms == 980 || b.rr_ms == 1020));
+        assert_eq!(r.rmssd_ms, Some(40.0));
+        assert_eq!(r.mean_rr_ms.map(|m| m.round()), Some(1000.0));
+        assert!(r.newest_rr_at.is_some());
     }
 
     #[test]

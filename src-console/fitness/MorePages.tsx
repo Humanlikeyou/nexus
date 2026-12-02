@@ -145,6 +145,8 @@ export function WhatMovesYouCard() {
 }
 
 // ── Intelligence (NOOP IntelligenceView: what the engine knows) ──
+/** NOOP's Charge model inputs and weights, as its IntelligenceView explainer states them. */
+export const CHARGE_MODEL: ReadonlyArray<readonly [string, number]> = [["Heart-rate variability", 55], ["Resting heart rate", 20], ["Rest quality", 15], ["Respiration", 5], ["Skin-temperature deviation", 5]];
 export function IntelligenceCard() {
   const [s] = useLoad(() => read(() => bound.whoopScoreStatus()), "intel-status");
   const [cat] = useLoad(() => read(() => bound.noopMetricCatalog()), "intel-cat");
@@ -159,6 +161,10 @@ export function IntelligenceCard() {
         <Figure label="Metrics tracked" value={keys.length || "—"} />
       </Figures>
       <p className="fx-muted">Scores come from NOOP&apos;s own engine bundled inside Amara. Recompute from Settings › Devices.</p>
+      {/* design-1202 round 2: NOOP's "How this works" (IntelligenceView explainer): the engine's documented weights, not data. */}
+      <h3 className="fx-item__title" style={{ marginTop: "var(--space-3)" }}>How Charge is weighed</h3>
+      <ul className="fx-list" aria-label="Charge model">{CHARGE_MODEL.map(([label, pct]) => <li key={label} className="fx-item"><div className="fx-item__head"><span>{label}</span><span className="fx-item__when">about {pct}%</span></div></li>)}</ul>
+      <p className="fx-muted">Charge weighs your HRV against your own baseline. Effort is a 0–100 heart-rate load from time in zones, and rest is staged from movement and heart rate, all from the strap&apos;s raw data on this Mac.</p>
     </Card>
   );
 }

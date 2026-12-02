@@ -9,20 +9,24 @@ import { loadHypnogram, useLoad } from "./noopData";
 import { PanelState, SampleTag } from "./PanelState";
 import { SleepDebtCard } from "./SleepDebtCard";
 import { SleepExtrasCard } from "./NoopPages";
+import { hrOverlay, type HrOverlay } from "./sleepRound2";
+import { useHrOver } from "./SleepRound2Cards";
 import { STAGE_LABEL, STAGE_ORDER, hypnogramModel, nightOptions, nightSeries, type HypnoModel } from "./sleepDetailModel";
 
 const ROW_H = 28;
 
-export function HypnogramChart({ model }: { model: HypnoModel }) {
+/** design-1202 round 2: `hr` adds the night's heart rate as a line over the stages (absent when not given). */
+export function HypnogramChart({ model, hr }: { model: HypnoModel; hr?: HrOverlay | null }) {
   const h = ROW_H * STAGE_ORDER.length;
   const mid = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Asia/Tokyo" }).format(new Date(((model.startSec + model.endSec) / 2) * 1000));
   return (
     <div className="fx-hypno">
       <ul className="fx-hypno__rows" aria-hidden="true">{STAGE_ORDER.map((s) => <li key={s}>{STAGE_LABEL[s]}</li>)}</ul>
       <div className="fx-hypno__plot">
-        <svg viewBox={`0 0 100 ${h}`} preserveAspectRatio="none" height={h} role="img" aria-label={model.summary}>
+        <svg viewBox={`0 0 100 ${h}`} preserveAspectRatio="none" height={h} role="img" aria-label={hr ? `${model.summary} Heart rate ${hr.lo} to ${hr.hi} bpm, average ${hr.avg}.` : model.summary}>
           {STAGE_ORDER.map((s, i) => <line key={s} className="fx-hypno__grid" x1="0" x2="100" y1={i * ROW_H + ROW_H / 2} y2={i * ROW_H + ROW_H / 2} />)}
           {model.blocks.map((b, i) => <rect key={i} className="fx-hypno__block" data-stage={b.stage} x={b.x} width={Math.max(b.w, .25)} y={b.row * ROW_H + 4} height={ROW_H - 8} rx=".6" />)}
+          {hr && <polyline className="hx-hypno-hr" points={hr.points} />}
         </svg>
         <div className="fx-hypno__axis" aria-hidden="true"><span>{model.bed}</span><span>{mid}</span><span>{model.wake}</span></div>
       </div>
@@ -51,6 +55,9 @@ export function SleepDetailPanel({ days, extras = true }: { days: readonly NoopD
   const [load, retry] = useLoad(() => loadHypnogram(day || undefined), `hypno-${day}`);
   const hypno: Hypnogram | null = load.state === "live" || load.state === "sample" ? load.value : null;
   const model = hypno ? hypnogramModel(hypno) : null;
+  // design-1202 round 2: the night's heart rate from the health store (live data only; never in sample mode).
+  const hrPts = useHrOver(load.state === "live" && model ? model.startSec : null, load.state === "live" && model ? model.endSec : null);
+  const hr = model && hrPts ? hrOverlay(hrPts, model.startSec, model.endSec, ROW_H * STAGE_ORDER.length) : null;
   const night = days.find((d) => d.day === (hypno?.day ?? (day || nights[0]?.day)));
   const series = nightSeries(days, 14);
   const hoursOnly = series.hours.filter((v): v is number => v != null);
@@ -65,8 +72,8 @@ export function SleepDetailPanel({ days, extras = true }: { days: readonly NoopD
         {!model && <PanelState load={load.state === "live" || load.state === "sample" ? { state: "empty" } : load} what="sleep stages" emptyHint="Stage timing appears once NOOP has stored stages for the night." onRetry={retry} />}
         {model && (
           <>
-            <HypnogramChart model={model} />
-            <p className="fx-muted">{model.bed} to {model.wake} · {model.awakenings} {model.awakenings === 1 ? "awakening" : "awakenings"}</p>
+            <HypnogramChart model={model} hr={hr} />
+            <p className="fx-muted">{model.bed} to {model.wake} · {model.awakenings} {model.awakenings === 1 ? "awakening" : "awakenings"}{hr && <> · <span className="hx-hypno-hr-key" aria-hidden="true" />heart rate {hr.lo}–{hr.hi} bpm, average {hr.avg}</>}</p>
             {/* Decision 0057: NOOP scores the stages itself; they are an estimate, not WHOOP's official staging. */}
             <p className="fx-muted">{tagged ? "Sample stages." : "Stages estimated by NOOP from the strap's data, not WHOOP's own sleep staging."}</p>
             <StageBreakdown model={model} />

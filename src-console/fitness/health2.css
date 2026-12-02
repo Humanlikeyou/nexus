@@ -79,3 +79,18 @@
 .hx-health-data .settings__devices, .hx-health-data > section { margin: 0; }
 @media (forced-colors: active) { .hx-track > i, .hx-bar > i, .hx-stack-bar > i { forced-color-adjust: none; } }
 .hx-health-data .hx-row { align-items: start; }
+/* design-1202 round 2: heart rate over the sleep stages, and the bedtime-to-wake bars */
+.hx-hypno-hr { fill: none; stroke: var(--landing-heart, var(--tone-danger)); stroke-width: 1.4; vector-effect: non-scaling-stroke; opacity: .85; }
+.hx-hypno-hr-key { display: inline-block; width: 13px; height: 2px; margin-right: var(--space-1); vertical-align: middle; background: var(--landing-heart, var(--tone-danger)); }
+.hx-cbars { display: grid; gap: var(--space-1); margin-top: var(--space-3); }
+.hx-cbar { display: grid; grid-template-columns: 89px minmax(0, 1fr) 89px; align-items: center; gap: var(--space-2); font: 400 13px/1 var(--font-text); color: var(--label-secondary); font-variant-numeric: tabular-nums; }
+.hx-cbar__track { position: relative; height: 13px; border-radius: 3px; background: color-mix(in srgb, var(--label) 5%, transparent); }
+.hx-cbar__sleep { position: absolute; top: 0; bottom: 0; border-radius: 3px; background: var(--data-sleep, var(--accent)); }
+.hx-cbar__usual { position: absolute; top: -2px; bottom: -2px; width: 0; border-left: 1px dashed var(--copper); z-index: 1; }
+.hx-cbar__time { text-align: right; }
+.hx-cbar--axis .hx-cbar__track { height: 13px; background: none; }
+.hx-cbar--axis .hx-cbar__track span { position: absolute; transform: translateX(-50%); font-size: 11px; color: var(--label-tertiary, var(--label-secondary)); }
+/* design-1202 round 2: Rhythm tachogram (beat by beat). */
+.hx-tacho { margin: var(--space-3) 0 0; }
+.hx-tacho svg { display: block; width: 100%; height: 89px; }
+.hx-tacho__line { fill: none; stroke: var(--data-hrv); stroke-width: 1.2; vector-effect: non-scaling-stroke; }
