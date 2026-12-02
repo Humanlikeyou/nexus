@@ -178,7 +178,7 @@ describe("Fitness tabs", () => {
     invoke.mockResolvedValue([]);
     const { container } = render(<HealthField data={data} />);
     const tabs = screen.getByRole("radiogroup", { name: "Fitness section" });
-    expect(within(tabs).getAllByRole("radio").map((r) => r.getAttribute("aria-label") ?? r.textContent)).toEqual(["Summary", "Workouts", "Sleep detail", "Trends"]);
+    expect(within(tabs).getAllByRole("radio").map((r) => r.getAttribute("aria-label") ?? r.textContent)).toEqual(["Summary", "Workouts", "Sleep detail", "Trends", "Journal", "Lucid", "Strap"]);
     expect(within(tabs).getByRole("radio", { name: "Summary" })).toBeChecked();
     expect(container.querySelector(".fitness__row--today")).not.toBeNull();
     fireEvent.click(within(tabs).getByRole("radio", { name: "Workouts" }));

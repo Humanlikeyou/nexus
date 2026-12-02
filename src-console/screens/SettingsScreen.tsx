@@ -9,6 +9,7 @@ import { AllowClaudeGroup } from "../settings/AllowClaude";
 import { StartupGroup } from "../settings/OpenAtLogin";
 import { HomeAssistantSettingsGroup } from "../settings/HomeAssistantSettingsGroup";
 import { NoopSettingsGroup } from "../settings/NoopSettingsGroup";
+import { NoopTakeoverGroup } from "../settings/NoopTakeoverGroup";
 import type { MuseDevice, SystemSnapshot } from "../types";
 import { Button, InsetGroup, ListRow, More, PageHero, SegmentedControl, Toggle, Wordmark } from "../ui";
 import { DevicesGroup } from "./DevicesScreen";
@@ -84,6 +85,7 @@ export function SettingsField(props: SettingsFieldProps) {
       <DevicesGroup data={data} devices={devices} operation={operation} error={error} onScan={onScan} onConnect={onConnect} onDisconnect={onDisconnect} onRetry={onRetry} />
       <HomeAssistantSettingsGroup onOpenSmartHome={props.onOpenSmartHome} />
       <NoopSettingsGroup />
+      <NoopTakeoverGroup />
     </div>
   );
   return <GeneralTab {...props} adapter={adapter} />;
