@@ -11,7 +11,7 @@ License: NOOP is **PolyForm Noncommercial 1.0.0** (Copyright 2026 NoopApp). Pers
 
 Status: **Skipped by Taisun** = left out on his instruction · **Done** = works in this branch · **Partial** = some of it works · **Missing** = not built yet · **Blocked** = needs Taisun (hardware, a decision, or a permission) · **N/A** = iPhone/Watch only.
 
-Counts (89 items, after round 2 on 2026-12-02 evening: Rhythm and battery/bedtime alerts moved to Done): **Done 44 · Partial 20 · Blocked 2 · Missing 18 · Skipped by Taisun 3 · N/A 2** (Mac, after the NOOP pages: Done 31 · Partial 29 · Blocked 2 · Missing 22 · Skipped 3 · N/A 2) (after NOOP scoring: Done 17 · Partial 23 · Blocked 4 · Missing 43 · N/A 2; first pass: Done 15 · Partial 20 · Blocked 8 · Missing 44).
+Counts (89 items, after round 2 on 2026-12-02 evening: Rhythm, battery/bedtime alerts, Intelligence and the worn-only rule moved to Done): **Done 46 · Partial 18 · Blocked 2 · Missing 18 · Skipped by Taisun 3 · N/A 2** (Mac, after the NOOP pages: Done 31 · Partial 29 · Blocked 2 · Missing 22 · Skipped 3 · N/A 2) (after NOOP scoring: Done 17 · Partial 23 · Blocked 4 · Missing 43 · N/A 2; first pass: Done 15 · Partial 20 · Blocked 8 · Missing 44).
 Taisun (2026-12-02 15:28 JST): skip Coach, every feature that needs the internet, and Mi Band; keep Apple Health as an offline file import.
 
 ## Data and engine
@@ -55,7 +55,7 @@ Taisun (2026-12-02 15:28 JST): skip Coach, every feature that needs the internet
 | 25 | Today key metrics (RHR, HRV, SpO2, skin temp, resp) | Summary tiles | Done |
 | 26 | Today synthesis / card order / hidden cards | Amara's take replaces synthesis; NOOP's order imported, not applied | Partial |
 | 27 | Liquid Today skin | — | Missing |
-| 28 | Intelligence (model status) | Insights › What moves you › **Intelligence** card (engine status, scored days, latest day, metrics tracked, NOOP's "How Charge is weighed" model) + Settings › Devices Scores row. NOOP's per-day confidence tier and Charge drivers are computed in its engine at view time and not stored, so they need the `noop-score` helper to emit them (Xcode rebuild on the Mac) | Partial |
+| 28 | Intelligence (model status) | Insights › What moves you › **Intelligence** card: engine status, scored days, NOOP's per-day Charge confidence (Reliable / Estimate / Calibrating) and "what shaped it" drivers with the skin-temp marker (from `noop-score --detail`, kept in `health/charge-detail.sqlite`, filled in once a day from a private copy, shown only while they match the stored score), and "How Charge is weighed" | Done |
 | 29 | What Moves You (behaviour effects) | Journal tab › **What moves you**: line-for-line TS port of NOOP `BehaviorInsights` + `EffectRanker` (Welch p, Cohen's d, best lag 0/1/2) over recovery, HRV, sleep, resting HR | Done |
 | 30 | Journal / Insights | **Journal** tab (yes-rate, averages, notes) + logging in Fitness › **Log** (deviceId `noop-journal`, as NOOP) | Done |
 | 31 | Sleep: last night, stages, hypnogram | Summary + Sleep detail tab | Done |
@@ -124,7 +124,7 @@ Taisun (2026-12-02 15:28 JST): skip Coach, every feature that needs the internet
 | 79 | Strain target nudge | — | Missing |
 | 80 | Wind-down / bedtime | Imported value only | Missing |
 | 81 | Inactivity buzz | Fitness › Data & app › Automations toggle, disabled while `STRAP_SYNC_ENABLED=false` | Partial (B2) |
-| 82 | Notify only when worn / master switch | Per-notification on/off toggles (kept on this Mac). Worn-only rule not built | Partial |
+| 82 | Notify only when worn / master switch | Per-notification switches, "Also send them as Mac notifications" and "Only when the strap is worn" (heart rate in the last 90 minutes; battery notices exempt) | Done |
 | 83 | Profile (age, DOB, height, waist, steps calibration) | Data & app › **Settings**: edit Amara's copy where NOOP allows (profile, units, notif, sleep, lucid, strain, hydration, caffeine; `noop_settings_set`, secrets refused) (box-built; Rust run on Linux, Mac run pending) | Done |
 | 84 | Units, clock format | Same Settings card (units.*) (box-built; Rust run on Linux, Mac run pending) | Done |
 | 85 | Theme / appearance | Amara's own theme | Done |
@@ -147,7 +147,7 @@ Where each page of NOOP's Mac sidebar lives in Amara (Mind–Body › Fitness ta
 | BODY › Stress | Stress tab | Done |
 | BODY › Intervals | Breathe tab › Interval timer | Done |
 | BODY › Breathe | Breathe tab | Done |
-| INSIGHTS › Intelligence | Intelligence card (status + Charge model) + Settings › Devices Scores row; per-day confidence and drivers need the helper to emit them | Partial |
+| INSIGHTS › Intelligence | Intelligence card (status, per-day Charge confidence and drivers, Charge model) + Settings › Devices Scores row | Done |
 | INSIGHTS › What Moves You | Journal tab › What moves you (NOOP's EffectRanker, ported) | Done |
 | INSIGHTS › Coach | — | Skipped by Taisun |
 | INSIGHTS › Explore | Explore tab (every metric key in the store) | Done |
@@ -163,14 +163,14 @@ Where each page of NOOP's Mac sidebar lives in Amara (Mind–Body › Fitness ta
 | DATA & APP › Mi Band | — | Skipped by Taisun |
 | DATA & APP › Backup & Sync | Data & app › Backup (local copies); sync needs the internet, skipped by Taisun | Done |
 | DATA & APP › Your Data Fused | Data & app › Your data, fused + One day, every source | Done |
-| DATA & APP › Notifications | Notifications, in-app only (illness, stress, sleep debt, water, low battery, fully charged, wind-down, strain target) with on/off per kind; system notifications and the worn-only rule not built | Partial |
+| DATA & APP › Notifications | Notifications in-app and as macOS notifications while Amara is open (illness, stress, sleep debt, water, low battery, fully charged, wind-down, strain target), each kind once a day, per-kind switches, worn-only rule | Done |
 | DATA & APP › Automations | Data & app › Automations (double-tap, strap-off lock, sitting buzz), disabled while the strap switch is off | Blocked (B2) |
 | DATA & APP › Alarms | Data & app wake-alarm field, disabled while the strap switch is off | Blocked (B2) |
 | DATA & APP › Power saving | Data & app toggle, disabled while the strap switch is off | Blocked (B2) |
 | DATA & APP › Settings | Data & app › Settings (editable where NOOP allows) + Settings › Devices | Done |
 | DATA & APP › Test Centre | Data & app › Test Centre (store and helper checks); strap tests need the strap | Partial |
 
-Sidebar pages (after round 2: Rhythm moved to Done): **Done 20 · Partial 4 · Blocked 4 · Missing 0 · Skipped by Taisun 2** (30 pages). "Mac run pending" rows were built on the Linux box on 2026-12-02 and need one run on the Mac.
+Sidebar pages (after round 2: Rhythm, Intelligence and Notifications moved to Done): **Done 22 · Partial 2 · Blocked 4 · Missing 0 · Skipped by Taisun 2** (30 pages). "Mac run pending" rows were built on the Linux box on 2026-12-02 and need one run on the Mac.
 
 ## Blockers that need Taisun
 
