@@ -518,4 +518,24 @@ mod tests {
         assert!(due(None, 0));
         assert!(recovery_matches(Some(70.0), Some(70.4)) && !recovery_matches(Some(70.0), Some(71.0)) && !recovery_matches(None, Some(1.0)));
     }
+
+    /// Real-data check, run by hand only: `NOOP_CHARGE_SRC=<copy of NOOP's store> NOOP_CHARGE_HEALTH=<scratch dir>
+    /// NOOP_SCORE_BIN=<helper> [NOOP_CHARGE_PREFS=<prefs.json>] cargo test --lib real_backfill -- --ignored --nocapture`
+    #[test]
+    #[ignore]
+    fn real_backfill() {
+        let src = PathBuf::from(std::env::var("NOOP_CHARGE_SRC").unwrap());
+        let health = PathBuf::from(std::env::var("NOOP_CHARGE_HEALTH").unwrap());
+        let bin = PathBuf::from(std::env::var("NOOP_SCORE_BIN").unwrap());
+        let prefs = std::env::var("NOOP_CHARGE_PREFS").ok().map(PathBuf::from);
+        let run = |a: &[std::ffi::OsString]| super::super::score::run_raw(&bin, a).map_err(str::to_string);
+        let now = chrono::Utc::now().timestamp();
+        for round in 0..2 {
+            let r = backfill_core(&health, &src, "my-whoop", prefs.as_deref(), super::super::import::free_bytes(&health), now, &run).unwrap();
+            let c = open_detail(&health).unwrap();
+            let reference = reference_recovery(&Connection::open_with_flags(&src, OpenFlags::SQLITE_OPEN_READ_ONLY).unwrap(), "my-whoop");
+            let days = read_days(&c, &reference, 400);
+            println!("round {round}: stored={} skipped={} secs={:.0} rows={} current={} withDrivers={}", r.stored, r.skipped, r.seconds, days.len(), days.iter().filter(|d| d.current).count(), days.iter().filter(|d| !d.detail.drivers.is_empty()).count());
+        }
+    }
 }
