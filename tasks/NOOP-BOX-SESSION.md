@@ -76,3 +76,17 @@ Bundle `box-commits.bundle` (sha256 51c33475…5897) verified, fetched into `box
   passes (SyntheticExportZipTests). Mac-only fix: macOS bash 3.2 treats an empty array as unbound under `set -u`.
 - Still to do by hand: the dialogs (Trends › Export CSV, Back up now, Test Centre, Settings edits, Explore, Add a nap,
   workout HR trace) and Apple Health with a real export.zip, in the app, when Taisun chooses to install it.
+
+## Installed on the Mac (2026-12-02 19:13 JST)
+Taisun approved installing the 0f46428 build as it is now (the later 2bf9b2b commit is only the scoring-check script and these notes).
+- Rollback copy: `~/projects/nexus-proposals/rollback-20261202-191339/Amara OS.app`
+- Previous Applications copy (not deleted): `/Applications/Amara OS.app.old-install-20261202-191339`
+- Installed to `/Applications/Amara OS.app` (com.taisun.nexus, ad-hoc signed, verified). Launched; process 69681 stayed up. NOOP pid 69806 was not touched.
+
+## Remaining work (reinstall with the fixes once this is fully integrated)
+1. Remove the repeated overview Fitness take from Sleep, Body and Insights (Today and Mind ↗ keep the takes they already have).
+2. Sleep: heart-rate overlay on the hypnogram.
+3. Sleep consistency as bedtime-to-wake bars (today it is a percentage, because there is no bed/wake time per night).
+4. Check Fitness and Settings › Health data in light and navy themes.
+5. Manual checks in the installed app: Trends › Export CSV, Back up now, Test Centre, Settings edits, Explore, Add a nap, a workout's heart-rate trace, and Apple Health with a real export.zip.
+6. The flaky Smart home slider test in `src-console/design1118/__tests__/wiring.test.tsx` (a 1 s waitFor; fails in some full vitest runs, passes alone). Not caused by these commits.
