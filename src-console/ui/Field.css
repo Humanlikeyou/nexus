@@ -1,0 +1,86 @@
+/* Form fields (Taisun, Dec 2, t406u: "fix the little text boxes and drop downs … not modern").
+ * One macOS-style look for every text input, select, number, date/time field and textarea: soft fill,
+ * rounded corners, a 34px control, no hard border, and a clear focus ring. Tokens only (styles/tokens.css).
+ * The :where() list gives raw controls the same look at zero specificity, so a component that styles its own
+ * field on purpose (the chat composer, the command palette, Home windows) keeps it. */
+.ui-field,
+:where(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="color"], [type="hidden"], [type="submit"], [type="button"], [type="reset"], [type="image"]), select, textarea) {
+  box-sizing: border-box;
+  min-height: var(--field-h);
+  padding: 0 var(--field-pad);
+  border: 0;
+  border-radius: var(--field-radius);
+  background: var(--field-bg);
+  box-shadow: inset 0 0 0 1px var(--field-line);
+  color: var(--label);
+  font: var(--type-body);
+  outline: none;
+  transition: background-color var(--dur-fast) var(--ease-standard), box-shadow var(--dur-fast) var(--ease-standard);
+}
+:where(textarea), textarea.ui-field { min-height: calc(var(--field-h) * 2); padding: var(--space-2) var(--field-pad); line-height: var(--lh-body); resize: vertical; }
+:where(select) { appearance: none; -webkit-appearance: none; padding-right: var(--space-8); cursor: default;
+  background-image: linear-gradient(45deg, transparent 50%, var(--label-secondary) 50%), linear-gradient(135deg, var(--label-secondary) 50%, transparent 50%);
+  background-position: calc(100% - var(--space-3) - 5px) 50%, calc(100% - var(--space-3)) 50%; background-size: 5px 5px; background-repeat: no-repeat; }
+.ui-field:hover:not(:disabled, [aria-disabled="true"]),
+:where(input, select, textarea):hover:not(:disabled, :focus) { background-color: var(--field-bg-hover); }
+.ui-field:focus-visible, .ui-field[data-open],
+:where(input, select, textarea):focus-visible { background-color: var(--field-bg-focus); box-shadow: var(--field-ring); outline: none; }
+.ui-field::placeholder, :where(input, textarea)::placeholder { color: var(--label-tertiary); }
+.ui-field:disabled, .ui-field[aria-disabled="true"], :where(input, select, textarea):disabled { opacity: .45; cursor: default; }
+.ui-field[aria-invalid="true"], :where(input, select, textarea)[aria-invalid="true"] { box-shadow: inset 0 0 0 1px var(--sys-red); }
+.ui-field[aria-invalid="true"]:focus-visible { box-shadow: 0 0 0 3px color-mix(in srgb, var(--sys-red) 34%, transparent), 0 0 0 1px var(--sys-red); }
+.ui-field { width: 100%; min-width: 0; }
+.ui-field[data-size="small"] { min-height: var(--field-h-sm); padding: 0 var(--space-2); border-radius: var(--radius-sm); }
+
+/* Date and time: the native picker, with its segments and calendar glyph in the field's colours. */
+:where(input[type="date"], input[type="time"], input[type="datetime-local"], input[type="month"]) { font-variant-numeric: tabular-nums; }
+input[type="date"]::-webkit-calendar-picker-indicator, input[type="time"]::-webkit-calendar-picker-indicator,
+input[type="datetime-local"]::-webkit-calendar-picker-indicator, input[type="month"]::-webkit-calendar-picker-indicator {
+  opacity: .55; cursor: pointer; border-radius: var(--radius-xs);
+}
+input::-webkit-datetime-edit-fields-wrapper { padding: 0; }
+input::-webkit-datetime-edit-text { color: var(--label-tertiary); }
+/* Number fields: our own stepper (NumberField) replaces the tiny native spin buttons. */
+input[type="number"] { -moz-appearance: textfield; font-variant-numeric: tabular-nums; }
+input[type="number"]::-webkit-inner-spin-button, input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; }
+
+/* Field label and help: one size and weight everywhere. */
+.ui-field-label { color: var(--label-secondary); font: 500 var(--text-subheadline)/var(--lh-subheadline) var(--font-text); letter-spacing: .02em; }
+
+/* The pop-up menu (Select, Popover): vibrancy like a macOS menu. */
+.ui-menu {
+  position: fixed;
+  z-index: 1000;
+  box-sizing: border-box;
+  min-width: 144px;
+  max-height: min(377px, 60vh);
+  overflow: auto;
+  padding: var(--space-1);
+  border-radius: var(--field-menu-radius);
+  background: var(--material-popover);
+  -webkit-backdrop-filter: var(--material-blur);
+  backdrop-filter: var(--material-blur);
+  box-shadow: 0 0 0 1px var(--field-line), var(--elev-3);
+  color: var(--label);
+  font: var(--type-body);
+  animation: ui-menu-in var(--dur-fast) var(--ease-standard);
+  overscroll-behavior: contain;
+}
+@keyframes ui-menu-in { from { opacity: 0; transform: translateY(-3px) scale(.98); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .ui-menu { animation: none; } }
+.ui-menu__item {
+  display: flex; align-items: center; gap: var(--space-2);
+  min-height: var(--field-h-sm); padding: 0 var(--space-3) 0 var(--space-2);
+  border-radius: var(--radius-sm);
+  color: var(--label); cursor: default; user-select: none; -webkit-user-select: none; white-space: nowrap;
+}
+.ui-menu__check { flex: none; width: var(--text-body); height: var(--text-body); color: var(--accent); visibility: hidden; }
+.ui-menu__item[aria-selected="true"] .ui-menu__check { visibility: visible; }
+.ui-menu__item[data-active] { background: var(--accent); color: var(--on-accent); }
+.ui-menu__item[data-active] .ui-menu__check { color: var(--on-accent); }
+.ui-menu__item[aria-disabled="true"] { opacity: .45; }
+.ui-popover { position: fixed; z-index: 1000; box-sizing: border-box; padding: var(--space-3); border-radius: var(--field-menu-radius);
+  background: var(--material-popover); -webkit-backdrop-filter: var(--material-blur); backdrop-filter: var(--material-blur);
+  box-shadow: 0 0 0 1px var(--field-line), var(--elev-3); animation: ui-menu-in var(--dur-fast) var(--ease-standard); }
+@media (forced-colors: active) { .ui-menu__item[data-active] { background: Highlight; color: HighlightText; } }

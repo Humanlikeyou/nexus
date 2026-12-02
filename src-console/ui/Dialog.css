@@ -17,3 +17,9 @@
 .ui-dialog__actions .ui-button:focus-visible,
 .ui-dialog__actions .ui-button[data-initial-focus]:focus { outline: var(--space-0_5, 2px) solid var(--focus-ring); outline-offset: var(--space-0_5, 2px); }
 @keyframes ui-dialog-in { from { opacity: 0; transform: scale(.98); } to { opacity: 1; transform: none; } }
+/* Sheet (ui/Sheet.tsx): a form in a dialog. Wider, the same vibrancy as menus, the body in full colour. */
+.ui-dialog.ui-sheet { width: min(610px, calc(100vw - 55px)); padding: var(--space-5); border: 0; border-radius: var(--radius-lg); background: var(--material-popover); -webkit-backdrop-filter: var(--material-blur); backdrop-filter: var(--material-blur); box-shadow: 0 0 0 1px var(--field-line), var(--elev-3); }
+.ui-sheet .ui-dialog__body { color: var(--label); display: grid; gap: var(--space-3); }
+.ui-sheet__grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(144px, 1fr)); gap: var(--space-3); }
+.ui-sheet__actions { display: flex; justify-content: flex-end; align-items: center; gap: var(--space-2); }
+.ui-sheet__actions > p { margin: 0 auto 0 0; color: var(--label-secondary); font: var(--type-subheadline); }

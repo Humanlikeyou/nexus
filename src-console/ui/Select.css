@@ -1,15 +1,16 @@
-.ui-select__input {
-  -webkit-appearance: none;
-  appearance: none;
-  padding-right: calc(var(--space-2) * 2 + var(--text-body));
-  cursor: default;
-}
-.ui-select__chevron {
-  position: absolute;
-  right: var(--space-2);
-  width: var(--text-body);
-  height: var(--text-body);
-  color: var(--label-secondary);
-  pointer-events: none;
-}
-.ui-select__input:disabled + .ui-select__chevron { opacity: .45; }
+/* Select: a pop-up button (macOS) that opens a vibrancy menu (ui/Field.css .ui-menu). */
+.ui-select__trigger { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); text-align: left; cursor: default; padding-right: var(--space-2); }
+.ui-select__value { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ui-select__value[data-placeholder] { color: var(--label-tertiary); }
+.ui-select__chevron { flex: none; display: grid; place-items: center; width: calc(var(--field-h) - var(--space-3)); height: calc(var(--field-h) - var(--space-3)); border-radius: var(--radius-sm); background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent-strong); }
+.ui-select__chevron svg { width: var(--text-subheadline); height: var(--text-subheadline); }
+.ui-select__trigger[data-size="small"] .ui-select__chevron { width: calc(var(--field-h-sm) - var(--space-2)); height: calc(var(--field-h-sm) - var(--space-2)); }
+/* A short choice list (2–4) is a segmented control: a soft track with a raised thumb. */
+.ui-seg-field { display: inline-flex; position: relative; gap: var(--space-0_5); padding: var(--space-0_5); border-radius: var(--field-radius); background: var(--field-bg); box-shadow: inset 0 0 0 1px var(--field-line); max-width: 100%; justify-self: start; }
+.ui-seg-field__seg { position: relative; z-index: 1; flex: 1 1 auto; min-height: calc(var(--field-h) - var(--space-1) - 1px); padding: 0 var(--space-3); border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--label-secondary); font: 500 var(--text-body)/1 var(--font-text); white-space: nowrap; cursor: pointer; transition: color var(--dur-fast) var(--ease-standard), background-color var(--dur-fast) var(--ease-standard); }
+.ui-seg-field__seg:hover:not([aria-checked="true"], :disabled) { color: var(--label); }
+.ui-seg-field__seg[aria-checked="true"] { color: var(--label); background: var(--bg-content); box-shadow: 0 1px 3px rgba(0, 0, 0, .18), inset 0 0 0 1px var(--field-line); }
+.ui-seg-field__seg[aria-checked="true"] { background: color-mix(in srgb, var(--label) 10%, var(--bg-content)); }
+.ui-seg-field__seg:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 1px; }
+.ui-seg-field__seg:disabled { opacity: .45; cursor: default; }
+.ui-seg-field[data-size="small"] .ui-seg-field__seg { min-height: calc(var(--field-h-sm) - var(--space-1) - 1px); padding: 0 var(--space-2); }

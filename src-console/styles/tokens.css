@@ -183,6 +183,17 @@
   --row-h-lg: 32px;
   --control-h: 28px;
   --control-h-sm: 22px;
+  /* Form fields (Taisun, Dec 2, t406u): macOS-style soft-filled controls, one look app-wide (ui/Field.css). */
+  --field-h: 34px;
+  --field-h-sm: 28px;
+  --field-pad: var(--fib-13);
+  --field-radius: var(--radius-md);
+  --field-bg: color-mix(in srgb, var(--label) 6%, transparent);
+  --field-bg-hover: color-mix(in srgb, var(--label) 9%, transparent);
+  --field-bg-focus: color-mix(in srgb, var(--label) 4%, var(--bg-content));
+  --field-line: color-mix(in srgb, var(--label) 9%, transparent);
+  --field-ring: 0 0 0 3px color-mix(in srgb, var(--focus-ring) 38%, transparent), 0 0 0 1px var(--focus-ring);
+  --field-menu-radius: var(--radius-lg);
 
   /* ── Radius: Fibonacci (3/5/8/13/21), concentric: inner = outer − padding ── */
   --radius-xs: 3px;     /* badges */

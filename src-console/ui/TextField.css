@@ -1,46 +1,21 @@
-.ui-text-field { display: grid; gap: var(--space-1); min-width: 0; }
-
-.ui-text-field__label { color: var(--label); font: var(--type-headline); }
-
-.ui-text-field__control { position: relative; display: flex; align-items: center; }
-
-.ui-text-field__input {
-  width: 100%;
-  min-height: var(--control-h);
-  padding: 0 var(--space-2);
-  border: var(--hairline);
-  border-color: var(--separator-strong);
-  border-radius: var(--radius-sm);
-  background: var(--bg-content);
-  color: var(--label);
-  font: var(--type-body);
-  box-shadow: var(--elev-1);
-  transition: border-color var(--dur-fast) var(--ease-standard), box-shadow var(--dur-fast) var(--ease-standard);
-}
-.ui-text-field__input::placeholder { color: var(--label-secondary); }
-.ui-text-field__input:focus-visible {
-  outline: none;
-  border-color: var(--focus-ring);
-  box-shadow: 0 0 0 calc(var(--space-0_5) * 1.5) color-mix(in srgb, var(--focus-ring) 45%, transparent);
-}
-.ui-text-field__input:disabled { opacity: .45; cursor: default; }
-
-.ui-text-field[data-has-icon] .ui-text-field__input { padding-left: calc(var(--space-2) * 2 + var(--text-body)); }
-.ui-text-field__icon {
-  position: absolute;
-  left: var(--space-2);
-  width: var(--text-body);
-  height: var(--text-body);
-  color: var(--label-secondary);
-  pointer-events: none;
-}
-
+/* TextField, TextArea, NumberField and Select share this frame: a small label, the soft field (ui/Field.css), then help or error. */
+.ui-text-field { display: grid; gap: var(--space-1); min-width: 0; align-content: start; }
+.ui-text-field__label { color: var(--label-secondary); font: 500 var(--text-subheadline)/var(--lh-subheadline) var(--font-text); letter-spacing: .02em; }
+.ui-text-field__control { position: relative; display: flex; align-items: center; min-width: 0; }
+.ui-text-field[data-has-icon] .ui-text-field__input { padding-left: calc(var(--field-pad) + var(--text-body) + var(--space-2)); }
+.ui-text-field__icon { position: absolute; left: var(--field-pad); width: var(--text-body); height: var(--text-body); color: var(--label-secondary); pointer-events: none; }
 .ui-text-field__description,
-.ui-text-field__error { margin: 0; font: var(--type-callout); }
+.ui-text-field__error { margin: 0; font: var(--type-subheadline); }
 .ui-text-field__description { color: var(--label-secondary); }
 .ui-text-field__error { color: color-mix(in srgb, var(--sys-red) 78%, var(--label)); }
+.ui-text-field__suffix { position: absolute; right: var(--field-pad); color: var(--label-secondary); font: var(--type-body); pointer-events: none; }
+.ui-text-field[data-has-suffix] .ui-text-field__input { padding-right: calc(var(--field-pad) * 2 + var(--space-5)); }
 
-.ui-text-field[data-invalid] .ui-text-field__input { border-color: var(--sys-red); }
-.ui-text-field[data-invalid] .ui-text-field__input:focus-visible {
-  box-shadow: 0 0 0 calc(var(--space-0_5) * 1.5) color-mix(in srgb, var(--sys-red) 40%, transparent);
-}
+/* NumberField: − and + inside the field, on the right. */
+.ui-number { display: flex; align-items: center; gap: var(--space-0_5); position: absolute; right: var(--space-0_5); }
+.ui-number__step { display: grid; place-items: center; width: var(--field-h-sm); height: var(--field-h-sm); padding: 0; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--label-secondary); cursor: pointer; }
+.ui-number__step:hover:not(:disabled) { background: var(--field-bg-hover); color: var(--label); }
+.ui-number__step:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 0; }
+.ui-number__step:disabled { opacity: .35; cursor: default; }
+.ui-number__step svg { width: var(--text-body); height: var(--text-body); }
+.ui-text-field[data-number] .ui-text-field__input { padding-right: calc(var(--field-h-sm) * 2 + var(--space-2)); }
