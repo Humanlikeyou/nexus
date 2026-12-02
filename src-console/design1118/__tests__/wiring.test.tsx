@@ -151,20 +151,29 @@ describe("Smart home live level sliders", () => {
     const calls = { list: vi.fn(async () => ({ roomsAvailable: true, devices })), set, undo: vi.fn(async () => true) };
     return calls;
   };
+  // Every slider test drives the 250 ms commit debounce with fake timers (the volume test's pattern), so no
+  // assertion waits on real time: these failed in some full runs when the machine was busy (Dec 2, Mac).
+  const debounce = async (ms: number) => { await act(async () => { vi.advanceTimersByTime(ms); }); };
   it("has a labelled slider with percent text, commits on release only, then offers Undo", async () => {
     const calls = mk([dev({})]);
     render(<LiveHomeDevices calls={calls as never} />);
     const sl = (await screen.findByRole("slider", { name: "Lamp brightness" })) as HTMLInputElement;
     expect(sl.getAttribute("aria-valuetext")).toBe("50%");
-    fireEvent.input(sl, { target: { value: "62" } });
-    fireEvent.input(sl, { target: { value: "70" } });
-    expect(sl.getAttribute("aria-valuetext")).toBe("70%");
-    await new Promise((r) => setTimeout(r, 400));
-    expect(calls.set).not.toHaveBeenCalled();
-    fireEvent.pointerUp(sl);
-    fireEvent.pointerUp(sl);
-    await waitFor(() => expect(calls.set).toHaveBeenCalledTimes(1));
-    expect(calls.set).toHaveBeenCalledWith("light.a", "turn_on", 70, "typed");
+    vi.useFakeTimers();
+    try {
+      fireEvent.input(sl, { target: { value: "62" } });
+      fireEvent.input(sl, { target: { value: "70" } });
+      expect(sl.getAttribute("aria-valuetext")).toBe("70%");
+      await debounce(400);
+      expect(calls.set).not.toHaveBeenCalled();
+      fireEvent.pointerUp(sl);
+      fireEvent.pointerUp(sl);
+      await debounce(250);
+      expect(calls.set).toHaveBeenCalledTimes(1);
+      expect(calls.set).toHaveBeenCalledWith("light.a", "turn_on", 70, "typed");
+    } finally {
+      vi.useRealTimers();
+    }
     fireEvent.click(await screen.findByRole("button", { name: "Undo" }));
     await waitFor(() => expect(calls.undo).toHaveBeenCalledWith("h1"));
   });
@@ -174,13 +183,19 @@ describe("Smart home live level sliders", () => {
     const calls = mk([dev({})]);
     render(<LiveHomeDevices calls={calls as never} />);
     const sl = (await screen.findByRole("slider", { name: "Lamp brightness" })) as HTMLInputElement;
-    fireEvent.input(sl, { target: { value: "64" } });
-    fireEvent.input(sl, { target: { value: "66" } });
-    await new Promise((r) => setTimeout(r, 400));
-    expect(calls.set).not.toHaveBeenCalled();
-    sl.dispatchEvent(new Event("change", { bubbles: true }));
-    await waitFor(() => expect(calls.set).toHaveBeenCalledTimes(1));
-    expect(calls.set).toHaveBeenCalledWith("light.a", "turn_on", 66, "typed");
+    vi.useFakeTimers();
+    try {
+      fireEvent.input(sl, { target: { value: "64" } });
+      fireEvent.input(sl, { target: { value: "66" } });
+      await debounce(400);
+      expect(calls.set).not.toHaveBeenCalled();
+      sl.dispatchEvent(new Event("change", { bubbles: true }));
+      await debounce(250);
+      expect(calls.set).toHaveBeenCalledTimes(1);
+      expect(calls.set).toHaveBeenCalledWith("light.a", "turn_on", 66, "typed");
+    } finally {
+      vi.useRealTimers();
+    }
   });
   it("commits on a key release and sends media volume as 0..1", async () => {
     const calls = mk([dev({ entityId: "media_player.tv", name: "TV", deviceType: "media", services: ["media_play", "media_pause", "volume_set"], levelService: "volume_set", level: 0.3, levelMax: 1 })]);
@@ -209,9 +224,15 @@ describe("Smart home live level sliders", () => {
     render(<LiveHomeDevices calls={calls as never} />);
     expect(screen.queryByRole("slider", { name: "Plain brightness" })).toBeNull();
     const sl = (await screen.findByRole("slider", { name: "Lamp brightness" })) as HTMLInputElement;
-    fireEvent.input(sl, { target: { value: "20" } });
-    fireEvent.pointerUp(sl);
-    await waitFor(() => expect(set).toHaveBeenCalled());
+    vi.useFakeTimers();
+    try {
+      fireEvent.input(sl, { target: { value: "20" } });
+      fireEvent.pointerUp(sl);
+      await debounce(250);
+      expect(set).toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
     await waitFor(() => expect(sl.disabled).toBe(true));
     release({ id: "h2", undoable: true, message: "Done." });
     await waitFor(() => expect(sl.disabled).toBe(false));
@@ -221,9 +242,15 @@ describe("Smart home live level sliders", () => {
     render(<LiveHomeDevices calls={calls as never} />);
     const sl = await screen.findByRole("slider", { name: "Blind position" });
     expect(screen.getAllByText(/Asks for your approval on this Mac/).length).toBe(2);
-    fireEvent.input(sl, { target: { value: "10" } });
-    fireEvent.pointerUp(sl);
-    await waitFor(() => expect(calls.set).toHaveBeenCalledWith("cover.b", "set_cover_position", 10, "typed"));
+    vi.useFakeTimers();
+    try {
+      fireEvent.input(sl, { target: { value: "10" } });
+      fireEvent.pointerUp(sl);
+      await debounce(250);
+      expect(calls.set).toHaveBeenCalledWith("cover.b", "set_cover_position", 10, "typed");
+    } finally {
+      vi.useRealTimers();
+    }
     fireEvent.click(screen.getByRole("button", { name: /Activate Evening/ }));
     await waitFor(() => expect(calls.set).toHaveBeenCalledWith("scene.e", "turn_on", null, "typed"));
   });

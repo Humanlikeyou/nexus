@@ -130,7 +130,10 @@ describe("Smart home: one source of truth and every control completes", () => {
     const restore = setHaBackend(b);
     const list = vi.fn(async () => ({ roomsAvailable: false, devices: [dev({ entityId: "light.a", name: "Lamp" })] }));
     render(<SmartHomeField liveDevices homeCalls={{ list, set: vi.fn(), undo: vi.fn() } as never} />);
-    await screen.findByTestId("live-devices");
+    const panel = await screen.findByTestId("live-devices");
+    // The page only refreshes for devices the live panel has listed, so wait for the list to land first
+    // (under load the event could otherwise arrive before the panel knows about light.a).
+    await within(panel).findByText("Lamp");
     const before = list.mock.calls.length;
     act(() => { b.emit({ entityId: "light.a", newState: mockEntity({ entityId: "light.a", friendlyName: "Lamp", state: "on" }) } as never); });
     await waitFor(() => expect(list.mock.calls.length).toBeGreaterThan(before));
