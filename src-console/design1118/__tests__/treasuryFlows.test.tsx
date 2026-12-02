@@ -5,6 +5,7 @@ import { TreasuryFinancesLink, VentureTreasuryCard } from "../TreasuryLinks";
 import { toMapping, type TreasuryTools } from "../TreasuryTools";
 import { liveTreasury, liveTreasuryMonitor, unwiredTreasury, unwiredTreasuryMonitor } from "../../business/treasury";
 import { UNWIRED } from "../../lib/sampleAdapters";
+import { setField } from "../../../test/helpers/select";
 
 const stream = { id: "s1", ventureId: "v1", name: "Shop", streamType: "product_sales", status: "active", setupDate: null, notes: null, createdAt: "", ventureMissing: false };
 const snap = (flags: unknown[] = []) => ({
@@ -29,7 +30,7 @@ const IDS: Record<string, string> = { "Venture": "tr-venture", "Name": "tr-sname
   "Currency when there is no column": "tr-m-cur", "Day": "tr-t-day", "Minutes": "tr-t-mins" };
 const type = (label: string, v: string, id?: string) => {
   const el = document.getElementById(id ?? (label === "Stream" ? "tr-imp-stream" : IDS[label])) as HTMLElement;
-  fireEvent.change(el, { target: { value: v } });
+  setField(el, v);
 };
 
 describe("Treasury flows", () => {

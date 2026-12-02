@@ -9,6 +9,7 @@ import { NowFeedView, buildNowRows } from "../NowFeed";
 import { ActivityField } from "../../screens/ActivityScreen";
 import { SmartHomeField } from "../../screens/SmartHomeScreen";
 import { createMockHaBackend, mockEntity, setHaBackend } from "../../lib/homeAssistant";
+import { setField, field } from "../../../test/helpers/select";
 
 const snap = (over: Partial<SystemSnapshot> = {}): SystemSnapshot => ({ ...INITIAL_SNAPSHOT, refreshedAt: INITIAL_SNAPSHOT.refreshedAt + 1, ...over });
 const crewRun = { id: "r9", name: "smoke", status: "running", agents: [], started_at: null, task: null, result: null };
@@ -85,7 +86,7 @@ describe("Smart home: one source of truth and every control completes", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Raise Hall temperature" }));
     await waitFor(() => expect(set).toHaveBeenCalledWith("climate.hall", "set_temperature", 22, "typed"));
     expect(await screen.findByText(/Hall set to 22/)).toBeTruthy();
-    fireEvent.change(screen.getByRole("combobox", { name: "Hall mode" }), { target: { value: "off" } });
+    setField(field("Hall mode"), "off");
     await waitFor(() => expect(set).toHaveBeenLastCalledWith("climate.hall", "set_hvac_mode", "off", "typed"));
     fireEvent.click(await screen.findByRole("button", { name: "Undo" }));
     await waitFor(() => expect(undo).toHaveBeenCalledWith("h1"));

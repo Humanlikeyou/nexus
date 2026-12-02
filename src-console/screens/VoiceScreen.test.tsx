@@ -8,6 +8,7 @@ vi.mock("../bridge", async (orig) => ({ ...(await orig<typeof import("../bridge"
 
 import type { VoiceStatus, VoiceTurn } from "../types";
 import { STATE_VIEW, VOICE_STATUS_POLL_MS, VoiceField, turnLatency } from "./VoiceScreen";
+import { setField } from "../../test/helpers/select";
 
 const status = (over: Partial<VoiceStatus> = {}): VoiceStatus => ({
   installed: true, running: true, pid: 4242, state: "idle", state_age_s: 3, voice: "neosoul_g", rss_mb: 3123.4,
@@ -94,7 +95,7 @@ describe("Settings › Voice", () => {
   it("voice picker saves and offers a restart while running", async () => {
     voice.setVoice.mockResolvedValue({ voices: ["neosoul", "neosoul_g"], current: "neosoul" });
     await renderField();
-    await act(async () => { fireEvent.change(screen.getByLabelText("Voice"), { target: { value: "neosoul" } }); await Promise.resolve(); });
+    await act(async () => { setField(screen.getByLabelText("Voice"), "neosoul"); await Promise.resolve(); });
     expect(voice.setVoice).toHaveBeenCalledWith("neosoul");
     expect(screen.getByText(/Restart to switch to neosoul/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Restart" })).toBeInTheDocument();

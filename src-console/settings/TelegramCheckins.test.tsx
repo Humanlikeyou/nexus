@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { CHECKIN_COPY, TelegramCheckins, lastAppliedLine, sentTodayLine, type InboxStatus, type ProactiveSettings } from "./TelegramCheckins";
+import { setField } from "../../test/helpers/select";
 
 const settings = (): ProactiveSettings => ({ checkin: { enabled: true, at: "22:00" }, habits: { enabled: true }, money: { enabled: true, weekday: "Sun", at: "19:00" } });
 const status = (p: Partial<InboxStatus> = {}): InboxStatus => ({ done: 2, rejected: 0, lastApplied: { kind: "checkin", at: "2026-11-25T09:00:00+09:00" }, lastRejectedReason: null, sentToday: [{ kind: "checkin", at: "2026-11-25T22:00:00+09:00", result: "sent" }], ...p });
@@ -49,8 +50,8 @@ describe("TelegramCheckins", () => {
     const call = fake();
     render(<TelegramCheckins call={call as never} />);
     await waitFor(() => expect(screen.getByLabelText("Check-in time")).not.toBeDisabled());
-    fireEvent.change(screen.getByLabelText("Check-in time"), { target: { value: "21:15" } });
-    fireEvent.change(screen.getByLabelText("Money day"), { target: { value: "Fri" } });
+    setField(screen.getByLabelText("Check-in time"), "21:15");
+    setField(screen.getByLabelText("Money day"), "Fri");
     const mock = call as unknown as { mock: { calls: unknown[][] } };
     await waitFor(() => expect(mock.mock.calls.filter((c) => c[0] === "proactive_settings_set")).toHaveLength(2));
     const sets = mock.mock.calls.filter((c) => c[0] === "proactive_settings_set").map((c) => (c[1] as { settings: ProactiveSettings }).settings);

@@ -3,7 +3,7 @@ import { invokeBound } from "../bridge";
 import { useStoresTick } from "../lib/localStores";
 import type { Route } from "../app/routes";
 import { LinkButton } from "../adds/Composer";
-import { Button } from "../ui";
+import { Button, Select } from "../ui";
 import { enterpriseAdapter, type ContentStage, type EnterpriseLive } from "./enterpriseLive";
 import "./design1118.css";
 
@@ -98,11 +98,7 @@ export function VentureGoalsCard({ ventureId, adapter, onOpen }: { ventureId: st
       )}
       {free.length > 0 && (
         <div className="d18-actions">
-          <label className="d18-note" htmlFor="d18-goal-pick">Link a goal</label>
-          <select id="d18-goal-pick" value={pick} onChange={(e) => setPick(e.target.value)}>
-            <option value="">Choose a goal</option>
-            {free.map((g) => <option key={g.id} value={g.id}>{g.title}</option>)}
-          </select>
+          <Select id="d18-goal-pick" label="Link a goal" variant="menu" value={pick} onChange={(e) => setPick(e.target.value)} options={[{ value: "", label: "Choose a goal" }, ...free.map((g) => ({ value: g.id, label: g.title }))]} />
           <Button size="small" variant="secondary" disabled={!pick} onClick={() => { void link(pick, ventureId); }}>Link</Button>
         </div>
       )}
@@ -157,11 +153,7 @@ export function ContentItemTools({ title, stage, adapter, onChanged }: { title: 
   const sid = `mv-${stage}-${title}`;
   return (
     <div className="d18-actions" data-testid="content-tools">
-      <label className="d18-note" htmlFor={sid}>Move “{title}” to</label>
-      <select id={sid} value="" onChange={(e) => { const to = e.target.value as ContentStage; if (!to) return; if (to === "published") setAsking(true); else void move(to); }}>
-        <option value="">Choose a stage</option>
-        {options.map((s) => <option key={s} value={s}>{STAGE_LABEL[s]}</option>)}
-      </select>
+      <Select id={sid} label={`Move “${title}” to`} variant="menu" value="" onChange={(e) => { const to = e.target.value as ContentStage; if (!to) return; if (to === "published") setAsking(true); else void move(to); }} options={[{ value: "", label: "Choose a stage" }, ...options.map((s) => ({ value: s, label: STAGE_LABEL[s] }))]} />
       {asking && (
         <p className="d18-msg" role="group" aria-label="Did you post it?">Did you post it?{" "}
           <Button size="small" variant="secondary" onClick={() => { void move("published", true); }}>Yes, I posted it</Button>{" "}

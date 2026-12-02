@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { describe, expect, it, vi } from "vitest";
 import { CONNECTOR_STATE, INSIGHT_KIND, SECTIONS, sourceText, type Business, type Connector, type ContextItem, type Insight, type Overview, type Permission, type Proposal, type Report, type WorkspaceCalls } from "./workspaceApi";
 import { WorkspaceView } from "./WorkspaceView";
+import { setField } from "../../../test/helpers/select";
 
 const biz = (id: string, name: string): Business => ({ businessId: id, name, description: null, ventureId: id === "taiyo-skin" ? "taiyo-skin" : null, status: "active", createdAt: "2026-11-26T00:00:00Z", updatedAt: "2026-11-26T00:00:00Z" });
 const conn = (kind: string, state: string, detail: string, stored = false): Connector => ({
@@ -104,7 +105,7 @@ describe("decision 0063: business workspaces", () => {
     const c = calls();
     render(<WorkspaceView calls={c} />);
     await screen.findByText(/linked to the ledger venture/);
-    fireEvent.change(screen.getByLabelText("Business"), { target: { value: "second-brand" } });
+    setField(screen.getByLabelText("Business"), "second-brand");
     await screen.findByText(/not linked to a ledger venture/);
     expect(c.overview).toHaveBeenLastCalledWith("second-brand");
   });
@@ -122,7 +123,7 @@ describe("decision 0063: business workspaces", () => {
     render(<WorkspaceView calls={c} />);
     await screen.findByText(/linked to the ledger venture/);
     openTab("Context & memory");
-    fireEvent.change(await screen.findByLabelText("Section"), { target: { value: "products" } });
+    setField(await screen.findByLabelText("Section"), "products");
     const list = within(await screen.findByRole("list", { name: "Product catalogue" }));
     expect(list.getByText("Unverified")).toBeInTheDocument();
     expect(list.getByText("Approved")).toBeInTheDocument();
@@ -130,7 +131,7 @@ describe("decision 0063: business workspaces", () => {
     expect(list.queryByRole("button", { name: "Approve SHIELD" })).toBeNull();
     fireEvent.click(list.getByRole("button", { name: "Approve FORGE" }));
     await waitFor(() => expect(c.setContextStatus).toHaveBeenCalledWith("taiyo-skin", "i1", "approved", 1));
-    fireEvent.change(screen.getByLabelText("Section"), { target: { value: "formulations" } });
+    setField(screen.getByLabelText("Section"), "formulations");
     expect(await screen.findByText(/Formulations are never taken from the website source/)).toBeInTheDocument();
   });
 
@@ -144,7 +145,7 @@ describe("decision 0063: business workspaces", () => {
     expect(field.value).toBe("");
     expect(screen.getAllByText("Stored").length).toBeGreaterThan(0);
     expect(screen.getByText("Key stored in the Keychain but not verified.")).toBeInTheDocument();
-    fireEvent.change(field, { target: { value: "sk-secret-123" } });
+    setField(field, "sk-secret-123");
     fireEvent.click(screen.getByRole("button", { name: "Store in Keychain" }));
     await waitFor(() => expect(c.setSecret).toHaveBeenCalledWith("taiyo-skin", "supabase", "service_role_key", "sk-secret-123"));
     expect(field.value).toBe("");

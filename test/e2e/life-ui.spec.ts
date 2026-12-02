@@ -2,6 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
 import { activeField, expect, navButton, openApp, routeSettled, setMock, test } from "./fixtures/tauri-mock";
 import { responses } from "./fixtures/snapshot";
+import { chooseOption } from "./fixtures/select";
 
 /** PLAN-0055 / decision 0056: every Life button, form and navigation action, end to end against the mocked backend. */
 // NOW is Wed 2026-10-28 JST, so this week is Mon 10-26 – Sun 11-01.
@@ -96,7 +97,7 @@ test("Overview: focus, today's actions, a habit recorded, the plan edited, and t
   // Editable weekly planning.
   await field.getByRole("button", { name: "Plan this week" }).click();
   await field.getByLabel("Primary priority").fill("Finish the long run");
-  await field.getByLabel("It moves").selectOption("g1");
+  await chooseOption(field.getByLabel("It moves"), "g1");
   await field.getByRole("button", { name: "Add an action" }).click();
   await field.getByLabel("Action 1", { exact: true }).fill("Stretch daily");
   await field.getByRole("button", { name: "Save plan" }).click();
@@ -162,7 +163,7 @@ test("Goals & projects: area → goal → project, link and unlink, the mileston
   await expect(health).toContainText("Buy running shoes");
   // Link a project, then (the backend now lists it) unlink it.
   await setMock(page, "life_links", [LINK]);
-  await health.getByLabel("Project", { exact: true }).selectOption("p1");
+  await chooseOption(health.getByLabel("Project", { exact: true }), "p1");
   await health.getByRole("button", { name: "Link", exact: true }).click();
   expect(await waitCall(page, "life_link_add")).toEqual({ kind: "goal_project", goalId: "g1", otherId: "p1" });
   await expect(health).toContainText("next: Book the track · milestone: Long run 30 km");
@@ -171,7 +172,7 @@ test("Goals & projects: area → goal → project, link and unlink, the mileston
   expect(await waitCall(page, "life_link_remove")).toEqual({ linkId: "l1" });
   // Life details.
   await health.getByRole("button", { name: "Edit details: Run 300 km" }).click();
-  await health.getByLabel("Status").selectOption("blocked");
+  await chooseOption(health.getByLabel("Status"), "blocked");
   await health.getByRole("button", { name: "Save details" }).click();
   await expect(health.getByRole("alert")).toHaveText("Say what it's blocked by.");
   await health.getByLabel("Why (paused or blocked)").fill("Knee injury");
@@ -217,17 +218,17 @@ test("Weekly review: Dismiss records once and the controls go away", async ({ pa
 test("Dates & deadlines: ranges beyond 12 months, and a custom range", async ({ page, theme, consoleErrors }) => {
   await openApp(page, { theme, reduceMotion: true, data: data() });
   const field = await life(page, "Dates & deadlines");
-  await field.getByLabel("Show").selectOption("5y");
+  await chooseOption(field.getByLabel("Show"), "5y");
   expect(await waitCall(page, "life_date_range")).toEqual({ from: "2026-10-28", to: "2031-10-28" });
   await expect(field.getByRole("table", { name: "Dates in next 5 years" })).toContainText("Passport renewal");
   await expect(field.getByRole("img", { name: /Dates over next 5 years/ })).toBeVisible();
-  await field.getByLabel("Show").selectOption("custom");
+  await chooseOption(field.getByLabel("Show"), "custom");
   await field.getByLabel("From", { exact: true }).fill("2027-01-01");
   await field.getByLabel("To", { exact: true }).fill("2030-01-01");
   await expect.poll(async () => (await calls(page, "life_date_range")).some((c) => c.args?.from === "2027-01-01" && c.args?.to === "2030-01-01")).toBe(true);
   await field.getByLabel("To", { exact: true }).fill("2026-01-01");
   await expect(field.getByRole("alert")).toHaveText("Pick a start before the end, up to 10 years apart.");
-  await field.getByLabel("Show").selectOption("12m");
+  await chooseOption(field.getByLabel("Show"), "12m");
   await expect(field.getByRole("table", { name: "Upcoming" })).toBeVisible();
   expect(consoleErrors).toEqual([]);
 });

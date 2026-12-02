@@ -6,6 +6,7 @@ import { GoalRoadmap } from "./GoalRoadmap";
 import { StepQuestion } from "./StepQuestion";
 import { streakOf, missedYesterday, Heatmap } from "./HabitTracker";
 import { makeSampleRoadmaps, unwiredRoadmaps, type Roadmap, type RoadmapAdapter, type RoadmapStep } from "./roadmap";
+import { setField } from "../../test/helpers/select";
 
 const step = (o: Partial<RoadmapStep>): RoadmapStep => ({ id: "a", title: "Step A", why: null, size: "small", order: 1, done: false, doneAt: null, notYetCount: 0, smallerSuggestion: null, ...o });
 const live = (rm: Roadmap | null, over: Partial<RoadmapAdapter> = {}): RoadmapAdapter => ({
@@ -77,7 +78,7 @@ describe("GoalRoadmap states", () => {
     await userEvent.click(screen.getByRole("button", { name: "Edit step: Step A" }));
     const t = screen.getByLabelText("Step");
     await userEvent.clear(t); await userEvent.type(t, "Renamed");
-    await userEvent.selectOptions(screen.getByLabelText("Size"), "big");
+    setField(screen.getByLabelText("Size"), "big");
     await userEvent.click(screen.getByRole("button", { name: "Save step" }));
     expect(a.editStep).toHaveBeenCalledWith("g", "a", { title: "Renamed", size: "big" });
     expect(await screen.findByText("Renamed")).toBeInTheDocument();

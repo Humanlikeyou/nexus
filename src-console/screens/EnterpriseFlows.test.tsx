@@ -12,6 +12,7 @@ import { makeLiveMarket, type LiveMarket } from "../design1118/marketProposalsLi
 import type { SystemSnapshot } from "../types";
 import { BusinessField } from "./BusinessScreen";
 import { invoke } from "@tauri-apps/api/core";
+import { setField } from "../../test/helpers/select";
 
 vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn(async (c: string) => (c === "add_history" || c === "decisions_list" ? [] : null)) }));
 const base = async (c: string) => (c === "add_history" || c === "decisions_list" ? [] : null);
@@ -102,7 +103,7 @@ describe("Enterprise flows: Tasks and Content", () => {
     render(<BusinessField view="content" data={snap({ pipeline })} />);
     expect(screen.getAllByTestId("content-tools")).toHaveLength(3);
     expect(screen.queryByRole("button", { name: "Publish" })).toBeNull();
-    fireEvent.change(screen.getByLabelText("Move “A” to"), { target: { value: "published" } });
+    setField(screen.getByLabelText("Move “A” to"), "published");
     expect(screen.getByRole("group", { name: "Did you post it?" })).toBeInTheDocument();
   });
   it("a saved idea is stored through the live add path and the snapshot reloads (no local sample row)", async () => {
@@ -111,7 +112,7 @@ describe("Enterprise flows: Tasks and Content", () => {
     vi.mocked(invoke).mockImplementation(async (c: string) => c === "add_preview" ? { kind: "preview", preview } : c === "add_save" ? { id: "idea-1", title: "Reel idea" } : c === "add_history" ? [] : null);
     const onRetry = vi.fn();
     render(<BusinessField view="content" onRetry={onRetry} data={snap({ pipeline: [] })} />);
-    fireEvent.change(screen.getByRole("textbox"), { target: { value: "Reel: how label approval works" } });
+    setField(screen.getByRole("textbox"), "Reel: how label approval works");
     await waitFor(() => expect(screen.getAllByRole("button", { name: "Add idea" })[0]).toBeEnabled());
     fireEvent.click(screen.getAllByRole("button", { name: "Add idea" })[0]);
     await waitFor(() => expect(screen.getAllByRole("button", { name: "Add idea" })).toHaveLength(2));

@@ -2,6 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
 import { activeField, expect, navButton, openApp, test } from "./fixtures/tauri-mock";
 import { responses } from "./fixtures/snapshot";
+import { chooseOption } from "./fixtures/select";
 
 // Decision 0063: Enterprise › Workspaces in the built app (mocked backend), both themes.
 const NOW = "2026-11-26T01:00:00Z";
@@ -84,7 +85,7 @@ test("Workspaces: a stored key is a password field that is never filled, and onl
   await expect(field.getByText("Writes outside the app: none.")).toHaveCount(4);
   // The Context tab labels unverified material.
   await field.getByRole("radio", { name: "Context & memory", exact: true }).click();
-  await field.getByLabel("Section", { exact: true }).selectOption("products");
+  await chooseOption(field.getByLabel("Section", { exact: true }), "products");
   await expect(field.getByRole("list", { name: "Product catalogue" }).getByText("Unverified", { exact: true })).toBeVisible();
 });
 

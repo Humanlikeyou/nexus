@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { describe, expect, it, vi } from "vitest";
 import type { SiteChange, WorkspaceCalls } from "./workspaceApi";
 import { SiteOpsTab } from "./SiteOpsView";
+import { setField } from "../../../test/helpers/select";
 
 const change = (over: Partial<SiteChange>): SiteChange => ({
   changeId: "c1", contentType: "seo_description", target: "/index.html", title: "SEO description", status: "draft",
@@ -31,7 +32,7 @@ describe("decision 0065: website changes", () => {
     fireEvent.click(screen.getByRole("button", { name: "Take a snapshot" }));
     expect(await screen.findByText(/Snapshot of 1 files/)).toHaveTextContent("hPanel");
     fireEvent.click(await screen.findByRole("switch", { name: "Positioning" }));
-    fireEvent.change(screen.getByLabelText("New text"), { target: { value: "New calm text" } });
+    setField(screen.getByLabelText("New text"), "New calm text");
     fireEvent.click(screen.getByRole("button", { name: "Draft and check" }));
     await waitFor(() => expect(c.siteDraft).toHaveBeenCalledWith("taiyo-skin", { contentType: "seo_description", value: "New calm text", path: null, documentId: null, sourceRefs: ["i1"] }));
     expect(screen.getByLabelText("Changes in SEO description")).toHaveTextContent("+ <meta name=\"description\" content=\"New calm text\">");
@@ -45,7 +46,7 @@ describe("decision 0065: website changes", () => {
     render(<SiteOpsTab id="taiyo-skin" calls={c} />);
     expect(await screen.findByText("Pricing: needs explicit approval")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Approve…" })).toBeDisabled();
-    fireEvent.change(screen.getByLabelText("What to change"), { target: { value: "product_description" } });
+    setField(screen.getByLabelText("What to change"), "product_description");
     expect(screen.getByText(/compiled into the site's JavaScript bundle/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Draft and check" })).toBeDisabled();
   });

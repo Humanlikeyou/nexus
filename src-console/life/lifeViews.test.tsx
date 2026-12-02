@@ -10,6 +10,7 @@ import {
 import { currentFocus, OverviewView, todaysActions, upcoming } from "./OverviewView";
 import { RecommendationCard } from "./RecommendationCard";
 import { WeekPlanCard } from "./WeekPlan";
+import { setField } from "../../test/helpers/select";
 
 const TODAY = "2026-11-25"; // a Wednesday
 const goal = (id: string, extra: Partial<Goal> = {}): Goal => ({ id, title: `Goal ${id}`, category: "personal", target: 300, current: 212, unit: "km", deadline: null, created_at: "", updated_at: "", ...extra } as Goal);
@@ -130,7 +131,7 @@ describe("Recommendation controls", () => {
     expect(within(why).getByText(/You recorded it · Nov 16 – Nov 22/)).toBeTruthy();
     expect(within(why).getByText(/Only recorded days count/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Modify" }));
-    fireEvent.change(screen.getByLabelText("What you'll do instead"), { target: { value: "Two breaths" } });
+    setField(screen.getByLabelText("What you'll do instead"), "Two breaths");
     fireEvent.click(screen.getByRole("button", { name: "Save change" }));
     await waitFor(() => expect(call).toHaveBeenCalledWith("recommendation_respond", expect.objectContaining({ response: "modified", modificationJson: JSON.stringify({ suggestedAction: { from: "Try one breath", to: "Two breaths" } }) })));
     unmount();
@@ -155,10 +156,10 @@ describe("Weekly plan", () => {
     const { rerender } = render(<WeekPlanCard plan={null} monday="2026-11-23" goals={[goal("a")]} writes={lifeWrites(call)} />);
     expect(screen.getByText("No priority set for this week yet.")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Plan this week" }));
-    fireEvent.change(screen.getByLabelText("Primary priority"), { target: { value: "  Offer " } });
-    fireEvent.change(screen.getByLabelText("It moves"), { target: { value: "a" } });
+    setField(screen.getByLabelText("Primary priority"), "  Offer ");
+    setField(screen.getByLabelText("It moves"), "a");
     fireEvent.click(screen.getByRole("button", { name: "Add an action" }));
-    fireEvent.change(screen.getByLabelText("Action 1"), { target: { value: "Call" } });
+    setField(screen.getByLabelText("Action 1"), "Call");
     fireEvent.click(screen.getByRole("button", { name: "Save plan" }));
     await waitFor(() => expect(call).toHaveBeenCalledWith("life_week_plan_set", { plan: expect.objectContaining({ weekStart: "2026-11-23", priority: "Offer", priorityGoalId: "a", actions: [{ text: "Call", goalId: null, done: false }] }) }));
     rerender(<WeekPlanCard plan={saved} monday="2026-11-23" goals={[goal("a")]} writes={lifeWrites(call)} />);
@@ -178,8 +179,8 @@ describe("Habits & routines", () => {
     fireEvent.click(tue);
     await waitFor(() => expect(call).toHaveBeenCalledWith("habit_mark", { habitId: "h", day: "2026-11-24", done: true, source: "manual" }));
     fireEvent.click(screen.getByRole("button", { name: "Edit rhythm: Habit h" }));
-    fireEvent.change(screen.getByLabelText("How often"), { target: { value: "4" } });
-    fireEvent.change(screen.getByLabelText("Minimum version"), { target: { value: "one breath" } });
+    setField(screen.getByLabelText("How often"), "4");
+    setField(screen.getByLabelText("Minimum version"), "one breath");
     fireEvent.click(screen.getByRole("button", { name: "Save habit" }));
     await waitFor(() => expect(call).toHaveBeenCalledWith("life_update", { goalId: "h", fields: expect.objectContaining({ frequency: { times: 4, per: "week" }, minimumVersion: "one breath", status: "active" }) }));
   });
@@ -193,17 +194,17 @@ describe("Goals & projects", () => {
     render(<GoalsProjects data={d} writes={lifeWrites(call)} roadmaps={unwiredRoadmaps} />);
     fireEvent.click(screen.getByRole("button", { name: /Goal a/ }));
     expect(screen.getByText(/next: Call agent · milestone: Viewing/)).toBeTruthy();
-    fireEvent.change(screen.getByLabelText("Project"), { target: { value: "p2" } });
+    setField(screen.getByLabelText("Project"), "p2");
     fireEvent.click(screen.getByRole("button", { name: "Link" }));
     await waitFor(() => expect(call).toHaveBeenCalledWith("life_link_add", { kind: "goal_project", goalId: "a", otherId: "p2" }));
     fireEvent.click(screen.getByRole("button", { name: "Unlink project Akiya" }));
     await waitFor(() => expect(call).toHaveBeenCalledWith("life_link_remove", { linkId: "l1" }));
     fireEvent.click(screen.getByRole("button", { name: "Edit details: Goal a" }));
-    fireEvent.change(screen.getByLabelText("Status"), { target: { value: "blocked" } });
+    setField(screen.getByLabelText("Status"), "blocked");
     fireEvent.click(screen.getByRole("button", { name: "Save details" }));
     expect(await screen.findByRole("alert")).toHaveProperty("textContent", "Say what it's blocked by.");
-    fireEvent.change(screen.getByLabelText("Why (paused or blocked)"), { target: { value: "Waiting on the bank" } });
-    fireEvent.change(screen.getByLabelText(/Baseline/), { target: { value: "100" } });
+    setField(screen.getByLabelText("Why (paused or blocked)"), "Waiting on the bank");
+    setField(screen.getByLabelText(/Baseline/), "100");
     await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Save details" })); });
     expect(call).toHaveBeenCalledWith("life_update", { goalId: "a", fields: expect.objectContaining({ status: "blocked", statusReason: "Waiting on the bank", baseline: 100 }) });
   });

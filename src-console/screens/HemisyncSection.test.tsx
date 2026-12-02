@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { UNWIRED, type Wired } from "../lib/sampleAdapters";
 import { makeSampleHemisync, unwiredHemisync, type HemisyncAdapter, type HemisyncLibrary, type HemisyncTrack } from "../neuro/hemisync/adapters";
 import { HemisyncSection, type HemisyncSectionProps } from "./HemisyncSection";
+import { setField } from "../../test/helpers/select";
 
 const track = (wave: number, waveName: string, order: number, title: string, min: number): HemisyncTrack => ({ id: `t-${wave}-${order}`, wave, waveName, order, title, durationMs: min * 60_000, src: `asset://hs/${wave}-${order}.m4a` });
 const live = <T,>(value: T): Wired<T> => ({ state: "live", value });
@@ -149,7 +150,7 @@ describe("Hemi-Sync section", () => {
 
     const sheet = await screen.findByRole("dialog", { name: "How was that session?", hidden: true });
     fireEvent.click(within(sheet).getByRole("radio", { name: "4", hidden: true }));
-    fireEvent.change(within(sheet).getByLabelText("Note (optional)"), { target: { value: " Settled fast " } });
+    setField(within(sheet).getByLabelText("Note (optional)"), " Settled fast ");
     fireEvent.click(within(sheet).getByRole("button", { name: "Save", hidden: true }));
     await waitFor(() => expect(adapter.rate).toHaveBeenCalledWith({ sessionId: "ses-9", rating: 4, note: "Settled fast" }));
   });
@@ -178,7 +179,7 @@ describe("Hemi-Sync section", () => {
     el.currentTime = 590;
     fireEvent.click(screen.getByRole("button", { name: "Forward 30 seconds" }));
     expect(el.currentTime).toBe(599.5);
-    fireEvent.change(screen.getByLabelText("Volume"), { target: { value: "0.4" } });
+    setField(screen.getByLabelText("Volume"), "0.4");
     expect(el.volume).toBe(0.4);
   });
 

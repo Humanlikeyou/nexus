@@ -6,6 +6,7 @@ import { INACTIVE_TRAINING, type TrainingState } from "../neuro/training";
 import type { useTraining } from "../neuro/useTraining";
 import type { SystemSnapshot } from "../types";
 import { NeuroField, mmss, rssiText, type NeuroFieldProps } from "./NeuroScreen";
+import { field, optionLabels } from "../../test/helpers/select";
 
 const NOW = new Date("2026-10-28T14:00:00+09:00").getTime();
 const live = vi.hoisted(() => ({ telemetry: null as unknown as MuseTelemetry }));
@@ -96,9 +97,8 @@ describe("Neuro screen", () => {
     expect(h.onDisconnect).toHaveBeenCalled();
     expect(screen.getAllByText("Ready")).toHaveLength(3);
     expect(screen.getByRole("progressbar", { name: "Alpha relative power" })).toHaveAttribute("aria-valuenow", "0");
-    const select = screen.getByRole("combobox", { name: "Protocol" });
-    expect(select).toBeEnabled();
-    expect(within(select).getAllByRole("option").map((o) => o.textContent)).toEqual(["Recording only", "Alpha up", "SMR"]);
+    for (const seg of within(field("Protocol")).getAllByRole("radio")) expect(seg).toBeEnabled();
+    expect(optionLabels("Protocol")).toEqual(["Recording only", "Alpha up", "SMR"]);
   });
 
   it("error: an unreadable Muse bridge is a screen-level alert with Try Again", () => {
@@ -138,7 +138,7 @@ describe("Neuro screen", () => {
     expect(screen.getByText("Relative power · 1–45 Hz · not a medical measurement.")).toBeInTheDocument();
     expect(screen.getByRole("img", { name: /TP9 raw EEG, last 10 seconds/ })).toBeInTheDocument();
     expect(screen.getByText("1s ago")).toBeInTheDocument();
-    expect(screen.getByRole("combobox", { name: "Protocol" })).toBeDisabled();
+    for (const seg of within(field("Protocol")).getAllByRole("radio")) expect(seg).toBeDisabled();
   });
 
   it("streaming with fewer than 256 samples shows Acquiring…", () => {

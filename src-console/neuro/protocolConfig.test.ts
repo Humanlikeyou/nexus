@@ -5,6 +5,7 @@ import { PROTOCOLS, getProtocol } from "../legacy-core/lib/neurofeedback/protoco
 import { COMPUTED_BANDS_HZ, defaultSettings, effectiveSettings, targetFeatures } from "./protocolConfig";
 import { adaptScale, TARGET_REWARD_RATE, TrainingSession } from "./training";
 import { ProtocolSettingsCard, type TrainingApi } from "./TrainingView";
+import { setField } from "../../test/helpers/select";
 
 describe("decision 0059: target-feature definitions", () => {
   it("every protocol band maps to a band the training really computes", () => {
@@ -73,7 +74,7 @@ describe("decision 0059: protocol settings", () => {
     expect(screen.getByRole("list", { name: "Target features" })).toHaveTextContent("SMR (12–15 Hz): rewarded above its threshold");
     expect(screen.getByText(/not measures of emotion, attention, stress or relaxation/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Save settings" })).toBeDisabled();
-    fireEvent.change(screen.getByLabelText("Target reward rate"), { target: { value: "0.5" } });
+    setField(screen.getByLabelText("Target reward rate"), "0.5");
     fireEvent.click(screen.getByRole("button", { name: "Save settings" }));
     await screen.findByRole("status");
     expect(saved).toEqual([["focus", expect.objectContaining({ targetRewardRate: 0.5, durationMin: 15 })]]);

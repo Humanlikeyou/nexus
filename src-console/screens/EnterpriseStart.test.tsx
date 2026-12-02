@@ -9,6 +9,7 @@ import { RevenueField } from "./RevenueScreen";
 import { MoneyForm, RateForm, VentureForm, VenturePick, withVenture } from "./EnterpriseForms";
 import { LedgerHistory, changeText } from "./EnterpriseStart";
 import type { AddAdapter } from "../adds/flow";
+import { optionLabels, setField } from "../../test/helpers/select";
 
 vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn(async () => null) }));
 
@@ -58,9 +59,9 @@ describe("VentureForm", () => {
     fireEvent.click(screen.getByRole("button", { name: "Add venture" }));
     expect(screen.getByText("Give the venture a name.")).toBeInTheDocument();
     expect(w.saveVenture).not.toHaveBeenCalled();
-    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Shop" } });
-    fireEvent.change(screen.getByLabelText("What it is"), { target: { value: "Sells jars" } });
-    fireEvent.change(screen.getByLabelText(/Monthly revenue target/), { target: { value: "300,000" } });
+    setField(screen.getByLabelText("Name"), "Shop");
+    setField(screen.getByLabelText("What it is"), "Sells jars");
+    setField(screen.getByLabelText(/Monthly revenue target/), "300,000");
     await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Add venture" })); });
     expect(w.saveVenture).toHaveBeenCalledWith({ id: null, name: "Shop", stage: "Idea", oneLiner: "Sells jars", nextStep: null, monthlyTargetMinor: 300000, currency: "JPY" });
     expect(screen.getByRole("status")).toHaveTextContent("Added Shop.");
@@ -71,12 +72,12 @@ describe("VentureForm", () => {
   it("shows the backend's plain error and says saving needs the app when there is no backend", async () => {
     const w = fake({ saveVenture: vi.fn(async () => { throw "ledger: keep the description to 140 characters"; }) });
     const { unmount } = render(<VentureForm writes={w} onClose={() => {}} />);
-    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "X" } });
+    setField(screen.getByLabelText("Name"), "X");
     await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Add venture" })); });
     expect(screen.getByRole("alert")).toHaveTextContent("Keep the description to 140 characters.");
     unmount();
     render(<VentureForm writes={null} onClose={() => {}} />);
-    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "X" } });
+    setField(screen.getByLabelText("Name"), "X");
     fireEvent.click(screen.getByRole("button", { name: "Add venture" }));
     expect(screen.getByRole("alert")).toHaveTextContent("Amara OS app");
   });
@@ -87,8 +88,8 @@ describe("MoneyForm", () => {
     const w = fake();
     render(<MoneyForm writes={w} ventures={[{ id: "shop", name: "Shop", currency: "JPY" }]} onClose={() => {}} />);
     fireEvent.click(screen.getByRole("radio", { name: "A cost" }));
-    fireEvent.change(screen.getByLabelText("Amount"), { target: { value: "2,500" } });
-    fireEvent.change(screen.getByLabelText("Date"), { target: { value: "2026-11-19" } });
+    setField(screen.getByLabelText("Amount"), "2,500");
+    setField(screen.getByLabelText("Date"), "2026-11-19");
     await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Log cost" })); });
     expect(w.addEntry).toHaveBeenCalledWith({ ventureId: "shop", date: "2026-11-19", amountMinor: 2500, currency: "JPY", kind: "cost", note: null });
     expect(screen.getByRole("status")).toHaveTextContent("Logged a cost of 2,500 JPY for Shop on 2026-11-19.");
@@ -97,7 +98,7 @@ describe("MoneyForm", () => {
   it("rejects a bad amount without calling the backend, and with no ventures points to Add a venture", () => {
     const w = fake();
     const { unmount } = render(<MoneyForm writes={w} ventures={[{ id: "shop", name: "Shop" }]} onClose={() => {}} />);
-    fireEvent.change(screen.getByLabelText("Amount"), { target: { value: "12.5" } });
+    setField(screen.getByLabelText("Amount"), "12.5");
     fireEvent.click(screen.getByRole("button", { name: "Log income" }));
     expect(screen.getByText(/whole number of yen/)).toBeInTheDocument();
     expect(w.addEntry).not.toHaveBeenCalled();
@@ -113,11 +114,11 @@ describe("RateForm", () => {
   it("saves a hand-entered rate with its date and refuses nonsense", async () => {
     const w = fake();
     render(<RateForm writes={w} />);
-    fireEvent.change(screen.getByLabelText("Yen per 1 US dollar"), { target: { value: "5" } });
+    setField(screen.getByLabelText("Yen per 1 US dollar"), "5");
     fireEvent.click(screen.getByRole("button", { name: "Save rate" }));
     expect(w.setRate).not.toHaveBeenCalled();
-    fireEvent.change(screen.getByLabelText("Yen per 1 US dollar"), { target: { value: "150.25" } });
-    fireEvent.change(screen.getByLabelText("Rate as of"), { target: { value: "2026-11-19" } });
+    setField(screen.getByLabelText("Yen per 1 US dollar"), "150.25");
+    setField(screen.getByLabelText("Rate as of"), "2026-11-19");
     await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Save rate" })); });
     expect(w.setRate).toHaveBeenCalledWith(150.25, "2026-11-19");
     expect(screen.getByRole("status")).toHaveTextContent("1 USD = 150.25 JPY as of 2026-11-19");
@@ -256,9 +257,9 @@ describe("Venture on tasks and content", () => {
   it("VenturePick offers No venture plus each venture, and nothing when there are none", () => {
     const change = vi.fn();
     const { container, unmount } = render(<VenturePick ventures={[{ id: "shop", name: "Shop" }]} value="" onChange={change} />);
-    fireEvent.change(screen.getByLabelText("Venture (optional)"), { target: { value: "shop" } });
+    setField(screen.getByLabelText("Venture (optional)"), "shop");
     expect(change).toHaveBeenCalledWith("shop");
-    expect(screen.getAllByRole("option").map((o) => o.textContent)).toEqual(["No venture", "Shop"]);
+    expect(optionLabels("Venture (optional)")).toEqual(["No venture", "Shop"]);
     unmount();
     const r = render(<VenturePick ventures={[]} value="" onChange={change} />);
     expect(r.container).toBeEmptyDOMElement();

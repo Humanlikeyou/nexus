@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createMockHaBackend, mockEntity, setHaBackend } from "../lib/homeAssistant";
 import { SmartHomeField } from "./SmartHomeScreen";
+import { selectedValue, setField } from "../../test/helpers/select";
 
 let restore: (() => void) | null = null;
 const use = (over: Parameters<typeof createMockHaBackend>[0] = {}) => { const b = createMockHaBackend(over); restore = setHaBackend(b); return b; };
@@ -112,7 +113,7 @@ describe("Smart home", () => {
       await waitFor(() => expect(callService).toHaveBeenLastCalledWith("climate", "set_temperature", "climate.hall", { temperature: 21.5 }));
       const input = screen.getByRole("spinbutton", { name: "Hall target temperature" });
       await waitFor(() => expect(input).toHaveValue(21.5));
-      fireEvent.change(input, { target: { value: "99" } });
+      setField(input, "99");
       fireEvent.keyDown(input, { key: "Enter" });
       await waitFor(() => expect(callService).toHaveBeenLastCalledWith("climate", "set_temperature", "climate.hall", { temperature: 35 }));
       await waitFor(() => expect(input).toHaveValue(35));
@@ -123,11 +124,11 @@ describe("Smart home", () => {
       const callService = vi.fn(async () => {});
       use({ states: async () => [hall()], callService });
       render(<SmartHomeField />);
-      const select = await screen.findByRole("combobox", { name: "Hall mode" });
-      expect([...(select as HTMLSelectElement).options].map((o) => o.value)).toEqual(["off", "heat"]);
-      fireEvent.change(select, { target: { value: "off" } });
+      const select = await screen.findByRole("radiogroup", { name: "Hall mode" });
+      expect(within(select).getAllByRole("radio").map((o) => o.dataset.value)).toEqual(["off", "heat"]);
+      setField(select, "off");
       await waitFor(() => expect(callService).toHaveBeenCalledWith("climate", "set_hvac_mode", "climate.hall", { hvacMode: "off" }));
-      await waitFor(() => expect(select).toHaveValue("off"));
+      await waitFor(() => expect(selectedValue("Hall mode")).toBe("off"));
     });
 
     it("refusal shows fixed copy and reverts the setpoint", async () => {

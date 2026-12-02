@@ -63,7 +63,7 @@ describe("Enterprise wiring", () => {
       undoDraft: vi.fn(async () => true),
     } as unknown as EnterpriseLive;
     render(<ContentItemTools title="T" stage="review" adapter={a} />);
-    fireEvent.change(screen.getByLabelText(/Move/), { target: { value: "published" } });
+    setField(screen.getByLabelText(/Move/), "published");
     fireEvent.click(screen.getByRole("button", { name: "Yes, I posted it" }));
     await waitFor(() => expect(a.setStage).toHaveBeenCalledWith("T", "review", "published", true));
     fireEvent.click(await screen.findByRole("button", { name: "Undo" }));
@@ -257,6 +257,7 @@ describe("Smart home live level sliders", () => {
 });
 
 import { SampleHomeControls } from "../SampleHomeControls";
+import { setField } from "../../../test/helpers/select";
 describe("Smart home sample sliders", () => {
   it("are tagged Sample data and never call the backend", () => {
     const invoke = vi.fn();

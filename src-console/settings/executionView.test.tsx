@@ -4,6 +4,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import type { Invoke } from "../lib/localStores";
 import { ExecutionHistory, SkillReviewPanel, approvalText, executionCalls } from "./ExecutionView";
+import { setField } from "../../test/helpers/select";
 
 const rec = (over: Record<string, unknown> = {}) => ({
   executionId: "e1", workflowId: "hermes:inbox", idempotencyKey: "k", createdAt: "2026-11-27T01:00:00Z", updatedAt: "2026-11-27T01:00:01Z",
@@ -38,7 +39,7 @@ describe("execution history", () => {
     fireEvent.click(screen.getAllByRole("button", { name: "Details" })[0]);
     expect(await screen.findByText(/checked again/)).toBeInTheDocument();
     expect(screen.getByText(/append-only/)).toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText("Show"), { target: { value: "attention" } });
+    setField(screen.getByLabelText("Show"), "attention");
     expect(screen.getAllByText("telegram reply via Hermes")).toHaveLength(1);
     expect(screen.getByText("daily summary")).toBeInTheDocument();
   });

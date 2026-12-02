@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { commands } from "../bindings.gen";
 import type { TreasuryCsvMapping_Deserialize, TreasuryImportPreview } from "../bindings.gen";
-import { Button } from "../ui";
+import { Button, Select } from "../ui";
 import type { TreasuryStream } from "../business/treasury";
 import "./design1118.css";
 
@@ -135,14 +135,10 @@ export function TreasuryActions({ tools, streams, say }: { tools: TreasuryTools;
         ? <p className="d18-note">Needs wiring · a stream belongs to a venture in the business ledger, and none is readable yet.</p>
         : (
           <div className="d18-actions">
-            <label className="d18-note" htmlFor="tr-venture">Venture</label>
-            <select id="tr-venture" value={venture} onChange={(e) => setVenture(e.target.value)}>
-              <option value="">Choose…</option>{ventures.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}
-            </select>
+            <Select id="tr-venture" label="Venture" variant="menu" value={venture} onChange={(e) => setVenture(e.target.value)} options={[{ value: "", label: "Choose…" }, ...ventures.map((v) => ({ value: v.id, label: v.name }))]} />
             <label className="d18-note" htmlFor="tr-sname">Name</label>
             <input id="tr-sname" value={sname} maxLength={80} onChange={(e) => setSname(e.target.value)} />
-            <label className="d18-note" htmlFor="tr-stype">Type</label>
-            <select id="tr-stype" value={stype} onChange={(e) => setStype(e.target.value)}>{STREAM_TYPES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
+            <Select id="tr-stype" label="Type" value={stype} onChange={(e) => setStype(e.target.value)} options={STREAM_TYPES.map(([v, l]) => ({ value: v, label: l }))} />
             <Button size="small" disabled={busy !== null || !venture || !sname.trim()} onClick={() => { void addStream(); }}>Add stream</Button>
           </div>
         )}
@@ -152,26 +148,17 @@ export function TreasuryActions({ tools, streams, say }: { tools: TreasuryTools;
         <>
           <p className="d18-note">Pick a CSV file from this Mac and name its columns. You see what would be read before anything is saved.</p>
           <div className="d18-actions">
-            <label className="d18-note" htmlFor="tr-imp-stream">Stream</label>
-            <select id="tr-imp-stream" value={impStream} onChange={(e) => { setImpStream(e.target.value); setPreview(null); }}>
-              <option value="">Choose…</option>{streams.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-            </select>
+            <Select id="tr-imp-stream" label="Stream" variant="menu" value={impStream} onChange={(e) => { setImpStream(e.target.value); setPreview(null); }} options={[{ value: "", label: "Choose…" }, ...streams.map((s) => ({ value: s.id, label: s.name }))]} />
             <label className="d18-note" htmlFor="tr-m-date">Date column</label>
             <input id="tr-m-date" value={map.date} onChange={(e) => edit({ date: e.target.value })} />
             <label className="d18-note" htmlFor="tr-m-amount">Amount column</label>
             <input id="tr-m-amount" value={map.amount} onChange={(e) => edit({ amount: e.target.value })} />
             <label className="d18-note" htmlFor="tr-m-curcol">Currency column (optional)</label>
             <input id="tr-m-curcol" value={map.currencyCol} onChange={(e) => edit({ currencyCol: e.target.value })} />
-            <label className="d18-note" htmlFor="tr-m-cur">Currency when there is no column</label>
-            <select id="tr-m-cur" value={map.defaultCur} onChange={(e) => edit({ defaultCur: e.target.value })}>
-              <option value="">None</option><option value="JPY">JPY</option><option value="USD">USD</option>
-            </select>
+            <Select id="tr-m-cur" label="Currency when there is no column" variant="segmented" value={map.defaultCur} onChange={(e) => edit({ defaultCur: e.target.value })} options={[{ value: "", label: "None" }, { value: "JPY", label: "JPY" }, { value: "USD", label: "USD" }]} />
             <label className="d18-note" htmlFor="tr-m-ref">Order id column (optional)</label>
             <input id="tr-m-ref" value={map.ref} onChange={(e) => edit({ ref: e.target.value })} />
-            <label className="d18-note" htmlFor="tr-m-fmt">Date order</label>
-            <select id="tr-m-fmt" value={map.fmt} onChange={(e) => edit({ fmt: e.target.value })}>
-              <option value="ymd">Year, month, day</option><option value="mdy">Month, day, year</option><option value="dmy">Day, month, year</option>
-            </select>
+            <Select id="tr-m-fmt" label="Date order" value={map.fmt} onChange={(e) => edit({ fmt: e.target.value })} options={[{ value: "ymd", label: "Year, month, day" }, { value: "mdy", label: "Month, day, year" }, { value: "dmy", label: "Day, month, year" }]} />
             <Button size="small" variant="secondary" disabled={busy !== null || !impStream || !mapping} onClick={() => { void doPreview(); }}>Choose file and preview</Button>
           </div>
           {preview && (
@@ -195,10 +182,7 @@ export function TreasuryActions({ tools, streams, say }: { tools: TreasuryTools;
       <h3 className="d18-note"><b>Log time</b></h3>
       {noStreams ? <p className="d18-note">Add a stream first. Time is logged against one stream.</p> : (
         <div className="d18-actions">
-          <label className="d18-note" htmlFor="tr-t-stream">Stream</label>
-          <select id="tr-t-stream" value={tStream} onChange={(e) => setTStream(e.target.value)}>
-            <option value="">Choose…</option>{streams.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-          </select>
+          <Select id="tr-t-stream" label="Stream" variant="menu" value={tStream} onChange={(e) => setTStream(e.target.value)} options={[{ value: "", label: "Choose…" }, ...streams.map((s) => ({ value: s.id, label: s.name }))]} />
           <label className="d18-note" htmlFor="tr-t-day">Day</label>
           <input id="tr-t-day" type="date" value={day} onChange={(e) => setDay(e.target.value)} />
           <label className="d18-note" htmlFor="tr-t-mins">Minutes</label>
