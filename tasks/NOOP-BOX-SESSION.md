@@ -116,3 +116,12 @@ The Mac job (Charge reasons, Mac notifications, reinstall) was interrupted while
 2. Fetch the box commits on a side branch: `git bundle verify ~/Downloads/box-commits-r3.bundle && git fetch ~/Downloads/box-commits-r3.bundle noop-integration:box-r3`.
 3. If the Mac has nothing past `9c04bed`, fast-forward `noop-integration` to `box-r3`. If it does, rebase or merge `box-r3` onto it, with Taisun's OK, then rerun the Mac gates (cargo, vitest, e2e) before any reinstall.
 The bundle `/workspace/nexus/noop-integration/offline/box-commits-r3.bundle` holds every box commit on top of `ee421c9`, ending at this notes commit.
+
+## Charge reasons + Mac notifications: reconcile, gates and install (Mac, 2026-12-02 21:42–21:58 JST)
+- Interrupted run (Mac offline ~20:20): branch was at `9c04bed`, no stash, no extra commits; only the 4 generated `gen/schemas` files were dirty (saved as `noop-offline/gen-schemas-interrupted-2042.patch`). The build gate had failed on a Tauri mismatch (tauri 2.12.7 vs `@tauri-apps/api` 2.11.1, from `tauri-plugin-notification = "2"`) and the scoring check on a missing `/tmp/noop-scratch-1202`. No install happened then; `/Applications/Amara OS.app` was still the 19:13 install (pid 69681).
+- Reconcile: `box-commits-r3.bundle` fetched to `box-r3`, then `box-commits-r3b.bundle` (adds `02e394b`) to `box-r3b`; `noop-integration` fast-forwarded `9c04bed..02e394b`.
+- `02e394b`: `tauri-plugin-notification = "=2.4.0"` (2.5+ needs tauri ^2.12). Cargo.lock is the round-2 resolution plus the plugin's own deps; tauri stays 2.11.6.
+- `62774e6`: generated schemas with the notification permissions (macOS build).
+- Gates (`noop-offline/gates-r3b.log`): sidecar build (noop-score 1.1.0), cargo --lib 2155 passed, bindings unchanged, tsc, eslint, vitest 3114 passed / 9 skipped, neuro 21, check:secrets, `tauri build --bundles app`, scoring check (SyntheticExportZipTests) — all green. Score match on real data (21/21 days, 28/28 sleeps, 21/21 Charge rows) and the idempotent real backfill were done earlier with the same 1.1.0 helper.
+- Installed 21:57 JST with the 19:13 pattern: rollback `~/projects/nexus-proposals/rollback-20261202-215715/Amara OS.app`, old app at `/Applications/Amara OS.app.old-install-20261202-215715`, launched once (pid 24573). NOOP (pid 69806) untouched.
+- Still left: the strap takeover (B2) and Test Centre strap tests, WHOOP export import (not wired in NOOP), the macOS notification permission prompt on the first notice, and the manual dialog checks above.
