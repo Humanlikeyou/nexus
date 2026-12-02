@@ -241,7 +241,7 @@ export default function App() {
     : screenId === "crews" ? <CrewsField data={data} onRetry={retrySnapshot} openRunId={crewRunOf(route)} />
     : screenId === "voice" ? <VoiceField />
     : screenId === "chat" ? <><AgentsField data={data} onOpenCrews={() => navigate({ id: "chat", view: "crews" })} onOpen={navigate} onRetry={retrySnapshot} /><PageSection id="activity"><ActivityField data={data} onRetry={retrySnapshot} onOpen={navigate} /></PageSection></>
-    : <SettingsField view={route.view} onRunSetup={() => setSetup("again")} onOpenSmartHome={() => navigate({ id: "smarthome", view: "main" })} data={data} theme={theme} setTheme={setTheme} reduceMotion={reduceMotion} setReduceMotion={setReduceMotion} devices={museDevices} operation={museOperation} error={museError} onScan={() => { void scanForMuse(); }} onConnect={(device) => { void connectToMuse(device); }} onDisconnect={() => { void disconnectFromMuse(); }} onRetry={retrySnapshot} />;
+    : <SettingsField view={route.view} onRunSetup={() => setSetup("again")} onOpenSmartHome={() => navigate({ id: "smarthome", view: "main" })} onOpenView={(view) => navigate({ id: "settings", view })} data={data} theme={theme} setTheme={setTheme} reduceMotion={reduceMotion} setReduceMotion={setReduceMotion} devices={museDevices} operation={museOperation} error={museError} onScan={() => { void scanForMuse(); }} onConnect={(device) => { void connectToMuse(device); }} onDisconnect={() => { void disconnectFromMuse(); }} onRetry={retrySnapshot} />;
 
   return (
     <NavyRoot>

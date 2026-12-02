@@ -174,21 +174,28 @@ describe("Fitness tabs", () => {
   const dm = (d: string): NoopDailyMetric => night(d, 450);
   const ready: Partial<NoopHealthSnapshot> = { status: "ready", generatedAt: "2026-11-10T07:30:00+09:00", dataAgeDays: 0, deviceId: "noop-1", latestDay: "2026-11-10", today: dm("2026-11-10"), recentDays: [dm("2026-11-08"), dm("2026-11-09")], latestNight: null, latestSleep: null, battery: null, insights: [], message: null };
   const data: SystemSnapshot = { ...INITIAL_SNAPSHOT, refreshedAt: INITIAL_SNAPSHOT.refreshedAt + 1, noop: { ...INITIAL_SNAPSHOT.noop, ...ready } };
-  it("Summary is the default and the other three tabs open their panels", async () => {
+  it("Today is the default; Sleep, Body and Insights open their sections (design-1202 round 2)", async () => {
     invoke.mockResolvedValue([]);
-    const { container } = render(<HealthField data={data} />);
+    const onOpen = vi.fn();
+    const { container } = render(<HealthField data={data} onOpen={onOpen} />);
     const tabs = screen.getByRole("radiogroup", { name: "Fitness section" });
-    expect(within(tabs).getAllByRole("radio").map((r) => r.getAttribute("aria-label") ?? r.textContent)).toEqual(["Summary", "Workouts", "Sleep detail", "Health", "Stress", "Breathe", "Log", "Trends", "Explore", "Journal", "Lab Book", "Compare", "Data & app", "Lucid", "Strap"]);
-    expect(within(tabs).getByRole("radio", { name: "Summary" })).toBeChecked();
+    expect(within(tabs).getAllByRole("radio").map((r) => r.getAttribute("aria-label") ?? r.textContent)).toEqual(["Today", "Sleep", "Body", "Insights", "Mind ↗"]);
+    expect(within(tabs).getByRole("radio", { name: "Today" })).toBeChecked();
     expect(container.querySelector(".fitness__row--today")).not.toBeNull();
-    fireEvent.click(within(tabs).getByRole("radio", { name: "Workouts" }));
+    expect(screen.getByRole("heading", { name: "Your day so far" })).toBeInTheDocument();
+    fireEvent.click(within(tabs).getByRole("radio", { name: "Body" }));
     expect(container.querySelector(".fitness__row--today")).toBeNull();
     expect(await screen.findByRole("heading", { name: "Workouts" })).toBeInTheDocument();
-    fireEvent.click(within(tabs).getByRole("radio", { name: "Sleep detail" }));
+    const body = screen.getByRole("radiogroup", { name: "Body section" });
+    expect(within(body).getAllByRole("radio").map((r) => r.getAttribute("aria-label") ?? r.textContent)).toEqual(["Workouts", "Stress", "Health monitor", "Breathe"]);
+    fireEvent.click(within(tabs).getByRole("radio", { name: "Sleep" }));
     expect(await screen.findByRole("heading", { name: "Sleep stages" })).toBeInTheDocument();
-    fireEvent.click(within(tabs).getByRole("radio", { name: "Trends" }));
+    fireEvent.click(within(tabs).getByRole("radio", { name: "Insights" }));
     expect(await screen.findByRole("heading", { name: "Trends" })).toBeInTheDocument();
-    fireEvent.click(within(tabs).getByRole("radio", { name: "Summary" }));
+    expect(within(screen.getByRole("radiogroup", { name: "Insights section" })).getAllByRole("radio").map((r) => r.getAttribute("aria-label") ?? r.textContent)).toEqual(["Trends", "What moves you", "Lab Book"]);
+    fireEvent.click(within(tabs).getByRole("radio", { name: "Mind ↗" }));
+    expect(onOpen).toHaveBeenCalledWith({ id: "mindbody", view: "neuro" });
+    fireEvent.click(within(tabs).getByRole("radio", { name: "Today" }));
     expect(container.querySelector(".fitness__row--today")).not.toBeNull();
   });
   it("no tab bar when the health store has nothing (empty state is unchanged)", () => {

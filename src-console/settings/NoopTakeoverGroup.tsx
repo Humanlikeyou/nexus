@@ -27,7 +27,7 @@ export function importSummary(r: ImportReport): string {
   return r.ok ? `${rows.toLocaleString("en-US")} rows in ${r.tables.length} tables, every count matches NOOP.` : `${missing.toLocaleString("en-US")} rows didn't match. Run the import again.`;
 }
 
-/** Settings › Devices: bring NOOP's history and settings into Amara, and who owns the strap. */
+/** Settings › Health data (was Devices until design-1202 round 2): bring NOOP's history and settings into Amara, and who owns the strap. */
 export function NoopTakeoverGroup() {
   const [report, setReport] = useState<ImportReport | null>(null);
   const [sync, setSync] = useState<WhoopSyncStatus_Serialize | null>(null);

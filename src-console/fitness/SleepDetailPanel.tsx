@@ -44,7 +44,7 @@ function StageBreakdown({ model }: { model: HypnoModel }) {
 }
 
 /** Fitness › Sleep detail (0017 #2): a night's hypnogram from noop_hypnogram, plus 14 nights from the health snapshot. */
-export function SleepDetailPanel({ days }: { days: readonly NoopDailyMetric[] }) {
+export function SleepDetailPanel({ days, extras = true }: { days: readonly NoopDailyMetric[]; extras?: boolean }) {
   const nights = nightOptions(days, 14);
   const [picked, setPicked] = useState<string>("");
   const day = picked && nights.some((n) => n.day === picked) ? picked : "";
@@ -108,8 +108,8 @@ export function SleepDetailPanel({ days }: { days: readonly NoopDailyMetric[] })
           )}
       </Card>
 
-      <SleepDebtCard />
-      <SleepExtrasCard />
+      {extras && <SleepDebtCard />}
+      {extras && <SleepExtrasCard />}
     </div>
   );
 }

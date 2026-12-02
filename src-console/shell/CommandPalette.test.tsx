@@ -43,6 +43,7 @@ describe("⌘K command palette", () => {
         "Agents › Crews",
         "Settings › Services",
         "Settings › Devices",
+        "Settings › Health data",
         "Settings › Notifications",
         "Settings › Backup",
         "Settings › Voice",

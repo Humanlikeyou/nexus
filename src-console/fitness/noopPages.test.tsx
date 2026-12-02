@@ -84,8 +84,10 @@ describe("noop pages", () => {
     invoke.mockImplementation(route({ whoop_illness: ILL, whoop_health_monitor: { fitnessAge: [{ day: "2026-12-01", value: 31.2 }], vo2max: [{ day: "2026-12-01", value: 44 }], bodyAge: [], vitality: [], sleepPerformance: [] } }));
     render(<HealthMonitorPanel />);
     expect(await screen.findByText("A few signals mildly up")).toBeInTheDocument();
-    expect(await screen.findByText("31.2 yrs · 2026-12-01")).toBeInTheDocument();
-    expect(screen.getByText("44.0 ml/kg/min · 2026-12-01")).toBeInTheDocument();
+    const tiles = await screen.findByLabelText("Health monitor");
+    await waitFor(() => expect(tiles.textContent).toContain("31.2yrs"));
+    expect(tiles.textContent).toContain("44.0ml/kg/min");
+    expect(tiles.textContent).toContain("2026-12-01");
   });
   it("Log saves water, a workout in JST and a journal answer", async () => {
     invoke.mockImplementation(route({ noop_intake_log: [], noop_intake_add: [{ ts: Math.floor(Date.now() / 1000), kind: "water", amount: 250 }], noop_workout_add: null, noop_journal_log: null }));

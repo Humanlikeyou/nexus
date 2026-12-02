@@ -9,7 +9,7 @@ import { AllowClaudeGroup } from "../settings/AllowClaude";
 import { StartupGroup } from "../settings/OpenAtLogin";
 import { HomeAssistantSettingsGroup } from "../settings/HomeAssistantSettingsGroup";
 import { NoopSettingsGroup } from "../settings/NoopSettingsGroup";
-import { NoopTakeoverGroup } from "../settings/NoopTakeoverGroup";
+import { HealthDataView } from "../settings/HealthDataView";
 import type { MuseDevice, SystemSnapshot } from "../types";
 import { Button, InsetGroup, ListRow, More, PageHero, SegmentedControl, Toggle, Wordmark } from "../ui";
 import { DevicesGroup } from "./DevicesScreen";
@@ -53,6 +53,8 @@ export type SettingsFieldProps = {
   /** decision 0042: after Home Assistant is saved or tested, continue to Smart home. */
   onOpenSmartHome?: () => void;
   adapter?: StandaloneAdapter;
+  /** Open another Settings tab (Devices links to Health data). */
+  onOpenView?: (view: string) => void;
 };
 
 const noop = () => {};
@@ -79,13 +81,18 @@ export function SettingsField(props: SettingsFieldProps) {
   // Execution-integrity completion (Taisun's prompt, 2026-11-27): action history and skill review.
   if (tab === "actions") return <div className="page-inset cc-page settings-tab pk-host" data-tab="actions" id="actions"><ActionsAndSkills /></div>;
   if (tab === "memory") return <div className="page-inset cc-page settings-tab" data-tab="memory" id="memory"><MemorySection adapter={personalAdapter()} /></div>;
+  if (tab === "health-data") return <div className="page-inset cc-page settings-tab" data-tab="health-data" id="health-data"><HealthDataView /></div>;
   if (tab === "devices") return (
     <div className="page-inset cc-page settings-tab pk-host sa-page" data-tab="devices">
       <WhoopPanel adapter={adapter} data={data} />
       <DevicesGroup data={data} devices={devices} operation={operation} error={error} onScan={onScan} onConnect={onConnect} onDisconnect={onDisconnect} onRetry={onRetry} />
       <HomeAssistantSettingsGroup onOpenSmartHome={props.onOpenSmartHome} />
       <NoopSettingsGroup />
-      <NoopTakeoverGroup />
+      {/* design-1202 round 2 (Taisun's pick 4): the NOOP import and strap rows moved to Settings › Health data. */}
+      <InsetGroup title="Health import and strap">
+        <ListRow title="Moved to Health data" subtitle="Your health history import, the health store and who owns the strap."
+          accessory={props.onOpenView ? <Button size="small" variant="secondary" onClick={() => props.onOpenView?.("health-data")}>Open Health data</Button> : undefined} />
+      </InsetGroup>
     </div>
   );
   return <GeneralTab {...props} adapter={adapter} />;

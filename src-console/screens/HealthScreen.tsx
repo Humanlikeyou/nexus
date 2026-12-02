@@ -22,11 +22,11 @@ import { WorkoutsPanel } from "../fitness/WorkoutsPanel";
 import { SleepDetailPanel } from "../fitness/SleepDetailPanel";
 import { JournalPanel } from "../fitness/JournalPanel";
 import { LucidPanel } from "../fitness/LucidPanel";
-import { StrapPanel } from "../fitness/StrapPanel";
 import { TrendsExplorer } from "../fitness/TrendsExplorer";
 import { ComparePanel } from "../fitness/ComparePanel";
-import { ExplorePanel } from "../fitness/MorePages";
-import { BreathePanel, DataPanel, HealthMonitorPanel, LabBookPanel, LogPanel, StressPanel } from "../fitness/NoopPages";
+import { ExplorePanel, IntelligenceCard, NapForm } from "../fitness/MorePages";
+import { AddWorkoutCard, BreathePanel, HealthMonitorPanel, JournalLogCard, LabBookPanel, StressPanel } from "../fitness/NoopPages";
+import { NapsCard, SleepRows, TodayRow, type HealthGo } from "../fitness/HealthRound2";
 import "../fitness/fitness.css";
 import "./HealthScreen.css";
 
@@ -238,12 +238,29 @@ export function HealthField({ data, onRetry, loading, onOpen }: HealthFieldProps
   return <FitnessReady health={health} header={header} onOpen={onOpen} />;
 }
 
-/** 0017: NOOP's pages live here as tabs. "Summary" is the screen as it was; the rest are new. */
-const FITNESS_TABS = [{ value: "summary", label: "Summary" }, { value: "workouts", label: "Workouts" }, { value: "sleep", label: "Sleep detail" }, { value: "health", label: "Health" }, { value: "stress", label: "Stress" }, { value: "breathe", label: "Breathe" }, { value: "log", label: "Log" }, { value: "trends", label: "Trends" }, { value: "explore", label: "Explore" }, { value: "journal", label: "Journal" }, { value: "lab", label: "Lab Book" }, { value: "compare", label: "Compare" }, { value: "data", label: "Data & app" }, { value: "lucid", label: "Lucid" }, { value: "strap", label: "Strap" }] as const;
+/** 0017 → design-1202 round 2 (Taisun approved from the images, Dec 2): NOOP's 15 flat tabs grouped into
+ * Today · Sleep · Body · Insights, plus Mind ↗, which opens the existing Neuro tab (not a copy). Today is the
+ * Summary exactly as it was, with one new row between the Summary cards and Last 14 days. */
+const FITNESS_TABS = [{ value: "today", label: "Today" }, { value: "sleep", label: "Sleep" }, { value: "body", label: "Body" }, { value: "insights", label: "Insights" }, { value: "mind", label: "Mind ↗" }] as const;
 type FitnessTab = (typeof FITNESS_TABS)[number]["value"];
+const BODY_SECTIONS = [{ value: "workouts", label: "Workouts" }, { value: "stress", label: "Stress" }, { value: "health", label: "Health monitor" }, { value: "breathe", label: "Breathe" }] as const;
+type BodySection = (typeof BODY_SECTIONS)[number]["value"];
+const INSIGHT_SECTIONS = [{ value: "trends", label: "Trends" }, { value: "moves", label: "What moves you" }, { value: "lab", label: "Lab Book" }] as const;
+type InsightSection = (typeof INSIGHT_SECTIONS)[number]["value"];
+const TREND_MODES = [{ value: "one", label: "One metric" }, { value: "two", label: "Compare two" }, { value: "all", label: "All metrics" }] as const;
+type TrendMode = (typeof TREND_MODES)[number]["value"];
 
 function FitnessReady({ health, header, onOpen }: { health: NoopHealthSnapshot; header: ReactNode; onOpen?: (route: Route) => void }) {
-  const [tab, setTab] = useState<FitnessTab>("summary");
+  const [tab, setTab] = useState<Exclude<FitnessTab, "mind">>("today");
+  const [body, setBody] = useState<BodySection>("workouts");
+  const [ins, setIns] = useState<InsightSection>("trends");
+  const [mode, setMode] = useState<TrendMode>("one");
+  const pickTab = (t: FitnessTab) => { if (t === "mind") onOpen?.({ id: "mindbody", view: "neuro" }); else setTab(t); };
+  const go: HealthGo = (t, section) => {
+    setTab(t);
+    if (t === "body" && section) setBody(section as BodySection);
+    if (t === "insights" && section) setIns(section as InsightSection);
+  };
   const [metric, setMetric] = useState<TrendKey>("strain");
   const today = health.today;
   const nightly = health.status === "waiting_for_nightly_data";
@@ -297,22 +314,28 @@ function FitnessReady({ health, header, onOpen }: { health: NoopHealthSnapshot; 
   return (
     <div className="fitness" data-state={health.status}>
       {header}
-      <SegmentedControl label="Fitness section" size="small" value={tab} options={FITNESS_TABS} onChange={setTab} />
-      {tab === "workouts" && <WorkoutsPanel />}
-      {tab === "sleep" && <SleepDetailPanel days={fitnessDays(health)} />}
-      {tab === "trends" && <TrendsExplorer />}
-      {tab === "journal" && <JournalPanel />}
-      {tab === "health" && <HealthMonitorPanel />}
-      {tab === "stress" && <StressPanel />}
-      {tab === "breathe" && <BreathePanel />}
-      {tab === "log" && <LogPanel />}
-      {tab === "lab" && <LabBookPanel />}
-      {tab === "data" && <DataPanel />}
-      {tab === "compare" && <ComparePanel />}
-      {tab === "explore" && <ExplorePanel />}
-      {tab === "lucid" && <LucidPanel />}
-      {tab === "strap" && <StrapPanel />}
-      {tab === "summary" && <>
+      <SegmentedControl label="Fitness section" size="small" value={tab} options={FITNESS_TABS} onChange={pickTab} />
+      {tab === "body" && <SegmentedControl className="hx-sub" label="Body section" size="small" value={body} options={BODY_SECTIONS} onChange={setBody} />}
+      {tab === "insights" && <SegmentedControl className="hx-sub" label="Insights section" size="small" value={ins} options={INSIGHT_SECTIONS} onChange={setIns} />}
+      {tab !== "today" && <AmaraTake page="fitness" className="fitness__take" />}
+      {tab === "sleep" && <>
+        <SleepDetailPanel days={fitnessDays(health)} extras={false} />
+        <SleepRows />
+        <div className="hx-row hx-row--g2"><NapsCard><NapForm /></NapsCard><LucidPanel /></div>
+      </>}
+      {tab === "body" && body === "workouts" && <><WorkoutsPanel /><AddWorkoutCard /></>}
+      {tab === "body" && body === "stress" && <StressPanel />}
+      {tab === "body" && body === "health" && <HealthMonitorPanel />}
+      {tab === "body" && body === "breathe" && <BreathePanel />}
+      {tab === "insights" && ins === "trends" && <>
+        <SegmentedControl label="Trends mode" size="small" value={mode} options={TREND_MODES} onChange={setMode} />
+        {mode === "one" && <TrendsExplorer />}
+        {mode === "two" && <ComparePanel />}
+        {mode === "all" && <ExplorePanel />}
+      </>}
+      {tab === "insights" && ins === "moves" && <><JournalPanel /><JournalLogCard /><IntelligenceCard /></>}
+      {tab === "insights" && ins === "lab" && <LabBookPanel />}
+      {tab === "today" && <>
       <AmaraTake page="fitness" className="fitness__take" />
       {health.status === "stale" && (
         <p className="fitness__callout" role="note">
@@ -325,6 +348,9 @@ function FitnessReady({ health, header, onOpen }: { health: NoopHealthSnapshot; 
         <EffortCard m={effortCardModel} max={EFFORT_MAX} />
         <SleepCard model={nightly ? null : sleepModel} pending={nightly ? pending : undefined} />
       </div>
+
+      {/* design-1202 round 2: the one new row, between the Summary cards and Last 14 days (Taisun's pick 2). */}
+      <TodayRow go={go} />
 
       <LastFourteenDays days={days} />
 

@@ -6,6 +6,7 @@ import { formatMinutes } from "../lib/format";
 import { Badge, Button, Card, Figure, Figures, Meter, More, Select, Sparkline, StatTile, TextField, Toggle } from "../ui";
 import { failureState, useLoad, type Load } from "./noopData";
 import { PanelState } from "./PanelState";
+import { MonitorTiles, StressColumns } from "./HealthRound2";
 import { AutomationsCard, FusedCard } from "./ComparePanel";
 import { BackupCard, FusedDayCard, IntelligenceCard, NapForm, NotifPrefs, SettingsCard, TestCentreCard, useNotifPrefs } from "./MorePages";
 import {
@@ -37,6 +38,8 @@ export function StressPanel() {
           </div>
           <p className="fx-muted">{stressSummary(s)}</p>
           {s.hrOnly && <p className="fx-muted">Heart rate only today (no beat-to-beat data), so this is a rougher read.</p>}
+          <StressColumns s={s} />
+          <More label="Hour by hour as text">
           <ol className="fx-list" aria-label="Stress by hour">
             {s.hours.filter((h) => h.level != null).map((h) => (
               <li key={h.hour} className="fx-item">
@@ -45,6 +48,7 @@ export function StressPanel() {
               </li>
             ))}
           </ol>
+          </More>
           {s.maskedHours > 0 && <p className="fx-muted">{s.maskedHours} {s.maskedHours === 1 ? "hour was" : "hours were"} left out because you were exercising.</p>}
         </>}
       </Card>
@@ -75,14 +79,7 @@ export function HealthMonitorPanel() {
       <IllnessCard load={ill} retry={retryIll} />
       <Card title="Health Monitor">
         {rows.length === 0 && <PanelState load={load} what="health monitor values" emptyHint="Fitness age and VO2max appear after NOOP's scoring has run over your history." onRetry={retry} />}
-        {rows.length > 0 && <ul className="fx-list" aria-label="Health monitor">
-          {rows.map((r) => (
-            <li key={r.key} className="fx-item">
-              <div className="fx-item__head"><h3 className="fx-item__title">{r.label}</h3><span className="fx-item__when">{r.latest == null ? "Not enough data yet" : `${r.latest.toFixed(r.digits)}${r.unit ? ` ${r.unit}` : ""}${r.day ? ` · ${r.day}` : ""}`}</span></div>
-              {r.values.length > 1 && <Sparkline values={r.values.slice(-90)} label={`${r.label}, last ${Math.min(90, r.values.length)} readings`} />}
-            </li>
-          ))}
-        </ul>}
+        {rows.length > 0 && <MonitorTiles rows={rows} />}
       </Card>
     </div>
   );
@@ -115,53 +112,67 @@ const jstTs = (day: string, time: string) => Math.floor(Date.parse(`${day}T${tim
 const optNum = (s: string) => (s.trim() === "" || !Number.isFinite(Number(s)) ? null : Number(s));
 function useSaved() { const [msg, setMsg] = useState<string | null>(null); return [msg, (p: Promise<unknown>, ok: string) => p.then(() => setMsg(ok), (e) => setMsg(`Couldn't save: ${String(e).slice(0, 120)}`))] as const; }
 
-export function LogPanel() {
-  const today = jstDay(new Date());
-  const [w, setW] = useState({ day: today, time: "07:00", minutes: "30", sport: "running", kcal: "", hr: "", notes: "" });
-  const [j, setJ] = useState({ question: "", yes: true, value: "", notes: "" });
-  const [wMsg, saveW] = useSaved();
-  const [jMsg, saveJ] = useSaved();
+export function IntakeCard() {
   const [intake, setIntake] = useState<IntakeEntry_Serialize[]>([]);
   useEffect(() => { void Promise.resolve().then(() => bound.noopIntakeLog()).then((rows) => setIntake((cur) => (cur.length ? cur : rows)), () => undefined); }, []);
   const t = intakeToday(intake);
   const add = (kind: "water" | "caffeine", amount: number) => void bound.noopIntakeAdd(kind, amount).then(setIntake, () => undefined);
+  return (
+    <Card title="Water and caffeine today">
+      <Figures className="fx-figures"><Figure label="Water" value={`${t.waterMl} ml`} /><Figure label="Caffeine" value={`${t.caffeineMg} mg`} /></Figures>
+      <div className="fx-tabs">
+        <Button variant="secondary" size="small" icon={Plus} onClick={() => add("water", 250)}>Glass of water (250 ml)</Button>
+        <Button variant="secondary" size="small" icon={Plus} onClick={() => add("caffeine", 80)}>Coffee (80 mg)</Button>
+        <Button variant="secondary" size="small" icon={Plus} onClick={() => add("caffeine", 40)}>Tea (40 mg)</Button>
+      </div>
+    </Card>
+  );
+}
+
+export function AddWorkoutCard() {
+  const today = jstDay(new Date());
+  const [w, setW] = useState({ day: today, time: "07:00", minutes: "30", sport: "running", kcal: "", hr: "", notes: "" });
+  const [wMsg, saveW] = useSaved();
   const start = jstTs(w.day, w.time);
   const mins = optNum(w.minutes) ?? 0;
   return (
-    <div className="fx" data-tab="log">
-      <Card title="Water and caffeine today">
-        <Figures className="fx-figures"><Figure label="Water" value={`${t.waterMl} ml`} /><Figure label="Caffeine" value={`${t.caffeineMg} mg`} /></Figures>
-        <div className="fx-tabs">
-          <Button variant="secondary" size="small" icon={Plus} onClick={() => add("water", 250)}>Glass of water (250 ml)</Button>
-          <Button variant="secondary" size="small" icon={Plus} onClick={() => add("caffeine", 80)}>Coffee (80 mg)</Button>
-          <Button variant="secondary" size="small" icon={Plus} onClick={() => add("caffeine", 40)}>Tea (40 mg)</Button>
-        </div>
-      </Card>
-      <Card title="Add a workout">
-        <div className="fx-form">
-          <TextField label="Day" type="date" value={w.day} onChange={(e) => setW({ ...w, day: e.target.value })} />
-          <TextField label="Start (JST)" type="time" value={w.time} onChange={(e) => setW({ ...w, time: e.target.value })} />
-          <TextField label="Minutes" inputMode="numeric" value={w.minutes} onChange={(e) => setW({ ...w, minutes: e.target.value })} />
-          <Select label="Activity" options={SPORTS} value={w.sport} onChange={(e) => setW({ ...w, sport: e.target.value })} />
-          <TextField label="Calories (optional)" inputMode="numeric" value={w.kcal} onChange={(e) => setW({ ...w, kcal: e.target.value })} />
-          <TextField label="Average heart rate (optional)" inputMode="numeric" value={w.hr} onChange={(e) => setW({ ...w, hr: e.target.value })} />
-          <TextField label="Notes (optional)" value={w.notes} onChange={(e) => setW({ ...w, notes: e.target.value })} />
-        </div>
-        <Button variant="primary" size="small" disabled={!Number.isFinite(start) || mins <= 0} onClick={() => saveW(bound.noopWorkoutAdd(start, start + mins * 60, w.sport, optNum(w.kcal), optNum(w.hr), w.notes || null), "Workout saved. Scores update in a moment.")}>Save workout</Button>
-        {wMsg && <p className="fx-muted" role="status">{wMsg}</p>}
-      </Card>
-      <Card title="Journal">
-        <div className="fx-form">
-          <TextField label="Question" placeholder="e.g. Alcohol, Late meal, Felt unwell" value={j.question} onChange={(e) => setJ({ ...j, question: e.target.value })} />
-          <Toggle checked={j.yes} onCheckedChange={(yes) => setJ({ ...j, yes })}>Yes today</Toggle>
-          <TextField label="Amount (optional)" inputMode="decimal" value={j.value} onChange={(e) => setJ({ ...j, value: e.target.value })} />
-          <TextField label="Notes (optional)" value={j.notes} onChange={(e) => setJ({ ...j, notes: e.target.value })} />
-        </div>
-        <Button variant="primary" size="small" disabled={!j.question.trim()} onClick={() => saveJ(bound.noopJournalLog(today, j.question.trim(), j.yes, optNum(j.value), j.notes || null), "Saved to today's journal.")}>Log answer</Button>
-        {jMsg && <p className="fx-muted" role="status">{jMsg}</p>}
-      </Card>
-    </div>
+    <Card title="Add a workout">
+      <div className="fx-form">
+        <TextField label="Day" type="date" value={w.day} onChange={(e) => setW({ ...w, day: e.target.value })} />
+        <TextField label="Start (JST)" type="time" value={w.time} onChange={(e) => setW({ ...w, time: e.target.value })} />
+        <TextField label="Minutes" inputMode="numeric" value={w.minutes} onChange={(e) => setW({ ...w, minutes: e.target.value })} />
+        <Select label="Activity" options={SPORTS} value={w.sport} onChange={(e) => setW({ ...w, sport: e.target.value })} />
+        <TextField label="Calories (optional)" inputMode="numeric" value={w.kcal} onChange={(e) => setW({ ...w, kcal: e.target.value })} />
+        <TextField label="Average heart rate (optional)" inputMode="numeric" value={w.hr} onChange={(e) => setW({ ...w, hr: e.target.value })} />
+        <TextField label="Notes (optional)" value={w.notes} onChange={(e) => setW({ ...w, notes: e.target.value })} />
+      </div>
+      <Button variant="primary" size="small" disabled={!Number.isFinite(start) || mins <= 0} onClick={() => saveW(bound.noopWorkoutAdd(start, start + mins * 60, w.sport, optNum(w.kcal), optNum(w.hr), w.notes || null), "Workout saved. Scores update in a moment.")}>Save workout</Button>
+      {wMsg && <p className="fx-muted" role="status">{wMsg}</p>}
+    </Card>
   );
+}
+
+export function JournalLogCard() {
+  const today = jstDay(new Date());
+  const [j, setJ] = useState({ question: "", yes: true, value: "", notes: "" });
+  const [jMsg, saveJ] = useSaved();
+  return (
+    <Card title="Journal">
+      <div className="fx-form">
+        <TextField label="Question" placeholder="e.g. Alcohol, Late meal, Felt unwell" value={j.question} onChange={(e) => setJ({ ...j, question: e.target.value })} />
+        <Toggle checked={j.yes} onCheckedChange={(yes) => setJ({ ...j, yes })}>Yes today</Toggle>
+        <TextField label="Amount (optional)" inputMode="decimal" value={j.value} onChange={(e) => setJ({ ...j, value: e.target.value })} />
+        <TextField label="Notes (optional)" value={j.notes} onChange={(e) => setJ({ ...j, notes: e.target.value })} />
+      </div>
+      <Button variant="primary" size="small" disabled={!j.question.trim()} onClick={() => saveJ(bound.noopJournalLog(today, j.question.trim(), j.yes, optNum(j.value), j.notes || null), "Saved to today's journal.")}>Log answer</Button>
+      {jMsg && <p className="fx-muted" role="status">{jMsg}</p>}
+    </Card>
+  );
+}
+
+/** The old Log page, kept as one block of the three cards (Today › Quick log leads into them now). */
+export function LogPanel() {
+  return <div className="fx" data-tab="log"><IntakeCard /><AddWorkoutCard /><JournalLogCard /></div>;
 }
 
 // ── Breathe and Intervals (NOOP › Body) ──
@@ -249,14 +260,10 @@ export function LabBookPanel() {
   );
 }
 
-// ── Data & App: Data Sources, Apple Health, Notifications, Alarms, Power saving, Limitations, Test Centre ──
-export function DataPanel() {
+// ── Data & App pieces (Settings › Health data since design-1202 round 2) ──
+export function HealthNotificationsCard() {
   const [stress] = useLoad(() => loadStress(), "data-stress");
   const [ill] = useLoad(loadIllness, "data-illness");
-  const [strapOn, setStrapOn] = useState<boolean | null>(null);
-  useEffect(() => {
-    void Promise.resolve().then(() => bound.whoopSyncStatus()).then((s) => setStrapOn(s.enabled), () => setStrapOn(false));
-  }, []);
   const [prefs, setPref] = useNotifPrefs();
   const [extra, setExtra] = useState<{ debtMin: number | null; batteryPct: number | null; charging: boolean | null; waterMl: number }>({ debtMin: null, batteryPct: null, charging: null, waterMl: 0 });
   useEffect(() => {
@@ -266,40 +273,68 @@ export function DataPanel() {
   }, []);
   const alerts = inAppAlerts({ stress: stress.state === "live" ? stress.value : null, illness: ill.state === "live" ? ill.value : null, ...extra, hour: Number(new Date().toLocaleString("en-GB", { hour: "2-digit", hour12: false, timeZone: "Asia/Tokyo" })) }).filter((a) => prefs[a.id as keyof typeof prefs] !== false);
   return (
+    <Card title="Notifications" accessory={<Bell aria-hidden="true" />}>
+      <p className="fx-muted">Shown here inside Amara only. Nothing is sent to your phone or the internet.</p>
+      <NotifPrefs prefs={prefs} onChange={setPref} />
+      {alerts.length === 0 ? <p className="fx-muted">Nothing needs you right now.</p> : <ul className="fx-list" aria-label="Notifications">{alerts.map((a) => <li key={a.id} className="fx-item"><div className="fx-item__head"><h3 className="fx-item__title">{a.title}</h3><Badge tone={a.tone}>{a.tone === "danger" ? "Important" : "Heads-up"}</Badge></div><p className="fx-item__facts">{a.body}</p></li>)}</ul>}
+    </Card>
+  );
+}
+export function ImportsCard() {
+  return (
+    <Card title="Data sources and Apple Health">
+      <p className="fx-muted">Bring files in from this Mac. Nothing goes online.</p>
+      <div className="fx-imports">
+        <ImportButton kind="apple-health" label="Apple Health export (export.zip or export.xml)" />
+        <ImportButton kind="activity" label="Workout file (GPX, TCX, FIT)" />
+        <ImportButton kind="lifting" label="Lifting app CSV" />
+        <ImportButton kind="labs" label="Lab results CSV" />
+      </div>
+    </Card>
+  );
+}
+export function useStrapOn(): boolean | null {
+  const [strapOn, setStrapOn] = useState<boolean | null>(null);
+  useEffect(() => { void Promise.resolve().then(() => bound.whoopSyncStatus()).then((s) => setStrapOn(s.enabled), () => setStrapOn(false)); }, []);
+  return strapOn;
+}
+export function StrapControlsCard({ strapOn }: { strapOn: boolean | null }) {
+  return (
+    <Card title="Strap alarms and power saving" accessory={<Badge tone="neutral">{strapOn ? "Available" : "Off"}</Badge>}>
+      {strapOn ? <p className="fx-muted">Amara owns the strap. Alarm and power settings are sent to it on the next sync.</p>
+        : <p className="fx-muted">These talk to the strap directly, so they stay off while NOOP owns the strap. They switch on when you hand the strap to Amara.</p>}
+      <div className="fx-form" aria-disabled={!strapOn}>
+        <TextField label="Wake alarm (JST)" type="time" disabled={!strapOn} defaultValue="07:00" />
+        <Toggle checked={false} disabled={!strapOn} onCheckedChange={() => undefined}>Power saving</Toggle>
+      </div>
+    </Card>
+  );
+}
+export function LimitsCard() {
+  return (
+    <Card title="What Amara can and can't do yet">
+      <ul className="fx-legend fx-legend--list">
+        <li>Amara reads the copy of NOOP&apos;s health data it imported. Run Import in Settings › Health data to refresh it.</li>
+        <li>Scores come from NOOP&apos;s own code bundled inside Amara, so the numbers match NOOP.</li>
+        <li>Live heart rate, strap alarms and power saving need the strap, which NOOP still owns.</li>
+        <li>Coach, Mi Band and anything needing the internet are left out on purpose.</li>
+      </ul>
+    </Card>
+  );
+}
+
+// ── Data & App: Data Sources, Apple Health, Notifications, Alarms, Power saving, Limitations, Test Centre ──
+export function DataPanel() {
+  const strapOn = useStrapOn();
+  return (
     <div className="fx" data-tab="data">
-      <Card title="Notifications" accessory={<Bell aria-hidden="true" />}>
-        <p className="fx-muted">Shown here inside Amara only. Nothing is sent to your phone or the internet.</p>
-        <NotifPrefs prefs={prefs} onChange={setPref} />
-        {alerts.length === 0 ? <p className="fx-muted">Nothing needs you right now.</p> : <ul className="fx-list" aria-label="Notifications">{alerts.map((a) => <li key={a.id} className="fx-item"><div className="fx-item__head"><h3 className="fx-item__title">{a.title}</h3><Badge tone={a.tone}>{a.tone === "danger" ? "Important" : "Heads-up"}</Badge></div><p className="fx-item__facts">{a.body}</p></li>)}</ul>}
-      </Card>
-      <Card title="Data sources and Apple Health">
-        <p className="fx-muted">Bring files in from this Mac. Nothing goes online.</p>
-        <div className="fx-imports">
-          <ImportButton kind="apple-health" label="Apple Health export (export.zip or export.xml)" />
-          <ImportButton kind="activity" label="Workout file (GPX, TCX, FIT)" />
-          <ImportButton kind="lifting" label="Lifting app CSV" />
-          <ImportButton kind="labs" label="Lab results CSV" />
-        </div>
-      </Card>
-      <Card title="Strap alarms and power saving" accessory={<Badge tone="neutral">{strapOn ? "Available" : "Off"}</Badge>}>
-        {strapOn ? <p className="fx-muted">Amara owns the strap. Alarm and power settings are sent to it on the next sync.</p>
-          : <p className="fx-muted">These talk to the strap directly, so they stay off while NOOP owns the strap. They switch on when you hand the strap to Amara.</p>}
-        <div className="fx-form" aria-disabled={!strapOn}>
-          <TextField label="Wake alarm (JST)" type="time" disabled={!strapOn} defaultValue="07:00" />
-          <Toggle checked={false} disabled={!strapOn} onCheckedChange={() => undefined}>Power saving</Toggle>
-        </div>
-      </Card>
+      <HealthNotificationsCard />
+      <ImportsCard />
+      <StrapControlsCard strapOn={strapOn} />
       <FusedCard />
       <FusedDayCard />
       <AutomationsCard strapOn={!!strapOn} />
-      <Card title="What Amara can and can't do yet">
-        <ul className="fx-legend fx-legend--list">
-          <li>Amara reads the copy of NOOP&apos;s health data it imported. Run Import in Settings › Devices to refresh it.</li>
-          <li>Scores come from NOOP&apos;s own code bundled inside Amara, so the numbers match NOOP.</li>
-          <li>Live heart rate, strap alarms and power saving need the strap, which NOOP still owns.</li>
-          <li>Coach, Mi Band and anything needing the internet are left out on purpose.</li>
-        </ul>
-      </Card>
+      <LimitsCard />
       <TestCentreCard />
       <IntelligenceCard />
       <SettingsCard />

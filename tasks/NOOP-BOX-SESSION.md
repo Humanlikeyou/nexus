@@ -20,3 +20,40 @@ Built on the Linux box from `noop-integration.bundle` (base `ee421c9`). Local co
    Back up now, Test Centre, Settings edits, Explore, Add a nap, a workout's heart-rate trace.
 3. `src-tauri/sidecars/noop-score/linux-check/run.sh` with `NOOP_SRC` set to a scratch copy of NOOP's source (no SQLITE_SO needed on the Mac).
 4. Apple Health with a real export.zip (Data & app › Apple Health) after Import.
+
+## Round 2 build (design-1202, same day, approved by Taisun from the round-2 images)
+Taisun's picks: the tab stays **Fitness**; the "Your day so far" row sits between the Summary cards and Last 14 days;
+health notifications and backup live in **Settings › Health data**; the NOOP import and strap rows moved from
+Settings › Devices to Health data, and Devices keeps a link ("Health import and strap › Open Health data").
+
+- Fitness tabs are now Today · Sleep · Body · Insights · Mind ↗ (Mind opens the existing Neuro tab; nothing copied).
+  Body = Workouts / Stress / Health monitor / Breathe. Insights = Trends (One metric / Compare two / All metrics) /
+  What moves you / Lab Book. Amara's take card shows on every tab.
+- Today: the Summary block is unchanged; `TodayRow` (day timeline, Needs you, Quick log) is inserted before Last 14 days.
+- New files: `src-console/fitness/HealthRound2.tsx`, `fitness/health2.css` (additive `hx-` classes, tokens only),
+  `settings/HealthDataView.tsx`, `fitness/healthRound2.test.ts`. The NL-1 Log and Data & app panels are split into
+  cards (same content) so Health data and Body can reuse them. No Rust changes; no sample data in production code.
+- Not touched: tokens, shell, 1118a/1118b sand lens, 1111s/1111t, the Summary cards, Neuro, take cards, WhoopPanel,
+  NoopSettingsGroup. No rings or trees.
+
+### Gates on Linux (round 2)
+- tsc, eslint (src-console), check:secrets, vite build: pass.
+- vitest: 3085 pass, 1 fail (`test/scripts/stageH.test.ts`, macOS-only as before).
+- Playwright e2e (vite preview + tauri mock, light and dark): 842 pass, 12 skipped, 0 fail. fitness-tabs and standalone-settings were updated for the new tabs.
+
+## Bring the box commits back to the Mac
+The bundle holds every box commit on top of `ee421c9`:
+`/workspace/nexus/noop-integration/offline/box-commits.bundle` (copy it to the Mac, e.g. `~/Downloads/`).
+
+```sh
+cd ~/path/to/nexus                  # the Mac checkout, on noop-integration at ee421c9
+git status                          # must be clean; stash or commit first
+git bundle verify ~/Downloads/box-commits.bundle
+git fetch ~/Downloads/box-commits.bundle noop-integration:box-noop-integration
+git log --oneline noop-integration..box-noop-integration   # review the box commits
+git diff noop-integration box-noop-integration --stat
+git merge --ff-only box-noop-integration                   # only after review; local, no push
+```
+Then on the Mac: the "Needs one run on the Mac" list above, plus
+`npx playwright test test/e2e/fitness-tabs.spec.ts test/e2e/standalone-settings.spec.ts`, and a look at
+Fitness › Today/Sleep/Body/Insights and Settings › Health data in the real app (light and navy themes were not shot on the box).

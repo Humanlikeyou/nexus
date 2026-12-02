@@ -5,6 +5,8 @@ import { NOOP_HYPNOGRAM, NOOP_SERIES_BY_KEY, NOOP_SNAPSHOT, NOOP_WORKOUTS, respo
 
 /**
  * 0017: NOOP's Workouts, Sleep detail and Trends as tabs inside Mind-Body > Fitness.
+ * design-1202 round 2: the tabs are Today · Sleep · Body · Insights · Mind ↗; Workouts sit
+ * under Body, Trends under Insights. The old names below map onto the new tabs.
  * Written to run with the existing fixtures; not run when authored (the parent runs e2e).
  */
 const withNoop = (over: Record<string, unknown> = {}) => ({
@@ -15,9 +17,10 @@ const withNoop = (over: Record<string, unknown> = {}) => ({
   ...over,
 });
 
+const NEW_TAB: Record<string, string> = { Workouts: "Body", "Sleep detail": "Sleep", Trends: "Insights" };
 async function openTab(page: Page, tab: string) {
   const field = await openView(page, "Fitness");
-  const radio = field.getByRole("radiogroup", { name: "Fitness section" }).getByRole("radio", { name: tab, exact: true });
+  const radio = field.getByRole("radiogroup", { name: "Fitness section" }).getByRole("radio", { name: NEW_TAB[tab] ?? tab, exact: true });
   await radio.click();
   await expect(radio).toHaveAttribute("aria-checked", "true");
   return field;
@@ -29,15 +32,15 @@ async function blocking(page: Page) {
 }
 
 test.describe("Fitness tabs (0017)", () => {
-  test("tab bar: four sections, Summary first, keyboard reachable", async ({ page, theme }) => {
+  test("tab bar: Today · Sleep · Body · Insights · Mind, Today first, keyboard reachable", async ({ page, theme }) => {
     await openApp(page, { theme, data: withNoop(), reduceMotion: true });
     const field = await openView(page, "Fitness");
     const group = field.getByRole("radiogroup", { name: "Fitness section" });
-    await expect(group.getByRole("radio")).toHaveCount(4);
-    await expect(group.getByRole("radio", { name: "Summary", exact: true })).toHaveAttribute("aria-checked", "true");
-    await group.getByRole("radio", { name: "Summary", exact: true }).focus();
+    await expect(group.getByRole("radio")).toHaveText(["Today", "Sleep", "Body", "Insights", "Mind ↗"]);
+    await expect(group.getByRole("radio", { name: "Today", exact: true })).toHaveAttribute("aria-checked", "true");
+    await group.getByRole("radio", { name: "Today", exact: true }).focus();
     await page.keyboard.press("ArrowRight");
-    await expect(group.getByRole("radio", { name: "Workouts", exact: true })).toHaveAttribute("aria-checked", "true");
+    await expect(group.getByRole("radio", { name: "Sleep", exact: true })).toHaveAttribute("aria-checked", "true");
   });
 
   test("Workouts: sessions with zone minutes, and an honest line for no zones", async ({ page, theme, consoleErrors }) => {
@@ -65,7 +68,7 @@ test.describe("Fitness tabs (0017)", () => {
   });
   test("Workouts: no store reads as Needs wiring", async ({ page, theme }) => {
     await openApp(page, { theme, data: withNoop({ noop_recent_workouts: { __reject: "NOOP has not created its local health store yet." } }), reduceMotion: true });
-    await expect((await openTab(page, "Workouts")).getByText("Needs wiring")).toBeVisible();
+    await expect((await openTab(page, "Workouts")).getByText("Needs wiring").first()).toBeVisible();
   });
 
   test("Sleep detail: hypnogram with text alternative, stages, 14 nights", async ({ page, theme, consoleErrors }) => {
@@ -112,6 +115,6 @@ test.describe("Fitness tabs (0017)", () => {
   test("Trends: helper not set up reads as Needs wiring", async ({ page, theme }) => {
     const reject = { kind: "binary_missing", detail: "x" };
     await openApp(page, { theme, data: withNoop({ noop_query: { __reject: reject } }), reduceMotion: true });
-    await expect((await openTab(page, "Trends")).getByText("Needs wiring")).toBeVisible();
+    await expect((await openTab(page, "Trends")).getByText("Needs wiring").first()).toBeVisible();
   });
 });

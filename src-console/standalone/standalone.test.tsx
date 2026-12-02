@@ -38,7 +38,7 @@ describe("design-1111s adapters", () => {
     expect(BACKUP_DEFAULTS).toMatchObject({ nightly: true, at: "03:00", dir: "~/Amara Backups", keep: 14, beforeUpdate: true });
   });
   it("Settings tabs use the Business tab bar, in Taisun's order", () => {
-    expect(HOST_VIEWS.settings!.map((v) => v.label)).toEqual(["General", "Services", "Devices", "Notifications", "Backup", "Voice", "Memory", "Actions & skills"]);
+    expect(HOST_VIEWS.settings!.map((v) => v.label)).toEqual(["General", "Services", "Devices", "Health data", "Notifications", "Backup", "Voice", "Memory", "Actions & skills"]);
     expect([settingsTab("home-assistant"), settingsTab("about"), settingsTab("nope"), settingsTab("backup")]).toEqual(["devices", "main", "main", "backup"]);
   });
   it("OpenClaw is gone from Services; health sync is a built-in Amara service", () => {
