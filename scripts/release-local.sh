@@ -97,7 +97,8 @@ APPLE_SIGNING_IDENTITY="$id" npx --no-install tauri build --bundles app
 [ -d "$APP" ] || fail "build did not produce $APP"
 
 # Sign nested code deepest-first, then the app. Tauri signs the main binary and the app, but
-# Contents/Resources/ollama-runtime/* and Contents/MacOS/amara-router come from bundle.macOS.files and
+# Contents/Resources/ollama-runtime/*, Contents/MacOS/amara-router and Contents/MacOS/noop-score (NOOP's
+# scoring helper) come from bundle.macOS.files and
 # must be signed here. The hardened runtime (--options runtime) is applied ONLY here, never in
 # tauri.conf.json (hardenedRuntime=false there): the ad-hoc build we install must not get library
 # validation, which could break the bundled ollama/llama-server, Muse BLE or the router. Live-test
@@ -112,6 +113,7 @@ while IFS= read -r -d '' f; do
 done < <(find "$APP/Contents" -type f -print0) \
   | awk -F/ '{ print NF "\t" $0 }' | sort -rn -s -k1,1 | cut -f2- > "$nested_list"
 grep -qx "$APP/Contents/MacOS/amara-router" "$nested_list" || fail "amara-router not found in the bundle"
+grep -qx "$APP/Contents/MacOS/noop-score" "$nested_list" || fail "noop-score not found in the bundle"
 nested=0
 while IFS= read -r f; do sign "$f"; nested=$((nested+1)); done < "$nested_list"
 log "signed $nested nested binaries deepest-first; signing the app"

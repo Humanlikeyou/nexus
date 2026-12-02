@@ -4,11 +4,17 @@
 #   scripts/prepare-sidecars.sh            copy ollama runtime + build amara-router
 #   scripts/prepare-sidecars.sh --check    only verify the staged files exist (used by
 #                                          beforeBuildCommand so `tauri build` fails clearly)
+#   scripts/prepare-sidecars.sh --noop-score
+#                                          only build + stage the NOOP scoring helper
 #
 # Layout it produces (tauri.conf.json bundle.macOS.files maps it into the .app):
 #   src-tauri/binaries/amara-router-aarch64-apple-darwin      -> Contents/MacOS/amara-router
 #   src-tauri/binaries/ollama-runtime/{ollama,llama-server,*LICENSE*,*NOTICE*}
 #                                                              -> Contents/Resources/ollama-runtime/
+#   src-tauri/binaries/noop-score-aarch64-apple-darwin        -> Contents/MacOS/noop-score
+#     (NOOP's own scoring engine, Swift; built from src-tauri/sidecars/noop-score against the read-only
+#      NOOP checkout at $NOOP_SRC, default ~/projects/noop-lucid-current. PolyForm Noncommercial 1.0.0;
+#      the licence ships at Resources/third-party/noop/.)
 # Not copied: x86_64-only libggml-*/libllama*/libmtmd dylibs and .so CPU backends (the arm64
 # ollama and llama-server link no non-system libraries), llama-quantize, icons, and the MLX
 # engine dirs (439 MB) unless NEXUS_WITH_MLX=1.
@@ -25,13 +31,14 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 BIN_DIR="$ROOT/src-tauri/binaries"
 RUNTIME_DIR="$BIN_DIR/ollama-runtime"
 ROUTER_OUT="$BIN_DIR/amara-router-$TRIPLE"
+NOOP_SCORE_OUT="$BIN_DIR/noop-score-$TRIPLE"
 SRC="${OLLAMA_APP_RESOURCES:-/Applications/Ollama.app/Contents/Resources}"
 
 fail() { echo "prepare-sidecars: $*" >&2; exit 1; }
 
 check_staged() {
   local missing=0 f
-  for f in "$ROUTER_OUT" "$RUNTIME_DIR/ollama" "$RUNTIME_DIR/llama-server"; do
+  for f in "$ROUTER_OUT" "$RUNTIME_DIR/ollama" "$RUNTIME_DIR/llama-server" "$NOOP_SCORE_OUT"; do
     if [ ! -f "$f" ] || [ ! -x "$f" ]; then
       echo "prepare-sidecars: missing $f" >&2
       missing=1
@@ -41,6 +48,31 @@ check_staged() {
     fail "sidecars are not staged. Run: scripts/prepare-sidecars.sh   (then build again)"
   fi
 }
+
+# NOOP scoring helper: release build, then prove it runs (version only, no store, no network).
+build_noop_score() {
+  local pkg="$ROOT/src-tauri/sidecars/noop-score"
+  local noop_src="${NOOP_SRC:-$HOME/projects/noop-lucid-current}"
+  [ -d "$noop_src/Packages/StrandAnalytics" ] || fail "NOOP source not found at $noop_src (set NOOP_SRC)"
+  local before; before="$(git -C "$noop_src" status --porcelain 2>/dev/null | wc -l | tr -d ' ')"
+  NOOP_SRC="$noop_src" swift build -c release --package-path "$pkg"
+  local after; after="$(git -C "$noop_src" status --porcelain 2>/dev/null | wc -l | tr -d ' ')"
+  [ "$before" = "$after" ] || fail "the NOOP checkout changed during the build (it must stay read-only)"
+  local built="$pkg/.build/release/noop-score"
+  [ -x "$built" ] || fail "noop-score build produced no binary"
+  mkdir -p "$BIN_DIR"
+  cp -p "$built" "$NOOP_SCORE_OUT.tmp"
+  chmod 755 "$NOOP_SCORE_OUT.tmp"
+  env -i PATH=/usr/bin:/bin NEXUS_OUTBOUND_DISABLED=1 "$NOOP_SCORE_OUT.tmp" version | grep -q '"ok":true' \
+    || fail "staged noop-score does not run"
+  mv "$NOOP_SCORE_OUT.tmp" "$NOOP_SCORE_OUT"
+  echo "noop-score sha256 $(shasum -a 256 "$NOOP_SCORE_OUT" | awk '{print $1}')"
+}
+
+if [ "${1:-}" = "--noop-score" ]; then
+  build_noop_score
+  exit 0
+fi
 
 if [ "${1:-}" = "--check" ]; then
   check_staged
@@ -123,6 +155,8 @@ router_built="$ROOT/amara-router/target/release/amara-router"
 cp -p "$router_built" "$ROUTER_OUT.tmp"
 chmod 755 "$ROUTER_OUT.tmp"
 mv "$ROUTER_OUT.tmp" "$ROUTER_OUT"
+
+build_noop_score
 
 check_staged
 

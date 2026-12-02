@@ -74,3 +74,7 @@ crew_service_token
 
 # Committed on purpose: a template with no values
 !stack/.env.example
+
+# NOOP scoring helper build output (rebuilt by scripts/prepare-sidecars.sh)
+src-tauri/sidecars/noop-score/.build/
+src-tauri/sidecars/noop-score/Package.resolved

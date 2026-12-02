@@ -60,6 +60,7 @@
       "frameworks": [],
       "files": {
         "MacOS/amara-router": "binaries/amara-router-aarch64-apple-darwin",
+        "MacOS/noop-score": "binaries/noop-score-aarch64-apple-darwin",
         "Resources/ollama-runtime": "binaries/ollama-runtime"
       },
       "providerShortName": null,

@@ -26,9 +26,10 @@ describe("Phase 14 signing config", () => {
     expect(keys).toEqual(["com.apple.security.device.bluetooth"]);
   });
   it("the sidecars bundled by files{} are the ones release-local.sh signs", () => {
-    expect(Object.keys(mac.files)).toEqual(["MacOS/amara-router", "Resources/ollama-runtime"]);
+    expect(Object.keys(mac.files)).toEqual(["MacOS/amara-router", "MacOS/noop-score", "Resources/ollama-runtime"]);
     const sh = readFileSync(join(root, "scripts/release-local.sh"), "utf8");
     expect(sh).toContain("Contents/MacOS/amara-router");
+    expect(sh).toContain("Contents/MacOS/noop-score");
     expect(sh).toContain("Contents/Resources");
     expect(sh).toContain("--options runtime");
     expect(sh).toContain("npx --no-install tauri build");
