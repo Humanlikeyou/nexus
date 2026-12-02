@@ -101,3 +101,18 @@ Taisun approved installing the 0f46428 build as it is now (the later 2bf9b2b com
 - Notifications: strap fully charged, wind-down (NOOP's WindDownNudge: usual wake − need − 30 min, shown for 90 min) and strain target (NOOP's optimal band from recovery), each with its own on/off.
 - Intelligence: NOOP's "How Charge is weighed" model in the card.
 - Still left: Intelligence per-day confidence and drivers (needs `noop-score` to emit them; Xcode rebuild), WHOOP export import (NOOP itself doesn't wire its importer), Test Centre strap tests and every other strap takeover item (B2), system notifications and the worn-only rule, and the manual dialog checks in item 5 above.
+
+## Round 3 build (design-1202, box, 2026-12-02 ~21:00 JST; build only, not installed)
+Taisun approved round 3 from the images, with these picks: NOOP's faint 1px breath ring around the orb (his explicit exception to no rings), the orb colour follows the pace, NOOP's round body-clock dial, NOOP's exact zone colours as new tokens, the film grain kept, and strap-only buttons greyed out until the takeover.
+- `8078334`: `--data-zone-1..5` tokens (NOOP titanium light/dark). The Workouts zone bars use them.
+- `0607c12`: `fitness/Round3.tsx` + `health3.css` + `round3Model.ts`. A premium scene leads Breathe (full motion), Sleep, Body › Stress / Workouts / Health monitor, Insights › Trends and Settings › Health data. The existing panels sit unchanged under each scene. Today, the takes and the Summary cards are untouched. Real commands only; reduced motion parks the orb.
+- Gates on Linux: tsc, eslint, check:secrets and vite build all pass. vitest: 3112 passed, with only `stageH.test.ts` failing (macOS-only, as before). Full Playwright: 845 passed, 13 skipped, light + dark. The new `fitness-round3.spec.ts` covers light, dark and navy with axe.
+- Shots and the Breathe clip are in `/workspace/nexus/design-1202-health/round3/build/`.
+- Still to do on the Mac: one look in the real app. The live HR and RMSSD tiles and the session outcome need real beats. Resonance, Calm me, Test buzz and the strap alarm and automations stay greyed out until B2.
+
+### Bring the round-3 box commits back to the Mac: reconcile the Mac branch FIRST
+The Mac job (Charge reasons, Mac notifications, reinstall) was interrupted while the Mac was offline, so the Mac's `noop-integration` may have commits the box doesn't. Do not fast-forward or reset over it.
+1. On the Mac, check what it has: `git log --oneline 9c04bed..noop-integration` and `git status`. Any commits listed, or uncommitted work, are Mac-only.
+2. Fetch the box commits on a side branch: `git bundle verify ~/Downloads/box-commits-r3.bundle && git fetch ~/Downloads/box-commits-r3.bundle noop-integration:box-r3`.
+3. If the Mac has nothing past `9c04bed`, fast-forward `noop-integration` to `box-r3`. If it does, rebase or merge `box-r3` onto it, with Taisun's OK, then rerun the Mac gates (cargo, vitest, e2e) before any reinstall.
+The bundle `/workspace/nexus/noop-integration/offline/box-commits-r3.bundle` holds every box commit on top of `ee421c9`, ending at this notes commit.
