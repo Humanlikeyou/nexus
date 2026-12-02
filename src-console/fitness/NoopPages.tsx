@@ -6,6 +6,7 @@ import { formatMinutes } from "../lib/format";
 import { Badge, Button, Card, Figure, Figures, Meter, More, Select, Sparkline, StatTile, TextField, Toggle } from "../ui";
 import { failureState, useLoad, type Load } from "./noopData";
 import { PanelState } from "./PanelState";
+import { AutomationsCard, FusedCard } from "./ComparePanel";
 import {
   BAND_WORD, BREATH_PATTERNS, breathAt, hourLabel, illnessModel, inAppAlerts, intakeToday, intervalAt, jstDay, labMarkers, markerLabel, monitorRows,
   sleepExtrasModel, stressModel, stressSummary, type IllnessView, type StressView,
@@ -280,6 +281,8 @@ export function DataPanel() {
           <Toggle checked={false} disabled={!strapOn} onCheckedChange={() => undefined}>Power saving</Toggle>
         </div>
       </Card>
+      <FusedCard />
+      <AutomationsCard strapOn={!!strapOn} />
       <Card title="What Amara can and can't do yet">
         <ul className="fx-legend fx-legend--list">
           <li>Amara reads the copy of NOOP&apos;s health data it imported. Run Import in Settings › Devices to refresh it.</li>

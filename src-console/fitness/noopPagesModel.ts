@@ -141,3 +141,26 @@ export function inAppAlerts(x: { stress: StressView | null; illness: IllnessView
   if ((x.hour ?? 0) >= 15 && (x.waterMl ?? 0) < 500) out.push({ id: "water", tone: "neutral", title: "Drink some water", body: "Less than 500 ml logged so far today." });
   return out;
 }
+
+// ── Compare (NOOP › Insights › Compare): two metrics side by side, same day or next day ──
+export type ComparePair = { day: string; a: number; b: number };
+export function pairUp(a: Array<{ day: string; value: number | null }>, b: Array<{ day: string; value: number | null }>, lagDays = 0): ComparePair[] {
+  const bBy = new Map(b.map((s, i) => [i, s]));
+  const out: ComparePair[] = [];
+  a.forEach((s, i) => { const t = bBy.get(i + lagDays); if (s.value != null && t?.value != null) out.push({ day: s.day, a: s.value, b: t.value }); });
+  return out;
+}
+export function pearson(p: ComparePair[]): number | null {
+  if (p.length < 5) return null;
+  const n = p.length, ma = p.reduce((s, x) => s + x.a, 0) / n, mb = p.reduce((s, x) => s + x.b, 0) / n;
+  let sab = 0, saa = 0, sbb = 0;
+  for (const x of p) { sab += (x.a - ma) * (x.b - mb); saa += (x.a - ma) ** 2; sbb += (x.b - mb) ** 2; }
+  return saa === 0 || sbb === 0 ? null : sab / Math.sqrt(saa * sbb);
+}
+export function relationWords(r: number | null, aLabel: string, bLabel: string, lag: boolean): string {
+  if (r == null) return "Not enough days with both readings to compare yet.";
+  const strength = Math.abs(r) >= 0.5 ? "strongly" : Math.abs(r) >= 0.3 ? "somewhat" : Math.abs(r) >= 0.1 ? "slightly" : null;
+  const when = lag ? `${bLabel} the next day` : bLabel;
+  if (!strength) return `${aLabel} and ${when} don't move together.`;
+  return `When ${aLabel.toLowerCase()} is higher, ${when.toLowerCase()} tends to be ${r > 0 ? "higher" : "lower"} (${strength}, r = ${r.toFixed(2)}).`;
+}

@@ -11,7 +11,7 @@ License: NOOP is **PolyForm Noncommercial 1.0.0** (Copyright 2026 NoopApp). Pers
 
 Status: **Skipped by Taisun** = left out on his instruction · **Done** = works in this branch · **Partial** = some of it works · **Missing** = not built yet · **Blocked** = needs Taisun (hardware, a decision, or a permission) · **N/A** = iPhone/Watch only.
 
-Counts (89 items, after the NOOP pages landed): **Done 31 · Partial 25 · Blocked 2 · Missing 26 · Skipped by Taisun 3 · N/A 2** (after NOOP scoring: Done 17 · Partial 23 · Blocked 4 · Missing 43 · N/A 2; first pass: Done 15 · Partial 20 · Blocked 8 · Missing 44).
+Counts (89 items, after the NOOP pages landed): **Done 31 · Partial 29 · Blocked 2 · Missing 22 · Skipped by Taisun 3 · N/A 2** (after NOOP scoring: Done 17 · Partial 23 · Blocked 4 · Missing 43 · N/A 2; first pass: Done 15 · Partial 20 · Blocked 8 · Missing 44).
 Taisun (2026-12-02 15:28 JST): skip Coach, every feature that needs the internet, and Mi Band; keep Apple Health as an offline file import.
 
 ## Data and engine
@@ -71,13 +71,13 @@ Taisun (2026-12-02 15:28 JST): skip Coach, every feature that needs the internet
 | 41 | Health Monitor (VO2max, fitness age, vitality) | Fitness › **Health**: fitness age, VO2max, body age, vitality, sleep performance | Done |
 | 42 | Stress page | Fitness › **Stress**: hourly 0–3 levels, day average, peak, high-stress minutes, sustained flag, exercise-masked hours | Done |
 | 43 | Metric Explorer (all keys) | Trends covers 9 keys | Partial |
-| 44 | Compare overlay | — | Missing |
+| 44 | Compare overlay | Fitness › **Compare**: any two of 9 metrics, same day or next day, correlation in plain words + paired sparklines (no overlay chart yet) | Partial |
 | 45 | Day (coupled signals) | — | Missing |
 | 46 | Deep Timeline (full-day HR) | — | Missing |
 | 47 | HRV reading | Session HRV from strap R-R (`noop_rr`) | Partial |
-| 48 | Rhythm (beat-to-beat) | — | Missing |
+| 48 | Rhythm (beat-to-beat) | Fitness › Compare › **Rhythm** card: beats in the last 24 h, newest beat, source; beat-by-beat view needs a new R-R reader command (Rust, wait for Mac) | Partial |
 | 49 | Lab Book (0 rows today; imported) | Fitness › **Lab Book**: markers with history, add a result, CSV import (NOOP `LabMarkerCsvImport` / WHOOP biomarker parser) | Done |
-| 50 | Your Data, Fused (per-source) | — | Missing |
+| 50 | Your Data, Fused (per-source) | Fitness › Data & app › **Your data, fused**: store records grouped by source (strap, scoring, workouts, journal, lab/lifting) | Partial |
 | 51 | Hydration | Fitness › **Log**: water buttons and today's total (Amara's own `<health>/intake-log.json`; NOOP kept these in its app settings) | Done |
 | 52 | Caffeine log | Fitness › **Log**: coffee/tea buttons and today's mg (same log) | Done |
 | 53 | Breathe (paced breathing) | Fitness › **Breathe**: box 4-4-4-4, 4-7-8, coherent 5-5 with spoken-style phase countdown | Done |
@@ -123,7 +123,7 @@ Taisun (2026-12-02 15:28 JST): skip Coach, every feature that needs the internet
 | 78 | Illness watch | NOOP `IllnessSignalEngine` + `IllnessDistance` in the helper (`illness`), journal confounders as in AppModel; Fitness › Health card + in-app notification | Done |
 | 79 | Strain target nudge | — | Missing |
 | 80 | Wind-down / bedtime | Imported value only | Missing |
-| 81 | Inactivity buzz | Imported values only | Missing |
+| 81 | Inactivity buzz | Fitness › Data & app › Automations toggle, disabled while `STRAP_SYNC_ENABLED=false` | Partial (B2) |
 | 82 | Notify only when worn / master switch | Imported values only | Missing |
 | 83 | Profile (age, DOB, height, waist, steps calibration) | Imported, shown read-only | Partial |
 | 84 | Units, clock format | Imported, shown read-only | Partial |
@@ -151,10 +151,10 @@ Where each page of NOOP's Mac sidebar lives in Amara (Mind–Body › Fitness ta
 | INSIGHTS › What Moves You | Patterns scatter | Partial |
 | INSIGHTS › Coach | — | Skipped by Taisun |
 | INSIGHTS › Explore | Trends tab (9 metrics, not every key) | Partial |
-| INSIGHTS › Compare | — | Missing |
+| INSIGHTS › Compare | Compare tab (two metrics, same/next day, plain-words correlation) | Partial |
 | INSIGHTS › Insights | Journal tab + Log journal | Partial |
 | INSIGHTS › Lab Book | Lab Book tab (markers, add, CSV import, lift log) | Done |
-| INSIGHTS › Rhythm | — | Missing |
+| INSIGHTS › Rhythm | Compare tab › Rhythm card (R-R status); beat-by-beat view waits for a Rust reader | Partial |
 | INSIGHTS › Trends | Trends tab; report export not built | Partial |
 | DATA & APP › Devices | Settings › Devices (import, scores, strap) | Done |
 | DATA & APP › NOOP Limitations | Data & app › "What Amara can and can't do yet" | Done |
@@ -162,15 +162,15 @@ Where each page of NOOP's Mac sidebar lives in Amara (Mind–Body › Fitness ta
 | DATA & APP › Apple Health | Data & app › Apple Health export (offline, NOOP's importer); untested on a real export | Partial |
 | DATA & APP › Mi Band | — | Skipped by Taisun |
 | DATA & APP › Backup & Sync | Amara Backup tab; `health/` coverage not verified; no cloud sync | Partial |
-| DATA & APP › Your Data Fused | — | Missing |
+| DATA & APP › Your Data Fused | Data & app › Your data, fused (records by source) | Partial |
 | DATA & APP › Notifications | Data & app › Notifications, in-app only (illness watch, sustained stress, water); battery/strain/wind-down not built | Partial |
-| DATA & APP › Automations | — | Missing |
+| DATA & APP › Automations | Data & app › Automations (double-tap, strap-off lock, sitting buzz), disabled while the strap switch is off | Blocked (B2) |
 | DATA & APP › Alarms | Data & app wake-alarm field, disabled while the strap switch is off | Blocked (B2) |
 | DATA & APP › Power saving | Data & app toggle, disabled while the strap switch is off | Blocked (B2) |
 | DATA & APP › Settings | NOOP settings imported, shown read-only in Settings › Devices | Partial |
 | DATA & APP › Test Centre | Data & app › Test Centre card | Partial |
 
-Sidebar pages: **Done 8 · Partial 13 · Blocked 3 · Missing 4 · Skipped by Taisun 2** (30 pages).
+Sidebar pages: **Done 8 · Partial 16 · Blocked 4 · Missing 0 · Skipped by Taisun 2** (30 pages).
 
 ## Blockers that need Taisun
 
