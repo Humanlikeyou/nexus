@@ -145,3 +145,77 @@ Linux gates: tsc, eslint, vite build pass; vitest 3119 pass, 1 fail (stageH, mac
 (navy runs inside fitness-round3/round4) 843 pass, 14 skipped; the 3 failures from that run (Voice picker value,
 a Backup first-run timeout under load) pass on rerun after the Voice fix. Screenshots: design-1202-health/round4/build/.
 Mac still needs: cargo, vitest, e2e, then a reinstall with Taisun's OK.
+
+## WHOOP data-export import (Dec 3, Taisun t409u "Start the 3", t410u "I'll check 1")
+Base `161affb` (the version installed on the Mac). Local commits only, NEXUS_OUTBOUND_DISABLED=1, synthetic fixtures only.
+Settings › Health data › Data sources and Apple Health › **WHOOP data export (zip or folder)** (no other entry point; the tab is still
+"Fitness", no design file was touched). The card keeps its title; retitling it to "Data sources" is optional.
+
+### What it does
+- Choose a zip or an unzipped folder (native dialog) → **preview** (counts per kind, date range, notes; the same code as the import, run in a
+  transaction that is rolled back) → **Import** (progress meter via the `whoop-export://progress` event) → result table. Last import is remembered
+  in `health/last-whoop-export.json` and shown under the button.
+- Rust: `src-tauri/src/commands/whoop/export.rs` (no new crate: in-house zip reader on `flate2`, in-house CSV reader). Commands
+  `whoop_export_preview(kind)`, `whoop_export_import()`, `whoop_export_last()`; bindings regenerated; `boundTable.ts` mirrors them.
+- Writes into `<data>/health/whoop.sqlite` (NOOP's schema; the store must already exist, NOOP's own DB is refused), under deviceId `my-whoop` (NOOP's
+  convention for imported history; the noop-score sidecar's imported baseline reads plain rows). Source: `workout.source = 'whoop-export'`, and
+  the `importSource` table (kind, deviceId, k1, k2, SHA-256 digest of the row Amara wrote) for tables without a source column.
+- **Dedupe, strap first, never delete**: a day/sleep/workout that overlaps a strap (`my-whoop`) or NOOP (`my-whoop-noop`) row is kept as it is
+  (a day with ≥5 min of strap heart rate counts as strap-covered); a journal question already answered that day is kept. Re-importing the same
+  export changes nothing (digests); a newer export refreshes only rows still byte-identical to what Amara wrote; edited/foreign rows are never touched.
+  One transaction; INSERT/REPLACE of Amara's own imported rows only.
+- Read side (the only one): `whoop/pages.rs` Trends (`metric_catalog`, `metric_any`) fall back to imported days that have no NOOP-computed row;
+  computed rows win. Without this the old history would not show in Trends (Trends reads only `my-whoop-noop`).
+
+### Column mapping (headers normalised like NOOP: lower-case, `%`→`pct`, runs of non-alphanumerics→`_`; every column optional)
+- physiological_cycles.csv → `dailyMetric` (+ `metricSeries`, key in brackets). Day = the day of **Wake onset** in the cycle's own UTC offset
+  (WHOOP cycles run sleep to sleep; NOOP `WhoopDayKeying`); falls back to cycle end, then start. Two cycles on one day: the one with most scores wins.
+  - Recovery score % → `recovery` [recovery] · Resting heart rate (bpm) → `restingHr` [rhr] · Heart rate variability (ms) → `avgHrv` [hrv]
+  - Day Strain (0–21) → `strain` ×100/21 [strain] (NOOP's Effort scale) · Blood oxygen % → `spo2Pct` [spo2] · Skin temp (celsius) → `skinTempC` [skin_temp]
+  - Respiratory rate (rpm) → `respRateBpm` [resp_rate] · Asleep duration → `totalSleepMin` [sleep_total_min] · Light / Deep (SWS) / REM duration →
+    `lightMin`/`deepMin`/`remMin` · Sleep efficiency % → `efficiency` (÷100)
+  - series only: Energy burned (cal), Max HR, Average HR, In bed, Awake, Sleep performance %, Sleep consistency %, Sleep need, Sleep debt, plus derived
+    restorative min/%, hours-vs-needed %.
+- sleeps.csv → `sleepSession` (naps counted and skipped): Sleep onset/Wake onset → `startTs`/`endTs`; Sleep efficiency → `efficiency`; stage minutes →
+  `stagesJSON` `{light,deep,rem,awake}` in minutes (the shape `decode_sleep_stage_minutes` reads; the export has no per-epoch timeline); RHR/HRV
+  borrowed from the matching cycle. Without sleeps.csv the main sleep of each cycle stands in.
+- workouts.csv → `workout`: Workout start/end time, Activity name → `sport`, Activity Strain ×100/21 → `strain`, Energy burned → `energyKcal`,
+  Average/Max HR → `avgHr`/`maxHr`, Distance (meters) → `distanceM`, HR Zone 1–5 % → `zonesJSON` **as seconds** `{z1..z5}` (duration × %; Amara's
+  `decode_zone_minutes` reads seconds; NOOP stores percentages).
+- journal_entries.csv → `journal`: Question text, Answered yes (also `Answered yes/no`, the header NOOP's own exporter writes), Notes; day = the wake day
+  of the cycle with the same Cycle start time.
+- Also: folder walk (depth ≤6, hidden/`__MACOSX`/symlinks skipped), zip (stored+deflate, CRC checked, size caps, no ZIP64/encryption), single CSV,
+  BOM, CRLF, `;` delimiter, latin-1 fallback, localized file names (de/es/fr/pt-BR) and header sniffing, Fahrenheit skin temp.
+- Deliberate differences from NOOP's importer: skin temp is absolute °C in `skinTempC` (NOOP puts it in `skinTempDevC`, which would read as a 34 °C
+  fever); zones in seconds; no stress proxy; naps skipped.
+
+### Sources for the headers (nothing guessed)
+- WHOOP, "How to Export Your Data" (support) as quoted by https://healthmd.app/blog/export-whoop-data/ (checked Nov 19, 2026) and
+  https://www.fitiq.io/articles/export-your-data-from-whoop: the four file names and what each holds.
+- WHOOP Locker, https://www.whoop.com/us/en/thelocker/access-your-whoop-data-with-new-integrations-data-export-options/ (Nov 16, 2026).
+- NOOP: `Packages/StrandImport/Sources/StrandImport/{WhoopExportImporter,CSVParsing,WhoopDayKeying,ImportModels}.swift`, `Strand/Data/WhoopImporter.swift`
+  and the fixtures under `Tests/StrandImportTests/Resources/` (headers from a real export), `android/.../WhoopCsvImporter.kt`.
+
+### Uncertain (no real export was available; fixtures are synthetic)
+- Journal answer header: real files say "Answered yes", NOOP's exporter "Answered yes/no": both accepted.
+- The support article says *Create Export* (everything, emailed link, expires in 7 days); WHOOP's Nov 16 announcement describes a date-range picker. The
+  import doesn't care; either is a zip/folder of the same CSVs.
+- Localized *column* headers are not translated (file names and sniffing are). Strain assumed 0–21 as in NOOP. Step count, Strength Trainer sets and
+  recovery activities are not in the export, so they are not imported. WHOOP-synced Apple Health workouts are not deduped against (different source).
+- If the strap later records a past day Amara already imported from the export, the imported plain row still wins field by field over the computed one.
+- The first import moves the Charge baseline: NOOP's scoring reads imported plain rows as its baseline (that is the point of importing history).
+
+### Gates (Linux box, rustc/cargo 1.100.1 via ~/.cargo/bin; macOS-only code stubbed temporarily, not committed)
+- `cargo test --lib` 2157 passed, 9 failed. All 9 are macOS-only (sandbox-exec, lsof, system_profile, home_windows, hemisync format chars, copy cache), the same as before;
+  none touches this work. 14 new export tests + 1 Trends test pass. Bindings test leaves `bindings.gen.ts` unchanged.
+- tsc, eslint, `npm run test:neuro` (21), `npm run check:secrets` ok. vitest 3124 passed; 1 fail `stageH.test.ts` (macOS-only).
+- Playwright light + dark (+ navy in the shared specs): 847 passed, 14 skipped; `route-motion` "last click wins" flaked once under load and passed on rerun.
+- New: `whoopExport.test.tsx` (model + sheet flow), `test/e2e/whoop-export.spec.ts` (axe-clean choose/preview/progress/result; `WHOOP_SHOTS=<dir>` writes the shots).
+- Screenshots: `design-1202-health/round4/build/whoop-import-{card,choose,preview,progress,result}[-light].png`.
+
+### Mac to-dos (Taisun's OK needed for a reinstall)
+1. Fetch `box-commits-whoop.bundle` (`161affb..HEAD`), fast-forward `noop-integration`, run cargo/vitest/e2e there, reinstall with the usual rollback.
+2. Get the export: WHOOP app → More → App Settings → Data Export (Android: More → Data Export) → confirm the email → **Create Export** → open the emailed
+   link within 7 days (may take up to 24 h) → download the zip (don't need to unzip).
+3. Amara → Settings → Health data → Data sources → **WHOOP data export (zip or folder)** → Choose… → check the preview → Import. A real-export manual check
+   (counts and the date range look right, Trends shows old history) is still open.

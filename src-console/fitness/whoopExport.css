@@ -1,0 +1,24 @@
+/* WHOOP data export sheet (Settings › Health data › Data sources). Tokens only; the sheet itself is the round 4 Sheet. */
+.wx-entry { align-items: center; }
+.wx-sheet { --wx-num: var(--hp-num, var(--font-text)); }
+.wx-lead { margin: 0; color: var(--label); font: var(--type-body); }
+.wx-error { color: var(--danger); }
+.wx-hint { margin: 0; color: var(--label-secondary); font: var(--type-subheadline); }
+.wx-steps { margin: 0; padding: 0; list-style: none; counter-reset: wx; display: grid; gap: var(--space-2); }
+.wx-steps > li { counter-increment: wx; display: grid; grid-template-columns: 22px 1fr; gap: var(--space-2); align-items: start; color: var(--label-secondary); font: var(--type-body); }
+.wx-steps > li::before { content: counter(wx); display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--fill-tertiary); color: var(--label); font: var(--type-caption); font-variant-numeric: tabular-nums; }
+.wx-steps b { color: var(--label); font-weight: 600; }
+.wx-choose { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.wx-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.wx-head__main { display: grid; gap: var(--space-1); min-width: 0; }
+.wx-file { font: var(--type-headline); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wx-range { color: var(--label-secondary); font: var(--type-subheadline); font-variant-numeric: tabular-nums; }
+.wx-verdict { margin: 0; color: var(--label); font: var(--type-body); }
+.wx-table { width: 100%; border-collapse: collapse; font: var(--type-body); font-variant-numeric: tabular-nums; }
+.wx-table th, .wx-table td { padding: var(--space-2) var(--space-2); text-align: right; border-top: 1px solid var(--separator); white-space: nowrap; }
+.wx-table thead th { border-top: 0; padding-block: var(--space-1); color: var(--label-secondary); font: var(--type-caption); font-weight: 500; }
+.wx-table tbody th { text-align: left; padding-inline-start: 0; color: var(--label); font-weight: 500; white-space: normal; }
+.wx-table td { color: var(--label-secondary); font-family: var(--wx-num); }
+.wx-table td.wx-new { color: var(--label); font-weight: 700; }
+.wx-notes { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--space-1); color: var(--label-secondary); font: var(--type-subheadline); }
+.wx-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

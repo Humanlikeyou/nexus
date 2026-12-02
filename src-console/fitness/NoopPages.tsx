@@ -6,6 +6,7 @@ import type { HealthMonitor, LabReading_Serialize } from "../bindings.gen";
 import { formatMinutes } from "../lib/format";
 import { Badge, Button, Card, More, NumberField, Select, Sheet, Sparkline, TextArea, TextField, Toggle } from "../ui";
 import { HpCard } from "./Round3";
+import { WhoopExportImport } from "./WhoopExportImport";
 import { failureState, useLoad, type Load } from "./noopData";
 import { PanelState } from "./PanelState";
 import { MonitorTiles } from "./HealthRound2";
@@ -229,6 +230,7 @@ export function ImportsCard() {
       <p className="fx-muted">Bring files in from this Mac. Nothing goes online.</p>
       <div className="fx-imports">
         <ImportButton kind="apple-health" label="Apple Health export (export.zip or export.xml)" />
+        <WhoopExportImport />
         <ImportButton kind="activity" label="Workout file (GPX, TCX, FIT)" />
         <ImportButton kind="lifting" label="Lifting app CSV" />
         <ImportButton kind="labs" label="Lab results CSV" />

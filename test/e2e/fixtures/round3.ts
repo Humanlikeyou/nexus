@@ -17,6 +17,7 @@ export const R3_DATA = {
   whoop_sleep_extras: { ok: true, naps: [{ day: "2026-11-29", count: 1, asleepMin: 25 }, { day: "2026-12-01", count: 1, asleepMin: 40 }], hoursVsNeeded: series(7, (i) => 420 + i * 6).map((p) => ({ day: p.day, sleptMin: p.value, napMin: 0, pct: (p.value / 480) * 100 })), bodyClock: { bedtimeSec: 84600, wakeSec: 25200, midsleepSec: 11700, habitualMidsleepSec: 11400 } },
   whoop_health_monitor: { fitnessAge: series(60, (i) => 33 - i * 0.02), vo2max: series(60, (i) => 44 + i * 0.03), bodyAge: series(60, (i) => 35 - i * 0.01), vitality: series(60, (i) => 70 + (i % 5)), sleepPerformance: series(60, (i) => 80 + (i % 9)) },
   whoop_sync_status: { state: "off", enabled: false, owner: "noop", running: true },
+  whoop_export_last: null,
   whoop_score_status: { available: true, running: false, last: null },
   noop_lab_book: [["ferritin", "blood", "ng/mL", [60, 80, 95]], ["vitamin_d", "blood", "ng/mL", [24, 31]], ["hba1c", "blood", "%", [5.4, 5.3]]].flatMap(([k, c, u, vs]) => (vs as number[]).map((v, i) => ({ id: `${k}${i}`, markerKey: k, category: c, day: `2026-0${3 + i * 3}-01`, value: v, valueText: null, unit: u, source: "manual", note: null }))),
   noop_lift_log: [0, 3, 6].map((d) => ({ startTs: Date.parse(`${day(20 + d)}T09:00:00+09:00`) / 1000, endTs: 0, sport: "strength", source: "hevy", notes: null, sets: 14 + d, volumeKg: 5200 + d * 100 })),
