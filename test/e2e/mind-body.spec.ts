@@ -18,7 +18,8 @@ test.describe("Mind–Body", () => {
     await openMore(page);
     for (const name of ["Readiness", "Focus drivers", "Session body context"]) await expect(f.getByRole("heading", { level: 2, name })).toBeVisible();
     await expect(f.getByLabel(/^Readiness: (High|Moderate|Low)$/)).toBeVisible();
-    // Round 4 (Taisun's pick 2a): a slim overview with no take; sleep, trends and training load live in Fitness only.
+    // Slim overview stays (sleep, trends and training load live in Fitness); Taisun t411u: the take is back.
+    await expect(f.locator(".mb-take").getByRole("region", { name: "Amara's take" })).toBeVisible();
     await expect(f.getByText("91% efficient")).toHaveCount(0);
     for (const gone of ["Sleep", "Training load", "Week and month"]) await expect(f.getByRole("heading", { level: 2, name: gone, exact: true })).toHaveCount(0);
     await expect(f.getByRole("button", { name: /Open Fitness/ })).toBeVisible();

@@ -5,6 +5,7 @@ import { NoopShapeError, isSnapshot, noopQueryBatch, parseBodyContext, parseMetr
 import { shareSnapshot } from "../lib/noopSnapshot";
 import type { NoopDayRow, NoopLatestNight, NoopMetricPoint, NoopMetricSeries, NoopSnapshotPayload, RecordedSession } from "../types";
 import { Badge, Button, PageHero, SegmentedControl } from "../ui";
+import { AmaraTake } from "../amaraTake/AmaraTakeCard";
 import type { Route } from "../app/routes";
 import { LinkButton } from "../adds/Composer";
 import { monotonePath } from "../ui/charts/chartMath";
@@ -254,9 +255,9 @@ export function MindBodyField({ sessions, load = loadMindBody, onOpen }: MindBod
       {state.status === "inactive" ? <Inactive steps={state.steps} onOpen={onOpen} /> : state.status === "error" ? <ChartBox state="error" label="Mind–Body" onRetry={refresh} /> : (
         <>
           {!loading && <p className="mind-body__meta mb-reading">{asOf ? `Reading for ${shortDay(asOf)}${earlier ? ", the latest with data" : ""}` : "No reading day yet"} · Compared with your own 28-day baseline</p>}
+          {/* Taisun t411u: put the Overview take back. Same card, same spot as before round 4 (under the reading line, above Readiness). The slim layout stays. */}
+          {!loading && <AmaraTake page="mindBody" className="mb-take" />}
 
-          {/* design-1202 round 4 (Taisun's pick 2a): a slim overview, no take. Sleep, trends, load and the week table
-              live once, in Fitness; this page keeps what only it has: body against focus. */}
           <section className="mb-section" aria-labelledby="mb-readiness">
             <div className="mb-section__head">
               <h2 id="mb-readiness" className="mb-section__title">Readiness</h2>

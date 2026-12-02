@@ -24,9 +24,10 @@ describe("Mind-Body", () => {
     expect(await screen.findByRole("heading", { name: "Readiness" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Focus drivers" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Session body context" })).toBeInTheDocument();
-    // Round 4 (Taisun's pick 2a): no take, and the sections Fitness already has appear only there.
+    // Round 4 slim layout stays (those sections live in Fitness); Taisun t411u: the Overview take is back.
     for (const gone of ["Sleep", "Trends against your usual", "Training load", "Week and month", "Also that day"]) expect(screen.queryByRole("heading", { name: gone })).toBeNull();
-    expect(document.querySelector(".mb-take")).toBeNull();
+    expect(document.querySelector(".mb-take")).not.toBeNull();
+    expect(screen.getByRole("region", { name: "Amara's take" })).toBeInTheDocument();
     expect(screen.getByLabelText(/^Readiness: /)).toBeInTheDocument();
     expect(screen.getByText("Collecting data: 0/15 sessions")).toBeInTheDocument();
     expect(screen.getByText("No sessions yet.")).toBeInTheDocument();

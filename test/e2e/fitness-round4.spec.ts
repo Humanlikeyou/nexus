@@ -92,10 +92,11 @@ async function walk(page: Page) {
   await expect(hd.locator("#noop-settings")).toHaveCount(1);
   expect(await blocking(page), "health data").toEqual([]);
 
-  // Mind × Body overview (pick 2a): slim, no take, one way into Fitness.
+  // Mind × Body overview stays slim (no Training load); Taisun t411u: the take is back in its original place.
   await navButton(page, "Mind–Body").click();
   const mb = activeField(page, "Mind–Body");
   await openMore(page);
+  await expect(mb.locator(".mb-take").getByRole("region", { name: "Amara's take" })).toBeVisible();
   await expect(mb.getByRole("heading", { level: 2, name: "Readiness" })).toBeVisible();
   await expect(mb.getByRole("heading", { level: 2, name: "Training load" })).toHaveCount(0);
   await expect(mb.getByRole("button", { name: /Open Fitness/ })).toBeVisible();
