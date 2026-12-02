@@ -11,7 +11,7 @@ License: NOOP is **PolyForm Noncommercial 1.0.0** (Copyright 2026 NoopApp). Pers
 
 Status: **Skipped by Taisun** = left out on his instruction · **Done** = works in this branch · **Partial** = some of it works · **Missing** = not built yet · **Blocked** = needs Taisun (hardware, a decision, or a permission) · **N/A** = iPhone/Watch only.
 
-Counts (89 items, after the NOOP pages landed): **Done 31 · Partial 29 · Blocked 2 · Missing 22 · Skipped by Taisun 3 · N/A 2** (after NOOP scoring: Done 17 · Partial 23 · Blocked 4 · Missing 43 · N/A 2; first pass: Done 15 · Partial 20 · Blocked 8 · Missing 44).
+Counts (89 items, after the box session): **Done 42 · Partial 22 · Blocked 2 · Missing 18 · Skipped by Taisun 3 · N/A 2** (Mac, after the NOOP pages: Done 31 · Partial 29 · Blocked 2 · Missing 22 · Skipped 3 · N/A 2) (after NOOP scoring: Done 17 · Partial 23 · Blocked 4 · Missing 43 · N/A 2; first pass: Done 15 · Partial 20 · Blocked 8 · Missing 44).
 Taisun (2026-12-02 15:28 JST): skip Coach, every feature that needs the internet, and Mi Band; keep Apple Health as an offline file import.
 
 ## Data and engine
@@ -55,29 +55,29 @@ Taisun (2026-12-02 15:28 JST): skip Coach, every feature that needs the internet
 | 25 | Today key metrics (RHR, HRV, SpO2, skin temp, resp) | Summary tiles | Done |
 | 26 | Today synthesis / card order / hidden cards | Amara's take replaces synthesis; NOOP's order imported, not applied | Partial |
 | 27 | Liquid Today skin | — | Missing |
-| 28 | Intelligence (model status) | Settings › Devices **Scores** row + Fitness › Data & app **Test Centre** (helper, strap sync, stress and illness engines) | Partial |
-| 29 | What Moves You (behaviour effects) | Patterns scatter (sleep/HRV vs sessions); journal now readable | Partial |
+| 28 | Intelligence (model status) | Data & app › **Intelligence** card (engine status, scored days, latest day, metrics tracked) + Settings › Devices Scores row; NOOP's calibration detail not ported | Partial |
+| 29 | What Moves You (behaviour effects) | Journal tab › **What moves you**: line-for-line TS port of NOOP `BehaviorInsights` + `EffectRanker` (Welch p, Cohen's d, best lag 0/1/2) over recovery, HRV, sleep, resting HR | Done |
 | 30 | Journal / Insights | **Journal** tab (yes-rate, averages, notes) + logging in Fitness › **Log** (deviceId `noop-journal`, as NOOP) | Done |
 | 31 | Sleep: last night, stages, hypnogram | Summary + Sleep detail tab | Done |
 | 32 | Sleep debt, consistency, hours vs needed, body clock | Sleep detail: debt/consistency card + **Naps and body clock** card (NOOP `SleepSessionDedup`, `SleepStageTotals`, habitual midsleep, nap credit, hours vs needed) | Done |
-| 33 | Add a nap / dismiss sleep spans | — | Missing |
+| 33 | Add a nap / dismiss sleep spans | Sleep detail › **Add a nap** (`noop_nap_add`, NOOP `addManualNap` rules: own session under `my-whoop-noop`, `userEdited=1`, awake block until restaged) (box-built; Rust run on Linux, Mac run pending) | Done |
 | 34 | Trends (week…year) | Trends tab (9 metrics) | Done |
-| 35 | Trends report export | — | Missing |
+| 35 | Trends report export | Trends › **Export CSV** (one row per day, all 9 metrics) to a file you pick (`noop_save_csv`) (box-built; Rust run on Linux, Mac run pending) | Done |
 | 36 | Workouts list + zones | Workouts tab | Done |
-| 37 | Workout detail HR trace / route | Zones only | Partial |
+| 37 | Workout detail HR trace / route | Workouts › **Heart rate during this workout** (`noop_workout_hr`, strap HR bucketed). Route: NOOP's store keeps no GPS track, so there is none to show (box-built; Rust run on Linux, Mac run pending) | Done |
 | 38 | Manual workout add / accept auto workout | Fitness › **Log** › Add a workout (source `manual`, then a rescore). Auto workouts: the engine no longer detects new ones (#7) | Done |
 | 39 | Live Body Console | Fitness › **Strap** tab (connection, battery, live bpm) + Home live HR | Partial |
 | 40 | Live Session (guarded workout) | — | Missing |
 | 41 | Health Monitor (VO2max, fitness age, vitality) | Fitness › **Health**: fitness age, VO2max, body age, vitality, sleep performance | Done |
 | 42 | Stress page | Fitness › **Stress**: hourly 0–3 levels, day average, peak, high-stress minutes, sustained flag, exercise-masked hours | Done |
-| 43 | Metric Explorer (all keys) | Trends covers 9 keys | Partial |
-| 44 | Compare overlay | Fitness › **Compare**: any two of 9 metrics, same day or next day, correlation in plain words + paired sparklines (no overlay chart yet) | Partial |
+| 43 | Metric Explorer (all keys) | Fitness › **Explore**: every dailyMetric column and metricSeries key in the store (`noop_metric_catalog`/`noop_metric_any`) (box-built; Rust run on Linux, Mac run pending) | Done |
+| 44 | Compare overlay | Fitness › **Compare**: two metrics, same or next day, overlay chart (each on its own scale) + plain-words correlation | Done |
 | 45 | Day (coupled signals) | — | Missing |
 | 46 | Deep Timeline (full-day HR) | — | Missing |
 | 47 | HRV reading | Session HRV from strap R-R (`noop_rr`) | Partial |
 | 48 | Rhythm (beat-to-beat) | Fitness › Compare › **Rhythm** card: beats in the last 24 h, newest beat, source; beat-by-beat view needs a new R-R reader command (Rust, wait for Mac) | Partial |
 | 49 | Lab Book (0 rows today; imported) | Fitness › **Lab Book**: markers with history, add a result, CSV import (NOOP `LabMarkerCsvImport` / WHOOP biomarker parser) | Done |
-| 50 | Your Data, Fused (per-source) | Fitness › Data & app › **Your data, fused**: store records grouped by source (strap, scoring, workouts, journal, lab/lifting) | Partial |
+| 50 | Your Data, Fused (per-source) | Data & app › **Your data, fused** (records by source) + **One day, every source** (`noop_fused_day`) (box-built; Rust run on Linux, Mac run pending) | Done |
 | 51 | Hydration | Fitness › **Log**: water buttons and today's total (Amara's own `<health>/intake-log.json`; NOOP kept these in its app settings) | Done |
 | 52 | Caffeine log | Fitness › **Log**: coffee/tea buttons and today's mg (same log) | Done |
 | 53 | Breathe (paced breathing) | Fitness › **Breathe**: box 4-4-4-4, 4-7-8, coherent 5-5 with spoken-style phase countdown | Done |
@@ -85,7 +85,7 @@ Taisun (2026-12-02 15:28 JST): skip Coach, every feature that needs the internet
 | 55 | Lift log (0 rows today; imported) | Fitness › **Lab Book** › Lift log (liftSession/liftSet + lifting workouts) and lifting CSV import (NOOP `LiftingImporter`) | Done |
 | 56 | Week in Review | — | Missing |
 | 57 | Storage | Settings › Devices "Health store" row (size, rows) | Partial |
-| 58 | Test Centre (dev tool) | Fitness › Data & app **Test Centre** card (Amara-side checks; NOOP's TestCentre code vendored for the helper only) | Partial |
+| 58 | Test Centre (dev tool) | Data & app › **Test Centre** (`noop_test_centre`: helper, store, integrity, tables, latest scored day, strap switch). NOOP's strap tests need the strap (B2) (box-built; Rust run on Linux, Mac run pending) | Partial |
 | 59 | Help: limitations, how NOOP works, scoring guide, what's new | Fitness › Data & app **What Amara can and can't do yet** (limitations); NOOP's how-it-works/scoring guide/what's new not ported | Partial |
 | 60 | Menu bar extra | — | Missing |
 | 61 | iPhone tabs, widgets, Live Activities, Siri, Watch app | — | N/A |
@@ -106,27 +106,27 @@ Taisun (2026-12-02 15:28 JST): skip Coach, every feature that needs the internet
 
 | # | NOOP item | Amara | Status |
 |---|---|---|---|
-| 69 | Apple Health import (0 rows today) | Fitness › Data & app › Apple Health export button → NOOP `AppleHealthImport` (StrandImport) in the helper, offline, stored under `apple-health`. Not yet tried with a real export file | Partial |
+| 69 | Apple Health import (0 rows today) | Data & app › Apple Health export.zip/xml → NOOP `ImportCoordinator` + `AppleHealthAggregator` in the helper. Synthetic export.zip passes on the box with NOOP's own StrandImport (`sidecars/noop-score/linux-check`); NOOP's 77 Apple Health tests pass on Linux. Real export not yet tried | Done |
 | 70 | WHOOP cloud export import | — | Missing |
 | 71 | Oura (cloud OAuth or ring BLE) | Needs internet | Skipped by Taisun |
 | 72 | Hevy CSV | Lifting CSV import (NOOP `LiftingImporter`: Hevy/Strong/Liftosaur). Not yet tried with a real file | Partial |
 | 73 | Mi Band import | — | Skipped by Taisun |
 | 74 | AI Coach (cloud providers, 0 messages) | Amara's own assistant; coach history imported (empty) | Skipped by Taisun |
 | 75 | CSV export | — | Missing |
-| 76 | Backup of the health store | Amara Backup tab exists; whether it includes `health/` not verified | Partial |
+| 76 | Backup of the health store | Data & app › **Backup** (`noop_backup_now`: `VACUUM INTO <health>/backups/whoop-<time>.sqlite`, list). Local only; cloud sync needs the internet (skipped by Taisun) (box-built; Rust run on Linux, Mac run pending) | Done |
 
 ## Notifications and settings
 
 | # | NOOP item | Amara | Status |
 |---|---|---|---|
-| 77 | Battery low/full/bedtime alerts | — | Missing |
+| 77 | Battery low/full/bedtime alerts | Low-battery notice in Data & app › Notifications (in-app). Full/bedtime alerts not built | Partial |
 | 78 | Illness watch | NOOP `IllnessSignalEngine` + `IllnessDistance` in the helper (`illness`), journal confounders as in AppModel; Fitness › Health card + in-app notification | Done |
 | 79 | Strain target nudge | — | Missing |
 | 80 | Wind-down / bedtime | Imported value only | Missing |
 | 81 | Inactivity buzz | Fitness › Data & app › Automations toggle, disabled while `STRAP_SYNC_ENABLED=false` | Partial (B2) |
-| 82 | Notify only when worn / master switch | Imported values only | Missing |
-| 83 | Profile (age, DOB, height, waist, steps calibration) | Imported, shown read-only | Partial |
-| 84 | Units, clock format | Imported, shown read-only | Partial |
+| 82 | Notify only when worn / master switch | Per-notification on/off toggles (kept on this Mac). Worn-only rule not built | Partial |
+| 83 | Profile (age, DOB, height, waist, steps calibration) | Data & app › **Settings**: edit Amara's copy where NOOP allows (profile, units, notif, sleep, lucid, strain, hydration, caffeine; `noop_settings_set`, secrets refused) (box-built; Rust run on Linux, Mac run pending) | Done |
+| 84 | Units, clock format | Same Settings card (units.*) (box-built; Rust run on Linux, Mac run pending) | Done |
 | 85 | Theme / appearance | Amara's own theme | Done |
 | 86 | Power saving | Toggle in Fitness › Data & app, disabled while `STRAP_SYNC_ENABLED=false` | Partial (B2) |
 | 87 | Auto-detect workouts toggle | Imported value only | Partial |
@@ -140,37 +140,37 @@ Where each page of NOOP's Mac sidebar lives in Amara (Mind–Body › Fitness ta
 | NOOP page | Amara | Status |
 |---|---|---|
 | Today | Fitness › Summary (rings, tiles, Amara's take) | Done |
-| Sleep | Summary + Sleep detail (stages, debt, consistency, naps, hours vs needed, body clock); adding a nap by hand not built | Partial |
-| BODY › Workouts | Workouts tab + Log › Add a workout; per-workout HR trace/route not built | Partial |
+| Sleep | Summary + Sleep detail (stages, debt, consistency, naps, hours vs needed, body clock, add a nap) | Done |
+| BODY › Workouts | Workouts tab (zones, HR trace per workout) + Log › Add a workout; NOOP keeps no GPS routes | Done |
 | BODY › Live | Strap tab live bpm; live sessions need the strap | Blocked (B2) |
 | BODY › Health | Health tab: Health Monitor + illness watch | Done |
 | BODY › Stress | Stress tab | Done |
 | BODY › Intervals | Breathe tab › Interval timer | Done |
 | BODY › Breathe | Breathe tab | Done |
-| INSIGHTS › Intelligence | Settings › Devices Scores row + Test Centre card | Partial |
-| INSIGHTS › What Moves You | Patterns scatter | Partial |
+| INSIGHTS › Intelligence | Data & app › Intelligence card + Settings › Devices Scores row; calibration detail not ported | Partial |
+| INSIGHTS › What Moves You | Journal tab › What moves you (NOOP's EffectRanker, ported) | Done |
 | INSIGHTS › Coach | — | Skipped by Taisun |
-| INSIGHTS › Explore | Trends tab (9 metrics, not every key) | Partial |
-| INSIGHTS › Compare | Compare tab (two metrics, same/next day, plain-words correlation) | Partial |
-| INSIGHTS › Insights | Journal tab + Log journal | Partial |
+| INSIGHTS › Explore | Explore tab (every metric key in the store) | Done |
+| INSIGHTS › Compare | Compare tab (overlay chart, same/next day, plain-words correlation) | Done |
+| INSIGHTS › Insights | Journal tab (habits) + What moves you + Log journal | Done |
 | INSIGHTS › Lab Book | Lab Book tab (markers, add, CSV import, lift log) | Done |
 | INSIGHTS › Rhythm | Compare tab › Rhythm card (R-R status); beat-by-beat view waits for a Rust reader | Partial |
-| INSIGHTS › Trends | Trends tab; report export not built | Partial |
+| INSIGHTS › Trends | Trends tab + Export CSV | Done |
 | DATA & APP › Devices | Settings › Devices (import, scores, strap) | Done |
 | DATA & APP › NOOP Limitations | Data & app › "What Amara can and can't do yet" | Done |
 | DATA & APP › Data Sources | Data & app › file imports (Apple Health, GPX/TCX/FIT, lifting CSV, lab CSV); WHOOP cloud export not built; Oura skipped | Partial |
-| DATA & APP › Apple Health | Data & app › Apple Health export (offline, NOOP's importer); untested on a real export | Partial |
+| DATA & APP › Apple Health | Data & app › Apple Health export (NOOP's importer; synthetic export.zip tested on the box) | Done |
 | DATA & APP › Mi Band | — | Skipped by Taisun |
-| DATA & APP › Backup & Sync | Amara Backup tab; `health/` coverage not verified; no cloud sync | Partial |
-| DATA & APP › Your Data Fused | Data & app › Your data, fused (records by source) | Partial |
-| DATA & APP › Notifications | Data & app › Notifications, in-app only (illness watch, sustained stress, water); battery/strain/wind-down not built | Partial |
+| DATA & APP › Backup & Sync | Data & app › Backup (local copies); sync needs the internet, skipped by Taisun | Done |
+| DATA & APP › Your Data Fused | Data & app › Your data, fused + One day, every source | Done |
+| DATA & APP › Notifications | Data & app › Notifications, in-app only (illness, stress, sleep debt, water, low battery) with on/off per kind; wind-down/strain target not built | Partial |
 | DATA & APP › Automations | Data & app › Automations (double-tap, strap-off lock, sitting buzz), disabled while the strap switch is off | Blocked (B2) |
 | DATA & APP › Alarms | Data & app wake-alarm field, disabled while the strap switch is off | Blocked (B2) |
 | DATA & APP › Power saving | Data & app toggle, disabled while the strap switch is off | Blocked (B2) |
-| DATA & APP › Settings | NOOP settings imported, shown read-only in Settings › Devices | Partial |
-| DATA & APP › Test Centre | Data & app › Test Centre card | Partial |
+| DATA & APP › Settings | Data & app › Settings (editable where NOOP allows) + Settings › Devices | Done |
+| DATA & APP › Test Centre | Data & app › Test Centre (store and helper checks); strap tests need the strap | Partial |
 
-Sidebar pages: **Done 8 · Partial 16 · Blocked 4 · Missing 0 · Skipped by Taisun 2** (30 pages).
+Sidebar pages (after the box session): **Done 19 · Partial 5 · Blocked 4 · Missing 0 · Skipped by Taisun 2** (30 pages). "Mac run pending" rows were built on the Linux box on 2026-12-02 and need one run on the Mac.
 
 ## Blockers that need Taisun
 
