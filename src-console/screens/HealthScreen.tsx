@@ -27,6 +27,7 @@ import { ComparePanel } from "../fitness/ComparePanel";
 import { ExplorePanel, IntelligenceCard, NapForm } from "../fitness/MorePages";
 import { AddWorkoutCard, BreathePanel, HealthMonitorPanel, JournalLogCard, LabBookPanel, StressPanel } from "../fitness/NoopPages";
 import { NapsCard, SleepRows, TodayRow, type HealthGo } from "../fitness/HealthRound2";
+import { tabHeadline, useBodyHeadlineData, type HeadlineSection, type TabHeadline } from "../fitness/tabHeadline";
 import "../fitness/fitness.css";
 import "./HealthScreen.css";
 
@@ -194,11 +195,12 @@ export function HealthField({ data, onRetry, loading, onOpen }: HealthFieldProps
   // "Updated today at 07:30" reads as one fact; "Up to date · Updated 07:30 · 0d old" said it three times (P9.3).
   const dayWord = (age: number | null | undefined) => age === 0 ? "today at " : age === 1 ? "yesterday at " : age != null ? `${age} days ago at ` : "";
   const heroBand = recoveryBand(health.today?.recovery ?? null);
-  const header = (
+  // design-1202 round 2: Sleep, Body and Insights pass a headline of their own; Today keeps this hero as it was.
+  const headerFor = (tabHero?: TabHeadline | null) => (
     <>
       <PageHero title="Fitness"
-        statement={failed ? "Out of reach" : heroBand ? `${heroBand.word} recovery` : status.text}
-        detail={failed ? "Health data couldn't be read." : [heroBand && status.tone !== "warning" && status.tone !== "success" ? status.text : null, health.generatedAt ? `Updated ${dayWord(health.dataAgeDays)}${clock(health.generatedAt)}` : health.dataAgeDays != null ? `${health.dataAgeDays}d old` : null, health.deviceId && health.deviceId !== EMPTY_DEVICE_ID ? health.deviceId : null].filter(Boolean).join(" · ") || undefined} />
+        statement={tabHero ? tabHero.statement : failed ? "Out of reach" : heroBand ? `${heroBand.word} recovery` : status.text}
+        detail={tabHero ? tabHero.detail : failed ? "Health data couldn't be read." : [heroBand && status.tone !== "warning" && status.tone !== "success" ? status.text : null, health.generatedAt ? `Updated ${dayWord(health.dataAgeDays)}${clock(health.generatedAt)}` : health.dataAgeDays != null ? `${health.dataAgeDays}d old` : null, health.deviceId && health.deviceId !== EMPTY_DEVICE_ID ? health.deviceId : null].filter(Boolean).join(" · ") || undefined} />
       <div className="fitness__header-trailing">
         {failed ? <Badge tone="danger">Unavailable</Badge> : heroBand && status.tone === "warning" && <Badge tone="warning">{status.text}</Badge>}
         {failed && onRetry && <Button variant="secondary" size="small" icon={RefreshCw} onClick={onRetry}>Retry</Button>}
@@ -207,6 +209,7 @@ export function HealthField({ data, onRetry, loading, onOpen }: HealthFieldProps
       </div>
     </>
   );
+  const header = headerFor();
 
   if (failed || health.status === "unavailable" || health.status === "waiting_for_data") {
     return (
@@ -235,7 +238,7 @@ export function HealthField({ data, onRetry, loading, onOpen }: HealthFieldProps
     );
   }
 
-  return <FitnessReady health={health} header={header} onOpen={onOpen} />;
+  return <FitnessReady health={health} headerFor={headerFor} onOpen={onOpen} />;
 }
 
 /** 0017 → design-1202 round 2 (Taisun approved from the images, Dec 2): NOOP's 15 flat tabs grouped into
@@ -250,7 +253,7 @@ type InsightSection = (typeof INSIGHT_SECTIONS)[number]["value"];
 const TREND_MODES = [{ value: "one", label: "One metric" }, { value: "two", label: "Compare two" }, { value: "all", label: "All metrics" }] as const;
 type TrendMode = (typeof TREND_MODES)[number]["value"];
 
-function FitnessReady({ health, header, onOpen }: { health: NoopHealthSnapshot; header: ReactNode; onOpen?: (route: Route) => void }) {
+function FitnessReady({ health, headerFor, onOpen }: { health: NoopHealthSnapshot; headerFor: (tabHero?: TabHeadline | null) => ReactNode; onOpen?: (route: Route) => void }) {
   const [tab, setTab] = useState<Exclude<FitnessTab, "mind">>("today");
   const [body, setBody] = useState<BodySection>("workouts");
   const [ins, setIns] = useState<InsightSection>("trends");
@@ -310,10 +313,13 @@ function FitnessReady({ health, header, onOpen }: { health: NoopHealthSnapshot; 
   const mean = points.length ? points.reduce((a, b) => a + b, 0) / points.length : null;
   const f = (v: number) => `${v.toFixed(trend.digits)}${trend.unit && trend.unit !== "%" ? ` ${trend.unit}` : trend.unit}`;
   const insights = buildInsights(health);
+  const section: HeadlineSection = tab === "body" ? body : tab === "insights" ? ins : null;
+  const bodyData = useBodyHeadlineData(tab === "body" ? body : null);
+  const tabHero = tabHeadline(tab, section, { day: todayDay, days, today: today ?? null, sleepMin, hrv, rhr, ...bodyData });
 
   return (
     <div className="fitness" data-state={health.status}>
-      {header}
+      {headerFor(tabHero)}
       <SegmentedControl label="Fitness section" size="small" value={tab} options={FITNESS_TABS} onChange={pickTab} />
       {tab === "body" && <SegmentedControl className="hx-sub" label="Body section" size="small" value={body} options={BODY_SECTIONS} onChange={setBody} />}
       {tab === "insights" && <SegmentedControl className="hx-sub" label="Insights section" size="small" value={ins} options={INSIGHT_SECTIONS} onChange={setIns} />}

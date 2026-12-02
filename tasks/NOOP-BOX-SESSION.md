@@ -36,6 +36,10 @@ Settings › Devices to Health data, and Devices keeps a link ("Health import an
 - Not touched: tokens, shell, 1118a/1118b sand lens, 1111s/1111t, the Summary cards, Neuro, take cards, WhoopPanel,
   NoopSettingsGroup. No rings or trees.
 
+- Per-tab headlines (Taisun, Dec 2 evening): Sleep, Body (each section) and Insights each show a short headline of
+  their own from real data (`fitness/tabHeadline.ts`); Today keeps the existing hero. No per-tab takes (Taisun said no):
+  the takes are as before.
+
 ### Gates on Linux (round 2)
 - tsc, eslint (src-console), check:secrets, vite build: pass.
 - vitest: 3085 pass, 1 fail (`test/scripts/stageH.test.ts`, macOS-only as before).
