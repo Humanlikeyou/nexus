@@ -8,7 +8,7 @@ import { ZONE_NAMES, workoutRows, workoutSummary, type WorkoutRow } from "./work
 
 const RANGE = [{ value: "7", label: "Week" }, { value: "14", label: "2 weeks" }, { value: "30", label: "Month" }, { value: "90", label: "3 months" }] as const;
 type Range = (typeof RANGE)[number]["value"];
-const zoneColor = (i: number) => `var(--fx-zone-${i + 1})`;
+const zoneColor = (i: number) => `var(--data-zone-${i + 1})`;
 
 function ZoneBar({ row }: { row: WorkoutRow }) {
   if (!row.zones) return <p className="fx-muted">No zone data for this session.</p>;

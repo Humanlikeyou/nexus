@@ -363,3 +363,17 @@
 }
 :root[data-theme="dark"] { --lens-halo-theme: 1; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --lens-halo-theme: 1; } }
+
+/* design-1202 round 3 (Taisun's pick, Dec 2): NOOP's exact heart-rate zone colours, as new tokens.
+   From NOOP StrandPalette zone1–zone5 (its default "titanium" chart style). Light literals, the dark
+   literals as --d-*, and the dark sets by reference, like the rest of this file. Additive only. */
+:root {
+  --data-zone-1: #3A80D6; --data-zone-2: #2E92B4; --data-zone-3: #C28E26; --data-zone-4: #C2792E; --data-zone-5: #C84E1E;
+  --d-data-zone-1: #4A90E2; --d-data-zone-2: #3FA9C9; --d-data-zone-3: #E8B84B; --d-data-zone-4: #D98A3D; --d-data-zone-5: #E0662F;
+}
+:root[data-theme="dark"] {
+  --data-zone-1: var(--d-data-zone-1); --data-zone-2: var(--d-data-zone-2); --data-zone-3: var(--d-data-zone-3); --data-zone-4: var(--d-data-zone-4); --data-zone-5: var(--d-data-zone-5);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --data-zone-1: var(--d-data-zone-1); --data-zone-2: var(--d-data-zone-2); --data-zone-3: var(--d-data-zone-3); --data-zone-4: var(--d-data-zone-4); --data-zone-5: var(--d-data-zone-5); }
+}
