@@ -554,6 +554,12 @@ export const commands = {
 	noopIntakeAdd: (kind: string, amount: number | null, options?: InvokeOptions) => __TAURI_INVOKE<IntakeEntry_Serialize[]>("noop_intake_add", { kind, amount }, options),
 	/**  Pick a file and import it with NOOP's own parser into Amara's store. Nothing is uploaded. */
 	noopImportFile: (kind: string, options?: InvokeOptions) => __TAURI_INVOKE<Value>("noop_import_file", { kind }, options),
+	/**  Choose the export (a zip, or the unzipped folder) and show what importing it would do. Writes nothing. */
+	whoopExportPreview: (kind: string, options?: InvokeOptions) => __TAURI_INVOKE<ExportReport_Serialize | null>("whoop_export_preview", { kind }, options),
+	/**  Import the export chosen in the last preview. Rows are added in one transaction; nothing is deleted. */
+	whoopExportImport: (options?: InvokeOptions) => __TAURI_INVOKE<ExportReport_Serialize>("whoop_export_import", undefined, options),
+	/**  The summary of the last WHOOP export import, if there was one. */
+	whoopExportLast: (options?: InvokeOptions) => __TAURI_INVOKE<ExportReport_Serialize | null>("whoop_export_last", undefined, options),
 	noopNapAdd: (startTs: number, endTs: number, options?: InvokeOptions) => __TAURI_INVOKE<boolean>("noop_nap_add", { startTs, endTs }, options),
 	noopWorkoutHr: (startTs: number, endTs: number, options?: InvokeOptions) => __TAURI_INVOKE<HrPoint[]>("noop_workout_hr", { startTs, endTs }, options),
 	noopMetricCatalog: (options?: InvokeOptions) => __TAURI_INVOKE<MetricKeyInfo_Serialize[]>("noop_metric_catalog", undefined, options),
@@ -3793,6 +3799,75 @@ export type Experiment_Serialize = {
 	measure: string | null,
 	/**  The weekly-review finding pair that produced the suggestion (for traceability). */
 	pair: string | null,
+};
+
+export type ExportCounts = {
+	/**  Usable rows in the export. */
+	found: number,
+	/**  New rows written (or that would be, in a preview). */
+	added: number,
+	/**  Rows Amara imported from an earlier export that this one refreshed. */
+	updated: number,
+	/**  Rows already imported and identical. */
+	unchanged: number,
+	/**  Left alone because the strap, NOOP or a manual entry already has that time window (or key). */
+	keptExisting: number,
+	/**  Rows with no usable time. */
+	invalid: number,
+};
+
+export type ExportReport = ExportReport_Serialize | ExportReport_Deserialize;
+
+export type ExportReport_Deserialize = {
+	/**  Always "whoop-export". */
+	source: string,
+	/**  false for a preview (nothing was written), true once imported. */
+	applied: boolean,
+	/**  "zip" or "folder". */
+	fileKind: string,
+	fileName: string,
+	/**  Which of the four CSVs were found. */
+	files: string[],
+	days: ExportCounts,
+	sleeps: ExportCounts,
+	workouts: ExportCounts,
+	journal: ExportCounts,
+	/**  Naps in sleeps.csv. They are counted but not stored (NOOP's importer drops them too). */
+	napsSkipped: number,
+	/**  First and last day in the file (yyyy-mm-dd, each cycle's own time zone). */
+	firstDay?: string | null,
+	lastDay?: string | null,
+	/**  First and last day among the rows that were (or would be) added. */
+	addedFirstDay?: string | null,
+	addedLastDay?: string | null,
+	warnings: string[],
+	finishedAt: number,
+};
+
+export type ExportReport_Serialize = {
+	/**  Always "whoop-export". */
+	source: string,
+	/**  false for a preview (nothing was written), true once imported. */
+	applied: boolean,
+	/**  "zip" or "folder". */
+	fileKind: string,
+	fileName: string,
+	/**  Which of the four CSVs were found. */
+	files: string[],
+	days: ExportCounts,
+	sleeps: ExportCounts,
+	workouts: ExportCounts,
+	journal: ExportCounts,
+	/**  Naps in sleeps.csv. They are counted but not stored (NOOP's importer drops them too). */
+	napsSkipped: number,
+	/**  First and last day in the file (yyyy-mm-dd, each cycle's own time zone). */
+	firstDay: string | null,
+	lastDay: string | null,
+	/**  First and last day among the rows that were (or would be) added. */
+	addedFirstDay: string | null,
+	addedLastDay: string | null,
+	warnings: string[],
+	finishedAt: number,
 };
 
 export type FeatureComparison = FeatureComparison_Serialize | FeatureComparison_Deserialize;

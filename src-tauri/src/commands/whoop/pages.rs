@@ -96,20 +96,52 @@ pub(crate) const DAILY_COLUMNS: &[&str] = &[
     "exerciseCount", "spo2Pct", "skinTempDevC", "respRateBpm", "steps", "activeKcalEst", "avgSdnn", "skinTempC",
 ];
 
+/// Does the store hold days imported from a WHOOP export (`importSource`, whoop/export.rs)?
+fn has_export_days(c: &Connection) -> bool {
+    c.query_row("SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type='table' AND name='importSource')", [], |r| r.get::<_, bool>(0)).unwrap_or(false)
+}
+
+/// Daily values for Trends: the computed rows, plus days imported from a WHOOP export (stored under the strap id)
+/// that have no computed row. The strap and NOOP's scores always win a day; with no export imported this is the
+/// computed rows alone.
+fn daily_src(c: &Connection, col: &str) -> String {
+    let base = format!(r#"SELECT day, "{col}" AS v FROM dailyMetric WHERE deviceId = '{COMPUTED}'"#);
+    if !has_export_days(c) {
+        return base;
+    }
+    format!(
+        r#"{base} UNION ALL SELECT d.day, d."{col}" FROM dailyMetric d WHERE d.deviceId = '{STRAP}'
+           AND EXISTS (SELECT 1 FROM importSource i WHERE i.kind = 'dailyMetric' AND i.source = 'whoop-export' AND i.deviceId = d.deviceId AND i.k1 = d.day)
+           AND NOT EXISTS (SELECT 1 FROM dailyMetric k WHERE k.deviceId = '{COMPUTED}' AND k.day = d.day)"#
+    )
+}
+
+fn series_src(c: &Connection) -> String {
+    let base = format!("SELECT day, key, value FROM metricSeries WHERE deviceId = '{COMPUTED}'");
+    if !has_export_days(c) {
+        return base;
+    }
+    format!(
+        "{base} UNION ALL SELECT s.day, s.key, s.value FROM metricSeries s WHERE s.deviceId = '{STRAP}'
+           AND EXISTS (SELECT 1 FROM importSource i WHERE i.kind = 'dailyMetric' AND i.source = 'whoop-export' AND i.deviceId = s.deviceId AND i.k1 = s.day)
+           AND NOT EXISTS (SELECT 1 FROM metricSeries k WHERE k.deviceId = '{COMPUTED}' AND k.day = s.day AND k.key = s.key)"
+    )
+}
+
 pub(crate) fn metric_catalog_core(c: &Connection) -> Result<Vec<MetricKeyInfo>, String> {
     let mut out = Vec::new();
     for col in DAILY_COLUMNS {
-        let sql = format!(r#"SELECT COUNT("{col}"), MAX(CASE WHEN "{col}" IS NOT NULL THEN day END) FROM dailyMetric WHERE deviceId = ?1"#);
-        let (n, last): (u32, Option<String>) = c.query_row(&sql, [COMPUTED], |r| Ok((r.get(0)?, r.get(1)?))).map_err(|e| e.to_string())?;
+        let sql = format!("SELECT COUNT(v), MAX(CASE WHEN v IS NOT NULL THEN day END) FROM ({})", daily_src(c, col));
+        let (n, last): (u32, Option<String>) = c.query_row(&sql, [], |r| Ok((r.get(0)?, r.get(1)?))).map_err(|e| e.to_string())?;
         if n > 0 {
             out.push(MetricKeyInfo { key: (*col).into(), source: "daily".into(), count: n, last_day: last });
         }
     }
     let mut st = c
-        .prepare("SELECT key, COUNT(*), MAX(day) FROM metricSeries WHERE deviceId = ?1 GROUP BY key ORDER BY key")
+        .prepare(&format!("SELECT key, COUNT(*), MAX(day) FROM ({}) GROUP BY key ORDER BY key", series_src(c)))
         .map_err(|e| e.to_string())?;
     let rows = st
-        .query_map([COMPUTED], |r| Ok(MetricKeyInfo { key: r.get(0)?, source: "series".into(), count: r.get(1)?, last_day: r.get(2)? }))
+        .query_map([], |r| Ok(MetricKeyInfo { key: r.get(0)?, source: "series".into(), count: r.get(1)?, last_day: r.get(2)? }))
         .map_err(|e| e.to_string())?;
     out.extend(rows.filter_map(Result::ok));
     Ok(out)
@@ -117,17 +149,21 @@ pub(crate) fn metric_catalog_core(c: &Connection) -> Result<Vec<MetricKeyInfo>, 
 
 pub(crate) fn metric_any_core(c: &Connection, key: &str, source: &str, days: u32) -> Result<Vec<MonitorPoint>, String> {
     let days = days.clamp(7, 3650) as i64;
-    let sql = match source {
-        "daily" if DAILY_COLUMNS.contains(&key) => format!(r#"SELECT day, "{key}" FROM dailyMetric WHERE deviceId = ?1 AND "{key}" IS NOT NULL ORDER BY day DESC LIMIT ?2"#),
-        "series" => "SELECT day, value FROM metricSeries WHERE deviceId = ?1 AND key = ?3 ORDER BY day DESC LIMIT ?2".to_string(),
-        _ => return Err("Unknown metric.".into()),
-    };
-    let mut st = c.prepare(&sql).map_err(|e| e.to_string())?;
     let map = |r: &rusqlite::Row| Ok(MonitorPoint { day: r.get(0)?, value: r.get(1)? });
-    let mut v: Vec<MonitorPoint> = if source == "series" {
-        st.query_map(params![COMPUTED, days, key], map).map_err(|e| e.to_string())?.filter_map(Result::ok).collect()
-    } else {
-        st.query_map(params![COMPUTED, days], map).map_err(|e| e.to_string())?.filter_map(Result::ok).collect()
+    let mut v: Vec<MonitorPoint> = match source {
+        "daily" if DAILY_COLUMNS.contains(&key) => {
+            let sql = format!("SELECT day, v FROM ({}) WHERE v IS NOT NULL ORDER BY day DESC LIMIT ?1", daily_src(c, key));
+            let mut st = c.prepare(&sql).map_err(|e| e.to_string())?;
+            let rows = st.query_map(params![days], map).map_err(|e| e.to_string())?;
+            rows.filter_map(Result::ok).collect()
+        }
+        "series" => {
+            let sql = format!("SELECT day, value FROM ({}) WHERE key = ?1 ORDER BY day DESC LIMIT ?2", series_src(c));
+            let mut st = c.prepare(&sql).map_err(|e| e.to_string())?;
+            let rows = st.query_map(params![key, days], map).map_err(|e| e.to_string())?;
+            rows.filter_map(Result::ok).collect()
+        }
+        _ => return Err("Unknown metric.".into()),
     };
     v.reverse();
     Ok(v)
@@ -418,6 +454,24 @@ mod tests {
         assert_eq!(s.iter().map(|p| p.value).collect::<Vec<_>>(), vec![60.0, 70.0]);
         assert_eq!(metric_any_core(&c, "vo2max_est", "series", 30).unwrap().len(), 1);
         assert!(metric_any_core(&c, "x; DROP TABLE dailyMetric", "daily", 30).is_err());
+    }
+
+    #[test]
+    fn trends_include_imported_whoop_export_days_but_computed_rows_win() {
+        let c = db();
+        c.execute_batch(
+            "CREATE TABLE importSource (kind TEXT NOT NULL, deviceId TEXT NOT NULL, k1 TEXT NOT NULL, k2 TEXT NOT NULL DEFAULT '', source TEXT NOT NULL, digest TEXT NOT NULL, importedAt INTEGER NOT NULL, PRIMARY KEY (kind, deviceId, k1, k2));
+             INSERT INTO dailyMetric (deviceId, day, recovery) VALUES ('my-whoop-noop','2026-11-30',60),('my-whoop','2026-11-30',99),('my-whoop','2026-11-01',40),('my-whoop','2026-10-31',30),('my-whoop','2026-10-30',20);
+             INSERT INTO importSource VALUES ('dailyMetric','my-whoop','2026-11-30','','whoop-export','x',1),('dailyMetric','my-whoop','2026-11-01','','whoop-export','x',1),('dailyMetric','my-whoop','2026-10-31','','whoop-export','x',1);
+             INSERT INTO metricSeries (deviceId, day, key, value) VALUES ('my-whoop','2026-11-01','hrv',70),('my-whoop','2026-10-30','hrv',50),('my-whoop-noop','2026-11-30','hrv',65);",
+        )
+        .unwrap();
+        // 11-30: the computed 60 wins over the import's 99; 11-01 and 10-31 are imported; 10-30 was not imported by the export
+        let s = metric_any_core(&c, "recovery", "daily", 30).unwrap();
+        assert_eq!(s.iter().map(|p| (p.day.as_str(), p.value)).collect::<Vec<_>>(), vec![("2026-10-31", 30.0), ("2026-11-01", 40.0), ("2026-11-30", 60.0)]);
+        assert_eq!(metric_any_core(&c, "hrv", "series", 30).unwrap().len(), 2);
+        let cat = metric_catalog_core(&c).unwrap();
+        assert!(cat.iter().any(|k| k.key == "recovery" && k.count == 3 && k.last_day.as_deref() == Some("2026-11-30")));
     }
 
     #[test]

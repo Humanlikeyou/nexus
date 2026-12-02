@@ -1360,7 +1360,7 @@ pub struct NoopWorkout {
 }
 
 /// zonesJSON is an object {"z1".."z5": seconds}. Anything else (or all-empty) is None.
-fn decode_zone_minutes(json: Option<&str>) -> Option<Vec<f64>> {
+pub(crate) fn decode_zone_minutes(json: Option<&str>) -> Option<Vec<f64>> {
     let value = serde_json::from_str::<serde_json::Value>(json?).ok()?;
     let object = value.as_object()?;
     let minutes: Vec<f64> = ["z1", "z2", "z3", "z4", "z5"]
