@@ -3,6 +3,7 @@
 //! See tasks/NOOP-PARITY.md.
 
 pub mod extra;
+pub mod features;
 pub mod import;
 pub mod protocol;
 pub mod score;

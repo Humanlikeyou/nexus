@@ -527,6 +527,24 @@ export const commands = {
 	whoopScoreNow: (days: number | null, options?: InvokeOptions) => __TAURI_INVOKE<ScoreReport_Serialize>("whoop_score_now", { days }, options),
 	/**  Sleep debt and consistency from Amara's store (read only), using NOOP's SleepDebt ledger. */
 	whoopSleepDebt: (options?: InvokeOptions) => __TAURI_INVOKE<SleepDebtReport_Serialize>("whoop_sleep_debt", undefined, options),
+	/**  NOOP's daytime stress for a local day (default today): hourly levels, peak, high-stress minutes. */
+	whoopStress: (day: string | null, options?: InvokeOptions) => __TAURI_INVOKE<Value>("whoop_stress", { day }, options),
+	/**  NOOP's illness watch (IllnessSignalEngine): level, the signals that fired, plain copy. */
+	whoopIllness: (options?: InvokeOptions) => __TAURI_INVOKE<Value>("whoop_illness", undefined, options),
+	/**  NOOP's Sleep-tab extras: debt ledger with nap credit, hours vs needed, naps, body clock, consistency. */
+	whoopSleepExtras: (options?: InvokeOptions) => __TAURI_INVOKE<Value>("whoop_sleep_extras", undefined, options),
+	/**  Fitness age, VO2max estimate, body age and vitality as NOOP's engine wrote them. */
+	whoopHealthMonitor: (options?: InvokeOptions) => __TAURI_INVOKE<HealthMonitor>("whoop_health_monitor", undefined, options),
+	noopLabBook: (options?: InvokeOptions) => __TAURI_INVOKE<LabReading_Serialize[]>("noop_lab_book", undefined, options),
+	noopLabAdd: (day: string, marker: string, value: number | null, unit: string, note: string | null, options?: InvokeOptions) => __TAURI_INVOKE<LabReading_Serialize[]>("noop_lab_add", { day, marker, value, unit, note }, options),
+	noopLiftLog: (options?: InvokeOptions) => __TAURI_INVOKE<LiftEntry_Serialize[]>("noop_lift_log", undefined, options),
+	/**  Log a workout by hand (NOOP's ManualWorkoutSheet). Scores are refreshed in the background. */
+	noopWorkoutAdd: (startTs: number, endTs: number, sport: string, kcal: number | null, avgHr: number | null, notes: string | null, options?: InvokeOptions) => __TAURI_INVOKE<null>("noop_workout_add", { startTs, endTs, sport, kcal, avgHr, notes }, options),
+	noopJournalLog: (day: string, question: string, yes: boolean, value: number | null, notes: string | null, options?: InvokeOptions) => __TAURI_INVOKE<null>("noop_journal_log", { day, question, yes, value, notes }, options),
+	noopIntakeLog: (options?: InvokeOptions) => __TAURI_INVOKE<IntakeEntry_Serialize[]>("noop_intake_log", undefined, options),
+	noopIntakeAdd: (kind: string, amount: number | null, options?: InvokeOptions) => __TAURI_INVOKE<IntakeEntry_Serialize[]>("noop_intake_add", { kind, amount }, options),
+	/**  Pick a file and import it with NOOP's own parser into Amara's store. Nothing is uploaded. */
+	noopImportFile: (kind: string, options?: InvokeOptions) => __TAURI_INVOKE<Value>("noop_import_file", { kind }, options),
 	noopJournal: (days: number | null, options?: InvokeOptions) => __TAURI_INVOKE<JournalEntry_Serialize[]>("noop_journal", { days }, options),
 	noopBatteryHistory: (days: number | null, options?: InvokeOptions) => __TAURI_INVOKE<BatteryPoint_Serialize[]>("noop_battery_history", { days }, options),
 	noopStoreSummary: (options?: InvokeOptions) => __TAURI_INVOKE<StoreSummary>("noop_store_summary", undefined, options),
@@ -4496,6 +4514,14 @@ export type HardenPlan = {
 
 export type Health = "on_track" | "at_risk" | "off_track" | "done" | "waiting" | "searching";
 
+export type HealthMonitor = {
+	fitnessAge: MonitorPoint[],
+	vo2max: MonitorPoint[],
+	bodyAge: MonitorPoint[],
+	vitality: MonitorPoint[],
+	sleepPerformance: MonitorPoint[],
+};
+
 /**  One heart rate sample. Never log these values. */
 export type HeartSample = {
 	bpm: number,
@@ -4750,6 +4776,22 @@ export type InboxStatus_Serialize = {
 	sentToday: AskSent[],
 };
 
+export type IntakeEntry = IntakeEntry_Serialize | IntakeEntry_Deserialize;
+
+export type IntakeEntry_Deserialize = {
+	ts: number,
+	/**  "water" (ml) or "caffeine" (mg) */
+	kind: string,
+	amount?: number | null,
+};
+
+export type IntakeEntry_Serialize = {
+	ts: number,
+	/**  "water" (ml) or "caffeine" (mg) */
+	kind: string,
+	amount: number | null,
+};
+
 export type JournalEntry = JournalEntry_Serialize | JournalEntry_Deserialize;
 
 export type JournalEntry_Deserialize = {
@@ -4807,6 +4849,32 @@ export type KeyFileStatus_Serialize = {
 export type KeychainName = {
 	name: string,
 	present: boolean,
+};
+
+export type LabReading = LabReading_Serialize | LabReading_Deserialize;
+
+export type LabReading_Deserialize = {
+	id: string,
+	markerKey: string,
+	category: string,
+	day: string,
+	value?: number | null,
+	valueText?: string | null,
+	unit: string,
+	source: string,
+	note?: string | null,
+};
+
+export type LabReading_Serialize = {
+	id: string,
+	markerKey: string,
+	category: string,
+	day: string,
+	value: number | null,
+	valueText: string | null,
+	unit: string,
+	source: string,
+	note: string | null,
 };
 
 export type Lane = {
@@ -5167,6 +5235,28 @@ export type LifeProgress_Serialize = {
 	fraction: number | null,
 	/**  Recorded progress changes, oldest first (from the activity history). */
 	history: ActivityRow_Serialize[],
+};
+
+export type LiftEntry = LiftEntry_Serialize | LiftEntry_Deserialize;
+
+export type LiftEntry_Deserialize = {
+	startTs: number,
+	endTs: number,
+	sport: string,
+	source: string,
+	notes?: string | null,
+	sets: number,
+	volumeKg: number | null,
+};
+
+export type LiftEntry_Serialize = {
+	startTs: number,
+	endTs: number,
+	sport: string,
+	source: string,
+	notes: string | null,
+	sets: number,
+	volumeKg: number | null,
 };
 
 /**  The live heart rate for the Home screen, oldest sample first. Never log this. */
@@ -5678,6 +5768,11 @@ export type MoneySummary_Serialize = {
 	buffer_months: number | null,
 	savings_rate: MoneySavingsRate_Serialize | null,
 	recurring: MoneyRecurring[],
+};
+
+export type MonitorPoint = {
+	day: string,
+	value: number | null,
 };
 
 export type MonthTotals = {

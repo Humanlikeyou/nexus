@@ -119,7 +119,7 @@ pub(crate) fn parse_report(stdout: &str, days: u32) -> ScoreReport {
 }
 
 /// Run the helper with `args` (blocking) and return its stdout, or a plain error.
-fn run_raw(bin: &Path, args: &[std::ffi::OsString]) -> Result<String, &'static str> {
+pub(crate) fn run_raw(bin: &Path, args: &[std::ffi::OsString]) -> Result<String, &'static str> {
     let mut cmd = Command::new(bin);
     cmd.args(args)
         .env_clear()
@@ -203,7 +203,7 @@ pub(crate) fn last_report(health: &Path) -> Option<ScoreReport> {
     serde_json::from_str(&std::fs::read_to_string(health.join(REPORT_FILE)).ok()?).ok()
 }
 
-fn health_dir() -> PathBuf {
+pub(crate) fn health_dir() -> PathBuf {
     crate::app_paths::data_dir().join("health")
 }
 
