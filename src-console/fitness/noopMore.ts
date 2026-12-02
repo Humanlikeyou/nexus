@@ -1,5 +1,5 @@
 import { commands as bound } from "../bindings.gen";
-import type { BatteryPoint_Serialize, JournalEntry_Serialize, LucidSummary_Serialize, WhoopSyncStatus_Serialize } from "../bindings.gen";
+import type { BatteryPoint_Serialize, JournalEntry_Serialize, LucidSummary_Serialize, ScoreStatus_Serialize, SleepDebtReport_Serialize, WhoopSyncStatus_Serialize } from "../bindings.gen";
 import { failureState, type Load } from "./noopData";
 
 /** NOOP integration: loaders for the Journal, Lucid and Strap tabs (same Load states as the other Fitness tabs). */
@@ -62,4 +62,27 @@ export function syncLabel(s: WhoopSyncStatus): string {
     case "blocked": return "Paused";
     default: return "NOOP still syncs your strap";
   }
+}
+
+/** Plain status line for NOOP's scoring engine running inside Amara (the hidden noop-score helper). */
+export function scoreSummary(s: ScoreStatus_Serialize | null): string {
+  if (!s) return "Unknown";
+  if (s.running) return "Working out your scores…";
+  if (!s.available) return "Scoring helper isn't in this build yet";
+  const r = s.last;
+  if (!r) return "Ready · scores come from NOOP's own engine";
+  if (!r.ok) return r.error ?? "Last run didn't finish";
+  const when = r.at > 0 ? new Date(r.at * 1000).toLocaleString("en-US") : "recently";
+  return `Updated ${when} · ${r.days} days scored · ${r.recoveryRows} with recovery`;
+}
+
+/** Sleep debt card model: NOOP's ledger (14 nights, recency-weighted) and 28-night consistency. */
+export function debtModel(r: SleepDebtReport_Serialize) {
+  const debt = Math.round(r.debtMin ?? 0);
+  const consistencyPct = r.consistency == null ? null : Math.round(r.consistency * 100);
+  const debtLabel = debt <= 0 ? "None" : `${Math.floor(debt / 60) > 0 ? `${Math.floor(debt / 60)}h ` : ""}${debt % 60}m`;
+  const summary = r.nights.length === 0
+    ? "Sleep debt appears after a few nights of sleep records."
+    : `${debt <= 0 ? "You're on target" : `About ${debtLabel} behind`} over the last ${r.nights.length} ${r.nights.length === 1 ? "night" : "nights"}, measured by NOOP's method.`;
+  return { debtLabel, needMin: r.needMin ?? 0, consistencyPct, summary, nights: r.nights.map((n) => ({ day: n.day, sleptMin: n.sleptMin ?? 0, deltaMin: n.deltaMin ?? 0 })).reverse() };
 }

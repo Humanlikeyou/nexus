@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { commands as bound } from "../bindings.gen";
-import type { ImportReport, StoreSummary, WhoopSyncStatus_Serialize } from "../bindings.gen";
+import type { ImportReport, ScoreStatus_Serialize, StoreSummary, WhoopSyncStatus_Serialize } from "../bindings.gen";
 import { Button, InsetGroup, ListRow } from "../ui";
-import { syncLabel } from "../fitness/noopMore";
+import { scoreSummary, syncLabel } from "../fitness/noopMore";
 
 /** Plain labels for NOOP setting groups (keys are NOOP's UserDefaults names; secrets never reach this list). */
 const GROUPS: { prefix: string; title: string }[] = [
@@ -33,7 +33,8 @@ export function NoopTakeoverGroup() {
   const [sync, setSync] = useState<WhoopSyncStatus_Serialize | null>(null);
   const [store, setStore] = useState<StoreSummary | null>(null);
   const [settings, setSettings] = useState<Record<string, unknown>>({});
-  const [busy, setBusy] = useState<"import" | "own" | null>(null);
+  const [score, setScore] = useState<ScoreStatus_Serialize | null>(null);
+  const [busy, setBusy] = useState<"import" | "own" | "score" | null>(null);
   const [message, setMessage] = useState<string | null>(null);
 
   const refresh = () => {
@@ -41,6 +42,7 @@ export function NoopTakeoverGroup() {
     void bound.whoopSyncStatus().then(setSync, () => setSync(null));
     void bound.noopStoreSummary().then(setStore, () => setStore(null));
     void bound.noopSettings().then((s) => setSettings(s as Record<string, unknown>), () => setSettings({}));
+    void bound.whoopScoreStatus().then(setScore, () => setScore(null));
   };
   useEffect(refresh, []);
 
@@ -48,6 +50,12 @@ export function NoopTakeoverGroup() {
     setBusy("import"); setMessage(null);
     try { const r = await bound.noopImportHistory(); setReport(r); setMessage(importSummary(r)); refresh(); }
     catch (e) { setMessage(typeof e === "string" && e.length < 160 ? e : "The import didn't finish. NOOP's data wasn't changed."); }
+    finally { setBusy(null); }
+  };
+  const rescore = async () => {
+    setBusy("score"); setMessage(null);
+    try { const r = await bound.whoopScoreNow(null); setMessage(r.ok ? `Scores updated from raw data: ${r.days} days, ${r.recoveryRows} with recovery.` : (r.error ?? "Scoring didn't finish.")); refresh(); }
+    catch { setMessage("Scoring didn't finish. Your data wasn't changed."); }
     finally { setBusy(null); }
   };
   const toggleOwner = async () => {
@@ -60,10 +68,12 @@ export function NoopTakeoverGroup() {
   const keys = Object.keys(settings);
   return (
     <section aria-label="NOOP in Amara" id="noop-takeover">
-      <InsetGroup title="Your WHOOP data in Amara" footer="Amara copies NOOP's store read-only, merges it into its own health folder and checks every table's row count. Running it again only adds what's new.">
+      <InsetGroup title="Your WHOOP data in Amara" footer="Amara copies NOOP's store read-only, merges it into its own health folder and checks every table's row count. Running it again only adds what's new. Scores are worked out by NOOP's own engine, built into Amara, so they match NOOP.">
         <ListRow title="NOOP history" subtitle={report ? `${report.mode === "copy" ? "Imported" : "Updated"} ${new Date(report.finishedAt * 1000).toLocaleString("en-US")} · ${importSummary(report)}` : "Not imported yet"}
           accessory={<Button size="small" variant="primary" loading={busy === "import"} onClick={() => { void runImport(); }}>{report ? "Import again" : "Import all history"}</Button>} />
         {store && <ListRow title="Health store" subtitle={`${store.owner === "amara" ? "Amara's own" : "Still NOOP's"} · ${gb(store.bytes)} · about ${store.tables.reduce((n, t) => n + t.rows, 0).toLocaleString("en-US")} rows`} />}
+        <ListRow title="Scores" subtitle={scoreSummary(score)}
+          accessory={score?.available ? <Button size="small" loading={busy === "score" || score.running} onClick={() => { void rescore(); }}>Recompute scores</Button> : undefined} />
         <ListRow title="Strap" subtitle={sync ? `${syncLabel(sync)}${sync.reason ? ` · ${sync.reason}` : ""}` : "Unknown"}
           accessory={sync && (sync.enabled || sync.amaraOwns) ? <Button size="small" loading={busy === "own"} onClick={() => { void toggleOwner(); }}>{sync.amaraOwns ? "Give the strap back to NOOP" : "Let Amara own the strap"}</Button> : undefined} />
       </InsetGroup>

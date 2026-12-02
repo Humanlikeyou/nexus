@@ -7,7 +7,8 @@ vi.mock("@tauri-apps/api/core", () => ({ invoke: (...a: unknown[]) => invoke(...
 import { JournalPanel } from "./JournalPanel";
 import { LucidPanel } from "./LucidPanel";
 import { StrapPanel } from "./StrapPanel";
-import { journalHabits, syncLabel, type WhoopSyncStatus } from "./noopMore";
+import { SleepDebtCard } from "./SleepDebtCard";
+import { debtModel, journalHabits, scoreSummary, syncLabel, type WhoopSyncStatus } from "./noopMore";
 import { importSummary } from "../settings/NoopTakeoverGroup";
 
 const sync = (over: Partial<WhoopSyncStatus> = {}): WhoopSyncStatus => ({ state: "off", reason: "Amara's own strap sync is built but switched off until you approve the takeover from NOOP.", enabled: false, amaraOwns: false, noopRunning: "yes", lastSyncAt: null, lastChunkRows: null, chunksThisSession: 0, batteryPct: null, liveBpm: null, liveAt: null, ...over });
@@ -26,6 +27,24 @@ describe("NOOP integration models", () => {
   it("sync labels are plain words", () => {
     expect(syncLabel(sync())).toBe("NOOP still syncs your strap");
     expect(syncLabel(sync({ state: "live" }))).toBe("Connected · live");
+  });
+
+  it("sleep debt model labels the ledger plainly", () => {
+    const m = debtModel({ ok: true, needMin: 508, debtMin: 75.4, nights: [{ day: "2026-12-01", sleptMin: 480, deltaMin: -28 }, { day: "2026-12-02", sleptMin: 420, deltaMin: -88 }], debtSeries: [], consistency: 0.818, consistencyNights: 28, error: null });
+    expect(m.debtLabel).toBe("1h 15m");
+    expect(m.consistencyPct).toBe(82);
+    expect(m.nights[0].day).toBe("2026-12-02");
+    expect(m.summary).toMatch(/About 1h 15m behind over the last 2 nights/);
+    expect(debtModel({ ok: true, needMin: 480, debtMin: 0, nights: [], debtSeries: [], consistency: null, consistencyNights: 1, error: null }).debtLabel).toBe("None");
+  });
+
+  it("score status reads plainly", () => {
+    const last = { ok: true, version: "1", days: 21, computedRows: 21, recoveryRows: 20, prefs: 63, seconds: 90, error: null, at: 0 };
+    expect(scoreSummary(null)).toBe("Unknown");
+    expect(scoreSummary({ available: false, running: false, last: null })).toMatch(/isn't in this build/);
+    expect(scoreSummary({ available: true, running: true, last: null })).toMatch(/Working/);
+    expect(scoreSummary({ available: true, running: false, last })).toBe("Updated recently · 21 days scored · 20 with recovery");
+    expect(scoreSummary({ available: true, running: false, last: { ...last, ok: false, error: "Refusing to score NOOP's own database." } })).toMatch(/Refusing/);
   });
   it("import summary says whether every count matched", () => {
     const t = (missing: number) => ({ name: "hrSample", sourceRows: 10, amaraRows: 10, missing });
@@ -58,5 +77,17 @@ describe("NOOP tabs", () => {
     expect(await screen.findByText("NOOP still syncs your strap")).toBeInTheDocument();
     expect(screen.getByText("40%")).toBeInTheDocument();
     expect(screen.getByText(/switched off until you approve/)).toBeInTheDocument();
+  });
+
+  it("sleep debt card shows NOOP's ledger and hides when there's no store", async () => {
+    invoke.mockResolvedValue({ ok: true, needMin: 480, debtMin: 30, nights: [{ day: "2026-12-02", sleptMin: 450, deltaMin: -30 }], debtSeries: [], consistency: 0.9, consistencyNights: 5, error: null });
+    render(<SleepDebtCard />);
+    expect(await screen.findByText("Sleep debt and consistency")).toBeTruthy();
+    expect(screen.getByText("30m")).toBeTruthy();
+    invoke.mockReset();
+    invoke.mockResolvedValue({ ok: false, needMin: 0, debtMin: 0, nights: [], debtSeries: [], consistency: null, consistencyNights: 0, error: "none" });
+    const { container } = render(<div data-testid="empty"><SleepDebtCard /></div>);
+    await new Promise((r) => setTimeout(r, 0));
+    expect(container.querySelector("[data-testid=empty]")?.children.length).toBe(0);
   });
 });
