@@ -1,6 +1,7 @@
+import { WorkoutHrTrace } from "./MorePages";
 import { useState } from "react";
 import { formatMinutes } from "../lib/format";
-import { Card, Figure, Figures, Meter, SegmentedControl } from "../ui";
+import { Card, Figure, Figures, Meter, More, SegmentedControl } from "../ui";
 import { loadWorkouts, useLoad } from "./noopData";
 import { PanelState, SampleTag } from "./PanelState";
 import { ZONE_NAMES, workoutRows, workoutSummary, type WorkoutRow } from "./workoutsModel";
@@ -59,6 +60,7 @@ export function WorkoutsPanel() {
                   {r.facts && <p className="fx-item__facts">{r.facts}</p>}
                   {(r.steps != null || r.strain != null) && <p className="fx-item__facts">{[r.strain != null ? `Effort ${Math.round(r.strain)}` : null, r.steps != null ? `${r.steps.toLocaleString("en-US")} steps` : null].filter(Boolean).join(" · ")}</p>}
                   <ZoneBar row={r} />
+                  {load.state === "live" && r.startTs != null && r.endTs != null && <More label="Heart rate during this workout"><WorkoutHrTrace startTs={r.startTs} endTs={r.endTs} /></More>}
                 </li>
               ))}
             </ul>

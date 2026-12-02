@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { commands as bound } from "../bindings.gen";
 import type { RrStatus_Serialize, StoreSummary } from "../bindings.gen";
-import { Badge, Card, Figure, Figures, SegmentedControl, Select, Sparkline, Toggle } from "../ui";
+import { Badge, Card, Figure, Figures, SegmentedControl, Select, Toggle } from "../ui";
 import type { NoopMetricKey } from "../types";
 import { failureState, loadTrends, useLoad, type Load } from "./noopData";
 import { PanelState } from "./PanelState";
+import { OverlayChart } from "./MorePages";
 import { pairUp, pearson, relationWords } from "./noopPagesModel";
 import { METRICS, METRIC_BY_KEY, RANGES, endDay, windowSeries, type RangeValue } from "./trendsModel";
 
@@ -38,8 +39,7 @@ export function ComparePanel() {
           </div>
           <p className="fx-muted" role="status">{relationWords(r, METRIC_BY_KEY[a].label, METRIC_BY_KEY[b].label, lag)}</p>
           {pairs.length > 1 && <>
-            <Sparkline values={pairs.map((p) => p.a)} label={`${METRIC_BY_KEY[a].label}, ${pairs.length} days`} />
-            <Sparkline values={pairs.map((p) => p.b)} label={`${METRIC_BY_KEY[b].label}${lag ? " next day" : ""}, ${pairs.length} days`} />
+            <OverlayChart a={pairs.map((p) => p.a)} b={pairs.map((p) => p.b)} aLabel={METRIC_BY_KEY[a].label} bLabel={`${METRIC_BY_KEY[b].label}${lag ? " next day" : ""}`} />
             <p className="fx-muted">{pairs.length} days have both readings.</p>
           </>}
         </>}

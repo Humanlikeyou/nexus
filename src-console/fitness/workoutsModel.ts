@@ -25,8 +25,19 @@ const dayWords = (day: string) => {
   return Number.isFinite(t) ? new Date(t).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" }) : day;
 };
 
+const spanOf = (start: string, end: string | null | undefined, minutes: number | null): { startTs: number | null; endTs: number | null } => {
+  const s = Date.parse(start);
+  if (!Number.isFinite(s)) return { startTs: null, endTs: null };
+  const e = end ? Date.parse(end) : NaN;
+  const endMs = Number.isFinite(e) && e > s ? e : minutes ? s + minutes * 60_000 : NaN;
+  return { startTs: Math.floor(s / 1000), endTs: Number.isFinite(endMs) ? Math.floor(endMs / 1000) : null };
+};
+
 export interface WorkoutRow {
   key: string;
+  /** Unix seconds, for the heart-rate trace (null when the times are unreadable). */
+  startTs: number | null;
+  endTs: number | null;
   sport: string;
   dayLabel: string;
   time: string | null;
@@ -59,7 +70,7 @@ export function workoutRows(workouts: readonly NoopWorkout[]): WorkoutRow[] {
       const minutes = finite(w.durationMin) && w.durationMin > 0 ? w.durationMin : null;
       const distanceKm = finite(w.distanceM) && w.distanceM > 0 ? w.distanceM / 1000 : null;
       const row: WorkoutRow = {
-        key: `${w.startedAt}-${i}`, sport: sportLabel(w.sport), dayLabel: dayWords(w.day), time: clock(w.startedAt),
+        key: `${w.startedAt}-${i}`, ...spanOf(w.startedAt, w.endedAt, minutes), sport: sportLabel(w.sport), dayLabel: dayWords(w.day), time: clock(w.startedAt),
         minutes, duration: minutes == null ? null : formatMinutes(minutes),
         kcal: finite(w.energyKcal) && w.energyKcal > 0 ? Math.round(w.energyKcal) : null,
         avgHr: finite(w.avgHr) && w.avgHr > 0 ? Math.round(w.avgHr) : null, maxHr: finite(w.maxHr) && w.maxHr > 0 ? Math.round(w.maxHr) : null,

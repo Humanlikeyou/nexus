@@ -7,6 +7,7 @@ import { Badge, Button, Card, Figure, Figures, Meter, More, Select, Sparkline, S
 import { failureState, useLoad, type Load } from "./noopData";
 import { PanelState } from "./PanelState";
 import { AutomationsCard, FusedCard } from "./ComparePanel";
+import { BackupCard, FusedDayCard, IntelligenceCard, NapForm, NotifPrefs, SettingsCard, TestCentreCard, useNotifPrefs } from "./MorePages";
 import {
   BAND_WORD, BREATH_PATTERNS, breathAt, hourLabel, illnessModel, inAppAlerts, intakeToday, intervalAt, jstDay, labMarkers, markerLabel, monitorRows,
   sleepExtrasModel, stressModel, stressSummary, type IllnessView, type StressView,
@@ -102,6 +103,7 @@ export function SleepExtrasCard() {
       </div>
       {x.habitualMid && <p className="fx-muted">Your body clock&apos;s usual mid-sleep is {x.habitualMid}.</p>}
       {last.length > 0 && <More label="Hours vs needed, last 7 nights"><ol className="fx-timeline">{last.map((h) => <li key={h.day}>{h.day}: {formatMinutes(h.sleptMin)}{h.napMin > 0 ? ` + ${formatMinutes(h.napMin)} nap` : ""} · {Math.round(h.pct)}% of need</li>)}</ol></More>}
+      <NapForm />
       <More label={`Naps (${x.naps.length} days)`}>{x.naps.length === 0 ? <p className="fx-muted">No naps found.</p> : <ol className="fx-timeline">{x.naps.slice(-14).map((n) => <li key={n.day}>{n.day}: {n.count} {n.count === 1 ? "nap" : "naps"}, {formatMinutes(n.asleepMin)} asleep</li>)}</ol>}</More>
     </Card>
   );
@@ -252,16 +254,22 @@ export function DataPanel() {
   const [stress] = useLoad(() => loadStress(), "data-stress");
   const [ill] = useLoad(loadIllness, "data-illness");
   const [strapOn, setStrapOn] = useState<boolean | null>(null);
-  const [helper, setHelper] = useState<string>("Checking…");
   useEffect(() => {
     void Promise.resolve().then(() => bound.whoopSyncStatus()).then((s) => setStrapOn(s.enabled), () => setStrapOn(false));
-    void Promise.resolve().then(() => bound.whoopScoreStatus()).then((s) => setHelper(s.available ? (s.running ? "Scoring now" : s.last ? `Ready · last run ${s.last.ok ? "OK" : "had a problem"}` : "Ready") : "Not found in this build"), () => setHelper("Couldn't check"));
   }, []);
-  const alerts = inAppAlerts({ stress: stress.state === "live" ? stress.value : null, illness: ill.state === "live" ? ill.value : null, hour: Number(new Date().toLocaleString("en-GB", { hour: "2-digit", hour12: false, timeZone: "Asia/Tokyo" })) });
+  const [prefs, setPref] = useNotifPrefs();
+  const [extra, setExtra] = useState<{ debtMin: number | null; batteryPct: number | null; charging: boolean | null; waterMl: number }>({ debtMin: null, batteryPct: null, charging: null, waterMl: 0 });
+  useEffect(() => {
+    void Promise.resolve().then(() => bound.whoopSleepDebt()).then((d) => setExtra((e) => ({ ...e, debtMin: d.ok ? d.debtMin : null })), () => undefined);
+    void Promise.resolve().then(() => bound.noopBatteryHistory(1)).then((b) => { const last = b[b.length - 1]; if (last) setExtra((e) => ({ ...e, batteryPct: last.soc, charging: last.charging })); }, () => undefined);
+    void Promise.resolve().then(() => bound.noopIntakeLog()).then((rows) => setExtra((e) => ({ ...e, waterMl: intakeToday(rows).waterMl })), () => undefined);
+  }, []);
+  const alerts = inAppAlerts({ stress: stress.state === "live" ? stress.value : null, illness: ill.state === "live" ? ill.value : null, ...extra, hour: Number(new Date().toLocaleString("en-GB", { hour: "2-digit", hour12: false, timeZone: "Asia/Tokyo" })) }).filter((a) => prefs[a.id as keyof typeof prefs] !== false);
   return (
     <div className="fx" data-tab="data">
       <Card title="Notifications" accessory={<Bell aria-hidden="true" />}>
         <p className="fx-muted">Shown here inside Amara only. Nothing is sent to your phone or the internet.</p>
+        <NotifPrefs prefs={prefs} onChange={setPref} />
         {alerts.length === 0 ? <p className="fx-muted">Nothing needs you right now.</p> : <ul className="fx-list" aria-label="Notifications">{alerts.map((a) => <li key={a.id} className="fx-item"><div className="fx-item__head"><h3 className="fx-item__title">{a.title}</h3><Badge tone={a.tone}>{a.tone === "danger" ? "Important" : "Heads-up"}</Badge></div><p className="fx-item__facts">{a.body}</p></li>)}</ul>}
       </Card>
       <Card title="Data sources and Apple Health">
@@ -282,6 +290,7 @@ export function DataPanel() {
         </div>
       </Card>
       <FusedCard />
+      <FusedDayCard />
       <AutomationsCard strapOn={!!strapOn} />
       <Card title="What Amara can and can't do yet">
         <ul className="fx-legend fx-legend--list">
@@ -291,14 +300,10 @@ export function DataPanel() {
           <li>Coach, Mi Band and anything needing the internet are left out on purpose.</li>
         </ul>
       </Card>
-      <Card title="Test Centre">
-        <Figures className="fx-figures">
-          <Figure label="NOOP scoring helper" value={helper} />
-          <Figure label="Strap sync" value={strapOn ? "On" : "Off (NOOP owns the strap)"} />
-          <Figure label="Stress engine" value={stress.state === "live" ? "OK" : stress.state} />
-          <Figure label="Illness engine" value={ill.state === "live" ? "OK" : ill.state} />
-        </Figures>
-      </Card>
+      <TestCentreCard />
+      <IntelligenceCard />
+      <SettingsCard />
+      <BackupCard />
     </div>
   );
 }

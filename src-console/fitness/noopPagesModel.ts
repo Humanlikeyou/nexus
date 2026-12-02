@@ -133,11 +133,12 @@ export function intervalAt(p: IntervalPlan, elapsed: number) {
 
 // ── In-app notifications (NOOP's alerts, shown inside Amara only; nothing is sent anywhere) ──
 export type Alert = { id: string; tone: "warning" | "danger" | "neutral"; title: string; body: string };
-export function inAppAlerts(x: { stress: StressView | null; illness: IllnessView | null; debtMin?: number | null; waterMl?: number; hour?: number }): Alert[] {
+export function inAppAlerts(x: { stress: StressView | null; illness: IllnessView | null; debtMin?: number | null; waterMl?: number; hour?: number; batteryPct?: number | null; charging?: boolean | null }): Alert[] {
   const out: Alert[] = [];
   if (x.illness && !x.illness.learning && (x.illness.level === "mild" || x.illness.level === "raised" || x.illness.level === "alreadyUnwell")) out.push({ id: "illness", tone: x.illness.tone === "danger" ? "danger" : "warning", title: `Illness watch: ${x.illness.levelWord}`, body: x.illness.copy ?? "Your body signals moved away from your usual range." });
   if (x.stress?.sustained) out.push({ id: "stress", tone: "warning", title: "Stress has stayed high", body: "The last three hours read high. A short Breathe session might help." });
   if (x.debtMin != null && x.debtMin >= 120) out.push({ id: "debt", tone: "warning", title: "Sleep debt is building", body: `About ${Math.round(x.debtMin / 60)} h behind your sleep need.` });
+  if (x.batteryPct != null && x.batteryPct <= 20 && !x.charging) out.push({ id: "battery", tone: "warning", title: "Strap battery low", body: `${Math.round(x.batteryPct)}% left. Charge it before bed so tonight's sleep is recorded.` });
   if ((x.hour ?? 0) >= 15 && (x.waterMl ?? 0) < 500) out.push({ id: "water", tone: "neutral", title: "Drink some water", body: "Less than 500 ml logged so far today." });
   return out;
 }
@@ -164,3 +165,47 @@ export function relationWords(r: number | null, aLabel: string, bLabel: string, 
   if (!strength) return `${aLabel} and ${when} don't move together.`;
   return `When ${aLabel.toLowerCase()} is higher, ${when.toLowerCase()} tends to be ${r > 0 ? "higher" : "lower"} (${strength}, r = ${r.toFixed(2)}).`;
 }
+
+// ── Trends CSV export (one row per day, one column per metric) ──
+export function trendsCsv(cols: Array<{ key: string; points: Array<{ day: string; value: number | null }> }>): string {
+  const days = new Set<string>();
+  const by = cols.map((c) => { const m = new Map<string, number | null>(); for (const p of c.points) { m.set(p.day, p.value); days.add(p.day); } return m; });
+  const cell = (v: number | null | undefined) => (v == null || !Number.isFinite(v) ? "" : String(Math.round(v * 1000) / 1000));
+  const lines = [["day", ...cols.map((c) => c.key)].join(",")];
+  for (const d of [...days].sort()) lines.push([d, ...by.map((m) => cell(m.get(d)))].join(","));
+  return `${lines.join("\n")}\n`;
+}
+
+// ── Compare overlay: scale each series to 0..1 on its own range so both fit one chart ──
+export function normalise(values: number[]): number[] {
+  const lo = Math.min(...values), hi = Math.max(...values);
+  return values.map((v) => (hi === lo ? 0.5 : (v - lo) / (hi - lo)));
+}
+
+// ── Explore: friendly names for NOOP's metric keys ──
+const KEY_WORDS: Record<string, string> = {
+  totalSleepMin: "Sleep (min)", efficiency: "Sleep efficiency", deepMin: "Deep sleep (min)", remMin: "REM sleep (min)", lightMin: "Light sleep (min)",
+  disturbances: "Disturbances", restingHr: "Resting heart rate", avgHrv: "HRV", recovery: "Recovery", strain: "Effort", exerciseCount: "Workouts",
+  spo2Pct: "Blood oxygen", skinTempDevC: "Skin temp vs normal", respRateBpm: "Respiratory rate", steps: "Steps", activeKcalEst: "Active energy",
+  avgSdnn: "HRV (SDNN)", skinTempC: "Skin temperature", fitness_age: "Fitness age", vo2max_est: "VO2max", body_age: "Body age", vitality: "Vitality",
+  sleep_performance: "Sleep performance",
+};
+export const keyLabel = (k: string) => KEY_WORDS[k] ?? k.replace(/[_.]+/g, " ").replace(/([a-z])([A-Z])/g, "$1 $2").replace(/^\w/, (c) => c.toUpperCase());
+
+// ── Notification preferences (kept in this browser profile; nothing is sent) ──
+export const NOTIF_KINDS = [
+  { id: "illness", label: "Illness watch" }, { id: "stress", label: "Stress stayed high" }, { id: "debt", label: "Sleep debt building" },
+  { id: "water", label: "Drink some water" }, { id: "battery", label: "Strap battery low" },
+] as const;
+export type NotifId = (typeof NOTIF_KINDS)[number]["id"];
+export const NOTIF_KEY = "amara.noop.notifications";
+export function notifPrefs(raw: string | null): Record<NotifId, boolean> {
+  const base = Object.fromEntries(NOTIF_KINDS.map((k) => [k.id, true])) as Record<NotifId, boolean>;
+  try { const o = raw ? (JSON.parse(raw) as Record<string, unknown>) : {}; for (const k of NOTIF_KINDS) if (typeof o[k.id] === "boolean") base[k.id] = o[k.id] as boolean; } catch { /* defaults */ }
+  return base;
+}
+
+// ── Settings NOOP lets you change (Amara's copy) ──
+export const EDITABLE_PREFIXES = ["profile.", "units.", "notif.", "sleep.", "lucidDream.", "strain.", "hydration.", "caffeine."];
+export const editableSettings = (m: Record<string, unknown>) =>
+  Object.entries(m).filter(([k, v]) => EDITABLE_PREFIXES.some((p) => k.startsWith(p)) && (typeof v === "boolean" || typeof v === "number" || typeof v === "string")).sort(([a], [b]) => a.localeCompare(b)) as Array<[string, boolean | number | string]>;

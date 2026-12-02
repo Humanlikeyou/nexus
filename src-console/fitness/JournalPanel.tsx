@@ -3,6 +3,7 @@ import { Card, Figure, Figures, Meter, SegmentedControl } from "../ui";
 import { useLoad } from "./noopData";
 import { journalHabits, loadJournal } from "./noopMore";
 import { PanelState } from "./PanelState";
+import { WhatMovesYouCard } from "./MorePages";
 
 const RANGE = [{ value: "30", label: "Month" }, { value: "90", label: "3 months" }, { value: "365", label: "Year" }] as const;
 type Range = (typeof RANGE)[number]["value"];
@@ -40,6 +41,7 @@ export function JournalPanel() {
           </>
         )}
       </Card>
+      <WhatMovesYouCard />
     </div>
   );
 }

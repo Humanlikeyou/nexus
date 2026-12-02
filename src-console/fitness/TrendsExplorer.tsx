@@ -5,6 +5,7 @@ import { deltaWords, usualRange } from "../ui/charts/chartMath";
 import type { NoopMetricKey } from "../types";
 import { loadTrends, useLoad, type TrendsData } from "./noopData";
 import { PanelState, SampleTag } from "./PanelState";
+import { TrendsCsvButton } from "./MorePages";
 import { METRICS, METRIC_BY_KEY, RANGES, endDay, formatValue, metricStats, windowSeries, withUnit, type MetricDef, type RangeValue } from "./trendsModel";
 
 const short = (day: string) => new Date(`${day}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
@@ -49,7 +50,7 @@ export function TrendsExplorer() {
   const def = METRIC_BY_KEY[metric];
   return (
     <div className="fx" data-tab="trends">
-      <Card title="Trends" accessory={load.state === "sample" ? <SampleTag /> : undefined}>
+      <Card title="Trends" accessory={<>{load.state === "sample" && <SampleTag />}{data && <TrendsCsvButton data={data} />}</>}>
         {!data && <PanelState load={load} what="trends" emptyHint="Charts appear after your strap has synced a few days." onRetry={retry} />}
         {data && (
           <>
