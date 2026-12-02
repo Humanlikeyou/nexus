@@ -25,9 +25,10 @@ import { LucidPanel } from "../fitness/LucidPanel";
 import { TrendsExplorer } from "../fitness/TrendsExplorer";
 import { ComparePanel } from "../fitness/ComparePanel";
 import { ExplorePanel, IntelligenceCard, NapForm } from "../fitness/MorePages";
-import { AddWorkoutCard, BreathePanel, HealthMonitorPanel, JournalLogCard, LabBookPanel, StressPanel } from "../fitness/NoopPages";
+import { AddWorkoutCard, HealthMonitorPanel, JournalLogCard, LabBookPanel, StressPanel } from "../fitness/NoopPages";
 import { NapsCard, SleepRows, TodayRow, type HealthGo } from "../fitness/HealthRound2";
 import { ConsistencyCard } from "../fitness/SleepRound2Cards";
+import { BreatheStudio, HpPage, MonitorScene, SleepScene, StressScene, TrendsScene, WorkoutsScene } from "../fitness/Round3";
 import { tabHeadline, useBodyHeadlineData, type HeadlineSection, type TabHeadline } from "../fitness/tabHeadline";
 import "../fitness/fitness.css";
 import "./HealthScreen.css";
@@ -325,22 +326,25 @@ function FitnessReady({ health, headerFor, onOpen }: { health: NoopHealthSnapsho
       {tab === "body" && <SegmentedControl className="hx-sub" label="Body section" size="small" value={body} options={BODY_SECTIONS} onChange={setBody} />}
       {tab === "insights" && <SegmentedControl className="hx-sub" label="Insights section" size="small" value={ins} options={INSIGHT_SECTIONS} onChange={setIns} />}
       {/* Taisun (Dec 2): the Fitness take shows on Today only; Sleep, Body and Insights don't repeat it. */}
-      {tab === "sleep" && <>
+      {/* design-1202 round 3 (Taisun approved, Dec 2): a premium scene leads each page; the panels under it are unchanged. */}
+      {tab === "sleep" && <HpPage domain="sleep" label="Sleep">
+        <SleepScene health={health} />
         <SleepDetailPanel days={fitnessDays(health)} extras={false} />
         <SleepRows />
         <ConsistencyCard />
         <div className="hx-row hx-row--g2"><NapsCard><NapForm /></NapsCard><LucidPanel /></div>
-      </>}
-      {tab === "body" && body === "workouts" && <><WorkoutsPanel /><AddWorkoutCard /></>}
-      {tab === "body" && body === "stress" && <StressPanel />}
-      {tab === "body" && body === "health" && <HealthMonitorPanel />}
-      {tab === "body" && body === "breathe" && <BreathePanel />}
-      {tab === "insights" && ins === "trends" && <>
+      </HpPage>}
+      {tab === "body" && body === "workouts" && <HpPage domain="effort" label="Workouts"><WorkoutsScene days={days} /><WorkoutsPanel /><AddWorkoutCard /></HpPage>}
+      {tab === "body" && body === "stress" && <HpPage domain="stress" label="Stress"><StressScene onBreathe={() => setBody("breathe")} /><StressPanel /></HpPage>}
+      {tab === "body" && body === "health" && <HpPage domain="charge" label="Health monitor"><MonitorScene days={days} /><HealthMonitorPanel /></HpPage>}
+      {tab === "body" && body === "breathe" && <BreatheStudio />}
+      {tab === "insights" && ins === "trends" && <HpPage domain="charge" label="Trends">
+        <TrendsScene days={days} />
         <SegmentedControl label="Trends mode" size="small" value={mode} options={TREND_MODES} onChange={setMode} />
         {mode === "one" && <TrendsExplorer />}
         {mode === "two" && <ComparePanel />}
         {mode === "all" && <ExplorePanel />}
-      </>}
+      </HpPage>}
       {tab === "insights" && ins === "moves" && <><JournalPanel /><JournalLogCard /><IntelligenceCard /></>}
       {tab === "insights" && ins === "lab" && <LabBookPanel />}
       {tab === "today" && <>
