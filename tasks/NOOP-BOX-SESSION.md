@@ -125,3 +125,23 @@ The bundle `/workspace/nexus/noop-integration/offline/box-commits-r3.bundle` hol
 - Gates (`noop-offline/gates-r3b.log`): sidecar build (noop-score 1.1.0), cargo --lib 2155 passed, bindings unchanged, tsc, eslint, vitest 3114 passed / 9 skipped, neuro 21, check:secrets, `tauri build --bundles app`, scoring check (SyntheticExportZipTests) — all green. Score match on real data (21/21 days, 28/28 sleeps, 21/21 Charge rows) and the idempotent real backfill were done earlier with the same 1.1.0 helper.
 - Installed 21:57 JST with the 19:13 pattern: rollback `~/projects/nexus-proposals/rollback-20261202-215715/Amara OS.app`, old app at `/Applications/Amara OS.app.old-install-20261202-215715`, launched once (pid 24573). NOOP (pid 69806) untouched.
 - Still left: the strap takeover (B2) and Test Centre strap tests, WHOOP export import (not wired in NOOP), the macOS notification permission prompt on the first notice, and the manual dialog checks above.
+
+## Round 4 build (design-1202, Dec 2 late, Taisun's picks 1a, 2a, 3b, 4a, 5b, 6a and t406u)
+Base `6d29992`. Local commits only, NEXUS_OUTBOUND_DISABLED=1.
+- 1a: Fitness tabs are Today · Sleep · Training · Body · Insights · Mind ↗. Training = Sessions / Plans / Library:
+  strap, plan and imported sessions in one list (a linked plan replaces its strap twin), Log a workout in a sheet.
+  WorkoutsPanel and the separate Workout page are gone; the fitness/workout route opens Training.
+- Sleep: Sleep vs need beside the body-clock dial, compact Naps card with an Add a nap sheet. 6a: Lucid hidden until a lucid night.
+- 5b: Last 14 days lives in Insights › Trends; Sleep › Last 14 nights and Today's More drawer removed.
+- 3b: Summary cards restyled premium (`data-summary="premium"`), gauges kept faint.
+- 2a: Mind × Body overview = Readiness, Focus drivers, Session body context; no take.
+- 4a: Health data is the only home for strap, store and imports; Devices has one WHOOP row with Open Health data;
+  health alerts in Notifications, health backup in Backup.
+- t406u: in-house macOS-style Select (vibrancy menu, or segmented for 2–4 short choices), Popover, Sheet and fields,
+  used app-wide. No Radix (removed per CLAUDE.md), no new dependency.
+- Fix: a failed roadmap read no longer re-reads on every render (froze Life › Dates under the e2e mock).
+
+Linux gates: tsc, eslint, vite build pass; vitest 3119 pass, 1 fail (stageH, macOS-only); Playwright light + dark
+(navy runs inside fitness-round3/round4) 843 pass, 14 skipped; the 3 failures from that run (Voice picker value,
+a Backup first-run timeout under load) pass on rerun after the Voice fix. Screenshots: design-1202-health/round4/build/.
+Mac still needs: cargo, vitest, e2e, then a reinstall with Taisun's OK.
