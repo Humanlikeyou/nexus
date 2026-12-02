@@ -148,6 +148,8 @@ pub fn run() {
         .setup(|app| {
             // A process cannot resume an in-flight Hermes child after restart.
             let _ = terrence_actions::reconcile_interrupted_conversations();
+            // NOOP integration: Amara's own WHOOP strap sync, in-app (no LaunchAgent). No-op unless every gate holds.
+            commands::whoop::sync::start_background();
             // 0052: settle executions a quit or crash interrupted (read-back only, never a re-run).
             std::thread::spawn(commands::execution::recover_on_startup);
             // Completion 2026-11-27: read-back reconciliation every 15 minutes while the app runs.
@@ -305,6 +307,18 @@ pub fn run() {
             commands::neuro_training::neuro_training_trends,
             commands::noop_rr::noop_session_hrv,
             commands::noop_rr::noop_rr_status,
+            commands::whoop::noop_import_history,
+            commands::whoop::noop_import_last,
+            commands::whoop::extra::noop_journal,
+            commands::whoop::extra::noop_battery_history,
+            commands::whoop::extra::noop_store_summary,
+            commands::whoop::extra::noop_lucid_summary,
+            commands::whoop::extra::noop_settings_import,
+            commands::whoop::extra::noop_settings,
+            commands::whoop::sync::whoop_sync_status,
+            commands::whoop::sync::whoop_sync_start,
+            commands::whoop::sync::whoop_take_strap,
+            commands::whoop::sync::whoop_give_strap_back,
             commands::business_workspace::commands::business_list,
             commands::business_workspace::commands::business_create,
             commands::business_workspace::commands::business_update,

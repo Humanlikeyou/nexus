@@ -767,3 +767,24 @@ fn core_counts_as_light_in_the_totals_as_in_the_hypnogram() {
     let dict = decode_sleep_stage_minutes(Some(r#"{"core":200,"deep":50}"#)).unwrap();
     assert_eq!(dict.light, 200.0);
 }
+
+#[test]
+fn pick_store_prefers_amara_only_when_it_owns_or_noop_is_gone() {
+    let d = std::env::temp_dir().join(format!("pick-store-{}", uuid::Uuid::new_v4()));
+    std::fs::create_dir_all(&d).unwrap();
+    let amara = d.join("whoop.sqlite");
+    let noop = d.join("noop.sqlite");
+    let found = || Ok((NoopStoreKind::AppSupport, noop.clone()));
+    // No Amara store yet: NOOP as before.
+    assert_eq!(pick_store(found(), false, Some(amara.clone()), true).unwrap().0, NoopStoreKind::AppSupport);
+    std::fs::write(&amara, b"").unwrap();
+    // Parity weeks: NOOP still owns the strap, so NOOP's fresher store is read.
+    assert_eq!(pick_store(found(), false, Some(amara.clone()), false).unwrap().0, NoopStoreKind::AppSupport);
+    // Amara owns the strap: Amara's store.
+    assert_eq!(pick_store(found(), false, Some(amara.clone()), true).unwrap().0, NoopStoreKind::Amara);
+    // NOOP deleted: Amara's store.
+    assert_eq!(pick_store(Err("gone".into()), false, Some(amara.clone()), false).unwrap().0, NoopStoreKind::Amara);
+    // NOOP_DB_PATH always wins.
+    assert_eq!(pick_store(Ok((NoopStoreKind::Explicit, noop.clone())), true, Some(amara.clone()), true).unwrap().0, NoopStoreKind::Explicit);
+    let _ = std::fs::remove_dir_all(d);
+}

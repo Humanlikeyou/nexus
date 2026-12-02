@@ -1,0 +1,330 @@
+//! Read-only views of NOOP data Amara didn't read before: journal, Lucid dream events, battery history,
+//! the store's table summary, and NOOP's settings (imported once into Amara, secrets excluded).
+//! Every read goes through `noop::resolve_store_path` (Amara's own store once imported/owned).
+
+use rusqlite::{params, Connection, OpenFlags};
+use serde::Serialize;
+use std::path::{Path, PathBuf};
+
+fn open_ro(p: &Path) -> Result<Connection, String> {
+    let c = Connection::open_with_flags(p, OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NO_MUTEX)
+        .map_err(|_| "The health store could not be opened.".to_string())?;
+    c.busy_timeout(std::time::Duration::from_secs(2)).ok();
+    Ok(c)
+}
+
+fn store() -> Result<PathBuf, String> {
+    super::super::noop::resolve_store_path()
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct JournalEntry {
+    pub day: String,
+    pub question: String,
+    pub answered_yes: bool,
+    pub notes: Option<String>,
+    pub numeric_value: Option<f64>,
+}
+
+pub(crate) fn journal_in(p: &Path, days: u32) -> Result<Vec<JournalEntry>, String> {
+    let c = open_ro(p)?;
+    let mut st = c
+        .prepare(
+            "SELECT day, question, answeredYes, notes, numericValue FROM journal
+             WHERE day >= date('now', ?1) ORDER BY day DESC, question LIMIT 5000",
+        )
+        .map_err(|_| "The journal is not in this store.".to_string())?;
+    let rows = st
+        .query_map(params![format!("-{} days", days.clamp(1, 3650))], |r| {
+            Ok(JournalEntry {
+                day: r.get(0)?,
+                question: r.get(1)?,
+                answered_yes: r.get::<_, i64>(2)? != 0,
+                notes: r.get(3)?,
+                numeric_value: r.get(4)?,
+            })
+        })
+        .map_err(|e| e.to_string())?;
+    rows.collect::<Result<_, _>>().map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+#[specta::specta]
+pub async fn noop_journal(days: Option<u32>) -> Result<Vec<JournalEntry>, String> {
+    let p = store()?;
+    tauri::async_runtime::spawn_blocking(move || journal_in(&p, days.unwrap_or(90))).await.map_err(|e| e.to_string())?
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct BatteryPoint {
+    pub ts: i64,
+    pub soc: Option<f64>,
+    pub charging: Option<bool>,
+}
+
+pub(crate) fn battery_in(p: &Path, days: u32) -> Result<Vec<BatteryPoint>, String> {
+    let c = open_ro(p)?;
+    let since = chrono::Utc::now().timestamp() - days.clamp(1, 90) as i64 * 86_400;
+    let mut st = c
+        .prepare("SELECT ts, soc, charging FROM battery WHERE ts >= ?1 ORDER BY ts LIMIT 20000")
+        .map_err(|e| e.to_string())?;
+    let rows = st
+        .query_map([since], |r| Ok(BatteryPoint { ts: r.get(0)?, soc: r.get(1)?, charging: r.get(2)? }))
+        .map_err(|e| e.to_string())?;
+    rows.collect::<Result<_, _>>().map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+#[specta::specta]
+pub async fn noop_battery_history(days: Option<u32>) -> Result<Vec<BatteryPoint>, String> {
+    let p = store()?;
+    tauri::async_runtime::spawn_blocking(move || battery_in(&p, days.unwrap_or(14))).await.map_err(|e| e.to_string())?
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct StoreTable {
+    pub name: String,
+    /// Approximate (largest rowid): instant on the 7-million-row sample tables.
+    pub rows: i64,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct StoreSummary {
+    /// "amara" when Amara reads its own store, "noop" while it still reads NOOP's.
+    pub owner: String,
+    pub bytes: i64,
+    pub tables: Vec<StoreTable>,
+}
+
+pub(crate) fn summary_in(p: &Path, owner: &str) -> Result<StoreSummary, String> {
+    let c = open_ro(p)?;
+    let names: Vec<String> = {
+        let mut st = c
+            .prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name <> 'grdb_migrations' ORDER BY name")
+            .map_err(|e| e.to_string())?;
+        let r = st.query_map([], |r| r.get(0)).map_err(|e| e.to_string())?;
+        r.collect::<Result<_, _>>().map_err(|e| e.to_string())?
+    };
+    let mut tables = Vec::new();
+    for n in names {
+        // MAX(rowid) is instant on huge tables; WITHOUT ROWID tables fall back to count(*).
+        let rows = c
+            .query_row(&format!("SELECT COALESCE(MAX(rowid), 0) FROM \"{n}\""), [], |r| r.get(0))
+            .or_else(|_| c.query_row(&format!("SELECT count(*) FROM \"{n}\""), [], |r| r.get(0)))
+            .unwrap_or(0);
+        tables.push(StoreTable { name: n, rows });
+    }
+    let bytes = std::fs::metadata(p).map(|m| m.len() as i64).unwrap_or(0);
+    Ok(StoreSummary { owner: owner.into(), bytes, tables })
+}
+
+#[tauri::command]
+#[specta::specta]
+pub async fn noop_store_summary() -> Result<StoreSummary, String> {
+    let p = store()?;
+    let owner = if p == super::super::noop::amara_store_path() { "amara" } else { "noop" };
+    tauri::async_runtime::spawn_blocking(move || summary_in(&p, owner)).await.map_err(|e| e.to_string())?
+}
+
+// ── Lucid dream events (NOOP's jsonl log) ──
+
+#[derive(Debug, Clone, Default, PartialEq, Serialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct LucidNight {
+    pub session_id: String,
+    pub sleep_onset: Option<i64>,
+    pub cues: i64,
+    pub rem_episodes: i64,
+    pub arousals: i64,
+    pub last_stop_reason: Option<String>,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Serialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct LucidSummary {
+    pub events: i64,
+    pub cues_sent: i64,
+    pub tests_sent: i64,
+    pub nights: Vec<LucidNight>,
+}
+
+/// Lucid logs: Amara's imported copy first, then NOOP's own (read-only).
+fn lucid_paths() -> Vec<PathBuf> {
+    let mut v = vec![crate::app_paths::data_dir().join("health").join("lucid_dream_events.jsonl")];
+    if let Some(h) = dirs::home_dir() {
+        for d in ["com.noopapp.noop.lucid-preview", "com.noopapp.noop"] {
+            v.push(h.join("Library/Application Support").join(d).join("lucid_dream_events.jsonl"));
+        }
+    }
+    v
+}
+
+pub(crate) fn lucid_from(text: &str) -> LucidSummary {
+    let mut s = LucidSummary::default();
+    let mut nights: std::collections::BTreeMap<String, LucidNight> = Default::default();
+    for line in text.lines() {
+        let Ok(v) = serde_json::from_str::<serde_json::Value>(line) else { continue };
+        s.events += 1;
+        let ev = v.get("event").and_then(|e| e.as_str()).unwrap_or("");
+        if ev == "manual_test_sent" {
+            s.tests_sent += 1;
+        }
+        let Some(id) = v.get("sleepSessionID").and_then(|e| e.as_str()) else { continue };
+        let n = nights.entry(id.to_string()).or_insert_with(|| LucidNight { session_id: id.into(), ..Default::default() });
+        n.sleep_onset = v.get("sleepOnset").and_then(|x| x.as_i64()).or(n.sleep_onset);
+        match ev {
+            "cue_sent" => {
+                n.cues += 1;
+                s.cues_sent += 1;
+            }
+            "rem_episode_ended" => n.rem_episodes += 1,
+            "probable_arousal" => n.arousals += 1,
+            _ => {}
+        }
+        if let Some(r) = v.get("stopReason").and_then(|x| x.as_str()) {
+            n.last_stop_reason = Some(r.into());
+        }
+    }
+    let mut list: Vec<_> = nights.into_values().collect();
+    list.sort_by(|a, b| b.sleep_onset.cmp(&a.sleep_onset));
+    list.truncate(60);
+    s.nights = list;
+    s
+}
+
+#[tauri::command]
+#[specta::specta]
+pub async fn noop_lucid_summary() -> Result<LucidSummary, String> {
+    tauri::async_runtime::spawn_blocking(|| {
+        let p = lucid_paths().into_iter().find(|p| p.is_file()).ok_or("No Lucid dream log yet.")?;
+        let t = std::fs::read_to_string(p).map_err(|_| "The Lucid dream log could not be read.".to_string())?;
+        Ok(lucid_from(&t))
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+// ── NOOP settings (UserDefaults) → Amara, secrets excluded ──
+
+const KEEP_PREFIXES: &[&str] = &[
+    "lucidDream.", "behavior.", "inactivity.", "notif.", "profile.", "units.", "sleep.", "today.", "windDown.",
+    "caffeine.", "journal.", "breathe.", "noop.hydration", "noopAutoDetectWorkouts", "noopPowerSaving",
+    "clockFormatPreference", "theme.appearance", "chart.style", "selectedWhoopModel", "noopRhythm",
+];
+const DENY_WORDS: &[&str] = &["ai.", "auth", "token", "secret", "password", "apikey", "api_key", "header", "baseurl"];
+
+pub(crate) fn keep_key(k: &str) -> bool {
+    let l = k.to_ascii_lowercase();
+    KEEP_PREFIXES.iter().any(|p| k.starts_with(p)) && !DENY_WORDS.iter().any(|w| l.contains(w))
+}
+
+pub(crate) fn settings_from_plist(v: &plist::Value) -> serde_json::Map<String, serde_json::Value> {
+    let mut out = serde_json::Map::new();
+    if let Some(d) = v.as_dictionary() {
+        for (k, val) in d {
+            if !keep_key(k) || matches!(val, plist::Value::Data(_)) {
+                continue;
+            }
+            if let Ok(j) = serde_json::to_value(val) {
+                out.insert(k.clone(), j);
+            }
+        }
+    }
+    out
+}
+
+fn settings_path() -> PathBuf {
+    crate::app_paths::data_dir().join("health").join("noop-settings.json")
+}
+
+/// Copies NOOP's non-secret settings and the Lucid log into Amara's health folder. Reads only.
+pub(crate) fn import_settings_core(home: &Path, health: &Path) -> Result<usize, String> {
+    let prefs = ["com.noopapp.noop.lucid-preview", "com.noopapp.noop"]
+        .iter()
+        .map(|d| home.join("Library/Preferences").join(format!("{d}.plist")))
+        .find(|p| p.is_file())
+        .ok_or("NOOP's settings file was not found.")?;
+    let v = plist::Value::from_file(&prefs).map_err(|_| "NOOP's settings could not be read.".to_string())?;
+    let map = settings_from_plist(&v);
+    std::fs::create_dir_all(health).map_err(|e| e.to_string())?;
+    std::fs::write(health.join("noop-settings.json"), serde_json::to_vec_pretty(&map).unwrap_or_default()).map_err(|e| e.to_string())?;
+    for d in ["com.noopapp.noop.lucid-preview", "com.noopapp.noop"] {
+        let src = home.join("Library/Application Support").join(d).join("lucid_dream_events.jsonl");
+        if src.is_file() {
+            std::fs::copy(&src, health.join("lucid_dream_events.jsonl")).map_err(|e| e.to_string())?;
+            break;
+        }
+    }
+    Ok(map.len())
+}
+
+#[tauri::command]
+#[specta::specta]
+pub async fn noop_settings_import() -> Result<usize, String> {
+    let home = dirs::home_dir().ok_or("No home folder.")?;
+    let health = crate::app_paths::data_dir().join("health");
+    tauri::async_runtime::spawn_blocking(move || import_settings_core(&home, &health)).await.map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+#[specta::specta]
+pub async fn noop_settings() -> Result<std::collections::BTreeMap<String, serde_json::Value>, String> {
+    let t = std::fs::read(settings_path()).map_err(|_| "NOOP's settings haven't been imported yet.".to_string())?;
+    serde_json::from_slice(&t).map_err(|_| "The imported settings file is damaged.".to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn secrets_never_cross_and_settings_do() {
+        assert!(keep_key("lucidDream.enabled"));
+        assert!(keep_key("profile.heightCm"));
+        assert!(!keep_key("ai.customAuthHeader"));
+        assert!(!keep_key("ai.provider"));
+        assert!(!keep_key("noop.acceptedTermsAt"));
+        let mut d = plist::Dictionary::new();
+        d.insert("lucidDream.enabled".into(), plist::Value::Boolean(true));
+        d.insert("ai.customAuthHeader".into(), plist::Value::String("x".into()));
+        d.insert("profile.waistCm".into(), plist::Value::Real(80.0));
+        d.insert("today.blob".into(), plist::Value::Data(vec![1]));
+        let m = settings_from_plist(&plist::Value::Dictionary(d));
+        assert_eq!(m.len(), 2);
+        assert!(!m.contains_key("ai.customAuthHeader"));
+    }
+
+    #[test]
+    fn lucid_log_summarises_nights() {
+        let t = r#"{"event":"cue_sent","sleepSessionID":"1","sleepOnset":10,"timestamp":11}
+{"event":"rem_episode_ended","sleepSessionID":"1","timestamp":12}
+{"event":"probable_arousal","sleepSessionID":"2","sleepOnset":20,"stopReason":"strap not worn"}
+{"event":"manual_test_sent","timestamp":3}
+not json"#;
+        let s = lucid_from(t);
+        assert_eq!((s.events, s.cues_sent, s.tests_sent), (4, 1, 1));
+        assert_eq!(s.nights[0].session_id, "2");
+        assert_eq!(s.nights[1].cues, 1);
+    }
+
+    #[test]
+    fn journal_battery_and_summary_read_a_store() {
+        let d = std::env::temp_dir().join(format!("amara-extra-{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir_all(&d).unwrap();
+        let p = d.join("s.sqlite");
+        let c = super::super::store::open_rw(&p).unwrap();
+        c.execute_batch(r#"CREATE TABLE "journal" ("deviceId" TEXT NOT NULL, "day" TEXT NOT NULL, "question" TEXT NOT NULL, "answeredYes" INTEGER NOT NULL, "notes" TEXT, "numericValue" DOUBLE, PRIMARY KEY ("deviceId", "day", "question"));"#).unwrap();
+        c.execute("INSERT INTO journal VALUES ('my-whoop', date('now'), 'Caffeine', 1, NULL, 2.0)", []).unwrap();
+        c.execute("INSERT INTO battery (deviceId, ts, soc) VALUES ('my-whoop', strftime('%s','now'), 55.0)", []).unwrap();
+        drop(c);
+        assert_eq!(journal_in(&p, 30).unwrap()[0].question, "Caffeine");
+        assert_eq!(battery_in(&p, 1).unwrap()[0].soc, Some(55.0));
+        let s = summary_in(&p, "amara").unwrap();
+        assert!(s.tables.iter().any(|t| t.name == "journal" && t.rows == 1));
+        let _ = std::fs::remove_dir_all(d);
+    }
+}

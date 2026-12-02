@@ -1,0 +1,373 @@
+//! Amara's own WHOOP 4.0 strap connection and sync (replaces NOOP's BLE layer).
+//!
+//! In-app background loop, no LaunchAgent: while Amara runs and the gates hold, it connects to the
+//! strap, runs NOOP's connect sequence once per connection (battery confirm write, hello, SET_CLOCK in
+//! both forms, R10/R11 raw stream off), offloads history chunk by chunk (each chunk banked in one
+//! transaction BEFORE the HISTORY_END ack, so the strap only trims what Amara has stored), then stays
+//! connected for live heart rate, battery and events, reconnecting with backoff.
+//!
+//! Gates, all required, checked before any Bluetooth call:
+//! 1. `STRAP_SYNC_ENABLED` (compile-time; flip only with Taisun's words in docs/decisions/),
+//! 2. the `whoop-owner` marker in the data folder says `amara` (written by `whoop_take_strap`, behind the
+//!    native approval dialog),
+//! 3. NOOP.app is not running (a strap pairs with one app at a time; an unreadable process list counts
+//!    as running).
+//! Health values are never logged; the log carries counts and states only.
+
+use super::protocol::{self as p, Cmd, Packet, Reassembler};
+use super::store;
+use btleplug::api::{Central, CharPropFlags, Manager as _, Peripheral as _, ScanFilter, WriteType};
+use btleplug::platform::{Manager, Peripheral};
+use futures::StreamExt;
+use serde::Serialize;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::Duration;
+
+/// The gate. Flip only with Taisun's words logged in docs/decisions/ (strap takeover from NOOP).
+pub const STRAP_SYNC_ENABLED: bool = false;
+pub const DEVICE_ID: &str = "my-whoop";
+const OWNER_MARKER: &str = "whoop-owner";
+const SCAN_FOR: Duration = Duration::from_secs(20);
+const IDLE_LIMIT: Duration = Duration::from_secs(45);
+const RETRY_MIN: Duration = Duration::from_secs(30);
+const RETRY_MAX: Duration = Duration::from_secs(15 * 60);
+
+#[derive(Debug, Clone, Default, Serialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct WhoopSyncStatus {
+    /// off | blocked | scanning | connecting | syncing | live | waiting | error
+    pub state: String,
+    /// Why sync is off or blocked, in plain words.
+    pub reason: Option<String>,
+    pub enabled: bool,
+    pub amara_owns: bool,
+    pub noop_running: String,
+    pub last_sync_at: Option<i64>,
+    pub last_chunk_rows: Option<i64>,
+    pub chunks_this_session: i64,
+    pub battery_pct: Option<f64>,
+    pub live_bpm: Option<i64>,
+    pub live_at: Option<i64>,
+}
+
+lazy_static::lazy_static! {
+    static ref STATUS: std::sync::Mutex<WhoopSyncStatus> = std::sync::Mutex::new(WhoopSyncStatus::default());
+}
+static LOOP_RUNNING: AtomicBool = AtomicBool::new(false);
+
+fn set(f: impl FnOnce(&mut WhoopSyncStatus)) {
+    if let Ok(mut s) = STATUS.lock() {
+        f(&mut s);
+    }
+}
+
+fn log(msg: &str) {
+    super::super::unified_log::log_line("whoop_sync", super::super::unified_log::Level::Info, msg);
+}
+
+pub(crate) fn amara_owns(data: &std::path::Path) -> bool {
+    std::fs::read_to_string(data.join(OWNER_MARKER)).map(|s| s.trim() == "amara").unwrap_or(false)
+}
+
+/// The gate decision, pure for tests: `None` = may sync, `Some(reason)` = blocked.
+pub(crate) fn gate(enabled: bool, owns: bool, noop_running: &str) -> Option<&'static str> {
+    if !enabled {
+        return Some("Amara's own strap sync is built but switched off until you approve the takeover from NOOP.");
+    }
+    if !owns {
+        return Some("NOOP still owns the strap. Use \"Let Amara own the strap\" in Settings › Devices.");
+    }
+    if noop_running != "no" {
+        return Some("NOOP is open (or Amara couldn't check). Quit NOOP so Amara can connect to the strap.");
+    }
+    None
+}
+
+fn current_gate() -> Option<&'static str> {
+    let data = crate::app_paths::data_dir();
+    let owns = amara_owns(&data);
+    let running = super::super::noop_freeze::running_state(super::super::noop_freeze::live_process_paths().as_deref());
+    set(|s| {
+        s.enabled = STRAP_SYNC_ENABLED;
+        s.amara_owns = owns;
+        s.noop_running = running.to_string();
+    });
+    gate(STRAP_SYNC_ENABLED, owns, running)
+}
+
+/// Start the in-app background loop once (called from app setup and from Settings). Returns at once.
+pub fn start_background() {
+    if let Some(r) = current_gate() {
+        set(|s| {
+            s.state = if STRAP_SYNC_ENABLED { "blocked".into() } else { "off".into() };
+            s.reason = Some(r.into());
+        });
+        return;
+    }
+    if LOOP_RUNNING.swap(true, Ordering::SeqCst) {
+        return;
+    }
+    tauri::async_runtime::spawn(async {
+        let mut backoff = RETRY_MIN;
+        loop {
+            if let Some(r) = current_gate() {
+                set(|s| {
+                    s.state = "blocked".into();
+                    s.reason = Some(r.into());
+                });
+                break;
+            }
+            match session().await {
+                Ok(()) => backoff = RETRY_MIN,
+                Err(e) => {
+                    log(&format!("session ended: {e}"));
+                    set(|s| {
+                        s.state = "waiting".into();
+                        s.reason = Some(e);
+                    });
+                    backoff = (backoff * 2).min(RETRY_MAX);
+                }
+            }
+            tokio::time::sleep(backoff).await;
+        }
+        LOOP_RUNNING.store(false, Ordering::SeqCst);
+    });
+}
+
+async fn find_strap() -> Result<Peripheral, String> {
+    let manager = Manager::new().await.map_err(|_| "Bluetooth is unavailable (check the Bluetooth permission for Amara).".to_string())?;
+    let adapter = manager.adapters().await.ok().and_then(|a| a.into_iter().next()).ok_or("No Bluetooth adapter.")?;
+    adapter.start_scan(ScanFilter { services: vec![p::SERVICE] }).await.map_err(|_| "Bluetooth scan could not start.".to_string())?;
+    let deadline = tokio::time::Instant::now() + SCAN_FOR;
+    let found = loop {
+        if let Ok(list) = adapter.peripherals().await {
+            for per in list {
+                if let Ok(Some(props)) = per.properties().await {
+                    if props.services.contains(&p::SERVICE) {
+                        break_found(&per);
+                        let _ = adapter.stop_scan().await;
+                        return Ok(per);
+                    }
+                }
+            }
+        }
+        if tokio::time::Instant::now() > deadline {
+            break None;
+        }
+        tokio::time::sleep(Duration::from_millis(500)).await;
+    };
+    let _ = adapter.stop_scan().await;
+    found.ok_or_else(|| "The strap wasn't found nearby (is it charged and on your wrist?).".to_string())
+}
+
+fn break_found(_p: &Peripheral) {
+    set(|s| s.state = "connecting".into());
+}
+
+struct Link {
+    per: Peripheral,
+    write: btleplug::api::Characteristic,
+    seq: u8,
+}
+
+impl Link {
+    async fn send(&mut self, cmd: Cmd, payload: &[u8]) -> Result<(), String> {
+        self.seq = self.seq.wrapping_add(1);
+        let f = p::command_frame(self.seq, cmd, payload);
+        self.per.write(&self.write, &f, WriteType::WithResponse).await.map_err(|_| format!("write {cmd:?} failed"))
+    }
+}
+
+async fn session() -> Result<(), String> {
+    set(|s| {
+        s.state = "scanning".into();
+        s.reason = None;
+        s.chunks_this_session = 0;
+    });
+    let per = find_strap().await?;
+    per.connect().await.map_err(|_| "Connecting to the strap failed.".to_string())?;
+    per.discover_services().await.map_err(|_| "The strap's services could not be read.".to_string())?;
+    let chars = per.characteristics();
+    let write = chars.iter().find(|c| c.uuid == p::CMD_WRITE && c.properties.contains(CharPropFlags::WRITE)).cloned().ok_or("Not a WHOOP 4.0 strap.")?;
+    for u in [p::CMD_NOTIFY, p::EVENT_NOTIFY, p::DATA_NOTIFY] {
+        if let Some(c) = chars.iter().find(|c| c.uuid == u) {
+            per.subscribe(c).await.map_err(|_| "Subscribing to the strap failed.".to_string())?;
+        }
+    }
+    let mut notes = per.notifications().await.map_err(|_| "Strap notifications unavailable.".to_string())?;
+    let mut link = Link { per: per.clone(), write, seq: 0 };
+
+    // NOOP's connect sequence, once per connection.
+    link.send(Cmd::GetBatteryLevel, &[0]).await?; // the confirmed write that makes the link usable
+    link.send(Cmd::GetHelloHarvard, &[0]).await?;
+    let now = chrono::Utc::now().timestamp() as u32;
+    for pl in p::set_clock_payloads(now) {
+        link.send(Cmd::SetClock, &pl).await?;
+    }
+    link.send(Cmd::SendR10R11Realtime, &[0]).await?;
+    link.send(Cmd::SendHistoricalData, &[0]).await?;
+    set(|s| s.state = "syncing".into());
+
+    let path = super::super::noop::amara_store_path();
+    if let Some(dir) = path.parent() {
+        super::super::noop_freeze::ensure_private_dir(dir)?;
+    }
+    let mut conn = store::open_rw(&path).map_err(|_| "Amara's health store could not be opened.".to_string())?;
+    let mut asm: std::collections::HashMap<uuid::Uuid, Reassembler> = Default::default();
+    let mut pending: Vec<p::HistSecond> = Vec::new();
+    let mut frames: Vec<Vec<u8>> = Vec::new();
+    let mut offloading = true;
+
+    loop {
+        let limit = if offloading { IDLE_LIMIT } else { Duration::from_secs(10 * 60) };
+        let n = match tokio::time::timeout(limit, notes.next()).await {
+            Ok(Some(n)) => n,
+            Ok(None) => break,
+            Err(_) if !offloading => {
+                // Quiet live link: ask for battery (keep-alive) and pull any new history.
+                link.send(Cmd::GetBatteryLevel, &[0]).await?;
+                link.send(Cmd::SendHistoricalData, &[0]).await?;
+                offloading = true;
+                continue;
+            }
+            Err(_) => return Err("The strap went quiet during sync; will retry.".into()),
+        };
+        let now = chrono::Utc::now().timestamp();
+        for f in asm.entry(n.uuid).or_default().push(&n.value) {
+            match p::decode(&f) {
+                Packet::History(h) => {
+                    if p::plausible_ts(h.ts, now) {
+                        pending.push(h);
+                    }
+                    frames.push(f);
+                }
+                Packet::HistoryUnmapped { .. } => frames.push(f),
+                Packet::HistoryStart => {}
+                Packet::HistoryEnd { ack, .. } => {
+                    // Durable commit first; ack only after it succeeded. On failure no ack: the strap keeps it.
+                    let banked = store::bank_chunk(&mut conn, DEVICE_ID, &pending, &frames, now)
+                        .map_err(|_| "Saving a history chunk failed; the strap keeps it for next time.".to_string())?;
+                    link.send(Cmd::HistoricalDataResult, &p::history_ack_payload(&ack)).await?;
+                    let trim = u32::from_le_bytes([ack[0], ack[1], ack[2], ack[3]]) as i64;
+                    let _ = store::set_cursor(&conn, "strap_trim", trim);
+                    let rows = (banked.hr + banked.rr + banked.other) as i64;
+                    set(|s| {
+                        s.last_sync_at = Some(now);
+                        s.last_chunk_rows = Some(rows);
+                        s.chunks_this_session += 1;
+                    });
+                    pending.clear();
+                    frames.clear();
+                }
+                Packet::HistoryComplete => {
+                    offloading = false;
+                    log("history offload complete");
+                    set(|s| {
+                        s.state = "live".into();
+                        s.last_sync_at = Some(now);
+                    });
+                }
+                Packet::Realtime { ts, bpm, .. } => {
+                    if (30..=240).contains(&bpm) {
+                        let at = if p::plausible_ts(ts, now) { ts } else { now };
+                        let _ = store::bank_realtime(&conn, DEVICE_ID, at, bpm);
+                        set(|s| {
+                            s.live_bpm = Some(bpm);
+                            s.live_at = Some(at);
+                        });
+                    }
+                }
+                Packet::Battery { soc, mv, charging } => {
+                    let _ = store::bank_battery(&conn, DEVICE_ID, now, soc, mv, charging);
+                    set(|s| s.battery_pct = Some(soc));
+                }
+                Packet::Event { kind } => {
+                    let _ = store::bank_event(&conn, DEVICE_ID, now, kind);
+                }
+                Packet::Response { .. } | Packet::Other { .. } => {}
+            }
+        }
+    }
+    let _ = per.disconnect().await;
+    Err("The strap disconnected; reconnecting.".into())
+}
+
+// ── Tauri commands ──
+
+#[tauri::command]
+#[specta::specta]
+pub async fn whoop_sync_status() -> WhoopSyncStatus {
+    let reason = current_gate();
+    let mut s = STATUS.lock().map(|s| s.clone()).unwrap_or_default();
+    if s.state.is_empty() || (reason.is_some() && !LOOP_RUNNING.load(Ordering::SeqCst)) {
+        s.state = if STRAP_SYNC_ENABLED { "blocked".into() } else { "off".into() };
+        s.reason = reason.map(str::to_string);
+    }
+    s
+}
+
+#[tauri::command]
+#[specta::specta]
+pub async fn whoop_sync_start() -> WhoopSyncStatus {
+    start_background();
+    whoop_sync_status().await
+}
+
+/// Writes the `whoop-owner` marker (`amara`) after the native approval dialog. Refused while the build
+/// gate is off. Undo: `whoop_give_strap_back` (marker removed; NOOP can pair again).
+#[tauri::command]
+#[specta::specta]
+pub async fn whoop_take_strap(app: tauri::AppHandle) -> Result<WhoopSyncStatus, String> {
+    if !STRAP_SYNC_ENABLED {
+        return Err(gate(false, false, "no").unwrap().to_string());
+    }
+    let text = super::super::approval_gate::approval_text(
+        "Let Amara own the WHOOP strap",
+        "Amara connects to your strap directly and NOOP stops receiving data. Quit NOOP first. You can hand it back in Settings › Devices.",
+    )?;
+    let key = super::super::approval_gate::service_key("whoop-take-strap");
+    let _g = super::super::approval_gate::require_approval(&app, &[key], text).await?;
+    let data = crate::app_paths::data_dir();
+    std::fs::write(data.join(OWNER_MARKER), "amara\n").map_err(|_| "The owner marker could not be written.".to_string())?;
+    start_background();
+    Ok(whoop_sync_status().await)
+}
+
+#[tauri::command]
+#[specta::specta]
+pub async fn whoop_give_strap_back() -> Result<WhoopSyncStatus, String> {
+    let data = crate::app_paths::data_dir();
+    match std::fs::remove_file(data.join(OWNER_MARKER)) {
+        Ok(()) => {}
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+        Err(_) => return Err("The owner marker could not be removed.".into()),
+    }
+    Ok(whoop_sync_status().await)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn gate_order_and_default_off() {
+        assert!(!STRAP_SYNC_ENABLED, "the takeover is Taisun's decision");
+        assert!(gate(false, true, "no").unwrap().contains("switched off"));
+        assert!(gate(true, false, "no").unwrap().contains("NOOP still owns"));
+        assert!(gate(true, true, "yes").unwrap().contains("Quit NOOP"));
+        assert!(gate(true, true, "unknown").is_some());
+        assert_eq!(gate(true, true, "no"), None);
+    }
+
+    #[test]
+    fn owner_marker_is_read_strictly() {
+        let d = std::env::temp_dir().join(format!("amara-owner-{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir_all(&d).unwrap();
+        assert!(!amara_owns(&d));
+        std::fs::write(d.join(OWNER_MARKER), "amara\n").unwrap();
+        assert!(amara_owns(&d));
+        std::fs::write(d.join(OWNER_MARKER), "legacy").unwrap();
+        assert!(!amara_owns(&d));
+        let _ = std::fs::remove_dir_all(d);
+    }
+}

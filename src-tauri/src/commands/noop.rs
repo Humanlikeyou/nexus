@@ -173,6 +173,8 @@ pub(crate) enum NoopStoreKind {
     Container,
     /// Unsandboxed build: ~/Library/Application Support/OpenWhoop/...
     AppSupport,
+    /// Amara's own store: `<data>/health/whoop.sqlite` (imported history + Amara's strap sync).
+    Amara,
 }
 
 #[cfg(test)]
@@ -182,6 +184,7 @@ impl NoopStoreKind {
             Self::Explicit => "explicit",
             Self::Container => "container",
             Self::AppSupport => "app-support",
+            Self::Amara => "amara",
         }
     }
 }
@@ -1010,16 +1013,57 @@ fn device_id_from_environment() -> String {
 /// Mind-Body (`noop_query` CLI): `NOOP_DB_PATH` wins, else the freshest of the
 /// official container / Application Support stores.
 pub(crate) fn resolve_store_path() -> Result<PathBuf, String> {
+    resolve_env(&device_id_from_environment()).map(|(_, path)| path)
+}
+
+/// NOOP's own store only (never Amara's): the importer's source.
+pub(crate) fn resolve_noop_source() -> Result<PathBuf, String> {
     NoopPaths::from_environment()
         .resolve(&device_id_from_environment())
         .map(|(_, path)| path)
+}
+
+/// Amara's own health store (`<data>/health/whoop.sqlite`, NOOP's schema): filled by the one-time
+/// NOOP import and, once Amara owns the strap, by Amara's own WHOOP sync.
+pub(crate) fn amara_store_path() -> PathBuf {
+    crate::app_paths::data_dir().join("health").join("whoop.sqlite")
+}
+
+/// Which store to read, given what exists. `NOOP_DB_PATH` (explicit) always wins. Amara's own store is
+/// read when Amara owns the strap (the `whoop-owner` marker says `amara`), or when no NOOP store exists
+/// any more (NOOP deleted). Otherwise NOOP's freshest store, as before.
+pub(crate) fn pick_store(
+    noop: Result<(NoopStoreKind, PathBuf), String>,
+    explicit: bool,
+    amara: Option<PathBuf>,
+    amara_owns: bool,
+) -> Result<(NoopStoreKind, PathBuf), String> {
+    if explicit {
+        return noop;
+    }
+    match (amara.filter(|p| p.is_file()), noop) {
+        (Some(a), _) if amara_owns => Ok((NoopStoreKind::Amara, a)),
+        (_, Ok(found)) => Ok(found),
+        (Some(a), Err(_)) => Ok((NoopStoreKind::Amara, a)),
+        (None, Err(e)) => Err(e),
+    }
+}
+
+fn resolve_env(device_id: &str) -> Result<(NoopStoreKind, PathBuf), String> {
+    let paths = NoopPaths::from_environment();
+    let explicit = paths.explicit.is_some();
+    let data = crate::app_paths::data_dir();
+    let amara_owns = std::fs::read_to_string(data.join("whoop-owner"))
+        .map(|s| s.trim() == "amara")
+        .unwrap_or(false);
+    pick_store(paths.resolve(device_id), explicit, Some(amara_store_path()), amara_owns)
 }
 
 pub fn health_snapshot() -> NoopHealthSnapshot {
     let now = Utc::now();
     let device_id = device_id_from_environment();
     let paths = NoopPaths::from_environment();
-    let path = match paths.resolve(&device_id) {
+    let path = match resolve_env(&device_id) {
         Ok((_, path)) => path,
         Err(error) => return unavailable_snapshot(device_id, now, error),
     };
@@ -1270,7 +1314,7 @@ pub(crate) fn newest_heart_rate_ts(
 /// The resolved NOOP store `(device id, path)` from the environment, if one exists.
 pub(crate) fn current_store() -> Option<(String, PathBuf)> {
     let device_id = device_id_from_environment();
-    let (_, path) = NoopPaths::from_environment().resolve(&device_id).ok()?;
+    let (_, path) = resolve_env(&device_id).ok()?;
     Some((device_id, path))
 }
 
@@ -1280,7 +1324,7 @@ pub(crate) fn current_store() -> Option<(String, PathBuf)> {
 pub async fn live_heart_rate() -> Option<LiveHeartRate> {
     tauri::async_runtime::spawn_blocking(|| {
         let device_id = device_id_from_environment();
-        let (_, path) = NoopPaths::from_environment().resolve(&device_id).ok()?;
+        let (_, path) = resolve_env(&device_id).ok()?;
         latest_heart_rate(&path, &device_id, Utc::now()).ok()?
     })
     .await
@@ -1407,7 +1451,7 @@ fn recent_workouts_in(
 /// The live read behind `noop_recent_workouts` (read-only), for in-process readers.
 pub(crate) fn recent_workouts_live(days: u32) -> Result<Vec<NoopWorkout>, String> {
     let device_id = device_id_from_environment();
-    let (_, path) = NoopPaths::from_environment().resolve(&device_id)?;
+    let (_, path) = resolve_env(&device_id)?;
     recent_workouts_in(&path, &device_id, days, Utc::now())
 }
 
@@ -1589,7 +1633,7 @@ pub async fn noop_hypnogram(day: Option<String>) -> Result<Option<Hypnogram>, St
     }
     tauri::async_runtime::spawn_blocking(move || {
         let device_id = device_id_from_environment();
-        let (_, path) = NoopPaths::from_environment().resolve(&device_id)?;
+        let (_, path) = resolve_env(&device_id)?;
         hypnogram_in(&path, &device_id, day.as_deref())
     })
     .await

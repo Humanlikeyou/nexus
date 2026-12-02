@@ -349,7 +349,7 @@ pub(crate) fn report_for(
 #[specta::specta]
 pub async fn noop_freeze_report() -> Result<FreezeReport, String> {
     tauri::async_runtime::spawn_blocking(|| {
-        let store = super::noop::resolve_store_path().ok();
+        let store = super::noop::resolve_noop_source().ok();
         report_for(
             store.as_deref(),
             live_process_paths().as_deref(),
@@ -368,7 +368,7 @@ pub(crate) fn dest_path(data_dir: &Path) -> PathBuf {
     data_dir.join("health").join("whoop.sqlite")
 }
 
-fn ensure_private_dir(dir: &Path) -> Result<(), String> {
+pub(crate) fn ensure_private_dir(dir: &Path) -> Result<(), String> {
     use std::os::unix::fs::{MetadataExt, PermissionsExt};
     match std::fs::symlink_metadata(dir) {
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
@@ -516,7 +516,7 @@ pub async fn noop_freeze_copy(app: tauri::AppHandle) -> Result<FreezeCopyResult,
         return Err(RUNNING.to_string());
     }
     // Check everything that can be checked before bothering Taisun with a dialog.
-    let src = super::noop::resolve_store_path().map_err(|_| NO_SOURCE.to_string())?;
+    let src = super::noop::resolve_noop_source().map_err(|_| NO_SOURCE.to_string())?;
     if !src.is_file() {
         return Err(NO_SOURCE.to_string());
     }

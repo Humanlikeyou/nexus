@@ -516,6 +516,26 @@ export const commands = {
 	neuroTrainingTrends: (options?: InvokeOptions) => __TAURI_INVOKE<TrainingTrends_Serialize>("neuro_training_trends", undefined, options),
 	noopSessionHrv: (start: string, end: string, options?: InvokeOptions) => __TAURI_INVOKE<SessionHrv_Serialize>("noop_session_hrv", { start, end }, options),
 	noopRrStatus: (options?: InvokeOptions) => __TAURI_INVOKE<RrStatus_Serialize>("noop_rr_status", undefined, options),
+	/**
+	 *  Import all NOOP history into Amara's own store (`<data>/health/whoop.sqlite`), then NOOP's non-secret
+	 *  settings and Lucid log. Click-only, behind the native approval dialog. The NOOP store is only read.
+	 */
+	noopImportHistory: (options?: InvokeOptions) => __TAURI_INVOKE<ImportReport>("noop_import_history", undefined, options),
+	noopImportLast: (options?: InvokeOptions) => __TAURI_INVOKE<ImportReport | null>("noop_import_last", undefined, options),
+	noopJournal: (days: number | null, options?: InvokeOptions) => __TAURI_INVOKE<JournalEntry_Serialize[]>("noop_journal", { days }, options),
+	noopBatteryHistory: (days: number | null, options?: InvokeOptions) => __TAURI_INVOKE<BatteryPoint_Serialize[]>("noop_battery_history", { days }, options),
+	noopStoreSummary: (options?: InvokeOptions) => __TAURI_INVOKE<StoreSummary>("noop_store_summary", undefined, options),
+	noopLucidSummary: (options?: InvokeOptions) => __TAURI_INVOKE<LucidSummary_Serialize>("noop_lucid_summary", undefined, options),
+	noopSettingsImport: (options?: InvokeOptions) => __TAURI_INVOKE<number>("noop_settings_import", undefined, options),
+	noopSettings: (options?: InvokeOptions) => __TAURI_INVOKE<{ [key in string]: Value }>("noop_settings", undefined, options),
+	whoopSyncStatus: (options?: InvokeOptions) => __TAURI_INVOKE<WhoopSyncStatus_Serialize>("whoop_sync_status", undefined, options),
+	whoopSyncStart: (options?: InvokeOptions) => __TAURI_INVOKE<WhoopSyncStatus_Serialize>("whoop_sync_start", undefined, options),
+	/**
+	 *  Writes the `whoop-owner` marker (`amara`) after the native approval dialog. Refused while the build
+	 *  gate is off. Undo: `whoop_give_strap_back` (marker removed; NOOP can pair again).
+	 */
+	whoopTakeStrap: (options?: InvokeOptions) => __TAURI_INVOKE<WhoopSyncStatus_Serialize>("whoop_take_strap", undefined, options),
+	whoopGiveStrapBack: (options?: InvokeOptions) => __TAURI_INVOKE<WhoopSyncStatus_Serialize>("whoop_give_strap_back", undefined, options),
 	businessList: (options?: InvokeOptions) => __TAURI_INVOKE<Business_Serialize[]>("business_list", undefined, options),
 	businessCreate: (name: string, description: string | null, ventureId: string | null, options?: InvokeOptions) => __TAURI_INVOKE<Business_Serialize>("business_create", { name, description, ventureId }, options),
 	businessUpdate: (businessId: string, name: string, description: string | null, ventureId: string | null, status: string, options?: InvokeOptions) => __TAURI_INVOKE<Business_Serialize>("business_update", { businessId, name, description, ventureId, status }, options),
@@ -1321,6 +1341,20 @@ export type Bands = {
 	alpha: (number | null)[],
 	beta: (number | null)[],
 	gamma: (number | null)[],
+};
+
+export type BatteryPoint = BatteryPoint_Serialize | BatteryPoint_Deserialize;
+
+export type BatteryPoint_Deserialize = {
+	ts: number,
+	soc?: number | null,
+	charging?: boolean | null,
+};
+
+export type BatteryPoint_Serialize = {
+	ts: number,
+	soc: number | null,
+	charging: boolean | null,
 };
 
 export type BinaryStatus = BinaryStatus_Serialize | BinaryStatus_Deserialize;
@@ -4623,6 +4657,15 @@ export type ImportPicked = {
 	skipped: number,
 };
 
+export type ImportReport = {
+	/**  "copy" (first import) or "merge". */
+	mode: string,
+	ok: boolean,
+	finishedAt: number,
+	sourceBytes: number,
+	tables: ImportTable[],
+};
+
 export type ImportResult = {
 	added: number,
 	skipped: number,
@@ -4636,6 +4679,13 @@ export type ImportRow = {
 };
 
 export type ImportSource = "file" | "keychain" | "both" | "none";
+
+export type ImportTable = {
+	name: string,
+	sourceRows: number,
+	amaraRows: number,
+	missing: number,
+};
 
 export type InCommon = InCommon_Serialize | InCommon_Deserialize;
 
@@ -4682,6 +4732,24 @@ export type InboxStatus_Serialize = {
 	lastApplied: InboxApplied | null,
 	lastRejectedReason: string | null,
 	sentToday: AskSent[],
+};
+
+export type JournalEntry = JournalEntry_Serialize | JournalEntry_Deserialize;
+
+export type JournalEntry_Deserialize = {
+	day: string,
+	question: string,
+	answeredYes: boolean,
+	notes?: string | null,
+	numericValue?: number | null,
+};
+
+export type JournalEntry_Serialize = {
+	day: string,
+	question: string,
+	answeredYes: boolean,
+	notes: string | null,
+	numericValue: number | null,
 };
 
 export type KbState = "running" | "empty" | "not_running" | "error";
@@ -5148,6 +5216,42 @@ export type LoginItemStatus_Serialize = {
 	/**  Always `smappservice`; never a LaunchAgent. */
 	mechanism: string,
 	error: string | null,
+};
+
+export type LucidNight = LucidNight_Serialize | LucidNight_Deserialize;
+
+export type LucidNight_Deserialize = {
+	sessionId: string,
+	sleepOnset?: number | null,
+	cues: number,
+	remEpisodes: number,
+	arousals: number,
+	lastStopReason?: string | null,
+};
+
+export type LucidNight_Serialize = {
+	sessionId: string,
+	sleepOnset: number | null,
+	cues: number,
+	remEpisodes: number,
+	arousals: number,
+	lastStopReason: string | null,
+};
+
+export type LucidSummary = LucidSummary_Serialize | LucidSummary_Deserialize;
+
+export type LucidSummary_Deserialize = {
+	events: number,
+	cuesSent: number,
+	testsSent: number,
+	nights: LucidNight_Deserialize[],
+};
+
+export type LucidSummary_Serialize = {
+	events: number,
+	cuesSent: number,
+	testsSent: number,
+	nights: LucidNight_Serialize[],
 };
 
 export type MapNode = {
@@ -7807,6 +7911,19 @@ export type Step_Serialize = {
 	deferred: boolean,
 };
 
+export type StoreSummary = {
+	/**  "amara" when Amara reads its own store, "noop" while it still reads NOOP's. */
+	owner: string,
+	bytes: number,
+	tables: StoreTable[],
+};
+
+export type StoreTable = {
+	name: string,
+	/**  Approximate (largest rowid): instant on the 7-million-row sample tables. */
+	rows: number,
+};
+
 export type StrategyRevenue = {
 	strategy_id: string,
 	strategy_name: string,
@@ -9914,6 +10031,40 @@ export type WhoopStatus_Serialize = {
 	storeFound: boolean,
 	lastSampleAt: number | null,
 	gaps14d: number | null,
+};
+
+export type WhoopSyncStatus = WhoopSyncStatus_Serialize | WhoopSyncStatus_Deserialize;
+
+export type WhoopSyncStatus_Deserialize = {
+	/**  off | blocked | scanning | connecting | syncing | live | waiting | error */
+	state: string,
+	/**  Why sync is off or blocked, in plain words. */
+	reason?: string | null,
+	enabled: boolean,
+	amaraOwns: boolean,
+	noopRunning: string,
+	lastSyncAt?: number | null,
+	lastChunkRows?: number | null,
+	chunksThisSession: number,
+	batteryPct?: number | null,
+	liveBpm?: number | null,
+	liveAt?: number | null,
+};
+
+export type WhoopSyncStatus_Serialize = {
+	/**  off | blocked | scanning | connecting | syncing | live | waiting | error */
+	state: string,
+	/**  Why sync is off or blocked, in plain words. */
+	reason: string | null,
+	enabled: boolean,
+	amaraOwns: boolean,
+	noopRunning: string,
+	lastSyncAt: number | null,
+	lastChunkRows: number | null,
+	chunksThisSession: number,
+	batteryPct: number | null,
+	liveBpm: number | null,
+	liveAt: number | null,
 };
 
 export type Work = Work_Serialize | Work_Deserialize;

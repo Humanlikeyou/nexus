@@ -65,6 +65,7 @@ pub mod noop_freeze;
 pub mod noop_parity;
 pub mod noop_query;
 pub mod noop_rr;
+pub mod whoop;
 pub mod notify_relay;
 pub mod onboarding;
 pub mod openclaw;
