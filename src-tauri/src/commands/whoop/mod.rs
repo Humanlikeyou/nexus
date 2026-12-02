@@ -5,6 +5,7 @@
 pub mod extra;
 pub mod import;
 pub mod protocol;
+pub mod score;
 pub mod store;
 pub mod sync;
 

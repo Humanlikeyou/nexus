@@ -214,6 +214,11 @@ const KEEP_PREFIXES: &[&str] = &[
     "lucidDream.", "behavior.", "inactivity.", "notif.", "profile.", "units.", "sleep.", "today.", "windDown.",
     "caffeine.", "journal.", "breathe.", "noop.hydration", "noopAutoDetectWorkouts", "noopPowerSaving",
     "clockFormatPreference", "theme.appearance", "chart.style", "selectedWhoopModel", "noopRhythm",
+    // Scoring inputs the NOOP helper reads (baseline epochs, engine flags, dismissed spans).
+    "noop.hrvBaselineEpoch", "noop.recoveryBaselineEpoch", "noopExperimentalSleepV2", "noopMotionAwareWake",
+    "noopBanisterEffort", "noopStressPersonalBaseline", "noopHrvReadiness", "noopPuffinExperiments",
+    "noopSpo2CandidateDisplay", "hrv.window", "effort.scale", "intelligence.", "day_cycle_onset_ts",
+    "workouts.dismissedDetected",
 ];
 const DENY_WORDS: &[&str] = &["ai.", "auth", "token", "secret", "password", "apikey", "api_key", "header", "baseurl"];
 
@@ -227,6 +232,11 @@ pub(crate) fn settings_from_plist(v: &plist::Value) -> serde_json::Map<String, s
     if let Some(d) = v.as_dictionary() {
         for (k, val) in d {
             if !keep_key(k) || matches!(val, plist::Value::Data(_)) {
+                continue;
+            }
+            // Dates (e.g. profile.dateOfBirth) travel as ISO-8601 text, which the scoring helper reads.
+            if let plist::Value::Date(d) = val {
+                out.insert(k.clone(), serde_json::Value::String(d.to_xml_format()));
                 continue;
             }
             if let Ok(j) = serde_json::to_value(val) {
@@ -288,13 +298,17 @@ mod tests {
         assert!(!keep_key("ai.customAuthHeader"));
         assert!(!keep_key("ai.provider"));
         assert!(!keep_key("noop.acceptedTermsAt"));
+        assert!(keep_key("noop.hrvBaselineEpoch"));
+        assert!(keep_key("intelligence.effortRescore.v313.done"));
         let mut d = plist::Dictionary::new();
         d.insert("lucidDream.enabled".into(), plist::Value::Boolean(true));
         d.insert("ai.customAuthHeader".into(), plist::Value::String("x".into()));
         d.insert("profile.waistCm".into(), plist::Value::Real(80.0));
         d.insert("today.blob".into(), plist::Value::Data(vec![1]));
+        d.insert("profile.dateOfBirth".into(), plist::Value::Date(std::time::SystemTime::UNIX_EPOCH.into()));
         let m = settings_from_plist(&plist::Value::Dictionary(d));
-        assert_eq!(m.len(), 2);
+        assert_eq!(m.len(), 3);
+        assert_eq!(m["profile.dateOfBirth"], serde_json::json!("1970-01-01T00:00:00Z"));
         assert!(!m.contains_key("ai.customAuthHeader"));
     }
 

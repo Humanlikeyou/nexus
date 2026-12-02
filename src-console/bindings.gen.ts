@@ -522,6 +522,11 @@ export const commands = {
 	 */
 	noopImportHistory: (options?: InvokeOptions) => __TAURI_INVOKE<ImportReport>("noop_import_history", undefined, options),
 	noopImportLast: (options?: InvokeOptions) => __TAURI_INVOKE<ImportReport | null>("noop_import_last", undefined, options),
+	whoopScoreStatus: (options?: InvokeOptions) => __TAURI_INVOKE<ScoreStatus_Serialize>("whoop_score_status", undefined, options),
+	/**  Recompute NOOP's scores from raw data in Amara's own store (default: NOOP's 21-day window). */
+	whoopScoreNow: (days: number | null, options?: InvokeOptions) => __TAURI_INVOKE<ScoreReport_Serialize>("whoop_score_now", { days }, options),
+	/**  Sleep debt and consistency from Amara's store (read only), using NOOP's SleepDebt ledger. */
+	whoopSleepDebt: (options?: InvokeOptions) => __TAURI_INVOKE<SleepDebtReport_Serialize>("whoop_sleep_debt", undefined, options),
 	noopJournal: (days: number | null, options?: InvokeOptions) => __TAURI_INVOKE<JournalEntry_Serialize[]>("noop_journal", { days }, options),
 	noopBatteryHistory: (days: number | null, options?: InvokeOptions) => __TAURI_INVOKE<BatteryPoint_Serialize[]>("noop_battery_history", { days }, options),
 	noopStoreSummary: (options?: InvokeOptions) => __TAURI_INVOKE<StoreSummary>("noop_store_summary", undefined, options),
@@ -3134,6 +3139,17 @@ export type DailyRow_Serialize = {
 	followupsClosed: number | null,
 	/**  Column name (snake_case, as in the table) to the source refs behind its cell. */
 	sources: { [key in string]: string[] },
+};
+
+export type DayValue = {
+	day: string,
+	value: number | null,
+};
+
+export type DebtNight = {
+	day: string,
+	sleptMin: number | null,
+	deltaMin: number | null,
 };
 
 export type DecisionAlternative = DecisionAlternative_Serialize | DecisionAlternative_Deserialize;
@@ -7272,6 +7288,56 @@ export type Saved_Serialize = {
 	also?: Also,
 };
 
+export type ScoreReport = ScoreReport_Serialize | ScoreReport_Deserialize;
+
+export type ScoreReport_Deserialize = {
+	ok: boolean,
+	version?: string | null,
+	days?: number,
+	/**  Computed (`my-whoop-noop`) daily rows in the store after the run. */
+	computedRows?: number,
+	/**  Of those, rows with a recovery score. */
+	recoveryRows?: number,
+	/**  NOOP settings the helper loaded (profile, baselines, sleep flags). */
+	prefs?: number,
+	seconds?: number | null,
+	error?: string | null,
+	/**  Unix seconds when the run finished (set by Amara). */
+	at?: number,
+};
+
+export type ScoreReport_Serialize = {
+	ok: boolean,
+	version: string | null,
+	days: number,
+	/**  Computed (`my-whoop-noop`) daily rows in the store after the run. */
+	computedRows: number,
+	/**  Of those, rows with a recovery score. */
+	recoveryRows: number,
+	/**  NOOP settings the helper loaded (profile, baselines, sleep flags). */
+	prefs: number,
+	seconds: number | null,
+	error: string | null,
+	/**  Unix seconds when the run finished (set by Amara). */
+	at: number,
+};
+
+export type ScoreStatus = ScoreStatus_Serialize | ScoreStatus_Deserialize;
+
+export type ScoreStatus_Deserialize = {
+	/**  The helper binary was found. */
+	available: boolean,
+	running: boolean,
+	last?: ScoreReport_Deserialize | null,
+};
+
+export type ScoreStatus_Serialize = {
+	/**  The helper binary was found. */
+	available: boolean,
+	running: boolean,
+	last: ScoreReport_Serialize | null,
+};
+
 export type ScreenWeekCount = {
 	/**  "YYYY-MM-DD", the Monday of the JST week. */
 	weekStart: string,
@@ -7771,6 +7837,39 @@ export type Skill_Serialize = {
 	status: string,
 	description: string,
 	content: string,
+};
+
+/**  NOOP's sleep debt ledger and sleep consistency, computed by NOOP's own code in the helper. */
+export type SleepDebtReport = SleepDebtReport_Serialize | SleepDebtReport_Deserialize;
+
+/**  NOOP's sleep debt ledger and sleep consistency, computed by NOOP's own code in the helper. */
+export type SleepDebtReport_Deserialize = {
+	ok: boolean,
+	/**  Personal sleep need (minutes) the ledger measures against. */
+	needMin?: number | null,
+	/**  Current debt (minutes, 0 = on target). */
+	debtMin?: number | null,
+	nights?: DebtNight[],
+	debtSeries?: DayValue[],
+	/**  0–1, from the last 28 nights; null under 3 nights. */
+	consistency?: number | null,
+	consistencyNights?: number,
+	error?: string | null,
+};
+
+/**  NOOP's sleep debt ledger and sleep consistency, computed by NOOP's own code in the helper. */
+export type SleepDebtReport_Serialize = {
+	ok: boolean,
+	/**  Personal sleep need (minutes) the ledger measures against. */
+	needMin: number | null,
+	/**  Current debt (minutes, 0 = on target). */
+	debtMin: number | null,
+	nights: DebtNight[],
+	debtSeries: DayValue[],
+	/**  0–1, from the last 28 nights; null under 3 nights. */
+	consistency: number | null,
+	consistencyNights: number,
+	error: string | null,
 };
 
 export type SlotRect = {

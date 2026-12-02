@@ -262,6 +262,8 @@ async fn session() -> Result<(), String> {
                 Packet::HistoryComplete => {
                     offloading = false;
                     log("history offload complete");
+                    // Score the fresh raw with NOOP's own engine (hidden helper), like NOOP does after a sync.
+                    super::score::spawn_background(super::score::DEFAULT_DAYS);
                     set(|s| {
                         s.state = "live".into();
                         s.last_sync_at = Some(now);
