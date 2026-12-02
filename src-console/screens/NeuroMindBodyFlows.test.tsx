@@ -34,12 +34,12 @@ const neuro = (props: Partial<React.ComponentProps<typeof NeuroField>> = {}) => 
 };
 beforeEach(() => { kv.store.clear(); kv.saved.length = 0; });
 
-describe("Mind-Body: Settings › Devices buttons (GAP 4)", () => {
-  it("inactive setup opens Settings › Devices", async () => {
+describe("Mind-Body: Settings › Health data buttons (GAP 4)", () => {
+  it("inactive setup opens Settings › Health data", async () => {
     const onOpen = vi.fn();
     render(<MindBodyField sessions={[]} onOpen={onOpen} load={async () => ({ status: "inactive", steps: null }) as MindBodyState} />);
-    fireEvent.click(await screen.findByRole("button", { name: "Open Settings › Devices" }));
-    expect(onOpen).toHaveBeenCalledWith({ id: "settings", view: "devices" });
+    fireEvent.click(await screen.findByRole("button", { name: "Open Settings › Health data" }));
+    expect(onOpen).toHaveBeenCalledWith({ id: "settings", view: "health-data" });
   });
 });
 

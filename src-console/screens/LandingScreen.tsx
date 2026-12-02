@@ -50,13 +50,13 @@ function HeartRate() {
 /** design-1111u: Amara's take from the last 15 minutes of heart rate, with today's one thing (1111t) under it.
  *  No button: it refreshes on open, focus and navigation, and the backend's 30-minute rule decides.
  *  Taisun, 2026-11-12 (late): removing it from Home and Today in 686340d was a mistake; it is back on both. */
-function HomeTake({ onSelect }: { onSelect: (id: ModuleId) => void }) {
+function HomeTake({ onSelect, onOpen }: { onSelect: (id: ModuleId) => void; onOpen?: (route: Route) => void }) {
   // Taisun, 2026-12-02: "Today's one thing" is not needed on the Home screen (only there). The take stays.
-  return <HrTake variant="landing" onOpenDevices={() => onSelect("devices")} />;
+  return <HrTake variant="landing" onOpenDevices={() => (onOpen ? onOpen({ id: "settings", view: "health-data" }) : onSelect("devices"))} />;
 }
 
 /** Greeting, time, date and weather. Nothing here is a box; the type scale does the work. */
-function Welcome({ onSelect }: { onSelect: (id: ModuleId) => void }) {
+function Welcome({ onSelect, onOpen }: { onSelect: (id: ModuleId) => void; onOpen?: (route: Route) => void }) {
   const now = useNow(1_000);
   const brief = freshBrief(useHomeBrief(), now.getTime());
   const weather = usableWeather(brief?.weather);
@@ -74,7 +74,7 @@ function Welcome({ onSelect }: { onSelect: (id: ModuleId) => void }) {
         </p>
       )}
       <HeartRate />
-      <HomeTake onSelect={onSelect} />
+      <HomeTake onSelect={onSelect} onOpen={onOpen} />
     </section>
   );
 }
@@ -98,7 +98,7 @@ export function LandingField({ onSelect, onToday, chat, chatExpanded = false, on
       <h1 className="ui-visually-hidden">Command Center</h1>
       <Wordmark size="landing" className="landing__wordmark" />
       <div className="landing__side" inert={hide || undefined} aria-hidden={hide || undefined}>
-      <Welcome onSelect={onSelect} />
+      <Welcome onSelect={onSelect} onOpen={onOpen} />
       </div>
       <div className="landing__stage" inert={hide || undefined} aria-hidden={hide || undefined}>
       <div className="landing__lens"><SandLensLayer voice={voice.state} line={voice.line} active={!hide} /></div>

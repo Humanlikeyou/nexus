@@ -10,7 +10,7 @@ import { Row, SaCard, Spin, WireNote } from "./parts";
 export const TAKEOVER_TITLE = "Another app is using your WHOOP; Amara will take over";
 
 /**
- * Settings › Devices › WHOOP 4 (design-1111s s6a–s6c). Health sync is built into Amara.
+ * Settings › Health data › WHOOP 4 (design-1111s s6a–s6c; moved from Devices in round 4, pick 4a). Health sync is built into Amara.
  * The single-owner notice shows only during the transition, while a legacy helper still holds the strap.
  */
 export function WhoopPanel({ adapter, data, embedded = false }: { adapter: StandaloneAdapter; data: SystemSnapshot; /** Settings › Health data (round 4): no page hero, no Other devices card. */ embedded?: boolean }) {

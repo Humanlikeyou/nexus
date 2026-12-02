@@ -75,7 +75,7 @@ pub(crate) fn gate(enabled: bool, owns: bool, noop_running: &str) -> Option<&'st
         return Some("Amara's own strap sync is built but switched off until you approve the takeover from NOOP.");
     }
     if !owns {
-        return Some("NOOP still owns the strap. Use \"Let Amara own the strap\" in Settings › Devices.");
+        return Some("NOOP still owns the strap. Use \"Let Amara own the strap\" in Settings › Health data.");
     }
     if noop_running != "no" {
         return Some("NOOP is open (or Amara couldn't check). Quit NOOP so Amara can connect to the strap.");
@@ -325,7 +325,7 @@ pub async fn whoop_take_strap(app: tauri::AppHandle) -> Result<WhoopSyncStatus, 
     }
     let text = super::super::approval_gate::approval_text(
         "Let Amara own the WHOOP strap",
-        "Amara connects to your strap directly and NOOP stops receiving data. Quit NOOP first. You can hand it back in Settings › Devices.",
+        "Amara connects to your strap directly and NOOP stops receiving data. Quit NOOP first. You can hand it back in Settings › Health data.",
     )?;
     let key = super::super::approval_gate::service_key("whoop-take-strap");
     let _g = super::super::approval_gate::require_approval(&app, &[key], text).await?;

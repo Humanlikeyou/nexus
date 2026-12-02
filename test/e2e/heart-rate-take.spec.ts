@@ -77,11 +77,11 @@ for (const [name, opts, state, text] of STATES) {
   });
 }
 
-test("(1111u) WHOOP unavailable links to Settings › Devices", async ({ page, theme }) => {
+test("(1111u) WHOOP unavailable links to Settings › Health data", async ({ page, theme }) => {
   await preview(page, { scenario: "source_down", delayMs: 10 });
   await openApp(page, { theme, reduceMotion: true });
-  await homeTake(page).getByRole("button", { name: "Check WHOOP in Settings › Devices ›" }).click();
-  await expect(activeField(page, "Settings").getByRole("radio", { name: "Devices", exact: true })).toHaveAttribute("aria-checked", "true");
+  await homeTake(page).getByRole("button", { name: "Check WHOOP in Settings › Health data ›" }).click();
+  await expect(activeField(page, "Settings").getByRole("radio", { name: "Health data", exact: true })).toHaveAttribute("aria-checked", "true");
 });
 
 test("(1111u) one take for Home and Today: navigating within 30 minutes doesn't write another", async ({ page, theme }) => {

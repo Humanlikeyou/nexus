@@ -350,7 +350,7 @@ export function TerranceField({ data, onNavigate, onOpen, todos, onRetry, loadin
       </div>
       <div className="body-today">
         <div className="body-today__left">{recoveryBody}</div>
-        <HrTake variant="inline" onOpenDevices={onNavigate ? () => onNavigate("devices") : undefined} />
+        <HrTake variant="inline" onOpenDevices={onOpen ? () => onOpen({ id: "settings", view: "health-data" }) : onNavigate ? () => onNavigate("devices") : undefined} />
       </div>
 
       {readinessLine && (

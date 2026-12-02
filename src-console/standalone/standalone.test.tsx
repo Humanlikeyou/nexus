@@ -151,7 +151,7 @@ describe("Backup and Move to a new Mac", () => {
   });
 });
 
-describe("WHOOP 4 (Settings › Devices)", () => {
+describe("WHOOP 4 (Settings › Health data)", () => {
   it("Amara owns the strap: no takeover notice, strap actions on", () => {
     render(<WhoopPanel adapter={sampleStandalone()} data={data} />);
     expect(screen.getByText("WHOOP 4 · Connected")).toBeInTheDocument();

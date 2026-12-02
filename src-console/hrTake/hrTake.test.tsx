@@ -139,13 +139,13 @@ describe("design-1111u HrTakeCard states (no button, sample tagged)", () => {
     rerender(<HrTakeCard w={sampleOf({ kind: "take", take: t, due: false })} reading={false} now={T} variant="inline" />);
     expect(screen.getByRole("img", { name: "Heart rate, last 15 minutes: 79 to 68, average 74; your usual 62–74" })).toBeInTheDocument();
   });
-  it("unwired: Needs wiring, no numbers; source down links to Settings › Devices", () => {
+  it("unwired: Needs wiring, no numbers; source down links to Settings › Health data", () => {
     const { container, rerender } = render(<HrTakeCard w={{ state: "unwired" }} reading={false} now={T} variant="landing" />);
     expect(screen.getByText("Needs wiring")).toBeInTheDocument();
     expect(container.textContent?.replace(/15 minutes|30 minutes/g, "")).not.toMatch(/\d/);
     const open = vi.fn();
     rerender(<HrTakeCard w={sampleOf({ kind: "source_down", previous: null, lastSampleAt: null, due: true })} reading={false} now={T} variant="landing" onOpenDevices={open} />);
-    fireEvent.click(screen.getByRole("button", { name: "Check WHOOP in Settings › Devices ›" }));
+    fireEvent.click(screen.getByRole("button", { name: "Check WHOOP in Settings › Health data ›" }));
     expect(open).toHaveBeenCalled();
   });
 });

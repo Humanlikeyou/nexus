@@ -11,7 +11,7 @@ use std::path::{Path, PathBuf};
 
 use super::score;
 
-const NO_STORE: &str = "Amara's health store isn't set up yet. Import NOOP history first (Settings › Devices).";
+const NO_STORE: &str = "Amara's health store isn't set up yet. Import NOOP history first (Settings › Health data).";
 pub const JOURNAL_DEVICE: &str = "noop-journal";
 
 pub(crate) fn store_path() -> PathBuf {

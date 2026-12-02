@@ -160,7 +160,7 @@ export function HrTakeCard({ w, reading, now, variant, block, onOpenDevices }: H
       <section className={cls} aria-label="Amara's take" data-state="source-down">
         <Head small={small} when={prev ? `as of ${tokyoTime(prev.generatedAt)}` : undefined} tag={tag} />
         <p className="hrt-quiet"><b>No recent heart rate.</b> {since ? <>WHOOP hasn&apos;t synced since <b>{since}</b></> : <>WHOOP isn&apos;t syncing</>}, so Amara won&apos;t write a take from old data. She&apos;ll try again the next time you come back to Home.{kept}</p>
-        {onOpenDevices && <button type="button" className="hrt-link" onClick={onOpenDevices}>Check WHOOP in Settings › Devices ›</button>}
+        {onOpenDevices && <button type="button" className="hrt-link" onClick={onOpenDevices}>Check WHOOP in Settings › Health data ›</button>}
         {block}
       </section>
     );

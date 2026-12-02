@@ -96,7 +96,7 @@ describe("loadMindBody", () => {
     const series = { hrv: { key: "hrv", points: [...days, blank] }, recovery: { key: "recovery", points: [...days, blank] }, sleep: { key: "sleep_total_min", points: [...days, blank] }, resting_hr: { key: "rhr", points: [] }, strain: { key: "strain", points: [] } };
     render(<MindBodyField sessions={[]} load={async () => ({ status: "ready", series, drivers: { sleep: [], hrv: [], recovery: [] } } as never)} />);
     expect(await screen.findByText("No recent reading")).toBeInTheDocument();
-    expect(screen.getByText("The last reading was Oct 10. Sync from Settings › Devices.")).toBeInTheDocument();
+    expect(screen.getByText("The last reading was Oct 10. Sync from Settings › Health data.")).toBeInTheDocument();
     expect(screen.queryByLabelText(/^Readiness:/)).not.toBeInTheDocument();
   });
 });

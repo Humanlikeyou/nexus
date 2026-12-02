@@ -142,7 +142,7 @@ export type HealthFieldProps = {
   onRetry?: () => void;
   /** Overrides the first-load detection (refreshedAt still equals INITIAL_SNAPSHOT's). */
   loading?: boolean;
-  /** Opens a route (App's navigate); the Recovery card's link to Settings › Devices (where the strap sync is fixed) and the stale-data sync link. */
+  /** Opens a route (App's navigate); the Recovery card's link to Settings › Health data (where the strap sync is fixed) and the stale-data sync link. */
   onOpen?: (route: Route) => void;
   /** The tab to open on: the old Workout route (decision 0062) opens Training. */
   initialTab?: "today" | "sleep" | "training" | "body" | "insights";

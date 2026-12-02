@@ -77,7 +77,7 @@ export type RelaySettings = { enabled: boolean; kinds: Record<AlertKind, boolean
   notConnected?: AlertKind[] };
 export type RelayPreview = { text: string; at: string; from: string };
 
-// ---- WHOOP 4 (Settings › Devices) ----
+// ---- WHOOP 4 (Settings › Health data) ----
 export type WhoopStatus = {
   /** "legacy" only during the move: a legacy helper still holds the strap and Amara will take over. */
   owner: "amara" | "legacy" | "none";

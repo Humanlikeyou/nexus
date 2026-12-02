@@ -71,7 +71,7 @@ export function FirstRun({ adapter, onClose, again = false }: { adapter: Standal
             {(keys ?? []).filter((k) => k.name !== "n8n_encryption_key").map((k) => <div key={k.name} className="pk-keyrow"><div>{k.label}{k.hint && <small>{k.hint}</small>}</div><KeyState set={false} /></div>)}
             {!keys && <WireNote>Needs wiring: the list of missing keys comes back from the restore.</WireNote>}
           </SaCard>
-          <SaCard title="Then"><p className="pk-note">Re-pair your WHOOP 4 in Settings › Devices, and pick the model size for this Mac on the next step.</p></SaCard>
+          <SaCard title="Then"><p className="pk-note">Re-pair your WHOOP 4 in Settings › Health data, and pick the model size for this Mac on the next step.</p></SaCard>
         </div>
       </div>
     </>;

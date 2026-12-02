@@ -125,7 +125,7 @@ export function BackupView({ adapter }: { adapter: StandaloneAdapter }) {
               <li><span>Choose &ldquo;Restore from a backup&rdquo;<small>Setup checks the file before it changes anything</small></span><span /></li>
               <li><span>Unlock the n8n key file<small>Type its passphrase; the key goes into the new Mac&apos;s Keychain</small></span><span /></li>
               <li><span>Re-enter your other keys<small>Setup lists each missing key</small></span><span /></li>
-              <li><span>Re-pair your WHOOP 4<small>Settings › Devices</small></span><span /></li>
+              <li><span>Re-pair your WHOOP 4<small>Settings › Health data</small></span><span /></li>
               <li><span>Pick the model size for that Mac<small>More memory unlocks a bigger model</small></span><span /></li>
             </ol>
             <p className="pk-note">Your old Mac keeps everything until you erase it yourself.</p>

@@ -129,7 +129,7 @@ export function ServicesView({ adapter }: { adapter: StandaloneAdapter }) {
         </div>
       </Dialog>
       <Dialog open={why} title="Why is Health sync waiting?" onCancel={() => setWhy(false)} confirmLabel="OK" onConfirm={() => setWhy(false)} className="sa-sheet">
-        <p>Another app is using your WHOOP; Amara will take over. Until then Amara reads your health data read-only, and nothing is missing. You can switch now in Settings › Devices.</p>
+        <p>Another app is using your WHOOP; Amara will take over. Until then Amara reads your health data read-only, and nothing is missing. You can switch now in Settings › Health data.</p>
       </Dialog>
       <SignedInSites />
     </div>
