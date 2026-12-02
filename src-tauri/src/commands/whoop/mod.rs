@@ -4,6 +4,7 @@
 
 pub mod extra;
 pub mod features;
+pub mod pages;
 pub mod import;
 pub mod protocol;
 pub mod score;

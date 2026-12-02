@@ -14,11 +14,11 @@ use super::score;
 const NO_STORE: &str = "Amara's health store isn't set up yet. Import NOOP history first (Settings › Devices).";
 pub const JOURNAL_DEVICE: &str = "noop-journal";
 
-fn store_path() -> PathBuf {
+pub(crate) fn store_path() -> PathBuf {
     score::health_dir().join("whoop.sqlite")
 }
 
-fn open_store() -> Result<Connection, String> {
+pub(crate) fn open_store() -> Result<Connection, String> {
     let p = store_path();
     if !p.is_file() {
         return Err(NO_STORE.into());
@@ -56,7 +56,7 @@ pub(crate) fn parse_last_json(out: &str) -> Option<Value> {
     out.lines().rev().find_map(|l| serde_json::from_str::<Value>(l.trim()).ok().filter(Value::is_object))
 }
 
-async fn blocking<T: Send + 'static>(f: impl FnOnce() -> Result<T, String> + Send + 'static) -> Result<T, String> {
+pub(crate) async fn blocking<T: Send + 'static>(f: impl FnOnce() -> Result<T, String> + Send + 'static) -> Result<T, String> {
     tauri::async_runtime::spawn_blocking(f).await.map_err(|_| "That couldn't run.".to_string())?
 }
 

@@ -545,6 +545,17 @@ export const commands = {
 	noopIntakeAdd: (kind: string, amount: number | null, options?: InvokeOptions) => __TAURI_INVOKE<IntakeEntry_Serialize[]>("noop_intake_add", { kind, amount }, options),
 	/**  Pick a file and import it with NOOP's own parser into Amara's store. Nothing is uploaded. */
 	noopImportFile: (kind: string, options?: InvokeOptions) => __TAURI_INVOKE<Value>("noop_import_file", { kind }, options),
+	noopNapAdd: (startTs: number, endTs: number, options?: InvokeOptions) => __TAURI_INVOKE<boolean>("noop_nap_add", { startTs, endTs }, options),
+	noopWorkoutHr: (startTs: number, endTs: number, options?: InvokeOptions) => __TAURI_INVOKE<HrPoint[]>("noop_workout_hr", { startTs, endTs }, options),
+	noopMetricCatalog: (options?: InvokeOptions) => __TAURI_INVOKE<MetricKeyInfo_Serialize[]>("noop_metric_catalog", undefined, options),
+	noopMetricAny: (key: string, source: string, days: number | null, options?: InvokeOptions) => __TAURI_INVOKE<MonitorPoint[]>("noop_metric_any", { key, source, days }, options),
+	/**  Save text (a CSV built on screen) to a file the user picks. Local only. */
+	noopSaveCsv: (name: string, text: string, options?: InvokeOptions) => __TAURI_INVOKE<string | null>("noop_save_csv", { name, text }, options),
+	noopBackupNow: (options?: InvokeOptions) => __TAURI_INVOKE<BackupFile>("noop_backup_now", undefined, options),
+	noopBackups: (options?: InvokeOptions) => __TAURI_INVOKE<BackupFile[]>("noop_backups", undefined, options),
+	noopFusedDay: (day: string, options?: InvokeOptions) => __TAURI_INVOKE<FusedRow[]>("noop_fused_day", { day }, options),
+	noopSettingsSet: (key: string, value: Value, options?: InvokeOptions) => __TAURI_INVOKE<null>("noop_settings_set", { key, value }, options),
+	noopTestCentre: (options?: InvokeOptions) => __TAURI_INVOKE<CheckResult[]>("noop_test_centre", undefined, options),
 	noopJournal: (days: number | null, options?: InvokeOptions) => __TAURI_INVOKE<JournalEntry_Serialize[]>("noop_journal", { days }, options),
 	noopBatteryHistory: (days: number | null, options?: InvokeOptions) => __TAURI_INVOKE<BatteryPoint_Serialize[]>("noop_battery_history", { days }, options),
 	noopStoreSummary: (options?: InvokeOptions) => __TAURI_INVOKE<StoreSummary>("noop_store_summary", undefined, options),
@@ -1254,6 +1265,12 @@ export type BackupEntry = {
 	madeAt: string,
 	sizeBytes: number,
 	daysOld: number,
+};
+
+export type BackupFile = {
+	name: string,
+	bytes: number | null,
+	modified: number,
 };
 
 export type BackupRunResult = {
@@ -2472,6 +2489,12 @@ export type CheckInRecord_Serialize = {
 	tags: string[],
 	text: string,
 	transcribed: boolean,
+};
+
+export type CheckResult = {
+	name: string,
+	ok: boolean,
+	detail: string,
 };
 
 export type Checkins = Checkins_Serialize | Checkins_Deserialize;
@@ -4048,6 +4071,12 @@ export type FundingRequest_Serialize = {
 	status: RequestStatus,
 };
 
+export type FusedRow = {
+	table: string,
+	deviceId: string,
+	rows: number,
+};
+
 export type FxRate = {
 	/**  US dollars per 1 yen, entered by hand. */
 	usdPerJpy: number | null,
@@ -4607,6 +4636,11 @@ export type HrMinute_Deserialize = {
 
 export type HrMinute_Serialize = {
 	t: number,
+	bpm: number | null,
+};
+
+export type HrPoint = {
+	ts: number,
 	bpm: number | null,
 };
 
@@ -5442,6 +5476,24 @@ export type MemoryItem_Serialize = {
 	agent: string,
 	updatedAt: string | null,
 	truncated: boolean,
+};
+
+export type MetricKeyInfo = MetricKeyInfo_Serialize | MetricKeyInfo_Deserialize;
+
+export type MetricKeyInfo_Deserialize = {
+	key: string,
+	/**  "daily" (a dailyMetric column) or "series" (a metricSeries key) */
+	source: string,
+	count: number,
+	lastDay?: string | null,
+};
+
+export type MetricKeyInfo_Serialize = {
+	key: string,
+	/**  "daily" (a dailyMetric column) or "series" (a metricSeries key) */
+	source: string,
+	count: number,
+	lastDay: string | null,
 };
 
 export type Metrics = Metrics_Serialize | Metrics_Deserialize;
