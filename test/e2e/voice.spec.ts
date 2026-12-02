@@ -1,5 +1,6 @@
 import { activeField, expect, navButton, openApp, test, openMore, openView } from "./fixtures/tauri-mock";
 import { responses } from "./fixtures/snapshot";
+import { selectedOf } from "./fixtures/select";
 
 /** Settings › Voice (commands/voice.rs). VOICE_SHOTS=<dir> also saves screenshots there. */
 const shot = async (page: import("@playwright/test").Page, name: string) => {
@@ -14,7 +15,7 @@ test("Voice: live state, voice picker and recent turns", async ({ page, theme, c
   await expect(card.getByLabel("Amara Voice: Listening")).toBeVisible();
   await expect(card.getByRole("button", { name: "Stop" })).toBeVisible();
   await openMore(page);
-  await expect(field.getByLabel("Voice", { exact: true })).toHaveValue("neosoul_g");
+  await expect.poll(() => selectedOf(field.getByLabel("Voice", { exact: true }))).toBe("neosoul_g");
   const rows = field.getByRole("list", { name: "Recent turns" }).getByRole("listitem");
   await expect(rows).toHaveCount(3);
   await expect(rows.first()).toContainText("first audio 5.4 s");

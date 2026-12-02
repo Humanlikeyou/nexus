@@ -28,3 +28,9 @@ export async function optionTexts(field: Locator): Promise<string[]> {
   await field.page().keyboard.press("Escape");
   return names;
 }
+
+/** The value a Select shows now (segmented: the checked segment; menu: the trigger). */
+export async function selectedOf(field: Locator): Promise<string | null> {
+  if ((await field.getAttribute("role")) === "radiogroup") return field.locator('[aria-checked="true"]').getAttribute("data-value");
+  return field.getAttribute("data-value");
+}
