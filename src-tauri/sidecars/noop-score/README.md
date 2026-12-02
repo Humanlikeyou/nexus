@@ -19,8 +19,16 @@ is read only. SwiftPM writes its build output under this folder's `.build/` (git
 
 ## Use
 
-    noop-score score --store <whoop.sqlite> [--prefs <noop-settings.json>] [--days 21]
+    noop-score score --store <whoop.sqlite> [--prefs <noop-settings.json>] [--days 21] [--detail]
     noop-score version
+
+`--detail` (1.1.0) adds `"charge"` to the JSON line: for each day of the pass, the engine's own Charge
+confidence (`calibrating` / `building` / `solid`), the ordered "what shaped it" drivers
+(`RecoveryScorer.chargeDrivers`: label, signed points, value, baseline, verdict) and the relative skin-temp
+marker, taken from `IntelligenceEngine.results` of the same pass. Scores are unchanged by the flag.
+Amara keeps them in `<data>/health/charge-detail.sqlite` (`commands/whoop/charge.rs`): rows are stored only
+when their recovery matches the stored score, and the daily backfill scores a private temporary copy, never
+the real store.
 
 Prints one JSON line. `--prefs` is Amara's copy of NOOP's non-secret settings (profile age, sex,
 height, weight, baseline epochs, sleep flags); they are loaded in memory only. The default 21-day

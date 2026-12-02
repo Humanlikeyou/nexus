@@ -23,6 +23,8 @@ tauri-plugin-shell = "2"
 # builder only when configured. No updater permission is granted to the webview.
 tauri-plugin-updater = { version = "2", default-features = false, features = ["rustls-tls"] }
 tauri-plugin-dialog = "2"
+# design-1202: health notices as macOS notifications, sent while the app runs (no LaunchAgent, nothing scheduled).
+tauri-plugin-notification = "2"
 # Minisign verification of an update artifact before the install sequence starts (same crate the updater uses).
 minisign-verify = "0.2"
 semver = "1"

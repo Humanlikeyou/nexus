@@ -4,14 +4,15 @@
 import { Archive, Download, FlaskConical, Plus, RefreshCw } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { commands as bound } from "../bindings.gen";
-import type { BackupFile, CheckResult, FusedRow, HrPoint, JournalEntry_Serialize, MetricKeyInfo_Serialize, MonitorPoint } from "../bindings.gen";
+import type { BackfillReport_Serialize, BackupFile, ChargeView_Serialize, CheckResult, FusedRow, HrPoint, JournalEntry_Serialize, MetricKeyInfo_Serialize, MonitorPoint } from "../bindings.gen";
 import { Badge, Button, Card, Figure, Figures, More, Select, TextField, Toggle } from "../ui";
 import { TrendChart } from "../ui/charts/TrendChart";
 import { rank, journalGroups, rankedSentence, type RankedEffect } from "./effects";
 import { failureState, loadTrends, useLoad, type Load, type TrendsData } from "./noopData";
 import { loadJournal } from "./noopMore";
 import { PanelState } from "./PanelState";
-import { editableSettings, jstDay, keyLabel, normalise, NOTIF_KEY, NOTIF_KINDS, notifPrefs, trendsCsv, type NotifId } from "./noopPagesModel";
+import { CONFIDENCE_WORD, confidenceTone, latestCurrent, pointsWord, skinWord } from "./chargeReasons";
+import { editableSettings, jstDay, keyLabel, normalise, NOTIF_KEY, NOTIF_KINDS, NOTIF_RULES, notifPrefs, trendsCsv, type NotifPrefKey } from "./noopPagesModel";
 import { METRICS } from "./trendsModel";
 
 async function read<T>(f: () => Promise<T>, empty: (v: T) => boolean = () => false): Promise<Load<T>> {
@@ -161,11 +162,47 @@ export function IntelligenceCard() {
         <Figure label="Metrics tracked" value={keys.length || "—"} />
       </Figures>
       <p className="fx-muted">Scores come from NOOP&apos;s own engine bundled inside Amara. Recompute from Settings › Devices.</p>
+      <ChargeReasons />
       {/* design-1202 round 2: NOOP's "How this works" (IntelligenceView explainer): the engine's documented weights, not data. */}
       <h3 className="fx-item__title" style={{ marginTop: "var(--space-3)" }}>How Charge is weighed</h3>
       <ul className="fx-list" aria-label="Charge model">{CHARGE_MODEL.map(([label, pct]) => <li key={label} className="fx-item"><div className="fx-item__head"><span>{label}</span><span className="fx-item__when">about {pct}%</span></div></li>)}</ul>
       <p className="fx-muted">Charge weighs your HRV against your own baseline. Effort is a 0–100 heart-rate load from time in zones, and rest is staged from movement and heart rate, all from the strap&apos;s raw data on this Mac.</p>
     </Card>
+  );
+}
+
+/** NOOP's per-day Charge confidence and "what shaped it" drivers (IntelligenceView By-Day), from Amara's Charge store. */
+export function ChargeReasons() {
+  const [n, setN] = useState(0);
+  const [load] = useLoad(() => read(() => bound.noopChargeDetail(14)), `charge-${n}`);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+  const v: ChargeView_Serialize | null = live(load);
+  const day = v ? latestCurrent(v.days) : null;
+  const last: BackfillReport_Serialize | null = v?.last ?? null;
+  const fill = () => {
+    setBusy(true); setMsg(null);
+    void bound.noopChargeBackfill().then((r) => { setMsg(r.ok ? `Filled in ${r.stored} day${r.stored === 1 ? "" : "s"}.` : `Couldn't fill in: ${r.error ?? "unknown error"}`); setN((x) => x + 1); }, (e) => setMsg(`Couldn't fill in: ${String(e)}`)).finally(() => setBusy(false));
+  };
+  const when = last?.at ? new Date(last.at * 1000).toLocaleString("en-GB", { timeZone: "Asia/Tokyo", dateStyle: "medium", timeStyle: "short" }) + " JST" : null;
+  return (
+    <section aria-label="Charge reasons">
+      <div className="fx-item__head" style={{ marginTop: "var(--space-3)" }}>
+        <h3 className="fx-item__title">{day ? `Why Charge was ${day.recovery == null ? "not scored" : `${Math.round(day.recovery)}%`} on ${day.day}` : "Why Charge is what it is"}</h3>
+        {day && <Badge tone={confidenceTone(day.confidence)}>{CONFIDENCE_WORD[day.confidence] ?? day.confidence}</Badge>}
+      </div>
+      {day && day.drivers.length > 0 && <ul className="fx-list" aria-label="What shaped Charge">{day.drivers.map((d) => <li key={d.label} className="fx-item">
+        <div className="fx-item__head"><span>{d.label}</span><span className="fx-item__when">{pointsWord(d.deltaPoints)}</span></div>
+        <p className="fx-item__facts">{d.valueText}{d.baselineText ? ` · ${d.baselineText}` : ""} · {d.verdict}</p>
+      </li>)}</ul>}
+      {day && day.drivers.length === 0 && <p className="fx-muted">NOOP is still learning your baseline, so there are no reasons to show for this day yet.</p>}
+      {day && skinWord(day.skinTempRel) && <p className="fx-muted">{skinWord(day.skinTempRel)}.</p>}
+      {!day && <p className="fx-muted">{v?.running || busy ? "Filling in Charge reasons…" : "No Charge reasons yet. Amara fills them in once a day while it's open, by scoring a private copy of your health store with NOOP's engine and then deleting the copy."}</p>}
+      <div className="fx-item__head">
+        <span className="fx-muted" role="status">{msg ?? (last ? (last.ok ? `Last filled in ${when} · ${last.stored} days` : `Last try ${when}: ${last.error ?? "failed"}`) : "")}</span>
+        <Button variant="secondary" size="small" icon={RefreshCw} loading={busy || !!v?.running} onClick={fill}>Fill in reasons</Button>
+      </div>
+    </section>
   );
 }
 
@@ -221,13 +258,17 @@ export function SettingsCard() {
 }
 
 // ── Notification preferences ──
-export function useNotifPrefs(): [Record<NotifId, boolean>, (id: NotifId, on: boolean) => void] {
+export function useNotifPrefs(): [Record<NotifPrefKey, boolean>, (id: NotifPrefKey, on: boolean) => void] {
   const [p, setP] = useState(() => notifPrefs(typeof localStorage === "undefined" ? null : localStorage.getItem(NOTIF_KEY)));
-  const set = (id: NotifId, on: boolean) => setP((cur) => { const n = { ...cur, [id]: on }; try { localStorage.setItem(NOTIF_KEY, JSON.stringify(n)); } catch { /* private mode */ } return n; });
+  const set = (id: NotifPrefKey, on: boolean) => setP((cur) => { const n = { ...cur, [id]: on }; try { localStorage.setItem(NOTIF_KEY, JSON.stringify(n)); } catch { /* private mode */ } return n; });
   return [p, set];
 }
-export function NotifPrefs({ prefs, onChange }: { prefs: Record<NotifId, boolean>; onChange: (id: NotifId, on: boolean) => void }) {
-  return <More label="Which notifications to show"><div className="fx-form">{NOTIF_KINDS.map((k) => <Toggle key={k.id} checked={prefs[k.id]} onCheckedChange={(on) => onChange(k.id, on)}>{k.label}</Toggle>)}</div></More>;
+export function NotifPrefs({ prefs, onChange }: { prefs: Record<NotifPrefKey, boolean>; onChange: (id: NotifPrefKey, on: boolean) => void }) {
+  return <More label="Which notifications to show"><div className="fx-form">
+    {NOTIF_KINDS.map((k) => <Toggle key={k.id} checked={prefs[k.id]} onCheckedChange={(on) => onChange(k.id, on)}>{k.label}</Toggle>)}
+    {NOTIF_RULES.map((k) => <Toggle key={k.id} checked={prefs[k.id]} disabled={k.id === "onlyWorn" && !prefs.system} onCheckedChange={(on) => onChange(k.id, on)}>{k.label}</Toggle>)}
+    <p className="fx-muted">Mac notifications go out while Amara is open, each kind at most once a day. &ldquo;Worn&rdquo; means the strap recorded your heart rate in the last 90 minutes; strap battery notices don&apos;t wait for it.</p>
+  </div></More>;
 }
 
 // ── Test Centre ──

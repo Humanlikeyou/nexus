@@ -302,12 +302,16 @@ fn settings_path() -> PathBuf {
 }
 
 /// Copies NOOP's non-secret settings and the Lucid log into Amara's health folder. Reads only.
-pub(crate) fn import_settings_core(home: &Path, health: &Path) -> Result<usize, String> {
-    let prefs = ["com.noopapp.noop.lucid-preview", "com.noopapp.noop"]
+/// NOOP's preferences plist (the Lucid preview build first). Read only.
+pub(crate) fn noop_prefs_plist(home: &Path) -> Option<PathBuf> {
+    ["com.noopapp.noop.lucid-preview", "com.noopapp.noop"]
         .iter()
         .map(|d| home.join("Library/Preferences").join(format!("{d}.plist")))
         .find(|p| p.is_file())
-        .ok_or("NOOP's settings file was not found.")?;
+}
+
+pub(crate) fn import_settings_core(home: &Path, health: &Path) -> Result<usize, String> {
+    let prefs = noop_prefs_plist(home).ok_or("NOOP's settings file was not found.")?;
     let v = plist::Value::from_file(&prefs).map_err(|_| "NOOP's settings could not be read.".to_string())?;
     let map = settings_from_plist(&v);
     std::fs::create_dir_all(health).map_err(|e| e.to_string())?;

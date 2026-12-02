@@ -226,11 +226,23 @@ export const NOTIF_KINDS = [
   { id: "batteryFull", label: "Strap fully charged" }, { id: "windDown", label: "Wind-down reminder" }, { id: "strainTarget", label: "Strain target reached" },
 ] as const;
 export type NotifId = (typeof NOTIF_KINDS)[number]["id"];
+/** design-1202: how the notices reach you. Both on by default (NOOP's "only buzz when worn" defaults on too). */
+export const NOTIF_RULES = [{ id: "system", label: "Also send them as Mac notifications" }, { id: "onlyWorn", label: "Only when the strap is worn" }] as const;
+export type NotifRule = (typeof NOTIF_RULES)[number]["id"];
+export type NotifPrefKey = NotifId | NotifRule;
 export const NOTIF_KEY = "amara.noop.notifications";
-export function notifPrefs(raw: string | null): Record<NotifId, boolean> {
-  const base = Object.fromEntries(NOTIF_KINDS.map((k) => [k.id, true])) as Record<NotifId, boolean>;
-  try { const o = raw ? (JSON.parse(raw) as Record<string, unknown>) : {}; for (const k of NOTIF_KINDS) if (typeof o[k.id] === "boolean") base[k.id] = o[k.id] as boolean; } catch { /* defaults */ }
+export function notifPrefs(raw: string | null): Record<NotifPrefKey, boolean> {
+  const all = [...NOTIF_KINDS, ...NOTIF_RULES];
+  const base = Object.fromEntries(all.map((k) => [k.id, true])) as Record<NotifPrefKey, boolean>;
+  try { const o = raw ? (JSON.parse(raw) as Record<string, unknown>) : {}; for (const k of all) if (typeof o[k.id] === "boolean") base[k.id] = o[k.id] as boolean; } catch { /* defaults */ }
   return base;
+}
+/** Notices about you rather than the strap: held back while the strap isn't worn, when that rule is on. */
+export const WORN_GATED: ReadonlySet<string> = new Set<NotifId>(["illness", "stress", "debt", "water", "windDown", "strainTarget"]);
+/** Which of the current notices go out as Mac notifications. `worn` is null when there's no strap data. */
+export function notifyTargets(alerts: Alert[], prefs: Record<NotifPrefKey, boolean>, worn: boolean | null): Alert[] {
+  if (!prefs.system) return [];
+  return alerts.filter((a) => prefs[a.id as NotifId] !== false && !(prefs.onlyWorn && WORN_GATED.has(a.id) && worn !== true));
 }
 
 // ── Settings NOOP lets you change (Amara's copy) ──

@@ -141,6 +141,7 @@ pub fn run() {
         .manage(commands::amara_turn::TurnRegistry::default())
         .plugin(tauri_plugin_shell::init())
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_notification::init())
         // Hemi-Sync audio: hemisync://localhost/<track id>, id-only, read-only (commands/hemisync.rs).
         .register_asynchronous_uri_scheme_protocol("hemisync", |_ctx, request, responder| {
             std::thread::spawn(move || responder.respond(commands::hemisync::handle(&request)));
@@ -150,6 +151,8 @@ pub fn run() {
             let _ = terrence_actions::reconcile_interrupted_conversations();
             // NOOP integration: Amara's own WHOOP strap sync, in-app (no LaunchAgent). No-op unless every gate holds.
             commands::whoop::sync::start_background();
+            // design-1202: NOOP's Charge reasons, filled in once a day from a private copy (no LaunchAgent).
+            commands::whoop::charge::start_background();
             // 0052: settle executions a quit or crash interrupted (read-back only, never a re-run).
             std::thread::spawn(commands::execution::recover_on_startup);
             // Completion 2026-11-27: read-back reconciliation every 15 minutes while the app runs.
@@ -312,6 +315,10 @@ pub fn run() {
             commands::whoop::noop_import_last,
             commands::whoop::score::whoop_score_status,
             commands::whoop::score::whoop_score_now,
+            commands::whoop::charge::noop_charge_detail,
+            commands::whoop::charge::noop_charge_backfill,
+            commands::whoop::notify::health_notify,
+            commands::whoop::notify::noop_strap_worn,
             commands::whoop::score::whoop_sleep_debt,
             commands::whoop::features::whoop_stress,
             commands::whoop::features::whoop_illness,

@@ -2,10 +2,12 @@
 //! the one-time NOOP history import, and read views of the rest of NOOP's data.
 //! See tasks/NOOP-PARITY.md.
 
+pub mod charge;
 pub mod extra;
 pub mod features;
 pub mod pages;
 pub mod import;
+pub mod notify;
 pub mod protocol;
 pub mod score;
 pub mod store;

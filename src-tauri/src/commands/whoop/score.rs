@@ -22,7 +22,8 @@ pub const DEFAULT_DAYS: u32 = 21;
 const MAX_DAYS: u32 = 4000;
 const TIMEOUT: Duration = Duration::from_secs(30 * 60);
 
-static RUNNING: AtomicBool = AtomicBool::new(false);
+/// One helper run at a time (scoring or the Charge-reasons backfill).
+pub(crate) static RUNNING: AtomicBool = AtomicBool::new(false);
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
@@ -154,15 +155,16 @@ pub(crate) fn run_raw(bin: &Path, args: &[std::ffi::OsString]) -> Result<String,
     reader.join().map_err(|_| "The scoring helper gave no result.")
 }
 
-fn run_helper(bin: &Path, store: &Path, prefs: Option<&Path>, days: u32) -> ScoreReport {
-    let mut args: Vec<std::ffi::OsString> = vec!["score".into(), "--store".into(), store.into(), "--days".into(), days.to_string().into()];
+/// The report plus the engine's Charge confidence and reasons for the same pass (`--detail`).
+fn run_helper(bin: &Path, store: &Path, prefs: Option<&Path>, days: u32) -> (ScoreReport, Vec<super::charge::ChargeDetail>) {
+    let mut args: Vec<std::ffi::OsString> = vec!["score".into(), "--store".into(), store.into(), "--days".into(), days.to_string().into(), "--detail".into()];
     if let Some(p) = prefs {
         args.push("--prefs".into());
         args.push(p.into());
     }
     match run_raw(bin, &args) {
-        Ok(out) => parse_report(&out, days),
-        Err(e) => ScoreReport::failed(e, days),
+        Ok(out) => (parse_report(&out, days), super::charge::parse_charge(&out)),
+        Err(e) => (ScoreReport::failed(e, days), vec![]),
     }
 }
 
@@ -185,9 +187,16 @@ pub(crate) fn score_store(health: &Path, days: u32, now: i64) -> ScoreReport {
         return ScoreReport::failed("Scoring is already running.", days);
     }
     let prefs = health.join("noop-settings.json");
-    let mut r = run_helper(&bin, &store, prefs.is_file().then_some(prefs.as_path()), days);
+    let (mut r, charge) = run_helper(&bin, &store, prefs.is_file().then_some(prefs.as_path()), days);
     RUNNING.store(false, Ordering::SeqCst);
     r.at = now;
+    // The reasons from this pass explain the scores it just wrote; keep the ones that match the store.
+    if r.ok && !charge.is_empty() {
+        if let (Ok(src), Ok(detail)) = (super::super::noop::open_store(&store), super::charge::open_detail(health)) {
+            let reference = super::charge::reference_recovery(&src, "my-whoop");
+            let _ = super::charge::store_details(&detail, &charge, &reference, days, now);
+        }
+    }
     if let Ok(t) = serde_json::to_string_pretty(&r) {
         let _ = std::fs::write(health.join(REPORT_FILE), t);
     }

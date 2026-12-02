@@ -11,16 +11,25 @@ const EMPTY: AlertExtra = { debtMin: null, needMin: null, batteryPct: null, char
 /** Minutes after 18:00 JST (the consistency axis) → minutes since midnight. */
 const fromEvening = (m: number) => (Math.round(m) + 18 * 60) % 1440;
 
+/** Every read at once; a failed one leaves its field empty. Shared by the cards and the Mac notifier. */
+export async function readAlertExtra(): Promise<AlertExtra> {
+  const x: AlertExtra = { ...EMPTY };
+  const step = <T,>(f: () => Promise<T>, put: (v: T) => void) => Promise.resolve().then(f).then(put, () => undefined);
+  await Promise.all([
+    step(() => bound.whoopSleepDebt(), (d) => { x.debtMin = d.ok ? d.debtMin : null; x.needMin = d.ok ? d.needMin : null; }),
+    step(() => bound.noopBatteryHistory(1), (b) => { const last = b[b.length - 1]; if (last) { x.batteryPct = last.soc; x.charging = last.charging; } }),
+    step(() => bound.noopIntakeLog(), (rows) => { x.waterMl = intakeToday(rows).waterMl; }),
+    step(() => bound.noopSleepWindows(14), (w) => { const m = consistencyModel(w); x.wakeMin = m.usualWakeMin == null ? null : fromEvening(m.usualWakeMin); }),
+    step(() => readSnapshot(), (s) => { const t = s?.today; if (t && t.day === jstDay(new Date())) { x.recovery = t.recovery; x.effort = t.strain; } }),
+  ]);
+  return x;
+}
+
 export function useAlertExtra(): AlertExtra {
   const [x, setX] = useState<AlertExtra>(EMPTY);
   useEffect(() => {
     let live = true;
-    const put = (p: Partial<AlertExtra>) => { if (live) setX((e) => ({ ...e, ...p })); };
-    void Promise.resolve().then(() => bound.whoopSleepDebt()).then((d) => put({ debtMin: d.ok ? d.debtMin : null, needMin: d.ok ? d.needMin : null }), () => undefined);
-    void Promise.resolve().then(() => bound.noopBatteryHistory(1)).then((b) => { const last = b[b.length - 1]; if (last) put({ batteryPct: last.soc, charging: last.charging }); }, () => undefined);
-    void Promise.resolve().then(() => bound.noopIntakeLog()).then((rows) => put({ waterMl: intakeToday(rows).waterMl }), () => undefined);
-    void Promise.resolve().then(() => bound.noopSleepWindows(14)).then((w) => { const m = consistencyModel(w); put({ wakeMin: m.usualWakeMin == null ? null : fromEvening(m.usualWakeMin) }); }, () => undefined);
-    void Promise.resolve().then(() => readSnapshot()).then((s) => { const t = s?.today; if (t && t.day === jstDay(new Date())) put({ recovery: t.recovery, effort: t.strain }); }, () => undefined);
+    void readAlertExtra().then((v) => { if (live) setX(v); });
     return () => { live = false; };
   }, []);
   return x;

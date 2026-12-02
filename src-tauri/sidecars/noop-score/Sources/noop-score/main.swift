@@ -2,7 +2,8 @@
 // under Vendored/) headless against a WhoopStore SQLite file, so the computed `my-whoop-noop` rows
 // (recovery, strain, sleep stages, HRV, RHR, steps, …) are exactly what NOOP itself would write.
 //
-//   noop-score score --store <whoop.sqlite> [--prefs <noop-settings.json>] [--days N] [--device my-whoop]
+//   noop-score score --store <whoop.sqlite> [--prefs <noop-settings.json>] [--days N] [--device my-whoop] [--detail]
+//     --detail adds "charge": each scored day's Charge confidence tier and NOOP's "what shaped it" drivers
 //   noop-score metrics --store <whoop.sqlite>     sleep debt ledger + sleep consistency (read only)
 //   noop-score stress --store <whoop.sqlite> [--day yyyy-MM-dd] [--personal]   NOOP's daytime stress curve
 //   noop-score illness --store <whoop.sqlite>     NOOP's illness watch (IllnessSignalEngine)
@@ -17,7 +18,7 @@ import Foundation
 import WhoopStore
 import StrandAnalytics
 
-let helperVersion = "1.0.0 (NOOP lucid/v12 2714059e)"
+let helperVersion = "1.1.0 (NOOP lucid/v12 2714059e)"
 
 func fail(_ msg: String, code: Int32 = 2) -> Never {
     FileHandle.standardError.write(Data((msg + "\n").utf8))
@@ -85,9 +86,36 @@ func run() async {
     let scored = rows.filter { $0.recovery != nil }.count
     let secs = Date().timeIntervalSince(started)
     UserDefaults.standard.removePersistentDomain(forName: ownDomain)
+    // design-1202: the engine's own per-day Charge confidence + driver list (IntelligenceView's By-Day card),
+    // straight from `engine.results` of this same pass, so the reasons always belong to the scores just written.
+    var detail = ""
+    if args.contains("--detail") {
+        let items: [[String: Any]] = engine.results.map { c in
+            var o: [String: Any] = [
+                "day": c.day,
+                "confidence": c.confidence.rawValue,
+                "source": "\(c.source)",
+                "recovery": c.recovery.flatMap { $0.isFinite ? $0 : nil } as Any? ?? NSNull(),
+                "drivers": c.drivers.map { d -> [String: Any] in
+                    ["label": d.label, "deltaPoints": d.deltaPoints, "valueText": d.valueText,
+                     "baselineText": d.baselineText, "verdict": d.verdict]
+                },
+            ]
+            if let t = c.skinTempRel, t.deviationC.isFinite {
+                o["skinTempRel"] = ["deviationC": t.deviationC, "tier": t.tier.rawValue]
+            } else {
+                o["skinTempRel"] = NSNull()
+            }
+            return o
+        }
+        if let data = try? JSONSerialization.data(withJSONObject: items, options: [.sortedKeys]),
+           let text = String(data: data, encoding: .utf8) {
+            detail = ",\"charge\":" + text
+        }
+    }
     print("{\"ok\":true,\"version\":\(jsonString(helperVersion)),\"days\":\(days),\"computedRows\":\(rows.count),"
           + "\"recoveryRows\":\(scored),\"prefs\":\(registered),\"diagnostics\":\(lines),"
-          + "\"seconds\":\(String(format: "%.1f", secs))}")
+          + "\"seconds\":\(String(format: "%.1f", secs))" + detail + "}")
 }
 /// NOOP's Sleep-tab figures from the stored daily rows: the 14-night recency-weighted sleep-debt ledger
 /// against NOOP's personalised need (`SleepModel.debtLedger` / `sleepDebtSeries`), and the 28-night sleep

@@ -46,6 +46,7 @@ import { applyIntent, handleWindowPrompt, useVoiceWindowPrompts } from "./homeWi
 import { homeWindowsStore, resolveVoiceTarget } from "./homeWindows";
 import { createSendHome } from "./app/turnChannel";
 import { enterNavy, exitNavy, handleNavyPrompt, NavyRoot, useVoiceNavyPrompts } from "./navyMode";
+import { inTauri } from "./lib/localStores";
 
 const BUSINESS_VIEW_KEY = "amara.business.view";
 function readBusinessView(): string | null {
@@ -254,10 +255,23 @@ export default function App() {
       <section className="active-field" aria-label={`${fieldLabel} system`}>{subViews && <div className="subview-bar" data-host={active}><SegmentedControl label={`${selected.label} view`} size="small" value={active === "settings" ? settingsTab(route.view) : tabOf(route)} options={subViews.map((entry) => ({ value: entry.view, label: entry.label }))} onChange={(view) => { if (active === "enterprise") writeBusinessView(view); navigate({ id: active, view }); }} /></div>}<ScreenErrorBoundary resetKey={screenId} onRetry={retryLazyScreens}><Suspense fallback={<ScreenSkeleton />}>{view}</Suspense></ScreenErrorBoundary></section>
       {!onLanding && <Footer data={data} busy={busy} />}
       {!onLanding && <AmaraVoiceAnnouncer />}
+      <HealthNotifier />
       {notice && <div className="field-notice"><i />{notice}{noticeLink && notice === "Refreshed" && <button type="button" className="take__ask" onClick={() => { navigate(noticeLink.route); setNotice(null); setNoticeLink(null); }}>{noticeLink.label}</button>}</div>}
       {setup && <FirstRun adapter={standaloneAdapter()} again={setup === "again"} onClose={() => setSetup(null)} />}
       <ContextInspector visible={contextInspectorOpen} onClose={() => setContextInspectorOpen(false)} onChanged={refresh} />
     </CommandSurface>
     </NavyRoot>
   );
+}
+
+/** design-1202: health notices as Mac notifications while the app runs (fitness/healthNotifier.ts). Renders nothing. */
+function HealthNotifier() {
+  useEffect(() => {
+    if (!inTauri()) return;
+    let stop: (() => void) | undefined;
+    let gone = false;
+    void import("./fitness/healthNotifier").then((m) => { if (!gone) stop = m.startHealthNotifier(); }, () => undefined);
+    return () => { gone = true; stop?.(); };
+  }, []);
+  return null;
 }

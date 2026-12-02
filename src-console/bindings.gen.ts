@@ -526,6 +526,14 @@ export const commands = {
 	whoopScoreStatus: (options?: InvokeOptions) => __TAURI_INVOKE<ScoreStatus_Serialize>("whoop_score_status", undefined, options),
 	/**  Recompute NOOP's scores from raw data in Amara's own store (default: NOOP's 21-day window). */
 	whoopScoreNow: (days: number | null, options?: InvokeOptions) => __TAURI_INVOKE<ScoreReport_Serialize>("whoop_score_now", { days }, options),
+	/**  Intelligence card: each day's Charge confidence and reasons, newest first, checked against the store. */
+	noopChargeDetail: (days: number | null, options?: InvokeOptions) => __TAURI_INVOKE<ChargeView_Serialize>("noop_charge_detail", { days }, options),
+	/**  "Fill in reasons" on the Intelligence card. Reads only; the real store is never written. */
+	noopChargeBackfill: (options?: InvokeOptions) => __TAURI_INVOKE<BackfillReport_Serialize>("noop_charge_backfill", undefined, options),
+	/**  Show one health notice as a Mac notification (at most once per kind per day). True when it was sent. */
+	healthNotify: (id: string, title: string, body: string, options?: InvokeOptions) => __TAURI_INVOKE<boolean>("health_notify", { id, title, body }, options),
+	/**  For the "only when the strap is worn" rule. Reads only. */
+	noopStrapWorn: (options?: InvokeOptions) => __TAURI_INVOKE<StrapWorn_Serialize>("noop_strap_worn", undefined, options),
 	/**  Sleep debt and consistency from Amara's store (read only), using NOOP's SleepDebt ledger. */
 	whoopSleepDebt: (options?: InvokeOptions) => __TAURI_INVOKE<SleepDebtReport_Serialize>("whoop_sleep_debt", undefined, options),
 	/**  NOOP's daytime stress for a local day (default today): hourly levels, peak, high-stress minutes. */
@@ -1259,6 +1267,36 @@ export type Available = {
 export type BackendStatus = "not_registered" | "enabled" | "requires_approval" | "not_found" | 
 /**  Not macOS, or macOS older than 13. */
 "unsupported";
+
+export type BackfillReport = BackfillReport_Serialize | BackfillReport_Deserialize;
+
+export type BackfillReport_Deserialize = {
+	ok: boolean,
+	/**  Rows written (new or refreshed) by this run. */
+	stored: number,
+	/**  Days the helper scored but whose recovery did not match the stored score (not kept). */
+	skipped: number,
+	seconds: number | null,
+	error?: string | null,
+	/**  Unix seconds when the run finished. */
+	at: number,
+	/**  The Asia/Tokyo day of the run (one automatic run per day). */
+	jstDay?: string,
+};
+
+export type BackfillReport_Serialize = {
+	ok: boolean,
+	/**  Rows written (new or refreshed) by this run. */
+	stored: number,
+	/**  Days the helper scored but whose recovery did not match the stored score (not kept). */
+	skipped: number,
+	seconds: number | null,
+	error: string | null,
+	/**  Unix seconds when the run finished. */
+	at: number,
+	/**  The Asia/Tokyo day of the run (one automatic run per day). */
+	jstDay: string,
+};
 
 export type BackupEntry = {
 	/**  The file name (also the id `restore` will take later). */
@@ -2380,6 +2418,80 @@ export type ChannelContinuity = {
 	duplicatesDropped: number,
 	/**  Times the counter jumped far back (a headset restart); the stream is kept. */
 	counterResets: number,
+};
+
+export type ChargeDay = ChargeDay_Serialize | ChargeDay_Deserialize;
+
+export type ChargeDay_Deserialize = {
+	/**  The scoring pass (days) the row came from. */
+	windowDays: number,
+	/**  Still explains the recovery the store shows for that day. */
+	current: boolean,
+} & ChargeDetail_Deserialize;
+
+export type ChargeDay_Serialize = {
+	/**  The scoring pass (days) the row came from. */
+	windowDays: number,
+	/**  Still explains the recovery the store shows for that day. */
+	current: boolean,
+} & ChargeDetail_Serialize;
+
+export type ChargeDetail = ChargeDetail_Serialize | ChargeDetail_Deserialize;
+
+export type ChargeDetail_Deserialize = {
+	day: string,
+	recovery?: number | null,
+	/**  calibrating · building · solid (NOOP ScoreConfidence.charge). */
+	confidence: string,
+	source?: string,
+	drivers?: ChargeDriverRow_Deserialize[],
+	skinTempRel?: SkinTempRel | null,
+};
+
+export type ChargeDetail_Serialize = {
+	day: string,
+	recovery: number | null,
+	/**  calibrating · building · solid (NOOP ScoreConfidence.charge). */
+	confidence: string,
+	source: string,
+	drivers: ChargeDriverRow_Serialize[],
+	skinTempRel: SkinTempRel | null,
+};
+
+export type ChargeDriverRow = ChargeDriverRow_Serialize | ChargeDriverRow_Deserialize;
+
+export type ChargeDriverRow_Deserialize = {
+	label: string,
+	/**  Signed contribution to the 0-100 Charge, in points. */
+	deltaPoints: number,
+	valueText: string,
+	baselineText?: string,
+	verdict: string,
+};
+
+export type ChargeDriverRow_Serialize = {
+	label: string,
+	/**  Signed contribution to the 0-100 Charge, in points. */
+	deltaPoints: number,
+	valueText: string,
+	baselineText: string,
+	verdict: string,
+};
+
+export type ChargeView = ChargeView_Serialize | ChargeView_Deserialize;
+
+export type ChargeView_Deserialize = {
+	/**  Newest first. */
+	days: ChargeDay_Deserialize[],
+	last?: BackfillReport_Deserialize | null,
+	running: boolean,
+};
+
+export type ChargeView_Serialize = {
+	/**  Newest first. */
+	days: ChargeDay_Serialize[],
+	last: BackfillReport_Serialize | null,
+	running: boolean,
 };
 
 export type Chart = Chart_Serialize | Chart_Deserialize;
@@ -8019,6 +8131,12 @@ export type Skill_Serialize = {
 	content: string,
 };
 
+export type SkinTempRel = {
+	deviationC: number | null,
+	/**  cooler · typical · warmer (relative to the personal baseline). */
+	tier: string,
+};
+
 /**  NOOP's sleep debt ledger and sleep consistency, computed by NOOP's own code in the helper. */
 export type SleepDebtReport = SleepDebtReport_Serialize | SleepDebtReport_Deserialize;
 
@@ -8210,6 +8328,22 @@ export type StoreTable = {
 	name: string,
 	/**  Approximate (largest rowid): instant on the 7-million-row sample tables. */
 	rows: number,
+};
+
+export type StrapWorn = StrapWorn_Serialize | StrapWorn_Deserialize;
+
+export type StrapWorn_Deserialize = {
+	/**  None when there is no store to read. */
+	worn?: boolean | null,
+	/**  Unix seconds of the newest heart-rate sample. */
+	lastHrTs?: number | null,
+};
+
+export type StrapWorn_Serialize = {
+	/**  None when there is no store to read. */
+	worn: boolean | null,
+	/**  Unix seconds of the newest heart-rate sample. */
+	lastHrTs: number | null,
 };
 
 export type StrategyRevenue = {

@@ -270,7 +270,7 @@ export function HealthNotificationsCard() {
   const alerts = inAppAlerts({ stress: stress.state === "live" ? stress.value : null, illness: ill.state === "live" ? ill.value : null, ...extra, ...jstClock() }).filter((a) => prefs[a.id as keyof typeof prefs] !== false);
   return (
     <Card title="Notifications" accessory={<Bell aria-hidden="true" />}>
-      <p className="fx-muted">Shown here inside Amara only. Nothing is sent to your phone or the internet.</p>
+      <p className="fx-muted">{prefs.system ? "Shown here and as Mac notifications while Amara is open." : "Shown here inside Amara only."} Nothing is sent to your phone or the internet.</p>
       <NotifPrefs prefs={prefs} onChange={setPref} />
       {alerts.length === 0 ? <p className="fx-muted">Nothing needs you right now.</p> : <ul className="fx-list" aria-label="Notifications">{alerts.map((a) => <li key={a.id} className="fx-item"><div className="fx-item__head"><h3 className="fx-item__title">{a.title}</h3><Badge tone={a.tone}>{a.tone === "danger" ? "Important" : a.tone === "success" ? "Done" : "Heads-up"}</Badge></div><p className="fx-item__facts">{a.body}</p></li>)}</ul>}
     </Card>
