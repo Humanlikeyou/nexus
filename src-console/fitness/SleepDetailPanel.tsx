@@ -8,6 +8,7 @@ import { usualRange } from "../ui/charts/chartMath";
 import { loadHypnogram, useLoad } from "./noopData";
 import { PanelState, SampleTag } from "./PanelState";
 import { SleepDebtCard } from "./SleepDebtCard";
+import { SleepExtrasCard } from "./NoopPages";
 import { STAGE_LABEL, STAGE_ORDER, hypnogramModel, nightOptions, nightSeries, type HypnoModel } from "./sleepDetailModel";
 
 const ROW_H = 28;
@@ -108,6 +109,7 @@ export function SleepDetailPanel({ days }: { days: readonly NoopDailyMetric[] })
       </Card>
 
       <SleepDebtCard />
+      <SleepExtrasCard />
     </div>
   );
 }

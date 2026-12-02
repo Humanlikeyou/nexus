@@ -24,6 +24,7 @@ import { JournalPanel } from "../fitness/JournalPanel";
 import { LucidPanel } from "../fitness/LucidPanel";
 import { StrapPanel } from "../fitness/StrapPanel";
 import { TrendsExplorer } from "../fitness/TrendsExplorer";
+import { BreathePanel, DataPanel, HealthMonitorPanel, LabBookPanel, LogPanel, StressPanel } from "../fitness/NoopPages";
 import "../fitness/fitness.css";
 import "./HealthScreen.css";
 
@@ -236,7 +237,7 @@ export function HealthField({ data, onRetry, loading, onOpen }: HealthFieldProps
 }
 
 /** 0017: NOOP's pages live here as tabs. "Summary" is the screen as it was; the rest are new. */
-const FITNESS_TABS = [{ value: "summary", label: "Summary" }, { value: "workouts", label: "Workouts" }, { value: "sleep", label: "Sleep detail" }, { value: "trends", label: "Trends" }, { value: "journal", label: "Journal" }, { value: "lucid", label: "Lucid" }, { value: "strap", label: "Strap" }] as const;
+const FITNESS_TABS = [{ value: "summary", label: "Summary" }, { value: "workouts", label: "Workouts" }, { value: "sleep", label: "Sleep detail" }, { value: "health", label: "Health" }, { value: "stress", label: "Stress" }, { value: "breathe", label: "Breathe" }, { value: "log", label: "Log" }, { value: "trends", label: "Trends" }, { value: "journal", label: "Journal" }, { value: "lab", label: "Lab Book" }, { value: "data", label: "Data & app" }, { value: "lucid", label: "Lucid" }, { value: "strap", label: "Strap" }] as const;
 type FitnessTab = (typeof FITNESS_TABS)[number]["value"];
 
 function FitnessReady({ health, header, onOpen }: { health: NoopHealthSnapshot; header: ReactNode; onOpen?: (route: Route) => void }) {
@@ -299,6 +300,12 @@ function FitnessReady({ health, header, onOpen }: { health: NoopHealthSnapshot; 
       {tab === "sleep" && <SleepDetailPanel days={fitnessDays(health)} />}
       {tab === "trends" && <TrendsExplorer />}
       {tab === "journal" && <JournalPanel />}
+      {tab === "health" && <HealthMonitorPanel />}
+      {tab === "stress" && <StressPanel />}
+      {tab === "breathe" && <BreathePanel />}
+      {tab === "log" && <LogPanel />}
+      {tab === "lab" && <LabBookPanel />}
+      {tab === "data" && <DataPanel />}
       {tab === "lucid" && <LucidPanel />}
       {tab === "strap" && <StrapPanel />}
       {tab === "summary" && <>
