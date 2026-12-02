@@ -111,13 +111,16 @@ export async function resolveToday(page: TakePage, deps: SuggestDeps, outcomes: 
     return ok ? { kind: "followup", outcome: o } : null;
   }
   const set = await factsFor(page, day, deps);
-  if (!set || !set.facts.length) return { kind: "none_today", why: "I have no reading for today yet, so I won't suggest anything." };
+  // Neuro (2026-12-02): no reading, too few sessions or nothing triggered means a general practice for
+  // the mind, not an empty state. The measured suggestions keep their gate.
+  const general = () => (page === "neuro" || page === "mindBody" ? generalToday(page, events, deps, day, now) : Promise.resolve(null));
+  if (!set || !set.facts.length) return (await general()) ?? { kind: "none_today", why: "I have no reading for today yet, so I won't suggest anything." };
   const g = gate(set);
-  if (!g.ok) return { kind: "learning", have: g.have, need: 7, unit: page === "neuro" ? "sessions" : page === "business" ? "readings" : "days" };
+  if (!g.ok) return (await general()) ?? { kind: "learning", have: g.have, need: 7, unit: page === "neuro" ? "sessions" : page === "business" ? "readings" : "days" };
   const { stopped, cooldownUntil } = holds(events);
   const ctx = await pickContext(page, events, deps, day);
   const pick = pickEntry({ page, set, stopped, cooldownUntil, day, ctx });
-  if (!pick.entry || !pick.fact) return { kind: "none_today", why: "Your numbers are where they usually are. A suggestion now would be noise." };
+  if (!pick.entry || !pick.fact) return (await general()) ?? { kind: "none_today", why: "Your numbers are where they usually are. A suggestion now would be noise." };
   const why = await whyFor(pick.entry, pick.fact, set, deps.ask);
   const facts = viewFacts(pick.fact, set);
   const also = pick.alsoConsidered.length ? pick.alsoConsidered.map((e) => `${e.shortTitle.toLowerCase()}${e.evidence.level === "weak" ? " (weak: not suggested)" : ""}`).join(" · ") : undefined;
@@ -128,6 +131,26 @@ export async function resolveToday(page: TakePage, deps: SuggestDeps, outcomes: 
   const fresh = deps.events() ?? [];
   const rec = todayRecords(fresh).find((r) => r.page === page && r.day === day && r.kind === "suggestion");
   return rec && rec.kind === "suggestion" ? suggestionFromRecord(rec, fresh, day) : null;
+}
+
+/** A general practice for a page (Neuro): not stopped, not in cooldown, not offered in the last 6 days,
+ *  rotated by day. Stored as today's suggestion like any other, so Done, Not now, Stop and history work. */
+async function generalToday(page: TakePage, events: readonly TakeEvent[], deps: SuggestDeps, day: string, now: number): Promise<TodayBase | null> {
+  const { stopped, cooldownUntil } = holds(events);
+  const since = addDays(day, -6);
+  const recent = new Set(todayRecords(events).filter((r) => r.kind === "suggestion" && r.page === page && r.day >= since).map((r) => (r.kind === "suggestion" ? r.recId : "")));
+  const pool = entriesFor(page).filter((e) => e.general && !stopped.has(e.id) && !((cooldownUntil.get(e.id) ?? "") > day));
+  const fresh = pool.filter((e) => !recent.has(e.id));
+  const from = fresh.length ? fresh : pool;
+  if (!from.length) return null;
+  const seed = [...day].reduce((h, ch) => (h * 33) ^ ch.charCodeAt(0), 5381) >>> 0;
+  const entry = from[seed % from.length];
+  const why = page === "neuro" ? "A general practice for the mind. It doesn't depend on your Muse sessions." : "A general practice for body and mind together. It doesn't depend on today's readings.";
+  const data = { kind: "suggestion", recId: entry.id, why, whySource: "template", facts: [] };
+  if (!(await deps.append({ id: `today-${page}-${day}`, kind: "today", at: now, page, day, data }))) return null;
+  const evs = deps.events() ?? [];
+  const rec = todayRecords(evs).find((r) => r.page === page && r.day === day && r.kind === "suggestion");
+  return rec && rec.kind === "suggestion" ? suggestionFromRecord(rec, evs, day) : null;
 }
 
 // ---------------- detectors ----------------

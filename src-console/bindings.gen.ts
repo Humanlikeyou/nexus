@@ -5744,34 +5744,30 @@ export type NeuroSummary_Serialize = {
 export type NeuroTakeBasis = NeuroTakeBasis_Serialize | NeuroTakeBasis_Deserialize;
 
 export type NeuroTakeBasis_Deserialize = {
-	/**  The practice shown (its id, for rotation and tests). */
-	practiceId: string,
-	practiceCategory: string,
-	/**  The general suggestion, labelled as general practice. */
-	general: string,
+	/**  The words for the mind shown first, and their theme. */
+	lineId: string,
+	lineTheme: string,
 	/**  Present only when the evidence supports it. */
 	evidence?: NeuroEvidence | null,
 	/**  Why there is no Neuro-informed part, when there isn't one. */
 	evidenceNote?: string | null,
 	/**  The full take text the page shows. */
 	text: string,
-	/**  Changes when the practice or the evidence changes (the take cache key). */
+	/**  Changes when the line or the evidence changes (the take cache key). */
 	fingerprint: string,
 };
 
 export type NeuroTakeBasis_Serialize = {
-	/**  The practice shown (its id, for rotation and tests). */
-	practiceId: string,
-	practiceCategory: string,
-	/**  The general suggestion, labelled as general practice. */
-	general: string,
+	/**  The words for the mind shown first, and their theme. */
+	lineId: string,
+	lineTheme: string,
 	/**  Present only when the evidence supports it. */
 	evidence: NeuroEvidence | null,
 	/**  Why there is no Neuro-informed part, when there isn't one. */
 	evidenceNote: string | null,
 	/**  The full take text the page shows. */
 	text: string,
-	/**  Changes when the practice or the evidence changes (the take cache key). */
+	/**  Changes when the line or the evidence changes (the take cache key). */
 	fingerprint: string,
 };
 

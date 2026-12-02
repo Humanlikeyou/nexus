@@ -12,7 +12,6 @@ import { localGreeting } from "../lib/greeting";
 import { TRACE_HEIGHT, TRACE_WIDTH, traceShape } from "../lib/heartTrace";
 import { useNow } from "../shell/useNow";
 import { HrTake } from "../hrTake/HrTakeCard";
-import { useTakeSlots } from "../takes/TakeExtras";
 import type { ModuleId } from "../types";
 import { Wordmark } from "../ui/Wordmark";
 import { HomeWindowsStage, landingInert, type WindowAsk } from "../homeWindows/HomeWindows";
@@ -52,8 +51,8 @@ function HeartRate() {
  *  No button: it refreshes on open, focus and navigation, and the backend's 30-minute rule decides.
  *  Taisun, 2026-11-12 (late): removing it from Home and Today in 686340d was a mistake; it is back on both. */
 function HomeTake({ onSelect }: { onSelect: (id: ModuleId) => void }) {
-  const { block } = useTakeSlots("home", true);
-  return <HrTake variant="landing" block={block} onOpenDevices={() => onSelect("devices")} />;
+  // Taisun, 2026-12-02: "Today's one thing" is not needed on the Home screen (only there). The take stays.
+  return <HrTake variant="landing" onOpenDevices={() => onSelect("devices")} />;
 }
 
 /** Greeting, time, date and weather. Nothing here is a box; the type scale does the work. */

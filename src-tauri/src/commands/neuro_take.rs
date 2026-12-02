@@ -4,9 +4,10 @@
 //! every other day it used to return nothing (the old gate: `if (!todays.length) return null`, no
 //! session TODAY means no take, however many sessions exist). This module gives that page two things:
 //!
-//! 1. **A general mental-development suggestion, always.** Reading, journaling, attention practice,
-//!    reflection and recovery. It is rotated against the Neuro take log so the last few aren't
-//!    repeated, and it is labelled as general practice, not as something measured.
+//! 1. **Words for the mind, always.** A short line in Amara's own words on the qualities Taisun is
+//!    cultivating, rotated against the Neuro take log. Practical suggestions (reading, journaling,
+//!    attention, reflection) are not in the take: they come through the suggestion catalog's
+//!    `general` Neuro entries, the same block Fitness uses (2026-12-02).
 //! 2. **A Neuro-informed suggestion, only when the evidence allows it.** Built from the existing
 //!    deterministic NEUROSENSE records (`neuro_training`, decision 0059): only eligible sessions
 //!    (live, enough valid signal, trained long enough), only trends with `confidence != none` (at
@@ -20,33 +21,58 @@ use super::shared::task::{blocking, JoinErr};
 use serde::Serialize;
 use std::path::Path;
 
+/// How many recent Neuro takes a line must not appear in.
+const RECENT_WINDOW: usize = 6;
+
 #[derive(Clone, Copy)]
-struct Practice {
+struct Line {
     id: &'static str,
-    category: &'static str,
-    text: &'static str,
+    theme: &'static str,
+    words: &'static str,
 }
 
-/// General practices. Short, concrete, and not all productivity tasks.
-const PRACTICES: &[Practice] = &[
-    Practice { id: "read-challenging", category: "reading", text: "Read something challenging for 15 to 20 minutes, a page you have to slow down for." },
-    Practice { id: "read-concept", category: "reading", text: "Pick one idea from philosophy or neuroscience and read about it until you could explain it to a friend." },
-    Practice { id: "read-other-view", category: "reading", text: "Read a short piece by someone who sees the world differently from you, and note one point that holds up." },
-    Practice { id: "journal-two-pages", category: "journaling", text: "Write two pages without editing. Let the pen move faster than the inner critic." },
-    Practice { id: "journal-open-thought", category: "journaling", text: "Write about a thought that keeps coming back unresolved. You don't need an answer, just a clearer question." },
-    Practice { id: "journal-assumption", category: "journaling", text: "Name one belief you rely on every day and write what would have to be true for it to be wrong." },
-    Practice { id: "journal-attention", category: "journaling", text: "Jot down what pulled your attention today and what you gave it to on purpose." },
-    Practice { id: "attend-breath", category: "attention", text: "Rest your attention on the breath for 5 to 10 minutes. Each time it wanders, notice where it went and come back." },
-    Practice { id: "attend-observe", category: "attention", text: "Sit for a few minutes and watch thoughts arrive and pass without following any of them." },
-    Practice { id: "think-hard-problem", category: "thinking", text: "Spend 20 minutes on one hard problem with no phone nearby. Staying with it is the exercise." },
-    Practice { id: "learn-unfamiliar", category: "thinking", text: "Learn the basics of something unfamiliar today: a word, a chord, a rule of a game you don't play." },
-    Practice { id: "rest-no-input", category: "recovery", text: "Take 10 minutes with no screen, music or podcast. Just sit, walk, or look out of a window." },
-    Practice { id: "reflect-week", category: "recovery", text: "Look back over the past few days: what has filled your attention, and is that what you'd choose?" },
-    Practice { id: "deliberate-break", category: "recovery", text: "When you next feel scattered, take a deliberate five-minute break before pushing on." },
+/// Words for the mind, first in the take (2026-12-02). Amara's own words, never presented as a
+/// quotation. The themes are the qualities Taisun is cultivating, taken from his own notes: honest
+/// clarity, courage where it matters, presence, breadth of mind, centred composure, and strategy
+/// with integrity.
+const LINES: &[Line] = &[
+    Line { id: "clarity-true-thing", theme: "clarity", words: "Clarity starts with saying the true thing to yourself first. Notice where you're telling yourself a softer story today." },
+    Line { id: "clarity-uncomfortable", theme: "clarity", words: "The truth you're avoiding is usually the one that would free up the most room in your head. Look at it for one honest minute." },
+    Line { id: "courage-where-it-counts", theme: "courage", words: "Boldness is easy where nothing is at stake. Bring it today to something you actually care about." },
+    Line { id: "courage-first-move", theme: "courage", words: "Courage is rarely a big moment. It's the small honest move you make before you feel ready." },
+    Line { id: "presence-stay", theme: "presence", words: "Stay with what's in front of you a little longer than is comfortable. Attention given fully is its own kind of strength." },
+    Line { id: "presence-closeness", theme: "presence", words: "Closeness asks you to stay when the instinct is to step back. Notice that instinct today, and choose on purpose." },
+    Line { id: "breadth-other-channels", theme: "breadth", words: "A sharp mind is fed by poetry and philosophy as much as by physics. Let something outside your usual measuring stick in today." },
+    Line { id: "breadth-beginner", theme: "breadth", words: "The mind grows at the edge of what it doesn't know yet. Be a beginner at something today." },
+    Line { id: "centre-aikido", theme: "composure", words: "You don't meet force with force; you stay centred and let it pass. Keep your centre in today's friction." },
+    Line { id: "centre-breath", theme: "composure", words: "Calm isn't the absence of storms; it's knowing how to breathe through them. Come back to the breath when the day speeds up." },
+    Line { id: "strategy-honest-game", theme: "strategy", words: "Think a few moves ahead, but play an honest game. A strategy that costs trust is an expensive one." },
+    Line { id: "strategy-pause", theme: "strategy", words: "The strongest move often starts with a pause. Before you react today, take one breath and look at the whole board." },
 ];
 
-/// How many recent Neuro takes a practice must not appear in.
-const RECENT_WINDOW: usize = 6;
+/// A line not shown in the recent Neuro takes, stable for the day, avoiding the last take's theme.
+fn pick_line(day: &str, recent: &[String]) -> Line {
+    let used = |l: &Line| recent.iter().any(|t| t.contains(l.words));
+    let last_theme = LINES
+        .iter()
+        .find(|l| recent.first().is_some_and(|t| t.contains(l.words)))
+        .map(|l| l.theme);
+    let mut pool: Vec<Line> = LINES
+        .iter()
+        .copied()
+        .filter(|l| !used(l) && Some(l.theme) != last_theme)
+        .collect();
+    if pool.is_empty() {
+        pool = LINES.iter().copied().filter(|l| !used(l)).collect();
+    }
+    if pool.is_empty() {
+        pool = LINES.to_vec();
+    }
+    let seed = day
+        .bytes()
+        .fold(7919u64, |h, b| h.wrapping_mul(31) ^ u64::from(b));
+    pool[(seed % pool.len() as u64) as usize]
+}
 
 #[derive(Debug, Clone, PartialEq, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
@@ -67,18 +93,16 @@ pub struct NeuroEvidence {
 #[derive(Debug, Clone, PartialEq, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct NeuroTakeBasis {
-    /// The practice shown (its id, for rotation and tests).
-    pub practice_id: String,
-    pub practice_category: String,
-    /// The general suggestion, labelled as general practice.
-    pub general: String,
+    /// The words for the mind shown first, and their theme.
+    pub line_id: String,
+    pub line_theme: String,
     /// Present only when the evidence supports it.
     pub evidence: Option<NeuroEvidence>,
     /// Why there is no Neuro-informed part, when there isn't one.
     pub evidence_note: Option<String>,
     /// The full take text the page shows.
     pub text: String,
-    /// Changes when the practice or the evidence changes (the take cache key).
+    /// Changes when the line or the evidence changes (the take cache key).
     pub fingerprint: String,
 }
 
@@ -94,31 +118,6 @@ fn recent_neuro_texts(data: &Path, day: &str) -> Vec<String> {
         .filter_map(|v| v["text"].as_str().map(str::to_string))
         .take(RECENT_WINDOW)
         .collect()
-}
-
-/// A practice not shown in the recent Neuro takes, stable for the day, preferring a category the
-/// last take didn't use.
-fn pick_practice(day: &str, recent: &[String]) -> Practice {
-    let used = |p: &Practice| recent.iter().any(|t| t.contains(p.text));
-    let last_cat = PRACTICES
-        .iter()
-        .find(|p| recent.first().is_some_and(|t| t.contains(p.text)))
-        .map(|p| p.category);
-    let mut pool: Vec<Practice> = PRACTICES
-        .iter()
-        .copied()
-        .filter(|p| !used(p) && Some(p.category) != last_cat)
-        .collect();
-    if pool.is_empty() {
-        pool = PRACTICES.iter().copied().filter(|p| !used(p)).collect();
-    }
-    if pool.is_empty() {
-        pool = PRACTICES.to_vec();
-    }
-    let seed = day
-        .bytes()
-        .fold(5381u64, |h, b| h.wrapping_mul(33) ^ u64::from(b));
-    pool[(seed % pool.len() as u64) as usize]
 }
 
 /// Neuro-informed part from the existing 0059 records and trends, or why there is none.
@@ -199,29 +198,30 @@ fn evidence_of(
 }
 
 pub(crate) fn basis_in(data: &Path, day: &str) -> NeuroTakeBasis {
-    let practice = pick_practice(day, &recent_neuro_texts(data, day));
+    let recent = recent_neuro_texts(data, day);
+    let line = pick_line(day, &recent);
     let records = super::neuro_training::records_in(&data.join("sessions"));
     let (evidence, evidence_note) = evidence_of(&records);
-    let general = format!("General practice: {}", practice.text);
+    // Words for the mind; the Neuro-informed part only when the evidence allows. Suggestions are
+    // offered separately, through the same suggestion block as Fitness (catalog `general` entries).
     let text = match &evidence {
         Some(e) => format!(
             "{} From your sessions ({} confidence): {}",
-            general, e.confidence, e.recommendation
+            line.words, e.confidence, e.recommendation
         ),
-        None => general.clone(),
+        None => line.words.to_string(),
     };
     let fingerprint = format!(
         "neuro-general:{}:{}",
-        practice.id,
+        line.id,
         evidence
             .as_ref()
             .map(|e| format!("{}-{}", e.confidence, e.sessions))
             .unwrap_or_else(|| "none".into())
     );
     NeuroTakeBasis {
-        practice_id: practice.id.into(),
-        practice_category: practice.category.into(),
-        general,
+        line_id: line.id.into(),
+        line_theme: line.theme.into(),
         evidence,
         evidence_note,
         text,

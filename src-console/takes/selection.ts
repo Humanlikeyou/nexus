@@ -89,7 +89,7 @@ export function scoreEntry(e: CatalogEntry, distance: number, inp: PickInput, of
 export function pickEntry(inp: PickInput): Pick {
   const ctx = inp.ctx ?? {}, offers = (ctx.offers ?? []).filter((o) => o.day < inp.day);
   const all = inp.entries ?? CATALOG.entries;
-  const entries = all.filter((e) => e.page === inp.page);
+  const entries = all.filter((e) => e.page === inp.page && !e.general);
   const scored = entries.map((e) => ({ e, t: evalTrigger(e, inp.set, ctx) })).filter((x) => x.t.fires && !blocked(x.e, inp.set, ctx));
   const eligible = scored.filter((x) => x.e.evidence.level !== "weak" && !inp.stopped?.has(x.e.id) && !((inp.cooldownUntil?.get(x.e.id) ?? "") > inp.day)
     && (!x.e.progression || x.e.progression.level === seriesLevel(x.e.progression.series, all, offers)));

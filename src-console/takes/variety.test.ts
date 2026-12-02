@@ -43,7 +43,8 @@ describe("catalog schema", () => {
       for (const k of ["title", "how", "typeLabel", "shortTitle"] as const) expect(e[k].length).toBeGreaterThan(8);
       expect(e.cooldownDays).toBeGreaterThan(0);
       expect(["strong", "moderate", "early", "weak", "own"]).toContain(e.evidence.level);
-      expect(e.trigger || e.triggers || e.page !== "mindBody").toBeTruthy();
+      // General practices (2026-12-02) are offered by rotation, never by a trigger.
+      expect(e.trigger || e.triggers || e.page !== "mindBody" || e.general).toBeTruthy();
       for (const s of e.evidence.sources) expect(s.verified).toBe(false);
       if (e.page === "fitness") { expect(FITNESS_KINDS).toContain(e.kind); expect(["easy", "moderate", "hard"]).toContain(e.intensity); }
       if (e.progression) expect(e.progression.level).toBeGreaterThan(0);

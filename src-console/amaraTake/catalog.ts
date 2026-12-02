@@ -30,6 +30,8 @@ export type CatalogEntry = {
   detector: DetectorId | null; cooldownDays: number;
   contraindications?: Contra[];
   evidence: { level: EvidenceLevel; summary: string; sources: Array<{ cite: string; verified: boolean }>; risk?: string };
+  /** A general practice that needs no reading (Neuro, 2026-12-02): offered by rotation, never by a trigger. */
+  general?: boolean;
 };
 
 export const CATALOG: { version: number; entries: CatalogEntry[] } = raw as { version: number; entries: CatalogEntry[] };

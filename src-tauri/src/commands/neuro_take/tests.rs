@@ -40,10 +40,15 @@ fn honest(b: &NeuroTakeBasis) {
     for f in FORBIDDEN {
         assert!(!t.contains(f), "{f} in {t}");
     }
+    // Words for the mind first, then the suggestion, labelled.
+    let line = LINES
+        .iter()
+        .find(|l| l.id == b.line_id)
+        .expect("a known line");
+    assert!(b.text.starts_with(line.words), "words first: {}", b.text);
     assert!(
-        b.text.starts_with("General practice: "),
-        "the general part is labelled: {}",
-        b.text
+        !b.text.contains('"') && !b.text.contains('“'),
+        "Amara's own words, not a quotation"
     );
 }
 
@@ -51,7 +56,6 @@ fn honest(b: &NeuroTakeBasis) {
 fn zero_sessions_still_give_a_useful_general_suggestion_and_no_neuro_claim() {
     let d = tmp("zero");
     let b = basis_in(&d, "2026-12-02");
-    assert!(PRACTICES.iter().any(|p| p.id == b.practice_id));
     assert!(b.evidence.is_none());
     assert!(b
         .evidence_note
@@ -134,14 +138,16 @@ fn recent_neuro_takes_are_not_repeated() {
     let d = tmp("rotate");
     std::fs::create_dir_all(d.join("takes")).unwrap();
     let mut seen = Vec::new();
+    let mut lines = Vec::new();
     for day in 1..=6 {
         let b = basis_in(&d, &format!("2026-12-{day:02}"));
+        seen.push(b.line_id.clone());
         assert!(
-            !seen.contains(&b.practice_id),
+            !lines.contains(&b.line_id),
             "{} repeated within the window",
-            b.practice_id
+            b.line_id
         );
-        seen.push(b.practice_id.clone());
+        lines.push(b.line_id.clone());
         // The page logs what it showed; the next pick reads it.
         let line = json!({"id": format!("t{day}"), "page": "neuro", "day": format!("2026-12-{day:02}"), "generatedAt": 0, "kind": "take", "text": b.text});
         let mut f = std::fs::OpenOptions::new()
@@ -154,12 +160,12 @@ fn recent_neuro_takes_are_not_repeated() {
     }
     // Same day, same log: the same suggestion (stable within a day).
     assert_eq!(
-        basis_in(&d, "2026-12-09").practice_id,
-        basis_in(&d, "2026-12-09").practice_id
+        basis_in(&d, "2026-12-09").line_id,
+        basis_in(&d, "2026-12-09").line_id
     );
     // Today's own logged take doesn't move today's pick.
     let today = basis_in(&d, "2026-12-06");
-    assert_eq!(today.practice_id, seen[5]);
+    assert_eq!(today.line_id, seen[5]);
     assert!(recent_neuro_texts(&d, "2026-12-07").len() <= RECENT_WINDOW);
 }
 

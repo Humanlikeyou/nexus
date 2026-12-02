@@ -97,10 +97,13 @@ describe("daily suggestion", () => {
     expect(h.asks[0]).toMatch(/Explain in one sentence why/);
   });
   it("says learning with a real count before 7 days, and none-today without a reading", async () => {
-    const young = fakeDeps({ facts: async (_p, d) => set("mindBody", d, [makeFact({ key: "hrv", label: "HRV", unit: "ms" }, 52, [60, 61, 62])]) });
-    expect(await resolveToday("mindBody", young.deps, async () => [])).toEqual({ kind: "learning", have: 3, need: 7, unit: "days" });
+    // Fitness keeps the learning and none-today states (Overview and Neuro offer a general practice instead, 2026-12-02).
+    const young = fakeDeps({ facts: async (_p, d) => set("fitness", d, [makeFact({ key: "hrv", label: "HRV", unit: "ms" }, 52, [60, 61, 62])]) });
+    expect(await resolveToday("fitness", young.deps, async () => [])).toEqual({ kind: "learning", have: 3, need: 7, unit: "days" });
     const none = fakeDeps({ facts: async () => null });
-    expect((await resolveToday("mindBody", none.deps, async () => []))?.kind).toBe("none_today");
+    expect((await resolveToday("fitness", none.deps, async () => []))?.kind).toBe("none_today");
+    const general = await resolveToday("mindBody", none.deps, async () => []);
+    expect(general?.kind === "suggestion" && general.suggestion.type.startsWith("mb_gen_")).toBe(true);
   });
   it("Business uses only its own ledger number", async () => {
     const h = fakeDeps({ ledger: async () => [{ id: "r1", status: "open", purpose: "x" }] });
@@ -270,5 +273,37 @@ describe("outcomes by type over time (from events)", () => {
     expect(g2?.ready[0].note).toMatch(/Habit since Oct 1\. Did it: 67 ms/);
     expect(g2?.ready[0].note).toMatch(/Re-check/);
     expect(buildWeek(kept, "2026-11-04", [o], [])?.change).toBeNull();
+  });
+});
+
+describe("Neuro general suggestions (2026-12-02)", () => {
+  const noOutcomes = async () => [];
+  it("zero sessions: a general practice is offered through the normal suggestion block, with no measured claim", async () => {
+    const f = fakeDeps();
+    const t = await resolveToday("neuro", f.deps, noOutcomes);
+    expect(t?.kind).toBe("suggestion");
+    if (t?.kind === "suggestion") {
+      const e = CATALOG.entries.find((x) => x.id === t.suggestion.type)!;
+      expect(e.general).toBe(true);
+      expect(t.suggestion.facts).toEqual([]);
+      expect(t.suggestion.why).toMatch(/doesn't depend on your Muse sessions/);
+    }
+    expect(f.asks).toHaveLength(0);
+  });
+  it("rotates: the last 6 days' general picks aren't repeated", async () => {
+    const f = fakeDeps();
+    const seen: string[] = [];
+    for (let i = 0; i < 6; i++) {
+      const day = `2026-11-${String(12 + i).padStart(2, "0")}`;
+      f.deps.now = () => Date.parse(`${day}T10:00:00+09:00`);
+      const t = await resolveToday("neuro", f.deps, noOutcomes);
+      if (t?.kind === "suggestion") { expect(seen).not.toContain(t.suggestion.type); seen.push(t.suggestion.type); }
+    }
+    expect(seen).toHaveLength(6);
+  });
+  it("general entries never fire from a measured trigger, and other pages keep their empty states", async () => {
+    expect(CATALOG.entries.filter((e) => e.general).every((e) => (e.page === "neuro" || e.page === "mindBody") && !e.trigger && !e.triggers)).toBe(true);
+    const f = fakeDeps({ facts: async () => null });
+    expect((await resolveToday("fitness", f.deps, noOutcomes))?.kind).toBe("none_today");
   });
 });

@@ -20,10 +20,10 @@ const fb = (text: string, fp: string) => async () => ({ page: "neuro" as const, 
 describe("Neuro take fallback", () => {
   it("no facts today: the fallback take is shown, logged once, and no model is asked", async () => {
     const log = vi.fn(async () => undefined);
-    const d = deps({ fallback: fb("General practice: Write two pages without editing.", "neuro-general:a:none"), log });
+    const d = deps({ fallback: fb("Stay with what's in front of you a little longer than is comfortable.", "neuro-general:l:a:none"), log });
     const r = await runTake("neuro", d);
     expect(r.state).toBe("live");
-    if (r.state === "live") expect(r.value.text).toMatch(/^General practice: /);
+    if (r.state === "live") expect(r.value.text).not.toMatch(/Suggestion: /);
     expect(d.ask).not.toHaveBeenCalled();
     await runTake("neuro", d);
     expect(log).toHaveBeenCalledTimes(1);

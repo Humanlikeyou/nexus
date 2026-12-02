@@ -8,7 +8,7 @@ import { UNWIRED } from "../lib/sampleAdapters";
 import type { AmaraTake, FactSet, TakePage, TakeResult } from "./types";
 
 const PAGE_ABOUT: Record<TakePage, string> = {
-  fitness: "Taisun's fitness page", neuro: "Taisun's Muse neurofeedback page", mindBody: "Taisun's mind-body page",
+  fitness: "Taisun's fitness page", neuro: "Taisun's Muse neurofeedback page", mindBody: "Taisun's mind-body page. Relate the reading to how body and mind work together (breath, rest, attention, tension), never to workouts or training",
   business: "Taisun's business page", home: "Taisun's home page", life: "Taisun's Life pages (goals, weekly review, dates and personal money)",
   agents: "Taisun's Agents page (Amara's status, crews, routine runs and message delivery). End with one clear next step or question",
   smarthome: "Taisun's Smart home page (the devices Home Assistant lists). End with one clear next step or question",
