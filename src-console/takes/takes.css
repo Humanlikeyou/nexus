@@ -94,7 +94,7 @@
 .t-sheet__foot .pk-row__main > span { white-space: normal; }
 .t-sheet__bar, .t-sheet__tools { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .t-sheet__scroll { overflow: auto; min-height: 0; flex: 1; }
-.t-search input { font: inherit; font-size: 13px; padding: 3px 8px; border-radius: 8px; border: 1px solid var(--separator-strong, var(--separator)); background: transparent; color: var(--label); width: 144px; }
+.t-search { flex: 0 0 144px; }
 .t-sheet__foot { border-top: 1px solid var(--separator); padding-top: 13px; display: grid; gap: 8px; }
 .t-hist { display: grid; align-content: start; }
 .t-hist__day { display: grid; grid-template-columns: 55px minmax(0, 1fr); gap: 13px; padding: 8px 0; border-bottom: 1px solid var(--separator); }

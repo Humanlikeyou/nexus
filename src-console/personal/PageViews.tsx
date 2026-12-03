@@ -175,8 +175,7 @@ export function MemorySection({ adapter }: { adapter: PersonalAdapter }) {
       {!all ? <Card title="Memories" accessory={<span className="pk-acc">{!note0 && <DataTag kind="wire" />}</span>}><p className="pk-note" role={note0 ? "status" : undefined}>{note0 ?? "Amara's memory list appears here once the app can read it from Letta. Nothing is read or changed in Letta until then."}</p></Card> : (
         <>
           <div className="pk-search memory__search">
-            <label htmlFor="memory-q" className="ui-visually-hidden">Search memories</label>
-            <input id="memory-q" type="search" className="memory__q" placeholder="Search memories" value={q} onChange={(e) => setQ(e.target.value)} />
+            <TextField inline id="memory-q" type="search" label="Search memories" hideLabel placeholder="Search memories" value={q} onChange={(e) => setQ(e.target.value)} />
             <span className="pk-chips" role="group" aria-label="Category">
               {(["all", ...cats] as const).map((c) => <button key={c} type="button" className="pk-chip ci-chip" aria-pressed={cat === c} data-on={cat === c || undefined} onClick={() => setCat(c)}>{c === "all" ? `All ${all.length}` : `${MEMORY_LABEL[c]} ${all.filter((m) => m.category === c).length}`}</button>)}
             </span>

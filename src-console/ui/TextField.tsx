@@ -19,6 +19,8 @@ export type TextFieldProps = Omit<ComponentPropsWithRef<"input">, "children" | "
   /** A unit shown inside the field on the right ("min", "kg"). */
   suffix?: string;
   size?: "regular" | "small";
+  /** Sits in a row beside buttons or chips: grows to fill the row instead of stacking, same field look. */
+  inline?: boolean;
   /** Controls inside the field on the right (NumberField's steppers). */
   trailing?: ReactNode;
 };
@@ -32,10 +34,10 @@ function Help({ description, error, descriptionId, errorId }: { description: Rea
 }
 
 /** A soft-filled macOS text field (Field.css). type="date" / "time" get the same frame and the native picker. */
-export function TextField({ label, hideLabel = false, description, error, leadingIcon: Icon, suffix, trailing, size = "regular", className, id, type = "text", "aria-describedby": describedBy, ...rest }: TextFieldProps) {
+export function TextField({ label, hideLabel = false, description, error, leadingIcon: Icon, suffix, trailing, size = "regular", inline = false, className, id, type = "text", "aria-describedby": describedBy, ...rest }: TextFieldProps) {
   const { controlId, descriptionId, errorId } = useFrameIds(id, description, error, "input");
   return (
-    <div className={cx("ui-text-field", className)} data-invalid={error ? true : undefined} data-has-icon={Icon ? true : undefined} data-has-suffix={suffix ? true : undefined} data-number={trailing ? "" : undefined}>
+    <div className={cx("ui-text-field", inline && "ui-text-field--inline", className)} data-invalid={error ? true : undefined} data-has-icon={Icon ? true : undefined} data-has-suffix={suffix ? true : undefined} data-number={trailing ? "" : undefined}>
       <label className={cx("ui-text-field__label", hideLabel && "ui-visually-hidden")} htmlFor={controlId}>{label}</label>
       <div className="ui-text-field__control">
         {Icon && <Icon className="ui-text-field__icon" aria-hidden="true" />}
@@ -45,7 +47,7 @@ export function TextField({ label, hideLabel = false, description, error, leadin
           type={type}
           className="ui-field ui-text-field__input"
           data-size={size === "small" ? "small" : undefined}
-          aria-invalid={error ? true : undefined}
+          aria-invalid={error ? true : rest["aria-invalid"]}
           aria-describedby={joinIds(describedBy, descriptionId, errorId)}
         />
         {suffix && <span className="ui-text-field__suffix" aria-hidden="true">{suffix}</span>}

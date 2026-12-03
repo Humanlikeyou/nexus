@@ -19,3 +19,6 @@
 .ui-number__step:disabled { opacity: .35; cursor: default; }
 .ui-number__step svg { width: var(--text-body); height: var(--text-body); }
 .ui-text-field[data-number] .ui-text-field__input { padding-right: calc(var(--field-h-sm) * 2 + var(--space-2)); }
+
+/* inline: a field that lives in a row beside buttons or chips (a composer, a search box): it takes the spare width. */
+.ui-text-field--inline { flex: 1 1 var(--inline-field-min, 144px); }

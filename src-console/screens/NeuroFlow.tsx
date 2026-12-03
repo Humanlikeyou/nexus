@@ -11,7 +11,7 @@ import type { MuseTelemetry } from "../neuro/telemetryStore";
 import type { useTraining } from "../neuro/useTraining";
 import { useNow } from "../shell/useNow";
 import type { RecordedSession } from "../types";
-import { Button, Figure, Figures, SegmentedControl, Sparkline } from "../ui";
+import { Button, Figure, Figures, SegmentedControl, Sparkline, TextArea } from "../ui";
 import "./NeuroFlow.css";
 
 type Training = ReturnType<typeof useTraining>;
@@ -158,8 +158,7 @@ function SummaryStep({ training, sessions, onNote, lastStrategy }: { training: T
         <div className="nf-trend"><h3>Time in target, last {trend.length} sessions</h3><Sparkline values={trend} label={`Time in target, last ${trend.length} sessions`} format={(value) => `${Math.round(value)}%`} size="lg" /></div>
       )}
       <form className="nf-noteform" onSubmit={(event) => { event.preventDefault(); if (note.trim()) { onNote(note.trim()); setSaved(true); } }}>
-        <label htmlFor="nf-note">What helped? <span>You were offered: {lastStrategy}</span></label>
-        <textarea id="nf-note" rows={2} value={note} onChange={(event) => { setNote(event.target.value); setSaved(false); }} placeholder="Where your attention went, what you tried" />
+        <TextArea id="nf-note" label="What helped?" description={`You were offered: ${lastStrategy}`} rows={2} value={note} onChange={(event) => { setNote(event.target.value); setSaved(false); }} placeholder="Where your attention went, what you tried" />
         <div className="nf-actions">
           <Button type="submit" variant="secondary" disabled={!note.trim() || saved}>{saved ? "Saved" : "Save note"}</Button>
           <Button variant="plain" onClick={training.dismissFinished}>Done</Button>

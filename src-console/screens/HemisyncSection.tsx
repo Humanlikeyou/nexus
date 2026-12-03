@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { valueOf, type Wired } from "../lib/sampleAdapters";
 import type { HemisyncAdapter, HemisyncSession, HemisyncWave, HemisyncTrack, HemisyncTrackStats, ImportProgress } from "../neuro/hemisync/adapters";
 import { hemisyncAdapter } from "../neuro/hemisync/live";
-import { Button, DataTag, Dialog, InsetGroup, ListRow, More, SegmentedControl, Select, wiredTag } from "../ui";
+import { Button, DataTag, Dialog, InsetGroup, ListRow, More, SegmentedControl, Select, TextArea, wiredTag } from "../ui";
 import { ChartHeader, TrendChart } from "../ui/charts/TrendChart";
 import { deltaWords, usualRange } from "../ui/charts/chartMath";
 import { nextInWave, useHemisyncRun, notice } from "./useHemisyncRun";
@@ -86,9 +86,7 @@ function RatingSheet({ title, onSave, onSkip }: { title: string; onSave: (rating
       <p className="hs-note">{title}</p>
       <SegmentedControl label="Rating, 1 to 5" value={rating ? String(rating) : ""} options={RATINGS.map((n) => ({ value: String(n), label: String(n) }))} onChange={(v) => setRating(Number(v) as 1 | 2 | 3 | 4 | 5)} />
       <p className="hs-note" {...(tried && rating == null ? { role: "alert", "data-tone": "warning" } : {})}>1 is rough, 5 is very good. {rating == null ? (tried ? "Nothing was saved. Pick a number from 1 to 5, then press Save, or press Skip." : "Pick a number to save.") : ""}</p>
-      <label className="hs-field">Note (optional)
-        <textarea rows={2} value={note} onChange={(e) => setNote(e.target.value)} placeholder="What you noticed" />
-      </label>
+      <TextArea label="Note (optional)" rows={2} value={note} onChange={(e) => setNote(e.target.value)} placeholder="What you noticed" />
     </Dialog>
   );
 }

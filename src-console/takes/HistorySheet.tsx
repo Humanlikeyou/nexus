@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Button, DataTag, Dialog } from "../ui";
+import { Button, DataTag, Dialog, TextField } from "../ui";
 import { valueOf } from "../lib/sampleAdapters";
 import { TAKE_PAGE_LABEL } from "../amaraTake/takeView";
 import type { TakePage } from "../amaraTake/types";
@@ -40,7 +40,7 @@ export function HistorySheet({ page, open, onClose, adapter }: { page: TakePage;
                 <button key={f} type="button" className="pk-chip ci-chip" aria-pressed={filter === f} data-on={filter === f || undefined} onClick={() => setFilter(f)}>{word} {count(f)}</button>
               ))}
             </div>
-            <label className="t-search"><span className="ui-visually-hidden">Search takes</span><input type="search" placeholder="Search takes" value={q} onChange={(e) => setQ(e.target.value)} /></label>
+            <TextField inline size="small" className="t-search" type="search" label="Search takes" hideLabel placeholder="Search takes" value={q} onChange={(e) => setQ(e.target.value)} />
           </div>
           <div className="t-sheet__scroll">
             {list.length === 0 ? <p className="t-empty">{all && all.length ? "No takes match." : "No takes yet. Each day's take, suggestion and your answer will collect here, newest first. Kept on this Mac only."}</p> : weeks.map((wk) => (

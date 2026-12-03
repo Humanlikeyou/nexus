@@ -4,7 +4,7 @@ import {
   type HaContainerStatus, type HaEntity, type HaInactiveKind, type HaLiveState,
   HA_ERROR_COPY, HVAC_LABEL, type HaServiceData, applyStateChange, rememberEntityNames, clampTemperature, climateRange, hvacModesFor, isHvacMode, targetTemperature, validServiceData, classifyHaError, containerErrorCopy, inactiveKindFor, isServiceRefusal, domainLabel, entityName, haBackend, isToggleable, sortDevices, stateLabel, toggleService,
 } from "../lib/homeAssistant";
-import { Badge, Button, Dialog, InsetGroup, ListRow, More, PageHero, Select, Toggle } from "../ui";
+import { Badge, Button, Dialog, InsetGroup, ListRow, More, PageHero, Select, TextField, Toggle } from "../ui";
 import { displayName, groupDevices } from "../design1118/homeGroups";
 import { PageTake } from "../design1118/PageTake";
 import { LiveHomeDevices, type HomeCalls } from "../design1118/LiveHomeDevices";
@@ -87,8 +87,8 @@ export function ClimateControl({ device, pending, onSend }: { device: HaEntity; 
   return (
     <span className="smart-home__climate" role="group" aria-label={`${name} controls`}>
       <Button size="small" variant="plain" iconOnly icon={Minus} aria-label={`Lower ${name} temperature`} disabled={pending || base <= range.min} onClick={() => send(base - range.step)} />
-      <input className="smart-home__temp" type="number" inputMode="decimal" min={range.min} max={range.max} step={range.step}
-        aria-label={`${name} target temperature`} aria-invalid={invalid || undefined} value={draft} disabled={pending}
+      <TextField inline size="small" className="smart-home__temp" type="number" inputMode="decimal" min={range.min} max={range.max} step={range.step}
+        label={`${name} target temperature`} hideLabel aria-invalid={invalid || undefined} value={draft} disabled={pending}
         onChange={(e) => setDraft(e.target.value)} onBlur={commitDraft} onKeyDown={(e) => { if (e.key === "Enter") commitDraft(); }} />
       <span className="smart-home__unit" aria-hidden="true">{unit}</span>
       <Button size="small" variant="plain" iconOnly icon={Plus} aria-label={`Raise ${name} temperature`} disabled={pending || base >= range.max} onClick={() => send(base + range.step)} />

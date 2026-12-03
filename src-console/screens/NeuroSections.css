@@ -22,9 +22,6 @@
 .hs-checklist ul { display: grid; gap: var(--space-1); margin: 0; padding: 0; list-style: none; color: var(--label); font: var(--type-callout); }
 .hs-charts { display: grid; gap: var(--space-6); }
 .hs-table th small { display: block; color: var(--label-secondary); font: var(--type-subheadline); }
-.hs-field { display: grid; gap: var(--space-1); color: var(--label); font: var(--type-callout); }
-.hs-field textarea { width: 100%; padding: var(--space-2) var(--space-3); border: 0; border-radius: var(--radius-sm); background: var(--fill-tertiary); box-shadow: inset 0 0 0 1px var(--separator); color: var(--label); font: var(--type-body); resize: vertical; }
-.hs-field textarea:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
 .hs-sheet .ui-dialog__body { display: grid; gap: var(--space-3); }
 @media (prefers-reduced-motion: reduce) { .hs-import__bar i { transition: none; } }
 :root[data-reduce-motion="true"] .hs-import__bar i { transition: none; }

@@ -1,6 +1,6 @@
 import { Mic } from "lucide-react";
 import { useState, type FormEvent, type ReactNode } from "react";
-import { Button, Card, DataTag, More, PageHero, PageSection, StatusText, wiredTag } from "../ui";
+import { Button, Card, DataTag, More, PageHero, PageSection, StatusText, TextField, wiredTag } from "../ui";
 import { valueOf } from "../lib/sampleAdapters";
 import type { Goal } from "../types";
 import { useStoresTick } from "../lib/localStores";
@@ -145,8 +145,7 @@ export function CheckInSection({ adapter }: { adapter: PersonalAdapter }) {
             </div>
           </div>
           <div className="pk-composer ci-composer">
-            <label htmlFor="ci-text" className="ui-visually-hidden">What happened today</label>
-            <input id="ci-text" className="ci-input" value={text} maxLength={2000} placeholder="Anything worth remembering about today?" onChange={(e) => setText(e.target.value)} />
+            <TextField inline id="ci-text" label="What happened today" hideLabel value={text} maxLength={2000} placeholder="Anything worth remembering about today?" onChange={(e) => setText(e.target.value)} />
             <button type="button" className="pk-mic ci-mic" aria-label="Say it: transcribed to text, no audio kept" onClick={() => { void voice(); }}><Mic size={13} aria-hidden="true" /></button>
             <Button type="submit" size="small" variant="primary" disabled={mood == null || energy == null}>Save</Button>
           </div>
