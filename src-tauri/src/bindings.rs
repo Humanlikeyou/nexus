@@ -431,6 +431,8 @@ pub(crate) fn builder() -> Builder<tauri::Wry> {
             crate::commands::whoop::extra::noop_sleep_windows,
             crate::commands::whoop::extra::noop_store_summary,
             crate::commands::whoop::extra::noop_lucid_summary,
+            crate::commands::whoop::extra::noop_lucid_journal,
+            crate::commands::whoop::extra::noop_lucid_checkin,
             crate::commands::whoop::extra::noop_settings_import,
             crate::commands::whoop::extra::noop_settings,
             crate::commands::whoop::sync::whoop_sync_status,

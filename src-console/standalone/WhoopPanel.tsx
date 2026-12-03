@@ -86,7 +86,7 @@ export function WhoopPanel({ adapter, data, embedded = false }: { adapter: Stand
             {w ? (locked ? <>
               <Row title="Where" sub={w.store.where}><StatusText kind="ok">Read-only</StatusText></Row>
               <Row title="Move into Amara" sub="Happens when Amara takes over · copied and checked first"><StatusText kind="off">Not yet</StatusText></Row>
-              <Row title="Lucid Dream cues" sub="Start once Amara has the strap"><StatusText kind="off">Paused</StatusText></Row>
+              <Row title="Lucid Dream cues" sub="Settings in Settings › Health data › Lucid dreaming; cues start once Amara has the strap"><StatusText kind="off">Paused</StatusText></Row>
             </> : <>
               <Row title="Where" sub={w.store.where}><StatusText kind={w.store.verified ? "ok" : "wait"}>{w.store.verified ? "Checked" : "Checking"}</StatusText></Row>
               {w.store.oldCopyUntil && <Row title="Previous copy" sub={`Kept until ${w.store.oldCopyUntil} · deleted only when you say`}><StatusText kind="wait">Kept</StatusText></Row>}

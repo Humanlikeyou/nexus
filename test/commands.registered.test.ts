@@ -290,6 +290,14 @@ describe("Tauri command registry", () => {
     expect(spot).not.toMatch(/btleplug|bluetooth|STRAP_SYNC_ENABLED|start_stream|realtime/i);
   });
 
+  it("the Lucid check-in commands are registered; nothing beside them fires a cue on the strap", async () => {
+    const { readFileSync } = await import("node:fs");
+    const lib = readFileSync(new URL("../src-tauri/src/lib.rs", import.meta.url), "utf8");
+    const names = registeredCommands(lib).map((c: { name: string }) => c.name);
+    for (const name of ["noop_lucid_summary", "noop_lucid_journal", "noop_lucid_checkin"]) expect(names).toContain(name);
+    for (const name of names.filter((n: string) => n.startsWith("noop_lucid"))) expect(name).not.toMatch(/cue_send|fire|buzz|haptic|vibrate/);
+  });
+
   it("every frontend invoke/read names a registered command", async () => {
     const inv = (await inventory()) as Inventory;
     expect(inv.commands.length).toBeGreaterThan(100);

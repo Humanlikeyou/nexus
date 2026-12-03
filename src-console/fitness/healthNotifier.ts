@@ -7,6 +7,7 @@
  */
 import { commands as bound } from "../bindings.gen";
 import { readAlertExtra, jstClock } from "./alertInputs";
+import { CUES_SEEN_KEY, cueNotice, LUCID_SETTINGS, settingValue } from "./lucidModel";
 import { illnessModel, inAppAlerts, NOTIF_KEY, notifPrefs, notifyTargets, stressModel, type Alert } from "./noopPagesModel";
 
 export const FIRST_CHECK_MS = 90_000;
@@ -27,6 +28,20 @@ export async function checkOnce(): Promise<Alert[]> {
   const alerts = inAppAlerts({ stress, illness, ...extra, ...jstClock() });
   const out = notifyTargets(alerts, prefs, worn?.worn ?? null);
   for (const a of out) await bound.healthNotify(a.id, a.title, a.body).catch(() => false);
+  // Lucid: one Mac notice when the Lucid log records new cues (lucidDream.notifyOnCue; the first read sets the baseline).
+  const lucid = await orNull(() => bound.noopLucidSummary());
+  if (lucid && typeof localStorage !== "undefined") {
+    const settings = await orNull(() => bound.noopSettings());
+    const notifyOn = settingValue(settings as Record<string, unknown> | null, LUCID_SETTINGS.find((s) => s.key === "lucidDream.notifyOnCue")!) as boolean;
+    const raw = localStorage.getItem(CUES_SEEN_KEY);
+    const c = cueNotice(lucid.cuesSent, raw == null ? null : Number(raw), notifyOn);
+    localStorage.setItem(CUES_SEEN_KEY, String(c.seen));
+    if (c.notify) {
+      const a: Alert = { id: "lucid-cue", tone: "neutral", title: "Lucid cue recorded", body: `${c.newCues} new ${c.newCues === 1 ? "cue" : "cues"} in the Lucid log.` };
+      await bound.healthNotify(a.id, a.title, a.body).catch(() => false);
+      out.push(a);
+    }
+  }
   return out;
 }
 

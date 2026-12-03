@@ -3,7 +3,7 @@
 //! Every read goes through `noop::resolve_store_path` (Amara's own store once imported/owned).
 
 use rusqlite::{params, Connection, OpenFlags};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 
 fn open_ro(p: &Path) -> Result<Connection, String> {
@@ -258,6 +258,132 @@ pub async fn noop_lucid_summary() -> Result<LucidSummary, String> {
     .map_err(|e| e.to_string())?
 }
 
+// ── Lucid morning check-in (NOOP LucidDreamJournal): a local jsonl beside the Lucid log ──
+
+/// One morning answer, in NOOP's LucidCheckIn shape (same field names), so the two journals read alike.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct LucidCheckIn {
+    #[serde(rename = "sessionID")]
+    pub session_id: String,
+    pub sleep_onset: i64,
+    pub cues: i64,
+    pub lucid: bool,
+    pub woke_from_cue: Option<bool>,
+    pub dream_recalled: bool,
+    pub answered_at: i64,
+}
+
+/// NOOP LucidJournalTally.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct LucidTally {
+    pub nights: u32,
+    pub cued_nights: u32,
+    pub lucid_cued: u32,
+    pub uncued_nights: u32,
+    pub lucid_uncued: u32,
+    pub woke_from_cue: u32,
+    pub recalled: u32,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct LucidJournal {
+    /// Newest first.
+    pub check_ins: Vec<LucidCheckIn>,
+    pub tally: LucidTally,
+    /// The night a check-in now would be about: the newest Lucid-log night from the last 36 hours, else this morning.
+    pub night_id: String,
+    pub night_cues: i64,
+    /// True when this morning's night already has an answer.
+    pub answered: bool,
+}
+
+const LUCID_NIGHT_WINDOW_S: i64 = 36 * 3600;
+
+pub(crate) fn tally(entries: &[LucidCheckIn]) -> LucidTally {
+    let cued: Vec<_> = entries.iter().filter(|e| e.cues > 0).collect();
+    let uncued: Vec<_> = entries.iter().filter(|e| e.cues == 0).collect();
+    LucidTally {
+        nights: entries.len() as u32,
+        cued_nights: cued.len() as u32,
+        lucid_cued: cued.iter().filter(|e| e.lucid).count() as u32,
+        uncued_nights: uncued.len() as u32,
+        lucid_uncued: uncued.iter().filter(|e| e.lucid).count() as u32,
+        woke_from_cue: cued.iter().filter(|e| e.woke_from_cue == Some(true)).count() as u32,
+        recalled: entries.iter().filter(|e| e.dream_recalled).count() as u32,
+    }
+}
+
+fn journal_entries(path: &Path) -> Vec<LucidCheckIn> {
+    let t = std::fs::read_to_string(path).unwrap_or_default();
+    let mut by: std::collections::BTreeMap<String, LucidCheckIn> = Default::default();
+    for e in t.lines().filter_map(|l| serde_json::from_str::<LucidCheckIn>(l).ok()) {
+        by.insert(e.session_id.clone(), e); // a later answer for the same night replaces the earlier one
+    }
+    let mut v: Vec<_> = by.into_values().collect();
+    v.sort_by(|a, b| b.answered_at.cmp(&a.answered_at));
+    v
+}
+
+/// The night a check-in is about: (id, onset, cues).
+pub(crate) fn current_night(lucid: Option<&LucidSummary>, now: i64) -> (String, i64, i64) {
+    if let Some(n) = lucid.and_then(|s| s.nights.iter().find(|n| n.sleep_onset.is_some_and(|o| now - o <= LUCID_NIGHT_WINDOW_S && o <= now))) {
+        return (n.session_id.clone(), n.sleep_onset.unwrap_or(now), n.cues);
+    }
+    let jst = chrono::FixedOffset::east_opt(9 * 3600).expect("JST");
+    let day = chrono::DateTime::from_timestamp(now, 0).unwrap_or_default().with_timezone(&jst).date_naive();
+    let midnight = day.and_hms_opt(0, 0, 0).and_then(|t| t.and_local_timezone(jst).single()).map(|t| t.timestamp()).unwrap_or(now);
+    (format!("morning-{day}"), midnight, 0)
+}
+
+pub(crate) fn lucid_journal_in(journal: &Path, lucid: Option<&LucidSummary>, now: i64) -> LucidJournal {
+    let check_ins = journal_entries(journal);
+    let (night_id, _, night_cues) = current_night(lucid, now);
+    LucidJournal { tally: tally(&check_ins), answered: check_ins.iter().any(|c| c.session_id == night_id), night_id, night_cues, check_ins: check_ins.into_iter().take(60).collect() }
+}
+
+/// Record this morning's answer (replacing an earlier answer for the same night). Local file only.
+pub(crate) fn checkin_in(journal: &Path, lucid: Option<&LucidSummary>, lucid_dream: bool, woke_from_cue: Option<bool>, dream_recalled: bool, now: i64) -> Result<LucidJournal, String> {
+    let (id, onset, cues) = current_night(lucid, now);
+    let mut all = journal_entries(journal);
+    all.retain(|e| e.session_id != id);
+    all.push(LucidCheckIn { session_id: id, sleep_onset: onset, cues, lucid: lucid_dream, woke_from_cue: if cues > 0 { woke_from_cue } else { None }, dream_recalled, answered_at: now });
+    all.sort_by_key(|e| e.answered_at);
+    if let Some(d) = journal.parent() {
+        std::fs::create_dir_all(d).map_err(|_| "The check-in couldn't be saved.".to_string())?;
+    }
+    let text: String = all.iter().filter_map(|e| serde_json::to_string(e).ok()).map(|l| l + "\n").collect();
+    let tmp = journal.with_extension("jsonl.tmp");
+    std::fs::write(&tmp, text).and_then(|_| std::fs::rename(&tmp, journal)).map_err(|_| "The check-in couldn't be saved.".to_string())?;
+    Ok(lucid_journal_in(journal, lucid, now))
+}
+
+fn lucid_journal_path() -> PathBuf {
+    crate::app_paths::data_dir().join("health").join("lucid_dream_journal.jsonl")
+}
+
+fn lucid_now() -> Option<LucidSummary> {
+    lucid_paths().into_iter().find(|p| p.is_file()).and_then(|p| std::fs::read_to_string(p).ok()).map(|t| lucid_from(&t))
+}
+
+/// Lucid morning check-ins and NOOP's tally.
+#[tauri::command]
+#[specta::specta]
+pub async fn noop_lucid_journal() -> Result<LucidJournal, String> {
+    let now = chrono::Utc::now().timestamp();
+    tauri::async_runtime::spawn_blocking(move || lucid_journal_in(&lucid_journal_path(), lucid_now().as_ref(), now)).await.map_err(|e| e.to_string())
+}
+
+/// Save this morning's Lucid check-in (local file only).
+#[tauri::command]
+#[specta::specta]
+pub async fn noop_lucid_checkin(lucid: bool, woke_from_cue: Option<bool>, dream_recalled: bool) -> Result<LucidJournal, String> {
+    let now = chrono::Utc::now().timestamp();
+    tauri::async_runtime::spawn_blocking(move || checkin_in(&lucid_journal_path(), lucid_now().as_ref(), lucid, woke_from_cue, dream_recalled, now)).await.map_err(|e| e.to_string())?
+}
+
 // ── NOOP settings (UserDefaults) → Amara, secrets excluded ──
 
 const KEEP_PREFIXES: &[&str] = &[
@@ -344,6 +470,31 @@ pub async fn noop_settings() -> Result<std::collections::BTreeMap<String, serde_
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn lucid_checkin_follows_noops_journal() {
+        let dir = std::env::temp_dir().join(format!("amara-lucid-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let j = dir.join("lucid_dream_journal.jsonl");
+        let now = 1_796_256_000; // 2026-12-03 09:00 JST
+        // No Lucid log: the check-in is about this morning, uncued.
+        let empty = lucid_journal_in(&j, None, now);
+        assert_eq!((empty.night_id.as_str(), empty.night_cues, empty.answered), ("morning-2026-12-03", 0, false));
+        let a = checkin_in(&j, None, false, Some(true), true, now).unwrap();
+        assert!(a.answered);
+        assert_eq!(a.check_ins[0].woke_from_cue, None); // "a cue woke me" only applies to cued nights
+        // A cued night in the Lucid log within 36 h is the night answered for; a second answer replaces the first.
+        let log = LucidSummary { nights: vec![LucidNight { session_id: "S1".into(), sleep_onset: Some(now - 8 * 3600), cues: 2, ..Default::default() }], ..Default::default() };
+        checkin_in(&j, Some(&log), false, Some(false), false, now + 60).unwrap();
+        let b = checkin_in(&j, Some(&log), true, Some(true), true, now + 120).unwrap();
+        assert_eq!(b.check_ins.len(), 2);
+        assert_eq!(b.tally, LucidTally { nights: 2, cued_nights: 1, lucid_cued: 1, uncued_nights: 1, lucid_uncued: 0, woke_from_cue: 1, recalled: 2 });
+        let line = std::fs::read_to_string(&j).unwrap();
+        assert!(line.contains("\"sessionID\":\"S1\"") && line.contains("\"dreamRecalled\":true"), "{line}");
+        // An old log night (over 36 h) is not "last night".
+        assert_eq!(current_night(Some(&log), now + 40 * 3600).0, "morning-2026-12-05"); // Dec 5, 01:00 JST
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 
     #[test]
     fn secrets_never_cross_and_settings_do() {

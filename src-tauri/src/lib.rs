@@ -353,6 +353,8 @@ pub fn run() {
             commands::whoop::extra::noop_sleep_windows,
             commands::whoop::extra::noop_store_summary,
             commands::whoop::extra::noop_lucid_summary,
+            commands::whoop::extra::noop_lucid_journal,
+            commands::whoop::extra::noop_lucid_checkin,
             commands::whoop::extra::noop_settings_import,
             commands::whoop::extra::noop_settings,
             commands::whoop::sync::whoop_sync_status,

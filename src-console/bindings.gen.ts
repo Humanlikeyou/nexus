@@ -585,6 +585,10 @@ export const commands = {
 	noopSleepWindows: (days: number | null, options?: InvokeOptions) => __TAURI_INVOKE<SleepWindow[]>("noop_sleep_windows", { days }, options),
 	noopStoreSummary: (options?: InvokeOptions) => __TAURI_INVOKE<StoreSummary>("noop_store_summary", undefined, options),
 	noopLucidSummary: (options?: InvokeOptions) => __TAURI_INVOKE<LucidSummary_Serialize>("noop_lucid_summary", undefined, options),
+	/**  Lucid morning check-ins and NOOP's tally. */
+	noopLucidJournal: (options?: InvokeOptions) => __TAURI_INVOKE<LucidJournal_Serialize>("noop_lucid_journal", undefined, options),
+	/**  Save this morning's Lucid check-in (local file only). */
+	noopLucidCheckin: (lucid: boolean, wokeFromCue: boolean | null, dreamRecalled: boolean, options?: InvokeOptions) => __TAURI_INVOKE<LucidJournal_Serialize>("noop_lucid_checkin", { lucid, wokeFromCue, dreamRecalled }, options),
 	noopSettingsImport: (options?: InvokeOptions) => __TAURI_INVOKE<number>("noop_settings_import", undefined, options),
 	noopSettings: (options?: InvokeOptions) => __TAURI_INVOKE<{ [key in string]: Value }>("noop_settings", undefined, options),
 	whoopSyncStatus: (options?: InvokeOptions) => __TAURI_INVOKE<WhoopSyncStatus_Serialize>("whoop_sync_status", undefined, options),
@@ -5650,6 +5654,55 @@ export type LoginItemStatus_Serialize = {
 	error: string | null,
 };
 
+/**  One morning answer, in NOOP's LucidCheckIn shape (same field names), so the two journals read alike. */
+export type LucidCheckIn = LucidCheckIn_Serialize | LucidCheckIn_Deserialize;
+
+/**  One morning answer, in NOOP's LucidCheckIn shape (same field names), so the two journals read alike. */
+export type LucidCheckIn_Deserialize = {
+	sessionID: string,
+	sleepOnset: number,
+	cues: number,
+	lucid: boolean,
+	wokeFromCue?: boolean | null,
+	dreamRecalled: boolean,
+	answeredAt: number,
+};
+
+/**  One morning answer, in NOOP's LucidCheckIn shape (same field names), so the two journals read alike. */
+export type LucidCheckIn_Serialize = {
+	sessionID: string,
+	sleepOnset: number,
+	cues: number,
+	lucid: boolean,
+	wokeFromCue: boolean | null,
+	dreamRecalled: boolean,
+	answeredAt: number,
+};
+
+export type LucidJournal = LucidJournal_Serialize | LucidJournal_Deserialize;
+
+export type LucidJournal_Deserialize = {
+	/**  Newest first. */
+	checkIns: LucidCheckIn_Deserialize[],
+	tally: LucidTally,
+	/**  The night a check-in now would be about: the newest Lucid-log night from the last 36 hours, else this morning. */
+	nightId: string,
+	nightCues: number,
+	/**  True when this morning's night already has an answer. */
+	answered: boolean,
+};
+
+export type LucidJournal_Serialize = {
+	/**  Newest first. */
+	checkIns: LucidCheckIn_Serialize[],
+	tally: LucidTally,
+	/**  The night a check-in now would be about: the newest Lucid-log night from the last 36 hours, else this morning. */
+	nightId: string,
+	nightCues: number,
+	/**  True when this morning's night already has an answer. */
+	answered: boolean,
+};
+
 export type LucidNight = LucidNight_Serialize | LucidNight_Deserialize;
 
 export type LucidNight_Deserialize = {
@@ -5684,6 +5737,17 @@ export type LucidSummary_Serialize = {
 	cuesSent: number,
 	testsSent: number,
 	nights: LucidNight_Serialize[],
+};
+
+/**  NOOP LucidJournalTally. */
+export type LucidTally = {
+	nights: number,
+	cuedNights: number,
+	lucidCued: number,
+	uncuedNights: number,
+	lucidUncued: number,
+	wokeFromCue: number,
+	recalled: number,
 };
 
 export type MapNode = {

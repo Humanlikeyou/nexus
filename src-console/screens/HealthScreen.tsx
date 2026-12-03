@@ -22,6 +22,7 @@ import { TrendsExplorer } from "../fitness/TrendsExplorer";
 import { ComparePanel } from "../fitness/ComparePanel";
 import { RhythmCard } from "../fitness/RhythmCard";
 import { HrvReadingCard } from "../fitness/HrvReading";
+import { LucidPracticeCard } from "../fitness/Lucid";
 import { LiveConsole } from "../fitness/LiveConsole";
 import { DayPage } from "../fitness/DayPage";
 import { WeekReview } from "../fitness/WeekReview";
@@ -294,6 +295,7 @@ function FitnessReady({ health, headerFor, onOpen, initialTab }: { health: NoopH
         <ConsistencyCard />
         <SleepDetailPanel days={fitnessDays(health)} />
         <div className="hp-row"><NapsCard /><LucidNights /></div>
+        <LucidPracticeCard />
       </HpPage>}
       {tab === "training" && <TrainingPage days={days} section={training} />}
       {tab === "body" && body === "stress" && <HpPage domain="stress" label="Stress"><StressScene onBreathe={() => setBody("breathe")} /><StressPanel /></HpPage>}
