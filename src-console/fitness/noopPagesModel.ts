@@ -202,8 +202,19 @@ const KEY_WORDS: Record<string, string> = {
   spo2Pct: "Blood oxygen", skinTempDevC: "Skin temp vs normal", respRateBpm: "Respiratory rate", steps: "Steps", activeKcalEst: "Active energy",
   avgSdnn: "HRV (SDNN)", skinTempC: "Skin temperature", fitness_age: "Fitness age", vo2max_est: "VO2max", body_age: "Body age", vitality: "Vitality",
   sleep_performance: "Sleep performance",
+  // Health store table names (One day, every source), worded like the storage legend.
+  hrSample: "Heart rate samples", rrInterval: "Beat-to-beat (RR)", dailyMetric: "Daily scores", workout: "Workouts", journal: "Journal answers", sleep: "Sleeps",
 };
-export const keyLabel = (k: string) => KEY_WORDS[k] ?? k.replace(/[_.]+/g, " ").replace(/([a-z])([A-Z])/g, "$1 $2").replace(/^\w/, (c) => c.toUpperCase());
+const UNITS: Record<string, string> = { cm: "cm", kg: "kg", min: "min", sec: "sec", pct: "%", bpm: "bpm", ms: "ms" };
+/** A camelCase or snake_case key as a sentence-case label; a trailing unit word becomes "(cm)". Polish (Dec 3): no "Height Cm". */
+export function plainKey(k: string): string {
+  const words = k.replace(/[_.]+/g, " ").replace(/([a-z0-9])([A-Z])/g, "$1 $2").trim().split(/\s+/).map((w) => w.toLowerCase());
+  const last = words[words.length - 1];
+  if (words.length > 1 && UNITS[last]) words.splice(-1, 1, `(${UNITS[last]})`);
+  const out = words.join(" ");
+  return out.replace(/^\w/, (c) => c.toUpperCase());
+}
+export const keyLabel = (k: string) => KEY_WORDS[k] ?? plainKey(k);
 
 // ── Notification preferences (kept in this browser profile; nothing is sent) ──
 export const NOTIF_KINDS = [

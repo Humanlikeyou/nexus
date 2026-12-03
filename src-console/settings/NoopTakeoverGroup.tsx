@@ -3,6 +3,7 @@ import { commands as bound } from "../bindings.gen";
 import type { ImportReport, ScoreStatus_Serialize, StoreSummary, WhoopSyncStatus_Serialize } from "../bindings.gen";
 import { Button, InsetGroup, ListRow } from "../ui";
 import { scoreSummary, syncLabel } from "../fitness/noopMore";
+import { plainKey } from "../fitness/noopPagesModel";
 
 /** Plain labels for NOOP setting groups (keys are NOOP's UserDefaults names; secrets never reach this list). */
 const GROUPS: { prefix: string; title: string }[] = [
@@ -17,7 +18,7 @@ const GROUPS: { prefix: string; title: string }[] = [
   { prefix: "windDown.", title: "Wind-down" },
 ];
 
-const human = (k: string) => k.replace(/^[a-zA-Z]+\./, "").replace(/([a-z])([A-Z])/g, "$1 $2").replace(/^./, (c) => c.toUpperCase());
+const human = (k: string) => plainKey(k.replace(/^[a-zA-Z]+\./, ""));
 const show = (v: unknown) => (typeof v === "boolean" ? (v ? "On" : "Off") : typeof v === "number" ? String(Math.round(v * 100) / 100) : typeof v === "string" ? (v.length > 40 ? "Saved" : v) : "Saved");
 const gb = (b: number) => `${(b / 1_000_000_000).toFixed(1)} GB`;
 

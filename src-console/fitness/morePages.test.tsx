@@ -5,7 +5,7 @@ const invoke = vi.fn();
 vi.mock("@tauri-apps/api/core", () => ({ invoke: (...a: unknown[]) => invoke(...a) }));
 
 import { effect, normalCDF, rank, rankedSentence, sentence, shiftDay } from "./effects";
-import { editableSettings, keyLabel, normalise, notifPrefs, trendsCsv } from "./noopPagesModel";
+import { editableSettings, keyLabel, normalise, plainKey, notifPrefs, trendsCsv } from "./noopPagesModel";
 import { BackupCard, ExplorePanel, FusedDayCard, NapForm, OverlayChart, SettingsCard, TestCentreCard, WorkoutHrTrace, movesYou } from "./MorePages";
 import type { TrendsData } from "./noopData";
 import { setField } from "../../test/helpers/select";
@@ -54,7 +54,8 @@ describe("models", () => {
   it("normalise, key labels, prefs, editable settings", () => {
     expect(normalise([2, 4, 6])).toEqual([0, 0.5, 1]);
     expect(normalise([3, 3])).toEqual([0.5, 0.5]);
-    expect([keyLabel("vo2max_est"), keyLabel("someNewKey")]).toEqual(["VO2max", "Some New Key"]);
+    expect([keyLabel("vo2max_est"), keyLabel("someNewKey"), keyLabel("hrSample")]).toEqual(["VO2max", "Some new key", "Heart rate samples"]);
+    expect([plainKey("heightCm"), plainKey("masterEnabled"), plainKey("targetMin"), plainKey("min")]).toEqual(["Height (cm)", "Master enabled", "Target (min)", "Min"]);
     expect(notifPrefs('{"water":false,"bogus":1}')).toMatchObject({ water: false, illness: true });
     expect(notifPrefs("not json").water).toBe(true);
     expect(editableSettings({ "profile.heightCm": 170, "ai.model": "x", "units.metric": true, "profile.list": [1] })).toEqual([["profile.heightCm", 170], ["units.metric", true]]);
