@@ -21,6 +21,7 @@ import { JournalPanel } from "../fitness/JournalPanel";
 import { TrendsExplorer } from "../fitness/TrendsExplorer";
 import { ComparePanel } from "../fitness/ComparePanel";
 import { RhythmCard } from "../fitness/RhythmCard";
+import { LiveConsole } from "../fitness/LiveConsole";
 import { ExplorePanel, IntelligenceCard } from "../fitness/MorePages";
 import { HealthMonitorPanel, JournalLogCard, LabBookPanel, StressPanel } from "../fitness/NoopPages";
 import { TodayRow, type HealthGo } from "../fitness/HealthRound2";
@@ -222,7 +223,7 @@ export function HealthField({ data, onRetry, loading, onOpen, initialTab }: Heal
  * vitals in Body › Health monitor, trends and Last 14 days in Insights, the strap's battery in Settings › Health data. */
 const FITNESS_TABS = [{ value: "today", label: "Today" }, { value: "sleep", label: "Sleep" }, { value: "training", label: "Training" }, { value: "body", label: "Body" }, { value: "insights", label: "Insights" }, { value: "mind", label: "Mind ↗" }] as const;
 export type FitnessTab = (typeof FITNESS_TABS)[number]["value"];
-const BODY_SECTIONS = [{ value: "stress", label: "Stress" }, { value: "health", label: "Health monitor" }, { value: "breathe", label: "Breathe" }] as const;
+const BODY_SECTIONS = [{ value: "stress", label: "Stress" }, { value: "health", label: "Health monitor" }, { value: "breathe", label: "Breathe" }, { value: "live", label: "Live" }] as const;
 type BodySection = (typeof BODY_SECTIONS)[number]["value"];
 const INSIGHT_SECTIONS = [{ value: "trends", label: "Trends" }, { value: "moves", label: "What moves you" }, { value: "lab", label: "Lab Book" }] as const;
 type InsightSection = (typeof INSIGHT_SECTIONS)[number]["value"];
@@ -295,6 +296,7 @@ function FitnessReady({ health, headerFor, onOpen, initialTab }: { health: NoopH
       {tab === "body" && body === "stress" && <HpPage domain="stress" label="Stress"><StressScene onBreathe={() => setBody("breathe")} /><StressPanel /></HpPage>}
       {tab === "body" && body === "health" && <HpPage domain="charge" label="Health monitor"><MonitorScene days={days} /><HealthMonitorPanel /><RhythmCard /></HpPage>}
       {tab === "body" && body === "breathe" && <BreatheStudio />}
+      {tab === "body" && body === "live" && <HpPage domain="charge" label="Live"><LiveConsole /></HpPage>}
       {tab === "insights" && ins === "trends" && <HpPage domain="charge" label="Trends">
         <TrendsScene days={days} />
         <LastFourteenDays days={days} />

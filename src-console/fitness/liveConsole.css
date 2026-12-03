@@ -1,0 +1,5 @@
+/* Fitness › Body › Live. hx- classes only, existing tokens only, no ring. */
+.hx-live { display: grid; gap: var(--space-5); }
+.hx-live__bpm--none { color: var(--label-secondary); }
+.hx-live__trace { display: block; width: 100%; height: 55px; overflow: visible; }
+.hx-live__dot { fill: var(--landing-heart, var(--tone-danger)); }
