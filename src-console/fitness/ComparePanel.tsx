@@ -86,7 +86,7 @@ export function FusedCard() {
   for (const t of s?.tables ?? []) groups.set(sourceOf(t.name), (groups.get(sourceOf(t.name)) ?? 0) + t.rows);
   return (
     <Card title="Your data, fused">
-      {!s && <PanelState load={load} what="the health store" emptyHint="Run Import in Settings › Health data first." onRetry={retry} />}
+      {!s && <PanelState load={load} what="the health store" emptyHint="Use Import all history in Settings › Health data first." onRetry={retry} />}
       {s && <>
         <p className="fx-muted">{s.owner === "amara" ? "Amara's own copy" : "NOOP's store (read-only)"} · {(s.bytes / 1e9).toFixed(1)} GB</p>
         <ul className="fx-list" aria-label="Records by source">{[...groups.entries()].sort((x, y) => y[1] - x[1]).map(([k, n]) => <li key={k} className="fx-item"><div className="fx-item__head"><h3 className="fx-item__title">{k}</h3><span className="fx-item__when">about {n.toLocaleString("en-US")} records</span></div></li>)}</ul>

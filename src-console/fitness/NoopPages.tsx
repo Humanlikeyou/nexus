@@ -226,10 +226,10 @@ export function HealthNotificationsCard() {
 }
 export function ImportsCard() {
   return (
-    <Card title="Data sources and Apple Health">
-      <p className="fx-muted">Bring files in from this Mac. Nothing goes online.</p>
+    <Card title="Apple Health and WHOOP imports">
+      <p className="fx-muted">Bring exports and files in from this Mac. Nothing goes online.</p>
       <div className="fx-imports">
-        <ImportButton kind="apple-health" label="Apple Health export (export.zip or export.xml)" />
+        <ImportButton kind="apple-health" label="Apple Health export (zip or XML)" />
         <WhoopExportImport />
         <ImportButton kind="activity" label="Workout file (GPX, TCX, FIT)" />
         <ImportButton kind="lifting" label="Lifting app CSV" />
@@ -259,7 +259,7 @@ export function LimitsCard() {
   return (
     <Card title="What Amara can and can't do yet">
       <ul className="fx-legend fx-legend--list">
-        <li>Amara reads the copy of NOOP&apos;s health data it imported. Run Import in Settings › Health data to refresh it.</li>
+        <li>Amara reads the copy of NOOP&apos;s health data it imported. Use Import all history in Settings › Health data to refresh it.</li>
         <li>Scores come from NOOP&apos;s own code bundled inside Amara, so the numbers match NOOP.</li>
         <li>Live heart rate, strap alarms and power saving need the strap, which NOOP still owns.</li>
         <li>Coach, Mi Band and anything needing the internet are left out on purpose.</li>

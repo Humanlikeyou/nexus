@@ -208,7 +208,7 @@ export type TakeoverStep = { label: string; detail: string; done: boolean };
 export function takeoverSteps(imported: boolean, sync: WhoopSyncStatus_Serialize | null): TakeoverStep[] {
   const owns = !!sync?.amaraOwns;
   return [
-    { label: "Import NOOP history", detail: imported ? "Done · runs on this Mac" : "Run Import below", done: imported },
+    { label: "Import NOOP history", detail: imported ? "Done · runs on this Mac" : "Use Import all history above", done: imported },
     { label: "Two weeks side by side", detail: "Amara's and NOOP's scores compared", done: owns },
     { label: "Amara takes the strap", detail: owns ? "Amara owns the strap" : "Only with your written OK", done: owns },
     { label: "Delete NOOP", detail: "After the checklist", done: false },

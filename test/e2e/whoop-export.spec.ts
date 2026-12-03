@@ -27,7 +27,7 @@ test("WHOOP export import: how to get it, preview before saving, progress, resul
   await openApp(page, { theme, reduceMotion: true, data: { ...R3_DATA, whoop_export_last: null, whoop_export_preview: PREVIEW, whoop_export_import: DONE }, delays: { whoop_export_import: 1500 } });
   const s = await openSettingsTab(page, "Health data");
   // The only home: Settings › Health data, in the same card as the Apple Health import
-  const card = s.locator(".ui-card", { has: page.getByRole("button", { name: "Apple Health export (export.zip or export.xml)" }) });
+  const card = s.locator(".ui-card", { has: page.getByRole("button", { name: "Apple Health export (zip or XML)" }) });
   await expect(card.getByRole("button", { name: "WHOOP data export (zip or folder)" })).toBeVisible();
   await expect(page.getByRole("button", { name: "WHOOP data export (zip or folder)" })).toHaveCount(1);
   await card.scrollIntoViewIfNeeded();
