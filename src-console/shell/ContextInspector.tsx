@@ -3,7 +3,7 @@ import { correctTerrenceContextItem, deleteTerrenceContextItem, listTerrenceCont
 import { dateTime } from "../lib/format";
 import type { TerrenceContextItem } from "../types";
 import { Check, Pencil, Trash2, X } from "lucide-react";
-import { Select } from "../ui";
+import { Button, NumberField, Select, TextArea, TextField } from "../ui";
 
 export type ContextCorrectionDraft = {
   item: TerrenceContextItem;
@@ -129,10 +129,10 @@ export function ContextInspector({ visible, onClose, onChanged }: { visible: boo
         {editing && <aside className="context-editor">
           <form onSubmit={(event) => void saveCorrection(event)}>
             <span className="system-kicker">Correcting {editing.item.kind}</span>
-            <label>Title<input value={editing.title} onChange={(event) => setEditing((current) => current && { ...current, title: event.target.value })} maxLength={300} /* eslint-disable-line jsx-a11y/no-autofocus -- focus moves into the edit field the user just opened */ autoFocus /></label>
-            <label>Details<textarea value={editing.content} onChange={(event) => setEditing((current) => current && { ...current, content: event.target.value })} maxLength={12000} rows={7} /></label>
-            <div className="context-editor-row"><Select label="Status" variant="menu" value={editing.status} onChange={(event) => setEditing((current) => current && { ...current, status: event.target.value as TerrenceContextItem["status"] })} options={[{ value: "active", label: "Active" }, { value: "blocked", label: "Blocked" }, { value: "paused", label: "Paused" }, { value: "completed", label: "Completed" }, { value: "archived", label: "Archived" }, { value: "historical", label: "Historical" }]} /><label>Confidence<input type="number" min="0" max="1" step="0.05" value={editing.confidence} onChange={(event) => setEditing((current) => current && { ...current, confidence: event.target.value })} /></label></div>
-            <div className="context-editor-actions"><button type="button" onClick={() => setEditing(null)} disabled={saving}>Cancel</button><button type="submit" disabled={saving}><Check size={15} />Save correction</button></div>
+            <TextField label="Title" value={editing.title} onChange={(event) => setEditing((current) => current && { ...current, title: event.target.value })} maxLength={300} /* eslint-disable-line jsx-a11y/no-autofocus -- focus moves into the edit field the user just opened */ autoFocus />
+            <TextArea label="Details" value={editing.content} onChange={(event) => setEditing((current) => current && { ...current, content: event.target.value })} maxLength={12000} rows={7} />
+            <div className="context-editor-row"><Select label="Status" variant="menu" value={editing.status} onChange={(event) => setEditing((current) => current && { ...current, status: event.target.value as TerrenceContextItem["status"] })} options={[{ value: "active", label: "Active" }, { value: "blocked", label: "Blocked" }, { value: "paused", label: "Paused" }, { value: "completed", label: "Completed" }, { value: "archived", label: "Archived" }, { value: "historical", label: "Historical" }]} /><NumberField label="Confidence" decimal min={0} max={1} step={0.05} value={String(editing.confidence)} onChange={(v) => setEditing((current) => current && { ...current, confidence: v })} /></div>
+            <div className="context-editor-actions"><Button type="button" variant="secondary" size="small" onClick={() => setEditing(null)} disabled={saving}>Cancel</Button><Button type="submit" variant="primary" size="small" icon={Check} disabled={saving}>Save correction</Button></div>
           </form>
         </aside>}
       </div>

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
-import { Badge, Button, Card, PageHero, SegmentedControl, Select, StatusText, TextField, Toggle } from "../../ui";
+import { Badge, Button, Card, PageHero, SegmentedControl, Select, StatusText, TextArea, TextField, Toggle } from "../../ui";
 import {
   ACTOR_LABEL, CONNECTOR_STATE, INSIGHT_KIND, INSIGHT_STATUS, MATERIAL, SECTIONS, SYNC_STATE, errText, liveWorkspaceCalls, sectionLabel, sourceText, whenText,
   type Activity, type BizDocument, type Business, type Connector, type ContextItem, type ContextVersion, type KnowledgeHit, type MemoryNote,
@@ -97,7 +97,7 @@ function ItemEditor({ start, section, onSave, onCancel }: { start: ContextItem |
   return (
     <Card title={start ? `Edit: ${start.title}` : `New item in ${sectionLabel(section)}`} headingLevel={4}>
       <TextField label="Title" value={title} onChange={(e) => setTitle(e.target.value)} />
-      <label className="pk-note" style={{ display: "grid", gap: 4 }}>Text<textarea aria-label="Text" rows={8} value={body} onChange={(e) => setBody(e.target.value)} /></label>
+      <TextArea label="Text" rows={8} value={body} onChange={(e) => setBody(e.target.value)} />
       {start?.status === "approved" && <p className="pk-note">This item is approved. Saving an edit makes it a draft until you approve it again.</p>}
       {err && <p className="pk-note" role="alert">{err}</p>}
       <p className="pk-note"><Button size="small" variant="primary" onClick={() => void onSave(title, body, "draft").catch((e: unknown) => setErr(errText(e)))}>Save as draft</Button> <Button size="small" variant="plain" onClick={onCancel}>Cancel</Button></p>

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Badge, Button, Card, Select, StatusText, TextField, Toggle } from "../../ui";
+import { Badge, Button, Card, Select, StatusText, TextArea, TextField, Toggle } from "../../ui";
 import { MATERIAL, SITE_FLAG, SITE_STATUS, SITE_TYPES, errText, whenText, type BizDocument, type ContextItem, type SiteChange, type SiteEvent, type SiteMatch, type SiteSnapshot, type WorkspaceCalls } from "./workspaceApi";
 
 /**
@@ -89,7 +89,7 @@ export function SiteOpsTab({ id, calls }: { id: string; calls: WorkspaceCalls })
         {kind && !kind.available && <p className="pk-note">This is compiled into the site's JavaScript bundle. It can't be changed safely until a source that reproduces the live build is confirmed.</p>}
         {isAsset && <TextField label="File on the site" placeholder="/logo.png" value={path} onChange={(e) => setPath(e.target.value)} />}
         {type === "asset_replace" && <Select label="Approved document to use" options={[{ value: "", label: docs.length ? "Choose…" : "No approved documents" }, ...docs.map((d) => ({ value: d.docId, label: d.title }))]} value={doc} onChange={(e) => setDoc(e.target.value)} />}
-        {!isAsset && <label className="pk-note" style={{ display: "grid", gap: 4 }}>New text<textarea aria-label="New text" rows={type === "seo_title" || type === "seo_description" ? 3 : 8} value={value} onChange={(e) => setValue(e.target.value)} /></label>}
+        {!isAsset && <TextArea label="New text" rows={type === "seo_title" || type === "seo_description" ? 3 : 8} value={value} onChange={(e) => setValue(e.target.value)} />}
         <p className="pk-note">Based on approved material (required for prices, ingredients and formulations):</p>
         {approved === null ? <p className="pk-note" role="status">Loading approved material…</p> : approved.length === 0 ? <p className="pk-note">No approved material yet. Approve items in Context first.</p> : (
           <ul className="pk-list" aria-label="Approved sources">{approved.map((i) => <li key={i.itemId}><Toggle checked={sources.includes(i.itemId)} onCheckedChange={(v) => setSources((s) => (v ? [...s, i.itemId] : s.filter((x) => x !== i.itemId)))}>{i.title}</Toggle> <span className="pk-dim">{MATERIAL[i.status]?.text} v{i.version}</span></li>)}</ul>
