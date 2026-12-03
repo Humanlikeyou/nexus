@@ -87,7 +87,7 @@ test("live mode: every add is disabled with its reason; nothing sample shows", a
   await openApp(page, { theme, reduceMotion: true });
   const life = await openView(page, "Dates & deadlines");
   await expect(life.getByRole("button", { name: "Add", exact: true })).toBeDisabled();
-  await expect(life.getByText("Not available yet · life_date_upsert").first()).toBeVisible();
+  await expect(life.getByText("Not available yet", { exact: true }).first()).toBeVisible();
   await expect(life.getByText("Sample data")).toHaveCount(0);
   const ent = await openView(page, "Tasks");
   await expect(ent.getByRole("button", { name: "Add task" })).toBeDisabled();

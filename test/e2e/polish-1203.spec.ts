@@ -6,22 +6,23 @@ import { R3_DATA } from "./fixtures/round3";
  * Polish pass (Taisun t414u, Dec 3): one headline size everywhere, tabs that fit the 900px minimum window,
  * the WHOOP connection paths inside their card, and greyed strap buttons that say why. Test-only values.
  */
-const statementSize = (page: Page) => page.locator(".active-field .page-hero:not(.page-hero--section) > .page-hero__statement").first().evaluate((e) => getComputedStyle(e).fontSize);
+const statement = (page: Page) => page.locator(".active-field .page-hero:not(.page-hero--section) > .page-hero__statement").first();
 
 test("one hero headline size across the whole app", async ({ page, theme }) => {
   await openApp(page, { theme, data: R3_DATA, reduceMotion: true });
-  const seen: Record<string, string> = {};
   for (const host of ["Life", "Mind–Body", "Enterprise", "Agents"]) {
     await navButton(page, host).click();
-    seen[host] = await statementSize(page);
+    await expect(statement(page), host).toHaveCSS("font-size", "40px");
   }
-  for (const tab of ["General", "Devices", "Health data", "Backup", "Voice"]) { await openSettingsTab(page, tab); seen[`Settings ${tab}`] = await statementSize(page); }
+  for (const tab of ["General", "Devices", "Health data", "Backup", "Voice"]) {
+    await openSettingsTab(page, tab);
+    await expect(statement(page), `Settings ${tab}`).toHaveCSS("font-size", "40px");
+  }
   await navButton(page, "Life").click();
   for (const v of ["Overview", "Personal money"]) {
     await page.locator(".subview-bar").getByRole("radio", { name: v, exact: true }).click();
-    seen[`Life ${v}`] = await statementSize(page);
+    await expect(statement(page), `Life ${v}`).toHaveCSS("font-size", "40px");
   }
-  expect(new Set(Object.values(seen)), JSON.stringify(seen)).toEqual(new Set(["40px"]));
 });
 
 test("at the 900px minimum window the tab bar scrolls instead of widening the page", async ({ page, theme }) => {
