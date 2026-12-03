@@ -12,3 +12,6 @@ export function joinIds(...ids: Array<string | false | null | undefined>): strin
 }
 
 export type Tone = "neutral" | "accent" | "info" | "success" | "warning" | "danger";
+
+/** The reason a control is disabled, as its accessible description (ARIA 1.3 `aria-description`); nothing when it is enabled. */
+export const describe = (why: string | undefined): { "aria-description"?: string } => (why ? { "aria-description": why } : {});

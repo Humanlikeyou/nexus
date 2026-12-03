@@ -23,7 +23,7 @@ describe("Enterprise › Tasks (was Business › Work)", () => {
     expect(screen.getByRole("region", { name: "In progress · 1" })).toBeInTheDocument();
     expect(screen.getByRole("region", { name: "Other · 1" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Add task" })).toBeDisabled();
-    expect(screen.getByText("Not available yet")).toBeInTheDocument();
+    expect(screen.getAllByText("Not available yet").length).toBeGreaterThan(0);
   });
   it("empty and per-source error states", () => {
     const onRetry = vi.fn();

@@ -1,6 +1,6 @@
 import type { LucideIcon } from "lucide-react";
 import type { ComponentPropsWithRef, MouseEvent, ReactNode } from "react";
-import { cx } from "./shared";
+import { cx, describe } from "./shared";
 import "./Button.css";
 
 export type ButtonVariant = "primary" | "secondary" | "plain" | "destructive";
@@ -28,7 +28,7 @@ export function Button({ variant = "secondary", size = "regular", icon: Icon, ic
     <button
       {...rest}
       title={why ?? rest.title}
-      aria-description={why}
+      {...describe(why)}
       type={type}
       className={cx("ui-button", className)}
       data-variant={variant}

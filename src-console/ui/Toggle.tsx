@@ -1,5 +1,5 @@
 import type { ComponentPropsWithRef, MouseEvent, ReactNode } from "react";
-import { cx } from "./shared";
+import { cx, describe } from "./shared";
 import "./Toggle.css";
 
 type ToggleBase = Omit<ComponentPropsWithRef<"button">, "children" | "role" | "onChange"> & {
@@ -22,7 +22,7 @@ export function Toggle({ checked, onCheckedChange, disabledReason, className, ch
     if (!event.defaultPrevented) onCheckedChange(!checked);
   }
   return (
-    <button {...rest} title={why ?? rest.title} aria-description={why} type={type} role="switch" aria-checked={checked} className={cx("ui-toggle", className)} data-checked={checked || undefined} onClick={handleClick}>
+    <button {...rest} title={why ?? rest.title} {...describe(why)} type={type} role="switch" aria-checked={checked} className={cx("ui-toggle", className)} data-checked={checked || undefined} onClick={handleClick}>
       {children != null && <span className="ui-toggle__label">{children}</span>}
       <span className="ui-toggle__track" aria-hidden="true"><span className="ui-toggle__thumb" /></span>
     </button>
