@@ -157,7 +157,7 @@ export function BackupSection({ pack = packItUp, restore = unpackBackup, pick = 
   return (
     <div className="backup-section">
       {/* Restore lives inside Backup (screen-specs §11): Choose…, the path, then the destructive button. */}
-      <InsetGroup title="Backup" footer={info ? `${includes} item${includes === 1 ? "" : "s"} included. ${RESTORE_SAFETY_NOTE}` : RESTORE_SAFETY_NOTE}>
+      <InsetGroup title="Back up to a file" footer={info ? `${includes} item${includes === 1 ? "" : "s"} included. ${RESTORE_SAFETY_NOTE}` : RESTORE_SAFETY_NOTE}>
         <ListRow icon={Archive} title="Back Up Amara OS" subtitle="Packages config and local data into an archive."
           accessory={<Button variant="secondary" size="small" loading={busy} onClick={() => void run()}>{busy ? "Packing…" : "Create Backup"}</Button>} />
         {info && <ListRow title="Last backup" subtitle={<span title={info.path}>{middleTruncate(info.path)}</span>} value={`${info.size_mb.toFixed(1)} MB`} />}

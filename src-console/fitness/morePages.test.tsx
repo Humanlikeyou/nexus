@@ -97,7 +97,7 @@ describe("more pages", () => {
       noop_test_centre: [{ name: "Store integrity", ok: true, detail: "ok" }, { name: "Table journal", ok: false, detail: "missing" }],
     }));
     render(<><BackupCard /><FusedDayCard /><SettingsCard /><TestCentreCard /></>);
-    fireEvent.click(screen.getByRole("button", { name: "Back up now" }));
+    fireEvent.click(screen.getByRole("button", { name: "Back Up Health Store" }));
     expect(await screen.findByText("Saved whoop-20261202-160000.sqlite.")).toBeInTheDocument();
     expect(await screen.findByText("WHOOP strap · 40,000")).toBeInTheDocument();
     expect(await screen.findByText("1 to look at")).toBeInTheDocument();

@@ -219,7 +219,7 @@ export function BackupCard() {
   useEffect(() => { void Promise.resolve().then(() => bound.noopBackups()).then(setList, () => undefined); }, []);
   const go = () => { setBusy(true); void bound.noopBackupNow().then((b) => { setList((l) => [b, ...l]); setMsg(`Saved ${b.name}.`); }, (e) => setMsg(`Couldn't back up: ${String(e)}`)).finally(() => setBusy(false)); };
   return (
-    <Card title="Backup" accessory={<Button variant="secondary" size="small" icon={Archive} loading={busy} onClick={go}>Back up now</Button>}>
+    <Card title="Health store backup" accessory={<Button variant="secondary" size="small" icon={Archive} loading={busy} onClick={go}>Back Up Health Store</Button>}>
       <p className="fx-muted">A full copy of your health store, kept on this Mac in the health folder&apos;s backups. No cloud sync.</p>
       {msg && <p className="fx-muted" role="status">{msg}</p>}
       {list.length > 0 && <ol className="fx-timeline">{list.slice(0, 10).map((b) => <li key={b.name}>{b.name} · {((b.bytes ?? 0) / 1e9).toFixed(2)} GB</li>)}</ol>}
