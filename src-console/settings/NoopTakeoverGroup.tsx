@@ -4,7 +4,7 @@ import type { ImportReport, ScoreStatus_Serialize, StoreSummary, WhoopSyncStatus
 import { Button, InsetGroup, ListRow } from "../ui";
 import { scoreSummary, syncLabel } from "../fitness/noopMore";
 import { plainKey } from "../fitness/noopPagesModel";
-import { STRAP_DETAILS_EMPTY, STRAP_DETAILS_FOOTER, strapFacts } from "../fitness/strapDevice";
+import { StrapDetailsGroup } from "./StrapDetailsGroup";
 
 /** Plain labels for NOOP setting groups (keys are NOOP's UserDefaults names; secrets never reach this list). */
 const GROUPS: { prefix: string; title: string }[] = [
@@ -68,7 +68,6 @@ export function NoopTakeoverGroup() {
   };
 
   const keys = Object.keys(settings);
-  const facts = strapFacts(settings);
   return (
     <section aria-label="NOOP in Amara" id="noop-takeover">
       <InsetGroup title="Your WHOOP data in Amara" footer="Amara copies NOOP's store read-only, merges it into its own health folder and checks every table's row count. Running it again only adds what's new. Scores are worked out by NOOP's own engine, built into Amara, so they match NOOP.">
@@ -81,10 +80,7 @@ export function NoopTakeoverGroup() {
           accessory={sync && (sync.enabled || sync.amaraOwns) ? <Button size="small" loading={busy === "own"} onClick={() => { void toggleOwner(); }}>{sync.amaraOwns ? "Give the strap back to NOOP" : "Let Amara own the strap"}</Button> : undefined} />
       </InsetGroup>
       {message && <p role="status" className="settings__save-state">{message}</p>}
-      <InsetGroup title="Strap details" footer={STRAP_DETAILS_FOOTER}>
-        {facts.length > 0 ? facts.map((f) => <ListRow key={f.label} title={f.label} value={f.value} />)
-          : <ListRow title="Model and firmware" subtitle={STRAP_DETAILS_EMPTY} />}
-      </InsetGroup>
+      <StrapDetailsGroup settings={settings} sync={sync} onChanged={() => { void bound.whoopSyncStatus().then(setSync, () => undefined); }} />
       {keys.length > 0 && GROUPS.map((g) => {
         const ks = keys.filter((k) => k.startsWith(g.prefix));
         if (!ks.length) return null;
