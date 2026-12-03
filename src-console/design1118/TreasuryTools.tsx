@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { commands } from "../bindings.gen";
 import type { TreasuryCsvMapping_Deserialize, TreasuryImportPreview } from "../bindings.gen";
-import { Button, Select } from "../ui";
+import { Button, Select, TextField } from "../ui";
 import type { TreasuryStream } from "../business/treasury";
 import "./design1118.css";
 
@@ -134,10 +134,9 @@ export function TreasuryActions({ tools, streams, say }: { tools: TreasuryTools;
       {ventures === null || ventures.length === 0
         ? <p className="d18-note">Needs wiring · a stream belongs to a venture in the business ledger, and none is readable yet.</p>
         : (
-          <div className="d18-actions">
+          <div className="d18-actions d18-actions--form">
             <Select id="tr-venture" label="Venture" variant="menu" value={venture} onChange={(e) => setVenture(e.target.value)} options={[{ value: "", label: "Choose…" }, ...ventures.map((v) => ({ value: v.id, label: v.name }))]} />
-            <label className="d18-note" htmlFor="tr-sname">Name</label>
-            <input id="tr-sname" value={sname} maxLength={80} onChange={(e) => setSname(e.target.value)} />
+            <TextField id="tr-sname" label="Name" value={sname} maxLength={80} onChange={(e) => setSname(e.target.value)} />
             <Select id="tr-stype" label="Type" value={stype} onChange={(e) => setStype(e.target.value)} options={STREAM_TYPES.map(([v, l]) => ({ value: v, label: l }))} />
             <Button size="small" disabled={busy !== null || !venture || !sname.trim()} onClick={() => { void addStream(); }}>Add stream</Button>
           </div>
@@ -147,17 +146,13 @@ export function TreasuryActions({ tools, streams, say }: { tools: TreasuryTools;
       {noStreams ? <p className="d18-note">Add a stream first. An import belongs to one stream.</p> : (
         <>
           <p className="d18-note">Pick a CSV file from this Mac and name its columns. You see what would be read before anything is saved.</p>
-          <div className="d18-actions">
+          <div className="d18-actions d18-actions--form">
             <Select id="tr-imp-stream" label="Stream" variant="menu" value={impStream} onChange={(e) => { setImpStream(e.target.value); setPreview(null); }} options={[{ value: "", label: "Choose…" }, ...streams.map((s) => ({ value: s.id, label: s.name }))]} />
-            <label className="d18-note" htmlFor="tr-m-date">Date column</label>
-            <input id="tr-m-date" value={map.date} onChange={(e) => edit({ date: e.target.value })} />
-            <label className="d18-note" htmlFor="tr-m-amount">Amount column</label>
-            <input id="tr-m-amount" value={map.amount} onChange={(e) => edit({ amount: e.target.value })} />
-            <label className="d18-note" htmlFor="tr-m-curcol">Currency column (optional)</label>
-            <input id="tr-m-curcol" value={map.currencyCol} onChange={(e) => edit({ currencyCol: e.target.value })} />
+            <TextField id="tr-m-date" label="Date column" value={map.date} onChange={(e) => edit({ date: e.target.value })} />
+            <TextField id="tr-m-amount" label="Amount column" value={map.amount} onChange={(e) => edit({ amount: e.target.value })} />
+            <TextField id="tr-m-curcol" label="Currency column (optional)" value={map.currencyCol} onChange={(e) => edit({ currencyCol: e.target.value })} />
             <Select id="tr-m-cur" label="Currency when there is no column" variant="segmented" value={map.defaultCur} onChange={(e) => edit({ defaultCur: e.target.value })} options={[{ value: "", label: "None" }, { value: "JPY", label: "JPY" }, { value: "USD", label: "USD" }]} />
-            <label className="d18-note" htmlFor="tr-m-ref">Order id column (optional)</label>
-            <input id="tr-m-ref" value={map.ref} onChange={(e) => edit({ ref: e.target.value })} />
+            <TextField id="tr-m-ref" label="Order id column (optional)" value={map.ref} onChange={(e) => edit({ ref: e.target.value })} />
             <Select id="tr-m-fmt" label="Date order" value={map.fmt} onChange={(e) => edit({ fmt: e.target.value })} options={[{ value: "ymd", label: "Year, month, day" }, { value: "mdy", label: "Month, day, year" }, { value: "dmy", label: "Day, month, year" }]} />
             <Button size="small" variant="secondary" disabled={busy !== null || !impStream || !mapping} onClick={() => { void doPreview(); }}>Choose file and preview</Button>
           </div>
@@ -181,12 +176,10 @@ export function TreasuryActions({ tools, streams, say }: { tools: TreasuryTools;
 
       <h3 className="d18-note"><b>Log time</b></h3>
       {noStreams ? <p className="d18-note">Add a stream first. Time is logged against one stream.</p> : (
-        <div className="d18-actions">
+        <div className="d18-actions d18-actions--form">
           <Select id="tr-t-stream" label="Stream" variant="menu" value={tStream} onChange={(e) => setTStream(e.target.value)} options={[{ value: "", label: "Choose…" }, ...streams.map((s) => ({ value: s.id, label: s.name }))]} />
-          <label className="d18-note" htmlFor="tr-t-day">Day</label>
-          <input id="tr-t-day" type="date" value={day} onChange={(e) => setDay(e.target.value)} />
-          <label className="d18-note" htmlFor="tr-t-mins">Minutes</label>
-          <input id="tr-t-mins" inputMode="numeric" value={mins} onChange={(e) => setMins(e.target.value)} />
+          <TextField id="tr-t-day" label="Day" type="date" value={day} onChange={(e) => setDay(e.target.value)} />
+          <TextField id="tr-t-mins" label="Minutes" inputMode="numeric" value={mins} onChange={(e) => setMins(e.target.value)} />
           <Button size="small" disabled={busy !== null || !tStream || !day || !minsOk} onClick={() => { void logTime(); }}>Log time</Button>
         </div>
       )}

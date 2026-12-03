@@ -17,6 +17,9 @@
 .d18-chip[data-tone="ok"] { color: var(--tone-success-text, var(--accent-strong)); border-color: color-mix(in srgb, var(--accent) 55%, transparent); }
 .d18-chip[data-tone="warn"] { color: var(--copper-text, var(--copper)); border-color: var(--copper-hairline); }
 .d18-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
+/* Treasury tools: macOS fields and pop-ups with their labels above, buttons on the field baseline. */
+.d18-actions--form { align-items: flex-end; gap: var(--space-3); }
+.d18-actions--form > .ui-text-field { flex: 1 1 13em; min-width: 0; }
 .d18-map__head { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
 .d18-take { margin: 0; }
 
