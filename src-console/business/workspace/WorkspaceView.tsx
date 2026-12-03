@@ -466,7 +466,7 @@ export function WorkspaceView({ calls = liveWorkspaceCalls }: { calls?: Workspac
     );
   }
   return (
-    <div className="v-page pk-host" id="workspaces">
+    <div className="v-page biz page-inset cc-page pk-host" id="workspaces">
       <PageHero title="Workspaces" statement={current ? current.name : "Business workspaces"} detail="Each business keeps its own context, documents, memory, integrations and history, apart from your personal data and from every other business." />
       {err && <p className="pk-note" role="alert"><StatusText kind="fail">{`Couldn't load workspaces: ${err}`}</StatusText> <Button size="small" variant="plain" onClick={load}>Retry</Button></p>}
       {!list && !err && <p className="pk-note" role="status">Loading workspaces…</p>}
