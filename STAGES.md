@@ -165,7 +165,7 @@ This stage turns Amara from semi-autonomous to fully autonomous.
 ## Stage 5½ — Console Rebuild (In Progress — open until Mind-Body QA on live data; WIP commit 4a33ff6)
 
 - Live UI moved to `src-console/` (old `src/App.tsx` + `src/components/*` deleted; Tailwind/Radix/ECharts/framer-motion removed)
-- Whoop BLE integration removed (`whoop.rs`); health is read-only from NOOP via `noop.rs`
+- Whoop BLE integration removed (`whoop.rs`); health is read-only from NOOP via `noop.rs` (superseded by the NOOP integration: Amara's own WHOOP layer in `src-tauri/src/commands/whoop/`, UI in Mind–Body › Fitness and Settings › Health data; see `tasks/NOOP-PARITY.md`)
 - Amara runtime modules: `terrence_actions/automations/context/priorities/projects/runtime/runtime_bridge.rs`
 - [x] Rename electron → Nexus (`com.taisun.nexus`) done (80276f9), with one-time non-destructive app-data copy from `com.taisun.electron` (f30acbb)
 - [x] User-facing name **Amara OS**, assistant **Amara**, title "Amara OS — Command Center" (de94dfa, ec12efa); internal ids stay `nexus`
