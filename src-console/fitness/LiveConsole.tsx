@@ -1,14 +1,17 @@
-// Fitness › Body › Live: the Live Body Console, read-only first (NOOP sidebar Live). Live heart rate and its
-// short trace (the same feed and 2-minute rule as Home), the newest beats and RMSSD, beats in the last 24 hours,
-// and the strap's connection and battery. No connect, scan, takeover, session or workout controls: those wait
-// for Taisun's written OK. Nothing here starts Bluetooth or writes anything.
-import { useEffect, useState } from "react";
+// Fitness › Body › Live: the Live Body Console (NOOP sidebar Live). Live heart rate and its short trace (the same
+// feed and 2-minute rule as Home), the newest beats and RMSSD, beats in the last 24 hours, and the strap's
+// connection and battery. Once Amara owns the strap (decision 0070) a Live controls card adds Connect now, the
+// live stream (a lease renewed while this section is open, stopped when you leave), signal trust while it streams,
+// and a link to the seated HRV reading. Settings keeps battery, sync and takeover; there is one console.
+import { useEffect, useRef, useState } from "react";
 import { commands as bound } from "../bindings.gen";
 import type { RrRecent_Serialize, RrStatus_Serialize } from "../bindings.gen";
 import { useLiveHeartRate } from "../hooks/useLiveHeartRate";
+import { friendlyError } from "../lib/friendlyError";
 import { TRACE_HEIGHT, TRACE_WIDTH, traceShape } from "../lib/heartTrace";
-import { Card, Figure, Figures } from "../ui";
-import { liveView } from "./liveConsoleModel";
+import { Badge, Button, Card, Figure, Figures } from "../ui";
+import { heartSource, LIVE_LEASE_S, LIVE_RENEW_MS, liveView, signalTrust } from "./liveConsoleModel";
+import { strapConnected } from "./strapDevice";
 import type { WhoopSyncStatus } from "./noopMore";
 import "./health2.css";
 import "./liveConsole.css";
@@ -30,7 +33,70 @@ function usePoll<T>(read: () => Promise<T>): T | null {
   return value;
 }
 
-export function LiveConsole({ now }: { now?: () => number }) {
+const TRUST_TONE = { good: "success", fair: "warning", poor: "warning", none: "neutral" } as const;
+
+/** The interactive half: only while Amara owns the strap. Everything here starts from a button. */
+function LiveControls({ initial, now, onHrv }: { initial: WhoopSyncStatus; now: () => number; onHrv?: () => void }) {
+  const [sync, setSync] = useState<WhoopSyncStatus>(initial);
+  const [busy, setBusy] = useState<"connect" | "stream" | null>(null);
+  const [msg, setMsg] = useState<string | null>(null);
+  const streaming = sync.liveUntil != null;
+  const connected = strapConnected(sync);
+  const streamingRef = useRef(false);
+  useEffect(() => { streamingRef.current = streaming; }, [streaming]);
+
+  // Fresh status every 2 s while streaming (signal trust), every 10 s otherwise.
+  useEffect(() => {
+    let on = true;
+    const t = window.setInterval(() => { void bound.whoopSyncStatus().then((s) => { if (on) setSync(s); }, () => undefined); }, streaming ? 2000 : 10_000);
+    return () => { on = false; window.clearInterval(t); };
+  }, [streaming]);
+  // Renew the lease while streaming; leaving the section stops the stream.
+  useEffect(() => {
+    if (!streaming) return undefined;
+    const t = window.setInterval(() => { void bound.whoopStrap({ kind: "liveStream", seconds: LIVE_LEASE_S }).catch(() => undefined); }, LIVE_RENEW_MS);
+    return () => window.clearInterval(t);
+  }, [streaming]);
+  useEffect(() => () => { if (streamingRef.current) void bound.whoopStrap({ kind: "stopLiveStream" }).catch(() => undefined); }, []);
+
+  const connect = async () => {
+    setBusy("connect"); setMsg(null);
+    try { const s = await bound.whoopSyncStart(); if (s) setSync(s); } catch (e) { setMsg(friendlyError(e, "Amara couldn't start looking for the strap. Try again in a moment.", "strap connect")); } finally { setBusy(null); }
+  };
+  const toggle = async () => {
+    setBusy("stream"); setMsg(null);
+    try {
+      await bound.whoopStrap(streaming ? { kind: "stopLiveStream" } : { kind: "liveStream", seconds: LIVE_LEASE_S });
+      setSync(await bound.whoopSyncStatus());
+    } catch (e) {
+      setMsg(friendlyError(e, "The strap's live stream didn't respond. Check it's on your wrist and nearby, then try again.", "strap stream"));
+    } finally { setBusy(null); }
+  };
+  const trust = signalTrust(sync, now());
+  return (
+    <Card title="Live controls" accessory={<Badge tone={TRUST_TONE[trust.level]}>{trust.label}</Badge>}>
+      {!connected ? <>
+        <p className="hx-k">{sync.reason ?? "Amara owns the strap but isn't connected right now."}</p>
+        <Button size="small" variant="secondary" loading={busy === "connect"} onClick={() => { void connect(); }}>Connect now</Button>
+      </> : <>
+        <Figures className="fx-figures">
+          <Figure label="Live heart rate" value={sync.liveBpm != null ? `${sync.liveBpm} bpm` : "—"} />
+          <Figure label="Newest beat interval" value={sync.liveRrMs.length ? `${sync.liveRrMs[sync.liveRrMs.length - 1]} ms` : "—"} />
+          <Figure label="Beats this connection" value={sync.liveRrBeats.toLocaleString("en-US")} />
+        </Figures>
+        <p className="hx-s" aria-live="polite">{trust.detail}</p>
+        <div className="fx-form">
+          <Button size="small" variant="secondary" loading={busy === "stream"} onClick={() => { void toggle(); }}>{streaming ? "Stop live stream" : "Start live stream"}</Button>
+          {onHrv && <Button size="small" variant="secondary" onClick={onHrv}>Take a seated HRV reading</Button>}
+        </div>
+      </>}
+      {msg && <p className="hx-k" role="status">{msg}</p>}
+      <p className="hx-s">The live stream stays on while this section is open and stops when you leave it.</p>
+    </Card>
+  );
+}
+
+export function LiveConsole({ now, onHrv }: { now?: () => number; onHrv?: () => void }) {
   const heart = useLiveHeartRate();
   const sync = usePoll<WhoopSyncStatus>(() => bound.whoopSyncStatus());
   const rrStatus = usePoll<RrStatus_Serialize>(() => bound.noopRrStatus());
@@ -40,6 +106,7 @@ export function LiveConsole({ now }: { now?: () => number }) {
   return (
     <div className="hx-live" data-live={v.live || undefined}>
       {v.owner && <p className="hx-take" role="note">{v.owner}</p>}
+      {sync?.amaraOwns && <LiveControls initial={sync} now={now ?? (() => Date.now() / 1000)} onHrv={onHrv} />}
       <div className="hx-row hx-row--g2">
         <Card title="Heart rate" accessory={<span className="hx-s">{v.heartLine}</span>}>
           {v.live ? <>
@@ -50,7 +117,7 @@ export function LiveConsole({ now }: { now?: () => number }) {
                 <circle cx={shape.dot.x} cy={shape.dot.y} r="2.5" className="hx-live__dot" />
               </svg>
             )}
-            <p className="hx-s">The last 89 seconds, from the strap through NOOP.</p>
+            <p className="hx-s">{heartSource(sync)}</p>
           </> : <>
             <p className="hx-num hx-live__bpm hx-live__bpm--none">—<small>bpm</small></p>
             <p className="hx-k">No live reading. Live heart rate shows here while the strap is streaming; a reading older than two minutes isn&apos;t shown as live.</p>

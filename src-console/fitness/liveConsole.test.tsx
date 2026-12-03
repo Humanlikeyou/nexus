@@ -1,11 +1,11 @@
-import { render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const invoke = vi.fn();
 vi.mock("@tauri-apps/api/core", () => ({ invoke: (...a: unknown[]) => invoke(...a) }));
 
 import { LiveConsole } from "./LiveConsole";
-import { ago, liveView, OWNER_SENTENCE } from "./liveConsoleModel";
+import { ago, heartSource, LIVE_LEASE_S, liveView, OWNER_SENTENCE, signalTrust } from "./liveConsoleModel";
 import type { WhoopSyncStatus } from "./noopMore";
 import { tabHeadline } from "./tabHeadline";
 
@@ -42,7 +42,7 @@ describe("Live Body Console model", () => {
   });
 
   it("has its own 40px headline", () => {
-    expect(tabHeadline("body", "live", { day: "2026-12-03", days: [], today: null, sleepMin: null, hrv: null, rhr: null })).toEqual({ statement: "Live Body Console", detail: "Heart rate, beat to beat and the strap, read-only." });
+    expect(tabHeadline("body", "live", { day: "2026-12-03", days: [], today: null, sleepMin: null, hrv: null, rhr: null })).toEqual({ statement: "Live Body Console", detail: "Heart rate, beat to beat and the strap." });
   });
 });
 
@@ -70,5 +70,58 @@ describe("Live Body Console", () => {
     const called = invoke.mock.calls.map((c) => c[0]);
     expect(called).toEqual(expect.arrayContaining(["live_heart_rate", "whoop_sync_status", "noop_rr_status", "noop_rr_recent"]));
     expect(called.filter((c) => /pair|scan|take_over|sync_now|buzz|start/.test(String(c)))).toEqual([]);
+  });
+});
+
+describe("Live Body Console, interactive half (decision 0070)", () => {
+  const owned = (over: Partial<WhoopSyncStatus> = {}) => sync({ state: "live", enabled: true, amaraOwns: true, reason: null, ...over });
+  const streaming = (over: Partial<WhoopSyncStatus> = {}) => owned({ liveUntil: NOW + 100, liveAt: NOW - 1, liveBpm: 60, liveRrMs: [1000, 990, 1010, 1005, 995], liveRrAt: NOW - 1, ...over });
+
+  it("signal trust: steady, heart rate only, noisy, no signal, not streaming", () => {
+    expect(signalTrust(streaming(), NOW)).toMatchObject({ level: "good", label: "Steady" });
+    expect(signalTrust(streaming({ liveRrMs: [], liveRrAt: null }), NOW)).toMatchObject({ level: "fair", label: "Heart rate only" });
+    expect(signalTrust(streaming({ liveRrAt: NOW - 30 }), NOW).label).toBe("Heart rate only");
+    expect(signalTrust(streaming({ liveRrMs: [1000, 600, 1200, 500, 1400] }), NOW)).toMatchObject({ level: "poor", label: "Noisy" });
+    expect(signalTrust(streaming({ liveBpm: 90 }), NOW)).toMatchObject({ level: "poor" }); // 60 000 / 1000 ms = 60, not 90
+    expect(signalTrust(streaming({ liveBpm: 75 }), NOW)).toMatchObject({ level: "fair", label: "Some noise" }); // 20% apart
+    expect(signalTrust(streaming({ liveAt: NOW - 20 }), NOW)).toMatchObject({ level: "poor", label: "No signal" });
+    expect(signalTrust(owned(), NOW)).toMatchObject({ level: "none", label: "Not streaming" });
+    expect(signalTrust(null, NOW).level).toBe("none");
+  });
+
+  it("the heart trace says where it comes from", () => {
+    expect(heartSource(sync())).toMatch(/through NOOP/);
+    expect(heartSource(owned())).toBe("The last 89 seconds, from your strap.");
+  });
+
+  it("owned but not connected: Connect now starts the sync loop", async () => {
+    answer(null, owned({ state: "waiting", reason: "The strap wasn't found nearby (is it charged and on your wrist?)." }));
+    render(<LiveConsole now={() => NOW} />);
+    expect(await screen.findByText("Live controls")).toBeInTheDocument();
+    expect(screen.getByText(/wasn't found nearby/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Connect now" }));
+    await act(async () => { await Promise.resolve(); });
+    expect(invoke).toHaveBeenCalledWith("whoop_sync_start", undefined, undefined);
+    expect(screen.queryByRole("button", { name: /live stream/i })).toBeNull();
+  });
+
+  it("connected: the stream starts only on the button, links to the HRV reading, and stops when you leave", async () => {
+    let s = owned();
+    invoke.mockImplementation((cmd?: string, a?: { action?: { kind: string } }) => {
+      if (cmd === "whoop_strap") { s = a?.action?.kind === "liveStream" ? streaming() : owned(); return Promise.resolve({ message: "ok", name: null, firmware: null, flags: [], flagsComplete: false, rawHex: null }); }
+      return Promise.resolve(cmd === "whoop_sync_status" ? s : cmd === "noop_rr_status" ? rrStatus : cmd === "noop_rr_recent" ? rrRecent : null);
+    });
+    const onHrv = vi.fn();
+    const { unmount } = render(<LiveConsole now={() => NOW} onHrv={onHrv} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Start live stream" }));
+    expect(invoke.mock.calls.filter((c) => c[0] === "whoop_strap")).toHaveLength(1);
+    expect(invoke).toHaveBeenCalledWith("whoop_strap", { action: { kind: "liveStream", seconds: LIVE_LEASE_S } }, undefined);
+    expect(await screen.findByRole("button", { name: "Stop live stream" })).toBeInTheDocument();
+    expect(screen.getByText("Steady")).toBeInTheDocument();
+    expect(screen.getByText("995 ms")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Take a seated HRV reading" }));
+    expect(onHrv).toHaveBeenCalled();
+    unmount();
+    expect(invoke).toHaveBeenLastCalledWith("whoop_strap", { action: { kind: "stopLiveStream" } }, undefined);
   });
 });

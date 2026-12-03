@@ -69,7 +69,7 @@ export function tabHeadline(tab: HeadlineTab, section: HeadlineSection, x: Headl
     return { statement: `HRV ${r0(x.hrv)} ms`, detail: [usual != null ? `Usual ${r0(usual)} ms` : null, ok(x.rhr) ? `resting HR ${r0(x.rhr)} bpm` : null].filter(Boolean).join(" · ") || undefined };
   }
   if (section === "day") return dayHeadline(dayView({ today, todayKey: jstDay(new Date()), sleepMin: null, windows: null }));
-  if (section === "live") return { statement: "Live Body Console", detail: "Heart rate, beat to beat and the strap, read-only." };
+  if (section === "live") return { statement: "Live Body Console", detail: "Heart rate, beat to beat and the strap." };
   // Training (design-1202 round 4: workouts moved from Body into their own tab)
   const effort = today?.strain;
   if (!ok(effort)) return { statement: "No effort recorded yet today", detail: "Effort builds as the strap records activity." };

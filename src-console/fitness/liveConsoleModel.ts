@@ -1,5 +1,5 @@
-// Fitness › Body › Live (NOOP's Live Body Console, read-only first): the pure parts, so every state can be
-// tested from fixtures. Nothing here starts Bluetooth, takes the strap or writes anything.
+// Fitness › Body › Live (NOOP's Live Body Console): the pure parts, so every state can be tested from fixtures.
+// The interactive half (decision 0070: connect, live stream, signal trust) is driven from LiveConsole.tsx.
 import type { RrRecent_Serialize, RrStatus_Serialize } from "../bindings.gen";
 import type { HeartTraceView } from "../hooks/useLiveHeartRate";
 import { syncLabel, type WhoopSyncStatus } from "./noopMore";
@@ -62,3 +62,43 @@ export function liveView({ heart, sync, rrStatus, rrRecent, now }: LiveInputs): 
     tacho: rrRecent ? tachogram(rrRecent.beats) : null,
   };
 }
+
+/** Where the heart-rate trace comes from: NOOP's store until Amara owns the strap. */
+export const heartSource = (sync: WhoopSyncStatus | null) => (sync?.amaraOwns ? "The last 89 seconds, from your strap." : "The last 89 seconds, from the strap through NOOP.");
+
+// ── Signal trust while streaming (decision 0070) ──
+
+export type Trust = { level: "good" | "fair" | "poor" | "none"; label: string; detail: string };
+type TrustInputs = Pick<WhoopSyncStatus, "liveUntil" | "liveAt" | "liveBpm" | "liveRrMs" | "liveRrAt">;
+
+const HR_FRESH_S = 5;
+const RR_FRESH_S = 10;
+
+/**
+ * How far to trust the live signal right now, in plain words: is heart rate arriving, are beat-to-beat intervals
+ * arriving, do the two agree (60 000 / mean R-R against the strap's bpm), and how many successive intervals jump
+ * more than 20% (the Malik rule the HRV scores use). Never a diagnosis; it only says whether to keep still.
+ */
+export function signalTrust(s: TrustInputs | null, now: number): Trust {
+  if (!s || s.liveUntil == null) return { level: "none", label: "Not streaming", detail: "Start the live stream to check the signal." };
+  if (s.liveAt == null || now - s.liveAt > HR_FRESH_S || s.liveBpm == null) {
+    return { level: "poor", label: "No signal", detail: "No heart rate from the strap in the last few seconds. Check it's snug on your wrist and nearby." };
+  }
+  const rr = s.liveRrMs ?? [];
+  if (s.liveRrAt == null || now - s.liveRrAt > RR_FRESH_S || rr.length < 3) {
+    return { level: "fair", label: "Heart rate only", detail: "Heart rate is arriving but no beat-to-beat intervals, so HRV can't be read right now." };
+  }
+  const plausible = rr.every((v) => v >= 300 && v <= 2000);
+  const mean = rr.reduce((a, b) => a + b, 0) / rr.length;
+  const diff = Math.abs(60_000 / mean - s.liveBpm) / s.liveBpm;
+  let jumps = 0;
+  for (let i = 1; i < rr.length; i++) if (Math.abs(rr[i] - rr[i - 1]) > 0.2 * rr[i - 1]) jumps++;
+  const jumpShare = jumps / (rr.length - 1);
+  if (plausible && diff <= 0.15 && jumpShare <= 0.2) return { level: "good", label: "Steady", detail: "Heart rate and beat timing agree. Good for a seated HRV reading." };
+  if (plausible && diff <= 0.25 && jumpShare <= 0.35) return { level: "fair", label: "Some noise", detail: "Usable, with some noise. Keep still for HRV." };
+  return { level: "poor", label: "Noisy", detail: "Heart rate and beat timing disagree, usually movement or a loose strap. Keep still and snug the strap." };
+}
+
+/** The live stream lease (seconds) the console asks for, and how often it renews it while open. */
+export const LIVE_LEASE_S = 120;
+export const LIVE_RENEW_MS = 60_000;

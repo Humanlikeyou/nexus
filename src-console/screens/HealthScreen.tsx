@@ -301,7 +301,7 @@ function FitnessReady({ health, headerFor, onOpen, initialTab }: { health: NoopH
       {tab === "body" && body === "stress" && <HpPage domain="stress" label="Stress"><StressScene onBreathe={() => setBody("breathe")} /><StressPanel /></HpPage>}
       {tab === "body" && body === "health" && <HpPage domain="charge" label="Health monitor"><MonitorScene days={days} /><HealthMonitorPanel /><HrvReadingCard /><RhythmCard /></HpPage>}
       {tab === "body" && body === "breathe" && <BreatheStudio />}
-      {tab === "body" && body === "live" && <HpPage domain="charge" label="Live"><LiveConsole /></HpPage>}
+      {tab === "body" && body === "live" && <HpPage domain="charge" label="Live"><LiveConsole onHrv={() => go("body", "health")} /></HpPage>}
       {tab === "body" && body === "day" && <HpPage domain="charge" label="Day"><DayPage today={today ?? null} sleepMin={sleepMin} /></HpPage>}
       {tab === "insights" && ins === "trends" && <HpPage domain="charge" label="Trends">
         <TrendsScene days={days} />
