@@ -1,19 +1,23 @@
 # Handoff for review — NOOP integration, 2026-12-03 (branch `noop-integration`)
 
-Worktree `~/projects/nexus-amara-noop`, **local commits only, nothing pushed or merged**. `STRAP_SYNC_ENABLED` is still `false` (`src-tauri/src/commands/whoop/sync.rs:27`). Nothing talked to the strap and NOOP was not touched.
+Worktree `~/projects/nexus-amara-noop`, **local commits only, nothing pushed or merged**. Taisun approved the takeover ("Ok to take over", decision 0070); `STRAP_SYNC_ENABLED` is now `true` (`4bf9376`). On its own that starts nothing: sync needs "Let Amara own the strap" (native approval) and NOOP quit. **Claude Code never talked to the strap, quit NOOP, built or installed the app.** Every strap feature below is written against NOOP's protocol source and unit-tested, but **none has run on the real strap yet.**
 
-| Task | State | Commit |
+| Task | State | Commits |
 |---|---|---|
-| 19 Rename strap and firmware / device info (#19 #20) | Read-only half done: Settings › Health data › WHOOP strap › "Strap details" shows the model and firmware NOOP saved (comes in with Import all history). **Rename and live reads (wear location, feature flags) not built: need the strap.** | `8b7f536` |
-| 20 Raw data collector (#21) | "Raw data collector" card beside the Test Centre: whether `rawBatch` has data, plus a bounded CSV export (newest 15 min / 1 h / 6 h, at most 6 MB of frames) through the save dialog. New read-only command `noop_raw_frames`. `rawBatch` is empty in every NOOP store on this Mac, so the export is tested on fixtures only. **Live 100 Hz capture not built: needs the strap.** | `a61605e` |
-| 21 Seated HRV live stream (#47 live half) | **Blocked, no code.** Needs Taisun's written OK (logged in `docs/decisions/`) and the takeover, so there is a live R-R stream. The existing HRV reading card (`bea2435`) keeps scoring synced beats; there is still one HRV card. | — |
-| 22 Live Body Console interactive half (#39) | **Blocked, no code.** Connect/scan, signal trust while streaming, session controls and links to the live HRV and Live Session screens all need written OK and Amara owning the strap. The read-only console (`b3b4260`, Fitness › Body › Live) stays as is; Settings keeps battery, sync and takeover only. | — |
+| Gate | Decision 0070, gate on; strap-only controls need gate AND ownership (they read the gate alone before) | `4bf9376` |
+| Foundation | `whoop_strap` command + request channel into the one sync link: name/firmware read on connect, rename (approval first), body location (raw), feature-flag names, live R-R stream lease, bounded motion recording; live R-R banked to `rrInterval`, recordings to `rawBatch`; handing the strap back ends the link in ~5 s | `e53281d` |
+| 19 Rename / firmware / device info (#19 #20) | Strap details (Settings › Health data): imported model/firmware while NOOP owns it; live name/firmware, Rename strap (Sheet + TextField), Body location (raw reply), Feature flags (names only) once Amara owns it | `8b7f536`, `08f6f91` |
+| 20 Raw data collector (#21) | rawBatch summary + bounded CSV export; Record motion 30 s / 1 min / 5 min once Amara owns it, kept in rawBatch | `a61605e`, `a33f978` |
+| 21 Seated HRV live (#47) | Same HRV card; live mode holds the beat stream for the minute, scores with `noop_spot_hrv` rules, says so when the stream has HR but no R-R | `7a6cb49` |
+| 22 Live Body Console (#39) | Live controls once Amara owns it: Connect now, live stream lease, signal trust, link to the HRV reading. **No Live Session link: that screen doesn't exist (task 17 not built).** | `0ee27a0` |
 
-Gates on `a61605e` (NEXUS_OUTBOUND_DISABLED=1): cargo test --lib 2206 passed / 15 ignored; bindings ok; tsc and eslint clean; vitest 3213 passed / 9 skipped (one `ListsScreen` failure on the first run passed 3/3 alone and on the full rerun; not touched here); test:neuro 21/21; check:secrets ok; npm run build ok. **Not run:** Playwright/e2e, cargo fmt/clippy, anything live.
+Gates on `0ee27a0` (NEXUS_OUTBOUND_DISABLED=1): cargo test --lib 2217 passed / 15 ignored; bindings ok; tsc and eslint clean; vitest 3230 passed / 9 skipped; test:neuro 21/21; check:secrets ok; npm run build ok. **Not run:** Playwright/e2e, cargo fmt/clippy, anything on the strap.
 
-Design boundary: 19 and 20 each add one group or card to Settings › Health data using existing primitives and class names only (`NoopTakeoverGroup.tsx`, one line in `HealthDataView.tsx`). Design Lead may want to review placement.
+**First run on the strap, what to check:** connect handshake shows name + firmware in Strap details; Read again; the live stream on Body › Live reaches "Steady"; a 60-second HRV reading; a 30 s motion recording appears in the Raw data collector; rename last (it restarts the strap).
 
-**Waiting on Taisun (strap-gated):** strap rename; live feature-flag and wear-location reads; live 100 Hz IMU capture; the 60-second live seated HRV reading; the Live Body Console's interactive half. All need written OK and Amara owning the strap.
+**Known gaps:** strap alarm and power-saving controls show as available once Amara owns the strap but are not wired (task 16 never landed); Live Session (task 17) not built; NOOP retirement / old-store deletion not covered by decision 0070.
+
+Design boundary: new UI uses existing primitives and class names only. Touched: `NoopTakeoverGroup.tsx`, new `StrapDetailsGroup.tsx`, one line each in `HealthDataView.tsx` and `HealthScreen.tsx`, the console and HRV cards, and the console subtitle ("read-only" dropped). Design Lead may want to review.
 
 ---
 
