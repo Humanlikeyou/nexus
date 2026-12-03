@@ -6,7 +6,7 @@ vi.mock("@tauri-apps/api/core", () => ({ invoke: (...a: unknown[]) => invoke(...
 
 import type { SessionHrv_Serialize } from "../bindings.gen";
 import { HrvReadingCard } from "./HrvReading";
-import { countdown, isReading, newestWindow, readingFigures } from "./hrvReadingModel";
+import { countdown, isReading, LIVE_LEASE_SECONDS, liveBeatsDuring, newestWindow, NO_LIVE_RR, readingFigures } from "./hrvReadingModel";
 
 const hrv = (over: Partial<SessionHrv_Serialize> = {}): SessionHrv_Serialize => ({ state: "available", rmssdMs: 41.6, meanRrMs: 1000, beats: 290, acceptedPairs: 280, rejectedPairs: 9, coveragePct: 100, newestRrAt: "2026-12-03T05:00:00+00:00", reason: null, source: "WHOOP strap RR intervals, read from NOOP", method: "x", ...over });
 const recent = { beats: Array.from({ length: 300 }, (_, i) => ({ ts: 1_764_737_700 + i, rrMs: 1000 })), rmssdMs: 40, meanRrMs: 1000, newestRrAt: "2026-12-03T05:00:00Z", source: "amara" };
@@ -81,5 +81,77 @@ describe("HRV reading card (Body › Health monitor)", () => {
     await act(async () => { vi.advanceTimersByTime(1000); await Promise.resolve(); await Promise.resolve(); });
     expect(screen.getByText("Seated reading")).toBeInTheDocument();
     expect(screen.getByText("52 ms")).toBeInTheDocument();
+  });
+
+  describe("live, once Amara owns the strap (decision 0070)", () => {
+    const status = { state: "live", amaraOwns: true, enabled: true, liveRrBeats: 10 };
+    const reply = { message: "ok", name: null, firmware: null, flags: [], flagsComplete: false, rawHex: null };
+    const setup = (beatsAfter: number) => {
+      let beats = status.liveRrBeats;
+      invoke.mockImplementation((cmd?: string, a?: { action?: { kind: string } }) => {
+        if (cmd === "noop_rr_recent") return Promise.resolve(recent);
+        if (cmd === "noop_session_hrv") return Promise.resolve(hrv());
+        if (cmd === "whoop_sync_status") return Promise.resolve({ ...status, liveRrBeats: beats });
+        if (cmd === "whoop_strap") { if (a?.action?.kind === "liveStream") beats = beatsAfter; return Promise.resolve(reply); }
+        if (cmd === "noop_spot_hrv") return Promise.resolve(hrv({ rmssdMs: 61.2, beats: 57 }));
+        return Promise.resolve(null);
+      });
+    };
+    const flush = async () => { for (let i = 0; i < 6; i++) await Promise.resolve(); };
+
+    it("holds the live stream for the minute, stops it, then scores the beats with the spot rules", async () => {
+      vi.useFakeTimers();
+      let t = Date.parse("2026-12-03T06:00:00Z");
+      setup(72);
+      render(<HrvReadingCard now={() => t} />);
+      await act(flush);
+      expect(screen.getByText("Live from your strap")).toBeInTheDocument();
+      fireEvent.click(screen.getByRole("button", { name: "Take a 60-second reading" }));
+      await act(flush);
+      expect(invoke).toHaveBeenCalledWith("whoop_strap", { action: { kind: "liveStream", seconds: LIVE_LEASE_SECONDS } }, undefined);
+      t += 61_000;
+      await act(async () => { vi.advanceTimersByTime(1000); await flush(); });
+      expect(invoke).toHaveBeenCalledWith("whoop_strap", { action: { kind: "stopLiveStream" } }, undefined);
+      expect(invoke).toHaveBeenCalledWith("noop_spot_hrv", { start: "2026-12-03T06:00:00.000Z", end: "2026-12-03T06:01:00.000Z" }, undefined);
+      expect(screen.getByText("Seated reading")).toBeInTheDocument();
+      expect(screen.getByText("61 ms")).toBeInTheDocument();
+    });
+
+    it("a stream with heart rate but no R-R says so and scores nothing", async () => {
+      vi.useFakeTimers();
+      let t = Date.parse("2026-12-03T06:00:00Z");
+      setup(10);
+      render(<HrvReadingCard now={() => t} />);
+      await act(flush);
+      fireEvent.click(screen.getByRole("button", { name: "Take a 60-second reading" }));
+      await act(flush);
+      t += 61_000;
+      await act(async () => { vi.advanceTimersByTime(1000); await flush(); });
+      expect(screen.getByText(NO_LIVE_RR)).toBeInTheDocument();
+      expect(invoke.mock.calls.map((c) => c[0])).not.toContain("noop_spot_hrv");
+      expect(screen.queryByText("Seated reading")).toBeNull();
+    });
+
+    it("cancel stops the live stream", async () => {
+      vi.useFakeTimers();
+      const t = Date.parse("2026-12-03T06:00:00Z");
+      setup(20);
+      render(<HrvReadingCard now={() => t} />);
+      await act(flush);
+      fireEvent.click(screen.getByRole("button", { name: "Take a 60-second reading" }));
+      await act(flush);
+      fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+      await act(flush);
+      expect(invoke).toHaveBeenCalledWith("whoop_strap", { action: { kind: "stopLiveStream" } }, undefined);
+    });
+  });
+});
+
+describe("live beat counting", () => {
+  it("counts the beats between two readings of the counter, and survives a reconnect", () => {
+    expect(liveBeatsDuring(10, 72)).toBe(62);
+    expect(liveBeatsDuring(10, 10)).toBe(0);
+    expect(liveBeatsDuring(500, 30)).toBe(30);
+    expect(liveBeatsDuring(null, undefined)).toBe(0);
   });
 });

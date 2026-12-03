@@ -38,3 +38,15 @@ export const jstClock = (ts: number) => new Date(ts * 1000).toLocaleTimeString("
 
 /** NOOP's spot-reading caveat, for Amara (stored beats; the live stream waits for the takeover). */
 export const READING_NOTE = "A seated reading over one still minute, not your overnight HRV. Sit still at a consistent time of day for numbers you can compare; only a reading with at least 20 clean beats is shown. While NOOP owns the strap, beats reach Amara only when NOOP syncs, so a minute that hasn't synced yet can't be scored.";
+
+/** Live mode (decision 0070): the strap's beat stream is held on a little longer than the minute, then stopped. */
+export const LIVE_LEASE_SECONDS = READING_SECONDS + 15;
+export const LIVE_READING_NOTE = "A seated reading over one still minute, not your overnight HRV, taken live from your strap's beat-to-beat stream and scored with the same rules as stored beats. Sit still at a consistent time of day for numbers you can compare; only a reading with at least 20 clean beats is shown.";
+/** The strap streamed heart rate but no R-R during the minute: say so rather than score nothing. */
+export const NO_LIVE_RR = "Your strap sent heart rate but no beat-to-beat intervals during that minute, so no HRV reading was taken. Check the strap is snug on your wrist and try again.";
+
+/** Beats that arrived live during the reading, from the sync status counter before and after. */
+export function liveBeatsDuring(before: number | null | undefined, after: number | null | undefined): number {
+  const a = typeof before === "number" ? before : 0, b = typeof after === "number" ? after : 0;
+  return b >= a ? b - a : b; // the counter restarts on a reconnect
+}
