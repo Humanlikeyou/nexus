@@ -429,6 +429,7 @@ export const BOUND_TABLE: Record<string, Row> = {
   noop_settings_set: (a) => bound.noopSettingsSet(a.key as never, a.value as never),
   noop_test_centre: () => bound.noopTestCentre(),
   noop_raw_frames: (a) => bound.noopRawFrames((a.minutes ?? null) as never),
+  whoop_strap: (a) => bound.whoopStrap(a.action as never),
   workout_library: () => bound.workoutLibrary(),
   workout_exercise_save: (a) => bound.workoutExerciseSave(a.exercise as never),
   workout_templates: () => bound.workoutTemplates(),

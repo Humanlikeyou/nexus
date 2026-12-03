@@ -54,8 +54,107 @@ pub enum Cmd {
     GetAlarmTime = 67,
     DisableAlarm = 69,
     GetAdvertisingNameHarvard = 76,
+    /// Renames the strap (WHOOP 4.0); the strap reboots to apply. Sent only after the native approval dialog.
+    SetAdvertisingNameHarvard = 77,
     RunHapticsPattern = 79,
+    StartRawData = 81,
+    StopRawData = 82,
+    /// Read-only; NOOP keeps it a diagnostic probe (#690): the reply is shown raw, never interpreted.
+    GetBodyLocationAndStatus = 84,
+    ToggleImuMode = 106,
+    /// Read-only feature-flag NAME walk (NOOP #761): 117 for the count, then 118 repeatedly (a cursor).
+    StartFeatureFlagKeyExchange = 117,
+    SendNextFeatureFlag = 118,
     StopHaptics = 122,
+}
+
+/// Longest advertising name in bytes (NOOP `maxAdvertisingNameBytes`: room left in the 31-byte BLE advert).
+pub const MAX_NAME_BYTES: usize = 24;
+
+/// SET_ADVERTISING_NAME_HARVARD (77) payload, NOOP's `advertisingNamePayload`: `[0, 0] + UTF-8 name + [0]`,
+/// the name trimmed and clamped to 24 bytes on a character boundary. `None` when nothing is left.
+pub fn advertising_name_payload(name: &str) -> Option<Vec<u8>> {
+    let mut n = name.trim().to_string();
+    while n.len() > MAX_NAME_BYTES {
+        n.pop();
+    }
+    if n.is_empty() || n.chars().any(|c| c.is_control()) {
+        return None;
+    }
+    let mut p = vec![0, 0];
+    p.extend_from_slice(n.as_bytes());
+    p.push(0);
+    Some(p)
+}
+
+/// The name in a GET_ADVERTISING_NAME_HARVARD (76) response payload: its printable ASCII, trimmed (NOOP
+/// `FrameRouter.advertisingName`). `None` when nothing printable is left.
+pub fn advertising_name(body: &[u8]) -> Option<String> {
+    let s: String = body.iter().filter(|b| (32..127).contains(*b)).map(|&b| b as char).collect();
+    let s = s.trim().to_string();
+    (!s.is_empty()).then_some(s)
+}
+
+/// What a SET_ADVERTISING_NAME (77) result byte means (NOOP `FrameRouter.renameAck`).
+pub fn rename_ack(result: Option<u8>) -> &'static str {
+    match result {
+        Some(1) => "Renamed. Your strap restarts to apply the new name.",
+        Some(0) => "The strap turned the rename down.",
+        Some(2) => "Rename pending.",
+        Some(3) => "This strap's firmware doesn't support renaming.",
+        _ => "Rename sent. The new name shows after the strap reconnects.",
+    }
+}
+
+/// The strap firmware (`fw_harvard`, a.b.c.d) in a REPORT_VERSION_INFO (7) response payload. NOOP's
+/// PostHooks read `<BBBLLLLLLLL` from `[origin_seq, result, …]`; Amara's `body` starts after those two
+/// bytes, so the four u32 sit at 1, 5, 9 and 13. Needs at least 29 payload bytes (NOOP's 31 minus 2).
+pub fn firmware_version(body: &[u8]) -> Option<String> {
+    if body.len() < 29 {
+        return None;
+    }
+    let mut b = body.to_vec();
+    b.resize(33, 0);
+    let v: Vec<u32> = [1usize, 5, 9, 13].iter().map(|&o| u32::from_le_bytes([b[o], b[o + 1], b[o + 2], b[o + 3]])).collect();
+    Some(format!("{}.{}.{}.{}", v[0], v[1], v[2], v[3]))
+}
+
+/// One SEND_NEXT_FF (118) record (NOOP `FeatureFlagProbe`): `[revision][index][validKey][key ASCII, NUL]`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum FlagRecord {
+    Key { index: u8, name: String },
+    EmptySlot { index: u8 },
+    End,
+}
+
+/// Hard ceiling on 118 round-trips in one walk (NOOP `maxFlags`), whatever count the strap reports.
+pub const MAX_FLAGS: usize = 128;
+
+/// The flag count in a START_FF_KEY_EXCHANGE (117) record: `[revision][count u16 LE]`.
+pub fn flag_count(body: &[u8]) -> Option<u16> {
+    (body.len() >= 3).then(|| u16::from_le_bytes([body[1], body[2]]))
+}
+
+/// A SEND_NEXT_FF (118) record. Fails closed (`None`) on a short record or a name that isn't printable.
+pub fn flag_record(body: &[u8]) -> Option<FlagRecord> {
+    if body.len() < 2 {
+        return None;
+    }
+    let index = body[1];
+    if index == 0xFF {
+        return Some(FlagRecord::End);
+    }
+    if body.len() < 3 {
+        return None;
+    }
+    if body[2] == 0 {
+        return Some(FlagRecord::EmptySlot { index });
+    }
+    let raw: Vec<u8> = body[3..].iter().copied().take_while(|&b| b != 0).collect();
+    if raw.is_empty() || raw.len() > 32 || !raw.iter().all(|b| (33..127).contains(b)) {
+        return None;
+    }
+    Some(FlagRecord::Key { index, name: String::from_utf8(raw).ok()? })
 }
 
 static CRC8_TABLE: [u8; 256] = {
@@ -394,6 +493,48 @@ mod tests {
         }
         assert_eq!(got, vec![a, b]);
         assert!(r.rejected >= 1);
+    }
+
+    #[test]
+    fn rename_payload_follows_noop_and_clamps_on_a_char_boundary() {
+        assert_eq!(advertising_name_payload(" Taisun ").unwrap(), [vec![0, 0], b"Taisun".to_vec(), vec![0]].concat());
+        let long = "é".repeat(20); // 40 bytes
+        let p = advertising_name_payload(&long).unwrap();
+        assert_eq!(p.len(), 2 + 24 + 1);
+        assert!(std::str::from_utf8(&p[2..p.len() - 1]).is_ok());
+        assert!(advertising_name_payload("   ").is_none());
+        assert!(advertising_name_payload("a\nb").is_none());
+        let f = command_frame(3, Cmd::SetAdvertisingNameHarvard, &advertising_name_payload("X").unwrap());
+        assert!(frame_ok(&f));
+        assert_eq!(f[6], 77);
+    }
+
+    #[test]
+    fn name_version_and_acks_decode_like_noop() {
+        assert_eq!(advertising_name(b"\x00WHOOP 4C1234\x00\x00").as_deref(), Some("WHOOP 4C1234"));
+        assert_eq!(advertising_name(&[0, 1, 2]), None);
+        assert_eq!(rename_ack(Some(1)), "Renamed. Your strap restarts to apply the new name.");
+        assert!(rename_ack(None).contains("reconnects"));
+        // REPORT_VERSION_INFO: B[2] then fw_harvard 41.17.3.0, fw_boylston after (body = NOOP's pay[2..]).
+        let mut body = vec![0u8];
+        for v in [41u32, 17, 3, 0, 1, 2, 3, 4] {
+            body.extend_from_slice(&v.to_le_bytes());
+        }
+        assert_eq!(firmware_version(&body).as_deref(), Some("41.17.3.0"));
+        assert_eq!(firmware_version(&body[..29]).as_deref(), Some("41.17.3.0"));
+        assert_eq!(firmware_version(&body[..20]), None);
+    }
+
+    #[test]
+    fn feature_flag_records_fail_closed() {
+        assert_eq!(flag_count(&[1, 16, 0]), Some(16));
+        assert_eq!(flag_count(&[1]), None);
+        assert_eq!(flag_record(&[1, 3, 1, b'h', b'r', 0, 0]), Some(FlagRecord::Key { index: 3, name: "hr".into() }));
+        assert_eq!(flag_record(&[1, 0xFF]), Some(FlagRecord::End));
+        assert_eq!(flag_record(&[1, 4, 0]), Some(FlagRecord::EmptySlot { index: 4 }));
+        assert_eq!(flag_record(&[1, 4, 1, 0]), None);
+        assert_eq!(flag_record(&[1, 4, 1, 0xC3, 0xA9]), None);
+        assert_eq!(flag_record(&[1]), None);
     }
 
     #[test]

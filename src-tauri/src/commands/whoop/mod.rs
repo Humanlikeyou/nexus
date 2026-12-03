@@ -13,6 +13,7 @@ pub mod notify;
 pub mod protocol;
 pub mod score;
 pub mod store;
+pub mod strap;
 pub mod sync;
 pub mod timeline;
 

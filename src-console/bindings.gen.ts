@@ -585,6 +585,7 @@ export const commands = {
 	 *  CSV of that much of the newest raw data (capped at 6 hours and 6 MB of frames). Read-only.
 	 */
 	noopRawFrames: (minutes: number | null, options?: InvokeOptions) => __TAURI_INVOKE<RawFrames_Serialize>("noop_raw_frames", { minutes }, options),
+	whoopStrap: (action: StrapAction, options?: InvokeOptions) => __TAURI_INVOKE<StrapReply_Serialize>("whoop_strap", { action }, options),
 	noopJournal: (days: number | null, options?: InvokeOptions) => __TAURI_INVOKE<JournalEntry_Serialize[]>("noop_journal", { days }, options),
 	noopBatteryHistory: (days: number | null, options?: InvokeOptions) => __TAURI_INVOKE<BatteryPoint_Serialize[]>("noop_battery_history", { days }, options),
 	noopSleepWindows: (days: number | null, options?: InvokeOptions) => __TAURI_INVOKE<SleepWindow[]>("noop_sleep_windows", { days }, options),
@@ -8748,6 +8749,42 @@ export type StoreTable = {
 	rows: number,
 };
 
+export type StrapAction = 
+/**  Re-read the strap's name and firmware. */
+{ kind: "readInfo" } | 
+/**  Rename the strap (asks for approval first; the strap restarts to apply it). */
+{ kind: "rename"; name: string } | 
+/**  Ask the strap for its body-location/status reply (a diagnostic NOOP shows raw). */
+{ kind: "bodyLocation" } | 
+/**  Read the feature-flag names the strap's firmware knows (names only, nothing written). */
+{ kind: "featureFlags" } | 
+/**  Keep the live heart-rate and beat stream on for this many seconds (10–120); a screen renews it. */
+{ kind: "liveStream"; seconds: number } | { kind: "stopLiveStream" } | 
+/**  Record raw motion for this many seconds (10–300), then stop and keep it for the Raw data collector. */
+{ kind: "recordMotion"; seconds: number } | { kind: "stopMotion" };
+
+export type StrapReply = StrapReply_Serialize | StrapReply_Deserialize;
+
+export type StrapReply_Deserialize = {
+	message: string,
+	name?: string | null,
+	firmware?: string | null,
+	flags: string[],
+	flagsComplete: boolean,
+	/**  Body-location reply exactly as the strap sent it (hex), never interpreted. */
+	rawHex?: string | null,
+};
+
+export type StrapReply_Serialize = {
+	message: string,
+	name: string | null,
+	firmware: string | null,
+	flags: string[],
+	flagsComplete: boolean,
+	/**  Body-location reply exactly as the strap sent it (hex), never interpreted. */
+	rawHex: string | null,
+};
+
 export type StrapWorn = StrapWorn_Serialize | StrapWorn_Deserialize;
 
 export type StrapWorn_Deserialize = {
@@ -10957,6 +10994,19 @@ export type WhoopSyncStatus_Deserialize = {
 	batteryPct?: number | null,
 	liveBpm?: number | null,
 	liveAt?: number | null,
+	/**  The strap's advertising name and firmware as it reported them on this connection (decision 0070). */
+	strapName?: string | null,
+	firmware?: string | null,
+	/**  While a screen holds the live stream on: until when (unix seconds). */
+	liveUntil?: number | null,
+	/**  The newest live beat-to-beat intervals (ms, oldest first, at most 12) and when they arrived. */
+	liveRrMs: number[],
+	liveRrAt?: number | null,
+	/**  Live beats received on this connection (a stream that only sends heart rate keeps this at 0). */
+	liveRrBeats: number,
+	/**  A raw motion recording in progress: until when, and frames so far. */
+	motionUntil?: number | null,
+	motionFrames: number,
 };
 
 export type WhoopSyncStatus_Serialize = {
@@ -10973,6 +11023,19 @@ export type WhoopSyncStatus_Serialize = {
 	batteryPct: number | null,
 	liveBpm: number | null,
 	liveAt: number | null,
+	/**  The strap's advertising name and firmware as it reported them on this connection (decision 0070). */
+	strapName: string | null,
+	firmware: string | null,
+	/**  While a screen holds the live stream on: until when (unix seconds). */
+	liveUntil: number | null,
+	/**  The newest live beat-to-beat intervals (ms, oldest first, at most 12) and when they arrived. */
+	liveRrMs: number[],
+	liveRrAt: number | null,
+	/**  Live beats received on this connection (a stream that only sends heart rate keeps this at 0). */
+	liveRrBeats: number,
+	/**  A raw motion recording in progress: until when, and frames so far. */
+	motionUntil: number | null,
+	motionFrames: number,
 };
 
 export type Work = Work_Serialize | Work_Deserialize;

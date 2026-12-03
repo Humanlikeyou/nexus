@@ -50,6 +50,39 @@ pub struct WhoopSyncStatus {
     pub battery_pct: Option<f64>,
     pub live_bpm: Option<i64>,
     pub live_at: Option<i64>,
+    /// The strap's advertising name and firmware as it reported them on this connection (decision 0070).
+    pub strap_name: Option<String>,
+    pub firmware: Option<String>,
+    /// While a screen holds the live stream on: until when (unix seconds).
+    pub live_until: Option<i64>,
+    /// The newest live beat-to-beat intervals (ms, oldest first, at most 12) and when they arrived.
+    pub live_rr_ms: Vec<i64>,
+    pub live_rr_at: Option<i64>,
+    /// Live beats received on this connection (a stream that only sends heart rate keeps this at 0).
+    pub live_rr_beats: i64,
+    /// A raw motion recording in progress: until when, and frames so far.
+    pub motion_until: Option<i64>,
+    pub motion_frames: i64,
+}
+
+/// Name and firmware read from the strap (connect handshake, Read again, or a rename that was accepted).
+pub(crate) fn note_identity(name: Option<String>, firmware: Option<String>) {
+    set(|s| {
+        if name.is_some() {
+            s.strap_name = name;
+        }
+        if firmware.is_some() {
+            s.firmware = firmware;
+        }
+    });
+}
+
+/// Keeps the last `LIVE_RR_KEEP` live beats for the signal-trust readout.
+const LIVE_RR_KEEP: usize = 12;
+pub(crate) fn push_live_rr(list: &mut Vec<i64>, rr: &[i64]) {
+    list.extend_from_slice(rr);
+    let extra = list.len().saturating_sub(LIVE_RR_KEEP);
+    list.drain(..extra);
 }
 
 lazy_static::lazy_static! {
@@ -207,9 +240,67 @@ async fn session() -> Result<(), String> {
         link.send(Cmd::SetClock, &pl).await?;
     }
     link.send(Cmd::SendR10R11Realtime, &[0]).await?;
+    // Name and firmware (NOOP's connect handshake re-reads both); answers land in the loop below.
+    link.send(Cmd::GetAdvertisingNameHarvard, &[0]).await?;
+    link.send(Cmd::ReportVersionInfo, &[0]).await?;
     link.send(Cmd::SendHistoricalData, &[0]).await?;
-    set(|s| s.state = "syncing".into());
+    set(|s| {
+        s.state = "syncing".into();
+        s.live_rr_beats = 0;
+        s.live_until = None;
+        s.motion_until = None;
+        s.motion_frames = 0;
+    });
+    let (req_tx, mut req_rx) = tokio::sync::mpsc::unbounded_channel();
+    super::strap::set_sender(Some(req_tx));
+    let mut extras = super::strap::Extras::default();
+    let r = run_link(&mut link, &mut notes, &mut req_rx, &mut extras).await;
+    super::strap::set_sender(None);
+    extras.close();
+    set(|s| {
+        s.live_until = None;
+        s.motion_until = None;
+    });
+    let _ = per.disconnect().await;
+    r
+}
 
+/// Banks a finished motion recording (synchronously, so no store borrow lives across an await) and
+/// returns the frames to send, in order.
+fn settle(conn: &rusqlite::Connection, extras: &mut super::strap::Extras, acts: Vec<super::strap::Act>) -> Vec<(Cmd, Vec<u8>)> {
+    let mut sends = Vec::new();
+    for a in acts {
+        match a {
+            super::strap::Act::Send(cmd, payload) => sends.push((cmd, payload)),
+            super::strap::Act::BankMotion { start, end } => {
+                let frames = std::mem::take(&mut extras.frames);
+                let n = frames.len();
+                let _ = store::bank_raw_recording(conn, DEVICE_ID, start, end, &frames, chrono::Utc::now().timestamp());
+                log(&format!("motion recording kept: frames={n}"));
+            }
+        }
+    }
+    set(|s| {
+        s.live_until = extras.live_until;
+        s.motion_until = extras.motion.map(|(_, e)| e);
+        s.motion_frames = extras.frames.len() as i64;
+    });
+    sends
+}
+
+async fn send_all(link: &mut Link, sends: Vec<(Cmd, Vec<u8>)>) -> Result<(), String> {
+    for (cmd, payload) in sends {
+        link.send(cmd, &payload).await?;
+    }
+    Ok(())
+}
+
+async fn run_link(
+    link: &mut Link,
+    notes: &mut (impl futures::Stream<Item = btleplug::api::ValueNotification> + Unpin + Send),
+    req_rx: &mut tokio::sync::mpsc::UnboundedReceiver<super::strap::StrapReq>,
+    extras: &mut super::strap::Extras,
+) -> Result<(), String> {
     let path = super::super::noop::amara_store_path();
     if let Some(dir) = path.parent() {
         super::super::noop_freeze::ensure_private_dir(dir)?;
@@ -219,21 +310,46 @@ async fn session() -> Result<(), String> {
     let mut pending: Vec<p::HistSecond> = Vec::new();
     let mut frames: Vec<Vec<u8>> = Vec::new();
     let mut offloading = true;
+    let mut last_note = tokio::time::Instant::now();
+    let mut tick = tokio::time::interval(Duration::from_secs(1));
+    let mut ticks: u64 = 0;
 
     loop {
-        let limit = if offloading { IDLE_LIMIT } else { Duration::from_secs(10 * 60) };
-        let n = match tokio::time::timeout(limit, notes.next()).await {
-            Ok(Some(n)) => n,
-            Ok(None) => break,
-            Err(_) if !offloading => {
-                // Quiet live link: ask for battery (keep-alive) and pull any new history.
-                link.send(Cmd::GetBatteryLevel, &[0]).await?;
-                link.send(Cmd::SendHistoricalData, &[0]).await?;
-                offloading = true;
+        let n = tokio::select! {
+            n = notes.next() => match n {
+                Some(n) => n,
+                None => break,
+            },
+            Some(req) = req_rx.recv() => {
+                let acts = extras.request(req, chrono::Utc::now().timestamp());
+                let sends = settle(&conn, extras, acts);
+                send_all(link, sends).await?;
                 continue;
             }
-            Err(_) => return Err("The strap went quiet during sync; will retry.".into()),
+            _ = tick.tick() => {
+                ticks += 1;
+                let acts = extras.tick(chrono::Utc::now().timestamp());
+                let sends = settle(&conn, extras, acts);
+                send_all(link, sends).await?;
+                // Handing the strap back ends the link within seconds, not at the next disconnect.
+                if ticks % 5 == 0 && !amara_owns(&crate::app_paths::data_dir()) {
+                    return Err("The strap was handed back to NOOP.".into());
+                }
+                let limit = if offloading { IDLE_LIMIT } else { Duration::from_secs(10 * 60) };
+                if last_note.elapsed() >= limit {
+                    if offloading {
+                        return Err("The strap went quiet during sync; will retry.".into());
+                    }
+                    // Quiet live link: ask for battery (keep-alive) and pull any new history.
+                    link.send(Cmd::GetBatteryLevel, &[0]).await?;
+                    link.send(Cmd::SendHistoricalData, &[0]).await?;
+                    offloading = true;
+                    last_note = tokio::time::Instant::now();
+                }
+                continue;
+            }
         };
+        last_note = tokio::time::Instant::now();
         let now = chrono::Utc::now().timestamp();
         for f in asm.entry(n.uuid).or_default().push(&n.value) {
             match p::decode(&f) {
@@ -271,13 +387,21 @@ async fn session() -> Result<(), String> {
                         s.last_sync_at = Some(now);
                     });
                 }
-                Packet::Realtime { ts, bpm, .. } => {
+                Packet::Realtime { ts, bpm, rr_ms } => {
+                    let at = if p::plausible_ts(ts, now) { ts } else { now };
                     if (30..=240).contains(&bpm) {
-                        let at = if p::plausible_ts(ts, now) { ts } else { now };
                         let _ = store::bank_realtime(&conn, DEVICE_ID, at, bpm);
                         set(|s| {
                             s.live_bpm = Some(bpm);
                             s.live_at = Some(at);
+                        });
+                    }
+                    if !rr_ms.is_empty() {
+                        let _ = store::bank_live_rr(&conn, DEVICE_ID, at, &rr_ms);
+                        set(|s| {
+                            push_live_rr(&mut s.live_rr_ms, &rr_ms);
+                            s.live_rr_at = Some(at);
+                            s.live_rr_beats += rr_ms.len() as i64;
                         });
                     }
                 }
@@ -288,11 +412,22 @@ async fn session() -> Result<(), String> {
                 Packet::Event { kind } => {
                     let _ = store::bank_event(&conn, DEVICE_ID, now, kind);
                 }
-                Packet::Response { .. } | Packet::Other { .. } => {}
+                Packet::Response { cmd, result, body, .. } => {
+                    if cmd == Cmd::GetAdvertisingNameHarvard as u8 {
+                        note_identity(p::advertising_name(&body), None);
+                    } else if cmd == Cmd::ReportVersionInfo as u8 {
+                        note_identity(None, p::firmware_version(&body));
+                    }
+                    extras.response(cmd, result, &body);
+                }
+                Packet::Other { ptype } if ptype == p::packet::REALTIME_RAW => {
+                    extras.raw_frame(&f);
+                    set(|s| s.motion_frames = extras.frames.len() as i64);
+                }
+                Packet::Other { .. } => {}
             }
         }
     }
-    let _ = per.disconnect().await;
     Err("The strap disconnected; reconnecting.".into())
 }
 
@@ -364,6 +499,15 @@ mod tests {
         assert!(gate(true, true, "yes").unwrap().contains("Quit NOOP"));
         assert!(gate(true, true, "unknown").is_some());
         assert_eq!(gate(true, true, "no"), None);
+    }
+
+    #[test]
+    fn live_beats_keep_only_the_newest_twelve() {
+        let mut v = vec![];
+        push_live_rr(&mut v, &[800, 810]);
+        assert_eq!(v, vec![800, 810]);
+        push_live_rr(&mut v, &(1..=12).collect::<Vec<_>>());
+        assert_eq!(v, (1..=12).collect::<Vec<_>>());
     }
 
     #[test]

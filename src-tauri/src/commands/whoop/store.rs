@@ -110,6 +110,33 @@ pub fn bank_realtime(conn: &Connection, device_id: &str, ts: i64, bpm: i64) -> r
     conn.execute("INSERT OR IGNORE INTO hrSample (deviceId, ts, bpm) VALUES (?1, ?2, ?3)", params![device_id, ts, bpm])
 }
 
+/// Live beat-to-beat intervals from a realtime packet, banked the way history banks them (`seq` = the
+/// beat's place in its second), so a later history offload of the same beats is a no-op.
+pub fn bank_live_rr(conn: &Connection, device_id: &str, ts: i64, rr_ms: &[i64]) -> rusqlite::Result<usize> {
+    let mut n = 0;
+    for (i, rr) in rr_ms.iter().enumerate() {
+        n += conn.execute(
+            "INSERT OR IGNORE INTO rrInterval (deviceId, ts, rrMs, seq, ord) VALUES (?1, ?2, ?3, ?4, ?4)",
+            params![device_id, ts, rr, i as i64],
+        )?;
+    }
+    Ok(n)
+}
+
+/// A user-started raw motion recording (realtime type-43 frames) as one `rawBatch` row, so the Raw data
+/// collector lists and exports it. Nothing is banked for an empty recording.
+pub fn bank_raw_recording(conn: &Connection, device_id: &str, start: i64, end: i64, frames: &[Vec<u8>], now: i64) -> rusqlite::Result<usize> {
+    if frames.is_empty() {
+        return Ok(0);
+    }
+    let blob: Vec<u8> = frames.concat();
+    conn.execute(
+        "INSERT OR IGNORE INTO rawBatch (batchId, deviceId, capturedAt, deviceClockRef, wallClockRef, startTs, endTs, frameCount, byteSize, framesBlob)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?5, ?4, ?6, ?7, ?8)",
+        params![format!("motion-{}", uuid::Uuid::new_v4()), device_id, now, end, start, frames.len() as i64, blob.len() as i64, blob],
+    )
+}
+
 pub fn bank_battery(conn: &Connection, device_id: &str, ts: i64, soc: f64, mv: Option<i64>, charging: Option<bool>) -> rusqlite::Result<usize> {
     conn.execute(
         "INSERT OR IGNORE INTO battery (deviceId, ts, soc, mv, charging) VALUES (?1, ?2, ?3, ?4, ?5)",
@@ -147,6 +174,20 @@ mod tests {
             skin_temp_raw: Some(826),
             resp_raw: Some(3000),
         }
+    }
+
+    #[test]
+    fn live_beats_and_motion_recordings_bank_once() {
+        let c = Connection::open_in_memory().unwrap();
+        c.execute_batch(SCHEMA).unwrap();
+        assert_eq!(bank_live_rr(&c, "my-whoop", 1_800_000_000, &[812, 820]).unwrap(), 2);
+        assert_eq!(bank_live_rr(&c, "my-whoop", 1_800_000_000, &[812, 820]).unwrap(), 0, "same beats twice");
+        assert_eq!(bank_raw_recording(&c, "my-whoop", 10, 70, &[], 80).unwrap(), 0);
+        assert_eq!(bank_raw_recording(&c, "my-whoop", 10, 70, &[vec![0xAA, 1], vec![0xAA, 2, 3]], 80).unwrap(), 1);
+        let (id, start, end, frames, size): (String, i64, i64, i64, i64) =
+            c.query_row("SELECT batchId, startTs, endTs, frameCount, byteSize FROM rawBatch", [], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?))).unwrap();
+        assert!(id.starts_with("motion-"));
+        assert_eq!((start, end, frames, size), (10, 70, 2, 5));
     }
 
     #[test]

@@ -10,7 +10,7 @@ import type { WhoopSyncStatus } from "./noopMore";
 import { tabHeadline } from "./tabHeadline";
 
 const NOW = Date.parse("2026-12-03T06:00:00Z") / 1000; // 15:00 JST
-const sync = (over: Partial<WhoopSyncStatus> = {}): WhoopSyncStatus => ({ state: "off", reason: "Amara's own strap sync is switched off until you approve the takeover from NOOP.", enabled: false, amaraOwns: false, noopRunning: "yes", lastSyncAt: null, lastChunkRows: null, chunksThisSession: 0, batteryPct: null, liveBpm: null, liveAt: null, ...over });
+const sync = (over: Partial<WhoopSyncStatus> = {}): WhoopSyncStatus => ({ state: "off", reason: "Amara's own strap sync is switched off until you approve the takeover from NOOP.", enabled: false, amaraOwns: false, noopRunning: "yes", lastSyncAt: null, lastChunkRows: null, chunksThisSession: 0, batteryPct: null, liveBpm: null, liveAt: null, strapName: null, firmware: null, liveUntil: null, liveRrMs: [], liveRrAt: null, liveRrBeats: 0, motionUntil: null, motionFrames: 0, ...over });
 const rrStatus = { available: true, newestRrAt: "2026-12-03T05:58:00Z", beatsLast24h: 41_250, source: "amara" };
 const rrRecent = { beats: Array.from({ length: 300 }, (_, i) => ({ ts: NOW - 400 + i, rrMs: i % 2 ? 1020 : 980 })), rmssdMs: 40.4, meanRrMs: 1000, newestRrAt: "2026-12-03T05:58:00Z", source: "amara" };
 const trace = (bpm: number, at: number) => ({ bpm, at, trace: Array.from({ length: 60 }, (_, i) => ({ bpm: bpm + (i % 3), at: at - 59 + i })) });

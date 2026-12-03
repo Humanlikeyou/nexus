@@ -310,6 +310,19 @@ describe("Tauri command registry", () => {
     expect(reader).not.toMatch(/INSERT|UPDATE|DELETE|whoop::sync|btleplug|STRAP_SYNC_ENABLED/);
   });
 
+  it("whoop_strap is registered; rename is approval-gated and no destructive or flag-writing opcode exists (decision 0070)", async () => {
+    const { readFileSync } = await import("node:fs");
+    const lib = readFileSync(new URL("../src-tauri/src/lib.rs", import.meta.url), "utf8");
+    expect(registeredCommands(lib).map((c: { name: string }) => c.name)).toContain("whoop_strap");
+    const strap = readFileSync(new URL("../src-tauri/src/commands/whoop/strap.rs", import.meta.url), "utf8");
+    const rename = strap.slice(strap.indexOf("StrapAction::Rename { name } =>"), strap.indexOf("StrapAction::BodyLocation =>"));
+    expect(rename.indexOf("require_approval")).toBeGreaterThan(-1);
+    expect(rename.indexOf("require_approval")).toBeLessThan(rename.indexOf("SetAdvertisingNameHarvard"));
+    const proto = readFileSync(new URL("../src-tauri/src/commands/whoop/protocol.rs", import.meta.url), "utf8");
+    const cmds = proto.slice(proto.indexOf("pub enum Cmd {"), proto.indexOf("}", proto.indexOf("pub enum Cmd {")));
+    expect(cmds).not.toMatch(/= (29|32|119|120|128),/);
+  });
+
   it("every frontend invoke/read names a registered command", async () => {
     const inv = (await inventory()) as Inventory;
     expect(inv.commands.length).toBeGreaterThan(100);
