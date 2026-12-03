@@ -1,3 +1,21 @@
+# Handoff for review — NOOP integration, 2026-12-03 (branch `noop-integration`)
+
+Worktree `~/projects/nexus-amara-noop`, **local commits only, nothing pushed or merged**. `STRAP_SYNC_ENABLED` is still `false` (`src-tauri/src/commands/whoop/sync.rs:27`). Nothing talked to the strap and NOOP was not touched.
+
+| Task | State | Commit |
+|---|---|---|
+| 19 Rename strap and firmware / device info (#19 #20) | Read-only half done: Settings › Health data › WHOOP strap › "Strap details" shows the model and firmware NOOP saved (comes in with Import all history). **Rename and live reads (wear location, feature flags) not built: need the strap.** | `8b7f536` |
+| 20 Raw data collector (#21) | "Raw data collector" card beside the Test Centre: whether `rawBatch` has data, plus a bounded CSV export (newest 15 min / 1 h / 6 h, at most 6 MB of frames) through the save dialog. New read-only command `noop_raw_frames`. `rawBatch` is empty in every NOOP store on this Mac, so the export is tested on fixtures only. **Live 100 Hz capture not built: needs the strap.** | `a61605e` |
+| 21 Seated HRV live stream (#47 live half) | **Blocked, no code.** Needs Taisun's written OK (logged in `docs/decisions/`) and the takeover, so there is a live R-R stream. The existing HRV reading card (`bea2435`) keeps scoring synced beats; there is still one HRV card. | — |
+
+Gates on `a61605e` (NEXUS_OUTBOUND_DISABLED=1): cargo test --lib 2206 passed / 15 ignored; bindings ok; tsc and eslint clean; vitest 3213 passed / 9 skipped (one `ListsScreen` failure on the first run passed 3/3 alone and on the full rerun; not touched here); test:neuro 21/21; check:secrets ok; npm run build ok. **Not run:** Playwright/e2e, cargo fmt/clippy, anything live.
+
+Design boundary: 19 and 20 each add one group or card to Settings › Health data using existing primitives and class names only (`NoopTakeoverGroup.tsx`, one line in `HealthDataView.tsx`). Design Lead may want to review placement.
+
+**Waiting on Taisun (strap-gated):** strap rename; live feature-flag and wear-location reads; live 100 Hz IMU capture; the 60-second live seated HRV reading. All need written OK and Amara owning the strap.
+
+---
+
 # Handoff for review — Claude Code, 2026-11-11 → 2026-11-12
 
 For Taisun, Nexus Lead and Nexus Design Lead. Branch `amara-integration` in `~/projects/nexus-amara`, **local commits only. Nothing pushed, merged or PR'd** (`docs/decisions/0001`; the local pre-push hook refuses without `NEXUS_PUSH_OK=1`, decision 0007 #9). Range: `cd5e4cc..HEAD` (HEAD = this commit, after `7de5b4b`).
