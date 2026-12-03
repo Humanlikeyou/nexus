@@ -86,7 +86,6 @@
 :root:root .cc-page { gap: 13px; }
 :root:root .cc-page .page-hero { gap: 5px; margin-bottom: 3px; }
 :root:root .cc-page .page-hero__title { font-size: 13px; line-height: 1.3; color: var(--copper-text); letter-spacing: .02em; }
-:root:root .cc-page .page-hero__statement { font-size: 27px; line-height: 1.15; }
 :root:root .cc-page .page-hero__detail { margin: 0; font-size: 13px; line-height: 1.4; }
 :root:root .cc-page { --card-pad: 13px 13px; --card-radius: 14px; }
 :root:root .cc-page .ui-card { --ui-card-pad: 13px 13px; gap: 8px; }

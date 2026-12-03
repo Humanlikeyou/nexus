@@ -3,24 +3,25 @@ import { expect, navButton, openApp, openSettingsTab, test } from "./fixtures/ta
 import { R3_DATA } from "./fixtures/round3";
 
 /**
- * Polish pass (Taisun t414u, Dec 3): one headline size per host, tabs that fit the 900px minimum window,
- * the WHOOP connection paths inside their card, greyed strap buttons that say why, and body-clock times
- * that aren't clipped. Test-only values.
+ * Polish pass (Taisun t414u, Dec 3): one headline size everywhere, tabs that fit the 900px minimum window,
+ * the WHOOP connection paths inside their card, and greyed strap buttons that say why. Test-only values.
  */
 const statementSize = (page: Page) => page.locator(".active-field .page-hero:not(.page-hero--section) > .page-hero__statement").first().evaluate((e) => getComputedStyle(e).fontSize);
 
-test("one hero headline size per host (Settings, Life)", async ({ page, theme }) => {
+test("one hero headline size across the whole app", async ({ page, theme }) => {
   await openApp(page, { theme, data: R3_DATA, reduceMotion: true });
-  const settings = new Set<string>();
-  for (const tab of ["General", "Devices", "Health data", "Backup", "Voice"]) { await openSettingsTab(page, tab); settings.add(await statementSize(page)); }
-  expect([...settings]).toEqual(["27px"]);
+  const seen: Record<string, string> = {};
+  for (const host of ["Life", "Mind–Body", "Enterprise", "Agents"]) {
+    await navButton(page, host).click();
+    seen[host] = await statementSize(page);
+  }
+  for (const tab of ["General", "Devices", "Health data", "Backup", "Voice"]) { await openSettingsTab(page, tab); seen[`Settings ${tab}`] = await statementSize(page); }
   await navButton(page, "Life").click();
-  const life = new Set<string>();
   for (const v of ["Overview", "Personal money"]) {
     await page.locator(".subview-bar").getByRole("radio", { name: v, exact: true }).click();
-    life.add(await statementSize(page));
+    seen[`Life ${v}`] = await statementSize(page);
   }
-  expect(life.size).toBe(1);
+  expect(new Set(Object.values(seen)), JSON.stringify(seen)).toEqual(new Set(["40px"]));
 });
 
 test("at the 900px minimum window the tab bar scrolls instead of widening the page", async ({ page, theme }) => {

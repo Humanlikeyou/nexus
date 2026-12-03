@@ -29,9 +29,3 @@
 .page-section { width: 100%; max-width: var(--page-column, 1120px); margin-inline: auto; padding: var(--space-6) 0 var(--space-10); border-top: 1px solid var(--separator); scroll-margin-top: var(--space-6); }
 .page-section > .page-inset, .page-section > .settings, .page-section > div { padding-top: 0; padding-bottom: 0; max-width: none; }
 .page-hero--section .page-hero__statement { font-size: var(--text-title2, 21px); }
-
-/* Polish (Taisun, Dec 3): one headline size per host, so switching tabs never jumps between 40px and 27px.
-   Life, Mind–Body and Smart home keep the page statement; Enterprise, Agents and Settings keep the
-   command-center scale (design-1110d). Section heroes keep their own size. */
-:root:root .active-field[data-host="life"] .page-hero:not(.page-hero--section) > .page-hero__statement { font-size: var(--page-statement); line-height: 1.12; }
-:root:root .active-field:is([data-host="enterprise"], [data-host="chat"], [data-host="settings"]) .page-hero:not(.page-hero--section) > .page-hero__statement { font-size: 27px; line-height: 1.15; }
