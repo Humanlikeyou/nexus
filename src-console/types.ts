@@ -665,7 +665,7 @@ export interface FollowupItem {
   done: string | null;
   /** Shared contract (Hermes): "open", "done" or "snoozed". */
   status: "open" | "done" | "snoozed" | string;
-  /** Telegram Amara may remind about it. Rows from before the field read as true. */
+  /** Telegram Amara may remind about it. Rows from before the field read as false, until turned on. */
   nudge: boolean;
   /** RFC 3339, written only by Hermes's nudge script. */
   lastNudgedAt: string | null;

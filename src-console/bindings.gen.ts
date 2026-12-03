@@ -4144,7 +4144,7 @@ export type FollowupItem_Deserialize = {
 	done?: string | null,
 	/**  Shared contract (knowledge-base 10.x): "open", "done" or "snoozed" (Hermes sets the last two on a reply). */
 	status: string,
-	/**  Whether Amara may remind on Telegram. Rows without the field read as true, as `items.py` does. */
+	/**  Whether Amara may remind on Telegram. Rows without the field read as false, so older to-dos stay off until turned on. The file is not rewritten just to add the field. */
 	nudge: boolean,
 	/**  RFC 3339. Written by the Hermes nudge script only; the app never writes it. */
 	lastNudgedAt?: string | null,
@@ -4164,7 +4164,7 @@ export type FollowupItem_Serialize = {
 	done: string | null,
 	/**  Shared contract (knowledge-base 10.x): "open", "done" or "snoozed" (Hermes sets the last two on a reply). */
 	status: string,
-	/**  Whether Amara may remind on Telegram. Rows without the field read as true, as `items.py` does. */
+	/**  Whether Amara may remind on Telegram. Rows without the field read as false, so older to-dos stay off until turned on. The file is not rewritten just to add the field. */
 	nudge: boolean,
 	/**  RFC 3339. Written by the Hermes nudge script only; the app never writes it. */
 	lastNudgedAt: string | null,

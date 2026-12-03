@@ -319,4 +319,14 @@ describe("Lists", () => {
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(calls("followups_update_item")).toEqual([{ id: 1, patch: { nudge: false } }]));
   });
+
+  it("an older item with no reminder does not say Telegram reminder on, and the edit form starts on No", async () => {
+    current = lists({ open: [item(1, "Call the bank"), item(2, "Renew the card", { lastNudgedAt: "2026-11-04T09:00:12+09:00" })] });
+    await open();
+    expect(screen.queryByText(/Telegram reminder on/)).toBeNull();
+    // A past reminder date can still show; it does not turn the reminder back on.
+    expect(screen.getByText("Last reminded Nov 4")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Edit: Call the bank" }));
+    expect(within(screen.getByRole("radiogroup", { name: "Remind me on Telegram?" })).getByRole("radio", { name: "No" })).toHaveAttribute("aria-checked", "true");
+  });
 });

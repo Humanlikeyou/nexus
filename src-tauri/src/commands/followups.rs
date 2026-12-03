@@ -53,7 +53,7 @@ pub struct FollowupItem {
     pub done: Option<String>,
     /// Shared contract (knowledge-base 10.x): "open", "done" or "snoozed" (Hermes sets the last two on a reply).
     pub status: String,
-    /// Whether Amara may remind on Telegram. Rows without the field read as true, as `items.py` does.
+    /// Whether Amara may remind on Telegram. Rows without the field read as false, so older to-dos stay off until turned on. The file is not rewritten just to add the field.
     pub nudge: bool,
     /// RFC 3339. Written by the Hermes nudge script only; the app never writes it.
     pub last_nudged_at: Option<String>,
@@ -220,7 +220,7 @@ fn item_view(row: &Map<String, Value>) -> FollowupItem {
             _ if is_done(row) => "done".to_string(),
             _ => "open".to_string(),
         },
-        nudge: row.get("nudge").and_then(Value::as_bool).unwrap_or(true),
+        nudge: row.get("nudge").and_then(Value::as_bool).unwrap_or(false),
         last_nudged_at: text_field(row, "last_nudged_at"),
         source: match text_field(row, "source").as_deref() {
             Some("telegram") => "telegram".to_string(),
@@ -1769,10 +1769,30 @@ mod tests {
         assert_eq!((h.status.as_str(), h.source.as_str(), h.nudge), ("snoozed", "telegram", true));
         assert_eq!(h.last_nudged_at.as_deref(), Some("2026-11-04T09:00:12+09:00"));
         let old = &l.open[1];
-        assert_eq!((old.status.as_str(), old.source.as_str(), old.nudge), ("open", "app", true));
+        assert_eq!((old.status.as_str(), old.source.as_str(), old.nudge), ("open", "app", false));
         assert_eq!(old.last_nudged_at, None);
         // status "done" with no `done` date still counts as closed.
         assert_eq!(l.recently_done.iter().map(|i| i.id).collect::<Vec<_>>(), [2]);
+    }
+
+    #[test]
+    fn missing_nudge_reads_as_false_and_is_not_written_until_edited() {
+        let t = Temp::new();
+        let original = r#"[{"id": 1, "text": "old"}, {"id": 2, "text": "also old", "nudge": true}]"#;
+        t.put(ITEMS_FILE, original);
+        let l = t.0.list(day(TODAY)).unwrap();
+        assert_eq!((l.open[0].nudge, l.open[1].nudge), (false, true));
+        // A read never rewrites the file, so the field stays absent on the first row.
+        assert_eq!(fs::read_to_string(t.path(ITEMS_FILE)).unwrap(), original);
+        // Editing only the text still leaves nudge off the first row.
+        t.0.update_item(1, patch(serde_json::json!({"text": "renamed"}))).unwrap();
+        let row = &t.json(ITEMS_FILE)[0];
+        assert_eq!(row["text"], "renamed");
+        assert!(row.get("nudge").is_none());
+        assert_eq!(t.json(ITEMS_FILE)[1]["nudge"], true);
+        // Turning the reminder on is the first write of the field.
+        t.0.update_item(1, patch(serde_json::json!({"nudge": true}))).unwrap();
+        assert_eq!(t.json(ITEMS_FILE)[0]["nudge"], true);
     }
 
     #[test]
