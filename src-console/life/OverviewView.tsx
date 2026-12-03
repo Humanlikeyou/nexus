@@ -191,9 +191,9 @@ export function NudgeSettings({ call }: { call: Invoke }) {
   return (
     <InsetGroup title="Suggestions from Amara" footer={err ?? "Amara only suggests from measured or self-recorded evidence, never repeats one, and stays quiet for 30 days on anything like a suggestion you dismissed. Telegram messages hold while outbound sending is off."}>
       <ListRow title="Suggestions" subtitle="Bring one up in Overview when the evidence supports it"
-        accessory={<Toggle aria-label="Suggestions" checked={n?.enabled ?? false} disabled={!n} onCheckedChange={(v) => { void save({ enabled: v }); }} />} />
+        accessory={<Toggle aria-label="Suggestions" checked={n?.enabled ?? false} disabled={!n} disabledReason="Suggestion settings can't be read yet." onCheckedChange={(v) => { void save({ enabled: v }); }} />} />
       <ListRow title="Also on Telegram" subtitle="Sends the suggestion's title and action"
-        accessory={<Toggle aria-label="Also on Telegram" checked={n?.telegram ?? false} disabled={!n} onCheckedChange={(v) => { void save({ telegram: v }); }} />} />
+        accessory={<Toggle aria-label="Also on Telegram" checked={n?.telegram ?? false} disabled={!n} disabledReason="Suggestion settings can't be read yet." onCheckedChange={(v) => { void save({ telegram: v }); }} />} />
       <ListRow title="At most a day" subtitle="App and Telegram together"
         accessory={<TextField label="Suggestions a day" hideLabel type="number" min={0} max={10} value={times?.max ?? "2"} disabled={!n}
           onChange={(e) => { const v = e.target.value; setTimes((t) => (t ? { ...t, max: v } : t)); const k = Number(v); if (Number.isInteger(k) && k >= 0 && k <= 10 && k !== n?.maxPerDay) void save({ maxPerDay: k }); }} />} />

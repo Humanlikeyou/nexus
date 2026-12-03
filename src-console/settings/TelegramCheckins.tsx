@@ -85,16 +85,16 @@ export function TelegramCheckins({ call = invokeBound as Call }: { call?: Call }
   return (
     <InsetGroup title={CHECKIN_COPY.title} footer={footer}>
       <ListRow title={CHECKIN_COPY.checkin.title} subtitle={CHECKIN_COPY.checkin.subtitle}
-        accessory={<Toggle aria-label={CHECKIN_COPY.checkin.title} checked={s?.checkin.enabled ?? false} disabled={!ready}
+        accessory={<Toggle aria-label={CHECKIN_COPY.checkin.title} checked={s?.checkin.enabled ?? false} disabled={!ready} disabledReason="Check-in settings can\'t be read yet."
           onCheckedChange={(v) => { if (s) void save({ ...s, checkin: { ...s.checkin, enabled: v } }); }} />} />
       <ListRow title="Check-in time" subtitle="Japan time"
         accessory={<TextField label="Check-in time" hideLabel type="time" value={times?.checkin ?? "22:00"} disabled={!ready}
           onChange={(e) => { const v = e.target.value; setTimes((t) => (t ? { ...t, checkin: v } : t)); commitTime("checkin", v); }} />} />
       <ListRow title={CHECKIN_COPY.habits.title} subtitle={CHECKIN_COPY.habits.subtitle}
-        accessory={<Toggle aria-label={CHECKIN_COPY.habits.title} checked={s?.habits.enabled ?? false} disabled={!ready}
+        accessory={<Toggle aria-label={CHECKIN_COPY.habits.title} checked={s?.habits.enabled ?? false} disabled={!ready} disabledReason="Check-in settings can\'t be read yet."
           onCheckedChange={(v) => { if (s) void save({ ...s, habits: { enabled: v } }); }} />} />
       <ListRow title={CHECKIN_COPY.money.title} subtitle={CHECKIN_COPY.money.subtitle}
-        accessory={<Toggle aria-label={CHECKIN_COPY.money.title} checked={s?.money.enabled ?? false} disabled={!ready}
+        accessory={<Toggle aria-label={CHECKIN_COPY.money.title} checked={s?.money.enabled ?? false} disabled={!ready} disabledReason="Check-in settings can\'t be read yet."
           onCheckedChange={(v) => { if (s) void save({ ...s, money: { ...s.money, enabled: v } }); }} />} />
       <ListRow title="Money day" subtitle="Japan time"
         accessory={<Select label="Money day" hideLabel options={WEEKDAYS} value={s?.money.weekday ?? "Sun"} disabled={!ready}

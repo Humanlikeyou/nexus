@@ -59,7 +59,7 @@ export function WhoopPanel({ adapter, data, embedded = false }: { adapter: Stand
                   <Button size="small" variant="secondary" disabled={!w || locked} title={strapWhy} aria-describedby={strapWhy ? strapWhyId : undefined} onClick={() => { void act("sync", "Syncing."); }}>Sync Now</Button>
                   <Button size="small" variant="secondary" disabled={!w || locked} title={strapWhy} aria-describedby={strapWhy ? strapWhyId : undefined} onClick={() => { void act("buzz", "Buzzed the strap."); }}>Buzz Strap</Button>
                   <Button size="small" variant="secondary" disabled={!w || locked} title={strapWhy} aria-describedby={strapWhy ? strapWhyId : undefined} onClick={() => setPairing(true)}>Re-pair…</Button>
-                  <Button size="small" variant="secondary" disabled={!w || locked} title={strapWhy} aria-describedby={strapWhy ? strapWhyId : undefined} onClick={() => setNote("Forgetting isn't available yet.")}>Forget</Button>
+                  <Button size="small" variant="secondary" disabled title={strapWhy ?? "Forgetting a strap isn't available yet."} aria-describedby={strapWhy ? strapWhyId : undefined}>Forget</Button>
                 </div>
                 {strapWhy && <p id={strapWhyId} className="pk-note">{strapWhy}</p>}
               </div>

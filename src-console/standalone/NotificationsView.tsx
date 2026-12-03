@@ -53,11 +53,11 @@ export function NotificationsView({ adapter }: { adapter: StandaloneAdapter }) {
         <div className="pk-stack">
           <InsetGroup title="Health alerts to Telegram" footer={relay ? "Telegram is the only thing this switch sends off the Mac. Turning it off stops all sends at once. Tests never send while outbound is disabled." : undefined}>
             <ListRow title="Send health alerts to Telegram" subtitle={ready && relay && !relay.enabled ? "Ready · turn it on. Amara rewrites each alert in her own words from today's data, on this Mac." : "Amara rewrites each alert in her own words from today's data, on this Mac. Cloud AI stays off."}
-              accessory={<Toggle aria-label="Telegram relay" checked={on} disabled={!relay || !ready} onCheckedChange={(v) => { void set({ enabled: v }); }} />} />
+              accessory={<Toggle aria-label="Telegram relay" checked={on} disabled={!relay || !ready} disabledReason={!relay ? "Telegram relay settings can't be read yet." : "Add your bot token and chat first."} onCheckedChange={(v) => { void set({ enabled: v }); }} />} />
             <ListRow title="Bot token" subtitle="From @BotFather · kept in the Keychain"
               accessory={<span className="settings__row-actions">{keys ? <KeyState set={token} /> : <DataTag kind="wire" />}<Button size="small" variant={token ? "secondary" : "primary"} onClick={() => setSheet("telegram_bot_token")}>{token ? "Change…" : "Add…"}</Button></span>} />
             <ListRow title="Your chat" subtitle={chat && !on ? "Only this chat receives messages · Turn the relay on to send a test" : "Only this chat receives messages"}
-              accessory={<span className="settings__row-actions">{keys ? <KeyState set={chat} /> : <DataTag kind="wire" />}{chat ? <Button size="small" variant="secondary" disabled={!on} onClick={() => { void (async () => { const r = await adapter.relaySendTest(); setNote(sendTestNote(r)); bump((n) => n + 1); })(); }}>Send Test…</Button> : <Button size="small" variant="secondary" onClick={() => setSheet("telegram_chat_id")}>Add…</Button>}</span>} />
+              accessory={<span className="settings__row-actions">{keys ? <KeyState set={chat} /> : <DataTag kind="wire" />}{chat ? <Button size="small" variant="secondary" disabled={!on} disabledReason="Turn the relay on first. Nothing is sent until you do." onClick={() => { void (async () => { const r = await adapter.relaySendTest(); setNote(sendTestNote(r)); bump((n) => n + 1); })(); }}>Send Test…</Button> : <Button size="small" variant="secondary" onClick={() => setSheet("telegram_chat_id")}>Add…</Button>}</span>} />
           </InsetGroup>
           <SaCard title="What gets sent" w={rw}>
             {relay ? (

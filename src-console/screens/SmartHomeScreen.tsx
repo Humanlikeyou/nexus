@@ -130,7 +130,7 @@ function ContainerBar({ container, busy, onStart, onStop, error, note }: { conta
         <Badge tone={tone} aria-label={`Home Assistant container: ${label}`}>{label}</Badge>
         {container.status === "ok" && container.value.status && <span className="smart-home__meta">{container.value.status}</span>}
         <span className="smart-home__actions">
-          <Button size="small" icon={Power} onClick={onStart} loading={busy === "start"} disabled={busy !== null || running || container.status === "loading"}>Start</Button>
+          <Button size="small" icon={Power} onClick={onStart} loading={busy === "start"} disabled={busy !== null || running || container.status === "loading"} disabledReason={running ? "Home Assistant is already running." : container.status === "loading" ? "Checking the container first." : undefined}>Start</Button>
           <Button size="small" onClick={onStop} loading={busy === "stop"} disabled={busy !== null || !running}>Stop</Button>
         </span>
       </div>

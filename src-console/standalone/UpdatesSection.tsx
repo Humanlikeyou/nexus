@@ -43,12 +43,12 @@ export function UpdatesSection({ adapter }: { adapter: StandaloneAdapter }) {
             <SaCard title={ready.version ? `What's new in ${ready.version}` : "What's new"} w={uw}>
               {ready.notes.length > 0 ? <ul className="sa-notes">{ready.notes.map((n) => <li key={n}><Rich text={n} /></li>)}</ul> : <p className="pk-note">The update location sent no release notes.</p>}
               {u?.backend ? <p className="pk-note">The version is the update location&apos;s claim. It is checked against its signature before anything installs.</p> : <p className="pk-note">Signed by your Developer ID and checked before install. <DataTag kind="wire" /></p>}
-              <div className="pk-actions"><Button size="small" variant="primary" loading={busy === "install"} onClick={() => { void run("install"); }}>Restart and Update Now</Button>{!u?.backend && <><Button size="small" variant="secondary" onClick={() => setNote("Scheduling isn't available yet.")}>Tonight at 3:30 AM</Button><Button size="small" variant="secondary" disabled>Full Notes ›</Button></>}</div>
+              <div className="pk-actions"><Button size="small" variant="primary" loading={busy === "install"} onClick={() => { void run("install"); }}>Restart and Update Now</Button>{!u?.backend && <><Button size="small" variant="secondary" disabled disabledReason="Choosing a time to install isn't available yet. Updates install when Amara is idle.">Tonight at 3:30 AM</Button><Button size="small" variant="secondary" disabled disabledReason="Full release notes aren't available yet.">Full Notes ›</Button></>}</div>
             </SaCard>
           ) : (
             <SaCard title="Version" w={uw}>
               <Row title={APP_NAME} sub={`${u?.current ?? APP_VERSION} · this Mac`}>{u ? (off ? <StatusText kind="off">{off === "off" ? "Updates off" : "Paused"}</StatusText> : <StatusText kind="ok">Up to date</StatusText>) : <DataTag kind="wire" />}</Row>
-              <Row title="Last check" sub={off ? offWhy : u ? u.lastCheck : "Update checks need the signed update location"}><Button size="small" variant="secondary" loading={busy === "check"} disabled={!u || !!off} onClick={() => { void run("check"); }}>Check Now</Button></Row>
+              <Row title="Last check" sub={off ? offWhy : u ? u.lastCheck : "Update checks need the signed update location"}><Button size="small" variant="secondary" loading={busy === "check"} disabled={!u || !!off} disabledReason={!u ? "Update status can't be read yet." : off ? offWhy : undefined} onClick={() => { void run("check"); }}>Check Now</Button></Row>
             </SaCard>
           )}
           <SaCard title="Before an update installs">
@@ -59,8 +59,8 @@ export function UpdatesSection({ adapter }: { adapter: StandaloneAdapter }) {
         </div>
         <div className="pk-stack">
           <InsetGroup title="Update settings" footer={u?.backend === "not_configured" ? "Saved, but these have no effect while updates are off. Service versions you pin (Letta 0.16.8) are never changed by an app update." : <>Updates come only from your own signed location <DataTag kind="wire" />. Service versions you pin (Letta 0.16.8) are never changed by an app update.</>}>
-            <ListRow title="Install updates automatically" subtitle="When Amara is idle, overnight" accessory={<Toggle aria-label="Auto-update" checked={u?.autoUpdate ?? true} disabled={!u} onCheckedChange={(v) => { void pref({ autoUpdate: v }); }} />} />
-            <ListRow title="Check daily" subtitle="From your private update location" accessory={<Toggle aria-label="Check daily" checked={u?.checkDaily ?? true} disabled={!u} onCheckedChange={(v) => { void pref({ checkDaily: v }); }} />} />
+            <ListRow title="Install updates automatically" subtitle="When Amara is idle, overnight" accessory={<Toggle aria-label="Auto-update" checked={u?.autoUpdate ?? true} disabled={!u} disabledReason="Update settings can't be read yet." onCheckedChange={(v) => { void pref({ autoUpdate: v }); }} />} />
+            <ListRow title="Check daily" subtitle="From your private update location" accessory={<Toggle aria-label="Check daily" checked={u?.checkDaily ?? true} disabled={!u} disabledReason="Update settings can't be read yet." onCheckedChange={(v) => { void pref({ checkDaily: v }); }} />} />
           </InsetGroup>
           {u && u.history.length > 0 && <SaCard title="History" w={uw}>{u.history.map((h) => <Row key={h.version + h.when} title={h.version} sub={`${h.when} · ${h.how}`}><StatusText kind="ok">Installed</StatusText></Row>)}</SaCard>}
           {note && <p className="pk-note" role="status">{note}</p>}

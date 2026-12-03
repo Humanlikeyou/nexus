@@ -147,7 +147,7 @@ export function CheckInSection({ adapter }: { adapter: PersonalAdapter }) {
           <div className="pk-composer ci-composer">
             <TextField inline id="ci-text" label="What happened today" hideLabel value={text} maxLength={2000} placeholder="Anything worth remembering about today?" onChange={(e) => setText(e.target.value)} />
             <button type="button" className="pk-mic ci-mic" aria-label="Say it: transcribed to text, no audio kept" onClick={() => { void voice(); }}><Mic size={13} aria-hidden="true" /></button>
-            <Button type="submit" size="small" variant="primary" disabled={mood == null || energy == null}>Save</Button>
+            <Button type="submit" size="small" variant="primary" disabled={mood == null || energy == null} disabledReason="Pick a mood and an energy level first.">Save</Button>
           </div>
           <p className="pk-note">Pick a mood and energy, add tags or a line if you like. The mic transcribes on this Mac and only the text is saved; no audio is stored. {wired ? "" : "Saving isn't available yet."}</p>
           {note && <p className="pk-note ci-status" role="status">{note}</p>}

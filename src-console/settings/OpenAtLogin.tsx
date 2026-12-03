@@ -52,7 +52,7 @@ export function StartupGroup({ onRunSetup }: { onRunSetup?: () => void }) {
   return (
     <InsetGroup title="Startup" footer={note ?? OPEN_AT_LOGIN_COPY.footer}>
       <ListRow title={OPEN_AT_LOGIN_COPY.title} subtitle={OPEN_AT_LOGIN_COPY.subtitle}
-        accessory={<Toggle aria-label={OPEN_AT_LOGIN_COPY.title} checked={checked} disabled={status == null || unsupported || busy} onCheckedChange={(v) => { void change(v); }} />} />
+        accessory={<Toggle aria-label={OPEN_AT_LOGIN_COPY.title} checked={checked} disabled={status == null || unsupported || busy} disabledReason={status == null ? "This Mac's login setting can't be read yet." : unsupported ? OPEN_AT_LOGIN_COPY.unsupported : undefined} onCheckedChange={(v) => { void change(v); }} />} />
       <ListRow title="Set up Amara again" subtitle="Restore, model size, downloads and preferences, step by step." accessory={<Button variant="secondary" size="small" onClick={onRunSetup} disabled={!onRunSetup}>Run Setup Again…</Button>} />
     </InsetGroup>
   );

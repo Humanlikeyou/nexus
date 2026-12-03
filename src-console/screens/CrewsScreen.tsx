@@ -334,7 +334,7 @@ export function CrewsField({ data, onRetry, loading, openRunId = null, adapter =
               <TextField label="Task" value={task} maxLength={CREW_MAX_TASK_CHARS} autoComplete="off"
                 description={`${task.length}/${CREW_MAX_TASK_CHARS}`} onChange={(e) => setTask(e.target.value)} />
               <div className="crews__actions">
-                <Button type="submit" icon={Play} disabled={!canStart}>Start run</Button>
+                <Button type="submit" icon={Play} disabled={!canStart} disabledReason={health !== "online" ? "Crews are offline right now." : busy ? "A run is already starting." : !CREW_NAME_RE.test(name) ? "Choose a crew first." : task.trim().length === 0 ? "Write what the crew should do first." : "That task is too long."}>Start run</Button>
               </div>
             </form>
           </Card>

@@ -480,7 +480,7 @@ export function ChatField({
             aria-keyshortcuts={home ? "Meta+1" : undefined}
           />
           {home && <kbd className="hchat__kbd" title="Focus the chat from anywhere" aria-hidden="true">⌘1</kbd>}
-          <Button type="submit" variant="primary" icon={Send} iconOnly aria-label="Send" disabled={sending || !draft.trim()} />
+          <Button type="submit" variant="primary" icon={Send} iconOnly aria-label="Send" disabled={sending || !draft.trim()} disabledReason={sending ? "Amara is still answering." : "Type a message first."} />
         </form>
       </section>
 

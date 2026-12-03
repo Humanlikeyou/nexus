@@ -120,7 +120,7 @@ export function JournalLogCard() {
         <TextField label="Amount (optional)" inputMode="decimal" value={j.value} onChange={(e) => setJ({ ...j, value: e.target.value })} />
         <TextField label="Notes (optional)" value={j.notes} onChange={(e) => setJ({ ...j, notes: e.target.value })} />
       </div>
-      <Button variant="primary" size="small" disabled={!j.question.trim()} onClick={() => saveJ(bound.noopJournalLog(today, j.question.trim(), j.yes, optNum(j.value), j.notes || null), "Saved to today's journal.")}>Log answer</Button>
+      <Button variant="primary" size="small" disabled={!j.question.trim()} disabledReason="Type the question first." onClick={() => saveJ(bound.noopJournalLog(today, j.question.trim(), j.yes, optNum(j.value), j.notes || null), "Saved to today's journal.")}>Log answer</Button>
       {jMsg && <p className="fx-muted" role="status">{jMsg}</p>}
     </Card>
   );
