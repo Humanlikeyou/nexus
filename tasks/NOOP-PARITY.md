@@ -11,7 +11,7 @@ License: NOOP is **PolyForm Noncommercial 1.0.0** (Copyright 2026 NoopApp). Pers
 
 Status: **Skipped by Taisun** = left out on his instruction · **Done** = works in this branch · **Partial** = some of it works · **Missing** = not built yet · **Blocked** = needs Taisun (hardware, a decision, or a permission) · **N/A** = iPhone/Watch only.
 
-Counts (89 items, after round 2 on 2026-12-02 evening: Rhythm, battery/bedtime alerts, Intelligence and the worn-only rule moved to Done): **Done 46 · Partial 18 · Blocked 2 · Missing 18 · Skipped by Taisun 3 · N/A 2** (Mac, after the NOOP pages: Done 31 · Partial 29 · Blocked 2 · Missing 22 · Skipped 3 · N/A 2) (after NOOP scoring: Done 17 · Partial 23 · Blocked 4 · Missing 43 · N/A 2; first pass: Done 15 · Partial 20 · Blocked 8 · Missing 44).
+Counts (89 items, after round 2 on 2026-12-02 evening: Rhythm, battery/bedtime alerts, Intelligence and the worn-only rule moved to Done): **Done 46 · Partial 18 · Blocked 2 · Missing 17 · Skipped by Taisun 4 · N/A 2** (2026-12-04: App language → Skipped by Taisun, English only) (Mac, after the NOOP pages: Done 31 · Partial 29 · Blocked 2 · Missing 22 · Skipped 3 · N/A 2) (after NOOP scoring: Done 17 · Partial 23 · Blocked 4 · Missing 43 · N/A 2; first pass: Done 15 · Partial 20 · Blocked 8 · Missing 44).
 Taisun (2026-12-02 15:28 JST): skip Coach, every feature that needs the internet, and Mi Band; keep Apple Health as an offline file import.
 
 ## Data and engine
@@ -130,7 +130,7 @@ Taisun (2026-12-02 15:28 JST): skip Coach, every feature that needs the internet
 | 85 | Theme / appearance | Amara's own theme | Done |
 | 86 | Power saving | Toggle in Fitness › Data & app, disabled while `STRAP_SYNC_ENABLED=false` | Partial (B2) |
 | 87 | Auto-detect workouts toggle | Imported value only | Partial |
-| 88 | App language | — | Missing |
+| 88 | App language | Amara stays English, no language setting (Taisun, 2026-12-04; decision 0071) | Skipped by Taisun |
 | 89 | Updates checker | Amara's own updater (NOOP's calls an outbound host) | Done |
 
 ## NOOP sidebar pages → Amara (every page, 2026-12-02)
