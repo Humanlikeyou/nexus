@@ -426,6 +426,7 @@ pub(crate) fn builder() -> Builder<tauri::Wry> {
             crate::commands::whoop::pages::noop_fused_day,
             crate::commands::whoop::pages::noop_settings_set,
             crate::commands::whoop::pages::noop_test_centre,
+            crate::commands::whoop::pages::noop_raw_frames,
             crate::commands::whoop::extra::noop_journal,
             crate::commands::whoop::extra::noop_battery_history,
             crate::commands::whoop::extra::noop_sleep_windows,

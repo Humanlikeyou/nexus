@@ -298,6 +298,18 @@ describe("Tauri command registry", () => {
     for (const name of names.filter((n: string) => n.startsWith("noop_lucid"))) expect(name).not.toMatch(/cue_send|fire|buzz|haptic|vibrate/);
   });
 
+  it("noop_raw_frames is registered and the raw data collector never captures or writes (NOOP #21)", async () => {
+    const { readFileSync } = await import("node:fs");
+    const lib = readFileSync(new URL("../src-tauri/src/lib.rs", import.meta.url), "utf8");
+    const names = registeredCommands(lib).map((c: { name: string }) => c.name);
+    expect(names).toContain("noop_raw_frames");
+    for (const name of names.filter((n: string) => n.startsWith("noop_raw") || n.includes("imu"))) expect(name).not.toMatch(/capture|record|start|write|delete/);
+    const pages = readFileSync(new URL("../src-tauri/src/commands/whoop/pages.rs", import.meta.url), "utf8");
+    const reader = pages.slice(pages.indexOf("pub(crate) fn raw_frames_core"), pages.indexOf("// ── Backup (local only)"));
+    expect(reader).toContain("SQLITE_OPEN_READ_ONLY");
+    expect(reader).not.toMatch(/INSERT|UPDATE|DELETE|whoop::sync|btleplug|STRAP_SYNC_ENABLED/);
+  });
+
   it("every frontend invoke/read names a registered command", async () => {
     const inv = (await inventory()) as Inventory;
     expect(inv.commands.length).toBeGreaterThan(100);

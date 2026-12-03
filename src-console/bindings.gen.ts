@@ -580,6 +580,11 @@ export const commands = {
 	noopFusedDay: (day: string, options?: InvokeOptions) => __TAURI_INVOKE<FusedRow[]>("noop_fused_day", { day }, options),
 	noopSettingsSet: (key: string, value: Value, options?: InvokeOptions) => __TAURI_INVOKE<null>("noop_settings_set", { key, value }, options),
 	noopTestCentre: (options?: InvokeOptions) => __TAURI_INVOKE<CheckResult[]>("noop_test_centre", undefined, options),
+	/**
+	 *  Settings › Health data › Checks › Raw data collector: what `rawBatch` holds and, with `minutes`, a
+	 *  CSV of that much of the newest raw data (capped at 6 hours and 6 MB of frames). Read-only.
+	 */
+	noopRawFrames: (minutes: number | null, options?: InvokeOptions) => __TAURI_INVOKE<RawFrames_Serialize>("noop_raw_frames", { minutes }, options),
 	noopJournal: (days: number | null, options?: InvokeOptions) => __TAURI_INVOKE<JournalEntry_Serialize[]>("noop_journal", { days }, options),
 	noopBatteryHistory: (days: number | null, options?: InvokeOptions) => __TAURI_INVOKE<BatteryPoint_Serialize[]>("noop_battery_history", { days }, options),
 	noopSleepWindows: (days: number | null, options?: InvokeOptions) => __TAURI_INVOKE<SleepWindow[]>("noop_sleep_windows", { days }, options),
@@ -7196,6 +7201,42 @@ export type RankedTrack = {
 	mean: number | null,
 	/**  Hemi-Sync session ids behind `mean` (each is also a Muse session id). */
 	sessionIds: string[],
+};
+
+export type RawExport = {
+	/**  The CSV text, one row per batch, oldest first. Empty window: header only. */
+	csv: string,
+	batches: number,
+	frames: number,
+	bytes: number | null,
+	fromTs: number,
+	toTs: number,
+	/**  End of the last batch in the CSV (where a cut-short export stopped); `from_ts` when empty. */
+	coveredTo: number,
+	/**  True when the byte cap stopped the export before the window's end. */
+	truncated: boolean,
+};
+
+export type RawFrames = RawFrames_Serialize | RawFrames_Deserialize;
+
+export type RawFrames_Deserialize = {
+	batches: number,
+	frames: number,
+	bytes: number | null,
+	firstTs?: number | null,
+	lastTs?: number | null,
+	lastCapturedAt?: number | null,
+	export?: RawExport | null,
+};
+
+export type RawFrames_Serialize = {
+	batches: number,
+	frames: number,
+	bytes: number | null,
+	firstTs: number | null,
+	lastTs: number | null,
+	lastCapturedAt: number | null,
+	export: RawExport | null,
 };
 
 /**  Fixed reason codes. These (and the fixed event texts) are the only reasons that leave the module. */

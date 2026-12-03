@@ -348,6 +348,7 @@ pub fn run() {
             commands::whoop::pages::noop_fused_day,
             commands::whoop::pages::noop_settings_set,
             commands::whoop::pages::noop_test_centre,
+            commands::whoop::pages::noop_raw_frames,
             commands::whoop::extra::noop_journal,
             commands::whoop::extra::noop_battery_history,
             commands::whoop::extra::noop_sleep_windows,

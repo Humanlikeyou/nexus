@@ -211,6 +211,116 @@ pub async fn noop_save_csv(app: tauri::AppHandle, name: String, text: String) ->
     Ok(Some(path.display().to_string()))
 }
 
+// ── Raw data collector (NOOP #21): what `rawBatch` holds, and a bounded CSV of its newest window ──
+//
+// Reads only. The frames were banked on offload (`store::bank_chunk`) or came in with the NOOP import.
+// Live 100 Hz motion capture talks to the strap and is not built here (needs Taisun's written OK).
+
+/// Longest window one export covers (NOOP's collector records bounded sessions too).
+pub(crate) const RAW_MAX_MINUTES: u32 = 360;
+/// Frame bytes one export carries; hex doubles it, which stays under `safe_csv`'s 20 MB.
+pub(crate) const RAW_MAX_BYTES: i64 = 6_000_000;
+
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct RawExport {
+    /// The CSV text, one row per batch, oldest first. Empty window: header only.
+    pub csv: String,
+    pub batches: i64,
+    pub frames: i64,
+    pub bytes: f64,
+    pub from_ts: i64,
+    pub to_ts: i64,
+    /// End of the last batch in the CSV (where a cut-short export stopped); `from_ts` when empty.
+    pub covered_to: i64,
+    /// True when the byte cap stopped the export before the window's end.
+    pub truncated: bool,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct RawFrames {
+    pub batches: i64,
+    pub frames: i64,
+    pub bytes: f64,
+    pub first_ts: Option<i64>,
+    pub last_ts: Option<i64>,
+    pub last_captured_at: Option<i64>,
+    pub export: Option<RawExport>,
+}
+
+/// One CSV cell: quoted when needed, and a leading = + - @ is defused so spreadsheets don't run it.
+fn csv_cell(s: &str) -> String {
+    let s = if s.starts_with(['=', '+', '-', '@']) { format!("'{s}") } else { s.to_string() };
+    if s.contains([',', '"', '\n', '\r']) {
+        format!("\"{}\"", s.replace('"', "\"\""))
+    } else {
+        s
+    }
+}
+
+fn utc(ts: i64) -> String {
+    chrono::DateTime::from_timestamp(ts, 0).map(|d| d.format("%Y-%m-%dT%H:%M:%SZ").to_string()).unwrap_or_default()
+}
+
+pub(crate) fn raw_frames_core(c: &Connection, minutes: Option<u32>) -> Result<RawFrames, String> {
+    let err = |_| "The raw frames couldn't be read.".to_string();
+    let mut out = c
+        .query_row(
+            "SELECT COUNT(*), COALESCE(SUM(frameCount), 0), COALESCE(SUM(byteSize), 0), MIN(startTs), MAX(endTs), MAX(capturedAt) FROM rawBatch",
+            [],
+            |r| Ok(RawFrames { batches: r.get(0)?, frames: r.get(1)?, bytes: r.get::<_, i64>(2)? as f64, first_ts: r.get(3)?, last_ts: r.get(4)?, last_captured_at: r.get(5)?, export: None }),
+        )
+        .map_err(err)?;
+    let (Some(m), Some(last)) = (minutes, out.last_ts) else { return Ok(out) };
+    let from = last - i64::from(m.clamp(1, RAW_MAX_MINUTES)) * 60;
+    let mut ex = RawExport { csv: "batch_id,device_id,captured_at_utc,start_utc,end_utc,start_ts,end_ts,frame_count,byte_size,frames_hex\n".into(), from_ts: from, to_ts: last, covered_to: from, ..Default::default() };
+    let mut st = c
+        .prepare("SELECT batchId, deviceId, capturedAt, startTs, endTs, frameCount, byteSize, framesBlob FROM rawBatch WHERE endTs >= ?1 AND startTs <= ?2 ORDER BY startTs, batchId")
+        .map_err(err)?;
+    let mut rows = st.query(params![from, last]).map_err(err)?;
+    while let Some(r) = rows.next().map_err(err)? {
+        let blob: Vec<u8> = r.get(7).map_err(err)?;
+        if ex.batches > 0 && ex.bytes as i64 + blob.len() as i64 > RAW_MAX_BYTES {
+            ex.truncated = true;
+            break;
+        }
+        let (id, dev): (String, String) = (r.get(0).map_err(err)?, r.get(1).map_err(err)?);
+        let (cap, start, end, frames, size): (i64, i64, i64, i64, i64) = (r.get(2).map_err(err)?, r.get(3).map_err(err)?, r.get(4).map_err(err)?, r.get(5).map_err(err)?, r.get(6).map_err(err)?);
+        let hex: String = blob.iter().map(|b| format!("{b:02x}")).collect();
+        ex.csv.push_str(&format!("{},{},{},{},{},{start},{end},{frames},{size},{hex}\n", csv_cell(&id), csv_cell(&dev), utc(cap), utc(start), utc(end)));
+        ex.batches += 1;
+        ex.frames += frames;
+        ex.bytes += blob.len() as f64;
+        ex.covered_to = ex.covered_to.max(end);
+    }
+    safe_csv(&ex.csv)?;
+    out.export = Some(ex);
+    Ok(out)
+}
+
+/// Settings › Health data › Checks › Raw data collector: what `rawBatch` holds and, with `minutes`, a
+/// CSV of that much of the newest raw data (capped at 6 hours and 6 MB of frames). Read-only.
+#[tauri::command]
+#[specta::specta]
+pub async fn noop_raw_frames(minutes: Option<u32>) -> Result<RawFrames, String> {
+    let p = store_path();
+    if !p.is_file() {
+        return Ok(RawFrames::default());
+    }
+    blocking(move || {
+        let c = Connection::open_with_flags(&p, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY | rusqlite::OpenFlags::SQLITE_OPEN_NO_MUTEX)
+            .map_err(|_| "Amara's health store couldn't be opened.".to_string())?;
+        let _ = c.busy_timeout(std::time::Duration::from_secs(5));
+        let has: bool = c.query_row("SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type='table' AND name='rawBatch')", [], |r| r.get(0)).unwrap_or(false);
+        if !has {
+            return Ok(RawFrames::default());
+        }
+        raw_frames_core(&c, minutes)
+    })
+    .await
+}
+
 // ── Backup (local only): VACUUM INTO a dated copy beside the store ──
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, specta::Type)]
@@ -522,5 +632,64 @@ mod tests {
         assert!(r[0].ok);
         assert!(r.iter().any(|x| x.name == "Table hrSample" && x.detail == "empty"));
         assert!(r.iter().any(|x| x.name == "Latest scored day" && !x.ok));
+    }
+
+    fn raw_db(batches: &[(&str, i64, i64, usize)]) -> Connection {
+        let c = Connection::open_in_memory().unwrap();
+        c.execute_batch(super::super::store::SCHEMA).unwrap();
+        for (id, start, end, n) in batches {
+            let blob = vec![0xABu8; *n];
+            c.execute(
+                "INSERT INTO rawBatch (batchId, deviceId, capturedAt, deviceClockRef, wallClockRef, startTs, endTs, frameCount, byteSize, framesBlob) VALUES (?1, 'my-whoop', ?3, ?3, ?2, ?2, ?3, 2, ?4, ?5)",
+                params![id, start, end, *n as i64, blob],
+            )
+            .unwrap();
+        }
+        c
+    }
+
+    #[test]
+    fn raw_frames_summarise_and_say_when_empty() {
+        let empty = raw_frames_core(&raw_db(&[]), Some(60)).unwrap();
+        assert_eq!((empty.batches, empty.frames, empty.last_ts), (0, 0, None));
+        assert!(empty.export.is_none(), "no data, no export");
+        let c = raw_db(&[("a", 1_000, 1_600, 4), ("b", 1_600, 2_200, 6)]);
+        let s = raw_frames_core(&c, None).unwrap();
+        assert_eq!((s.batches, s.frames, s.bytes, s.first_ts, s.last_ts, s.last_captured_at), (2, 4, 10.0, Some(1_000), Some(2_200), Some(2_200)));
+        assert!(s.export.is_none(), "a summary never carries frames");
+    }
+
+    #[test]
+    fn raw_export_covers_only_the_newest_window_oldest_first() {
+        let c = raw_db(&[("old", 0, 600, 3), ("mid", 7_000, 7_600, 2), ("new", 7_600, 7_800, 1)]);
+        let ex = raw_frames_core(&c, Some(15)).unwrap().export.unwrap();
+        assert_eq!((ex.from_ts, ex.to_ts, ex.batches, ex.frames, ex.bytes, ex.truncated), (6_900, 7_800, 2, 4, 3.0, false));
+        assert_eq!(ex.covered_to, 7_800);
+        let lines: Vec<&str> = ex.csv.lines().collect();
+        assert_eq!(lines[0], "batch_id,device_id,captured_at_utc,start_utc,end_utc,start_ts,end_ts,frame_count,byte_size,frames_hex");
+        assert_eq!(lines[1], "mid,my-whoop,1970-01-01T02:06:40Z,1970-01-01T01:56:40Z,1970-01-01T02:06:40Z,7000,7600,2,2,abab");
+        assert!(lines[2].starts_with("new,") && lines[2].ends_with(",ab"));
+        assert_eq!(lines.len(), 3);
+        // The window is capped at 6 hours however much is asked for.
+        let all = raw_frames_core(&c, Some(100_000)).unwrap().export.unwrap();
+        assert_eq!(all.from_ts, 7_800 - i64::from(RAW_MAX_MINUTES) * 60);
+        assert_eq!(all.batches, 3);
+    }
+
+    #[test]
+    fn raw_export_stops_at_the_byte_cap_and_says_so() {
+        let half = (RAW_MAX_BYTES / 2 + 1) as usize;
+        let c = raw_db(&[("a", 100, 200, half), ("b", 200, 300, half), ("c", 300, 400, 1)]);
+        let ex = raw_frames_core(&c, Some(60)).unwrap().export.unwrap();
+        assert!(ex.truncated);
+        assert_eq!((ex.batches, ex.covered_to), (1, 200));
+        assert!(ex.csv.len() < 20_000_000);
+    }
+
+    #[test]
+    fn raw_csv_cells_are_quoted_and_defused() {
+        assert_eq!(csv_cell("my-whoop"), "my-whoop");
+        assert_eq!(csv_cell("=HYPERLINK(1)"), "'=HYPERLINK(1)");
+        assert_eq!(csv_cell("a,\"b\""), "\"a,\"\"b\"\"\"");
     }
 }
