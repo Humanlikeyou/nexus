@@ -46,6 +46,7 @@ pub(crate) mod life_week;
 pub mod llm_router;
 pub mod loopback_http;
 pub mod memory_read;
+pub mod menu_bar;
 pub mod memory_write;
 pub mod model_download;
 pub mod model_manifest;

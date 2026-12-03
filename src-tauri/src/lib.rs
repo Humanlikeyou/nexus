@@ -179,7 +179,10 @@ pub fn run() {
             // System tray
             let quit = MenuItem::with_id(app, "quit", "Quit Amara OS", true, None::<&str>)?;
             let open = MenuItem::with_id(app, "open", "Open Amara OS", true, None::<&str>)?;
-            let menu = Menu::with_items(app, &[&open, &quit])?;
+            // NOOP #60: the icon's title shows live bpm (commands/menu_bar.rs); these open the two pages it relates to.
+            let fitness = MenuItem::with_id(app, "open-fitness", "Open Fitness", true, None::<&str>)?;
+            let today = MenuItem::with_id(app, "open-today", "Open Today", true, None::<&str>)?;
+            let menu = Menu::with_items(app, &[&fitness, &today, &open, &quit])?;
 
             // One menu-bar icon: the Amara mark only, black on transparent, marked as a template so
             // macOS tints it for light and dark menu bars (the full-colour app icon showed as a blob,
@@ -197,12 +200,16 @@ pub fn run() {
                             let _ = window.set_focus();
                         }
                     }
+                    "open-fitness" => commands::menu_bar::open_route(app, "fitness"),
+                    "open-today" => commands::menu_bar::open_route(app, "today"),
                     "quit" => {
                         app.exit(0);
                     }
                     _ => {}
                 })
                 .build(app)?;
+            // Live bpm beside the icon while Amara runs; blank when stale (Home's 2-minute rule).
+            commands::menu_bar::start(app.handle().clone());
 
             // Start outbox delivery worker
             outbox::start_delivery_worker(app.handle().clone());

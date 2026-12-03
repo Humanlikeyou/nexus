@@ -5,6 +5,7 @@ import { AgentsField } from "./screens/AgentsScreen";
 import { useChatAdds } from "./adds/useChatAdds";
 import { useVoiceTurns } from "./hooks/useVoiceTurns";
 import { useRouteNavigation } from "./app/useRouteNavigation";
+import { useMenuBarRoutes } from "./app/useMenuBarRoutes";
 import { SegmentedControl } from "./ui";
 import { useConversation } from "./app/useConversation";
 import { useScreenOpens } from "./app/useScreenOpens";
@@ -62,6 +63,8 @@ const INITIAL_ROUTE = { id: "terrance", view: "main" } as const;
 
 export default function App() {
   const { route, navigate } = useRouteNavigation(INITIAL_ROUTE);
+  // Menu bar › Open Fitness / Open Today (NOOP #60).
+  useMenuBarRoutes(navigate);
   const active = route.id;
   useScreenOpens(active);
   const screenId = screenFor(route);
