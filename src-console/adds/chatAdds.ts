@@ -10,7 +10,7 @@ import type { AddAdapter, AddPreview } from "./flow";
 import { detectAddIntent, isCancel, isConfirm, type AddIntentKind, type AddVia } from "./intent";
 export { detectAddIntent, isCancel, isConfirm, type AddIntent, type AddVia } from "./intent";
 
-const LABEL: Record<AddIntentKind, string> = { goal: "goal", date: "date", task: "task", idea: "content idea", "habit-done": "habit" };
+const LABEL: Record<AddIntentKind, string> = { goal: "goal", date: "date", task: "task", todo: "to-do", idea: "content idea", "habit-done": "habit" };
 export const PENDING_MS = 2 * 60_000;
 
 const lines = (kind: AddIntentKind, p: AddPreview) =>
@@ -37,6 +37,7 @@ export function createChatAdds(deps: ChatAddDeps = {}) {
       try {
         const r = await adapter(live.kind).save(live.preview, live.via);
         if (r.state === "unwired") return "This isn't available yet, so nothing was saved.";
+        if (live.kind === "todo") return `Saved to your To-dos: ${r.value.title}. Open To-dos on Today to change it or turn on a Telegram reminder.`;
         return `Saved: ${r.value.title}. You can undo it from the page for 8 seconds, and it is in History as from ${live.via}.`;
       } catch { return "Couldn't save, so nothing was added. Say the add again to retry."; }
     }

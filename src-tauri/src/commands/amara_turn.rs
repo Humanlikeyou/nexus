@@ -1402,11 +1402,16 @@ pub(crate) struct AddsFlow {
     now: Arc<dyn Fn() -> u64 + Send + Sync>,
 }
 
+/// Appended to the app chat's system prompt. Her persona file lists tools (to-dos, reminders, scheduling) that
+/// only exist on Telegram; in this chat none of them are connected, so she must not claim to have used one.
+const APP_CHAT_NO_TOOLS_NOTE: &str = "In this app chat you have no tools. You cannot add, change or complete to-dos, set reminders or schedule anything from here, so never say you did. To-dos are added when Taisun says \"add a to-do: ...\" and confirms, or on the To-dos list; the app reports what it saved. If he asks for something you cannot do here, say so and say where he can do it.";
+
 fn add_label(kind: &str) -> &'static str {
     match kind {
         "goal" => "goal",
         "date" => "date",
         "task" => "task",
+        "todo" => "to-do",
         "habit-done" => "habit",
         _ => "content idea",
     }
@@ -1465,10 +1470,18 @@ impl AddsFlow {
                 Ok(saved) => Self::hit(
                     "saved",
                     p.kind,
-                    format!(
-                        "Saved: {}. You can undo it from the page for 8 seconds, and it is in History as from {}.",
-                        saved.title, p.via
-                    ),
+                    if p.kind == "todo" {
+                        // Built here from the write's own result; Amara never words it.
+                        format!(
+                            "Saved to your To-dos: {}. Open To-dos on Today to change it or turn on a Telegram reminder.",
+                            saved.title
+                        )
+                    } else {
+                        format!(
+                            "Saved: {}. You can undo it from the page for 8 seconds, and it is in History as from {}.",
+                            saved.title, p.via
+                        )
+                    },
                     json!({ "id": saved.id, "title": saved.title, "via": p.via }),
                 ),
                 Err(_) => Self::hit(
@@ -1696,7 +1709,7 @@ impl Deps {
                                     runtime::nexus_runtime_system_instruction()
                                 };
                                 format!(
-                                    "{}\n\n{policy}",
+                                    "{}\n\n{policy}\n\n{APP_CHAT_NO_TOOLS_NOTE}",
                                     super::llm_router::system_prompt(
                                         &super::llm_router::amara_persona()
                                     )

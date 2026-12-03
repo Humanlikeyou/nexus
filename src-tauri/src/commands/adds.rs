@@ -171,6 +171,12 @@ enum Payload {
         venture: Option<String>,
         due: Option<String>,
     },
+    /// A personal to-do in `~/.hermes/amara/open_items.json` (the Lists screen's store; `followups.rs`).
+    Todo {
+        title: String,
+        due: Option<String>,
+        nudge: bool,
+    },
     Idea {
         title: String,
         content_type: String,
@@ -231,6 +237,10 @@ pub(crate) enum UndoRef {
     },
     Task {
         line: String,
+    },
+    /// A to-do row added to `open_items.json`; Undo removes that row by id.
+    Todo {
+        item_id: i64,
     },
     Idea {
         line: String,
@@ -312,6 +322,16 @@ impl Dirs {
     pub(crate) fn goals(&self) -> PathBuf {
         self.data.join("goals.json")
     }
+    /// `~/.hermes/amara`, the folder of `open_items.json`. Derived from `legacy` (`<home>/.openclaw/workspace`)
+    /// so a test's temp "home" gets its own folder and never the real one.
+    fn amara(&self) -> PathBuf {
+        self.legacy
+            .parent()
+            .and_then(Path::parent)
+            .unwrap_or(Path::new("."))
+            .join(".hermes")
+            .join("amara")
+    }
     fn history(&self) -> PathBuf {
         self.data.join("adds").join("history.json")
     }
@@ -324,7 +344,7 @@ impl Dirs {
 fn kind_ok_generic(kind: &str) -> Result<(), String> {
     if matches!(
         kind,
-        "goal" | "date" | "task" | "idea" | "route" | "watch" | "habit-done"
+        "goal" | "date" | "task" | "todo" | "idea" | "route" | "watch" | "habit-done"
     ) {
         Ok(())
     } else {
@@ -335,7 +355,7 @@ fn kind_ok_generic(kind: &str) -> Result<(), String> {
 fn kind_ok(kind: &str) -> Result<(), String> {
     if matches!(
         kind,
-        "goal" | "date" | "task" | "idea" | "route" | "watch" | "ha" | "content" | "habit"
+        "goal" | "date" | "task" | "todo" | "idea" | "route" | "watch" | "ha" | "content" | "habit"
     ) {
         Ok(())
     } else {
@@ -525,6 +545,36 @@ fn task_reading(text: &str, data: &Path, today: NaiveDate) -> Result<AddPreview,
                 due.map(label_day).unwrap_or_else(|| "No date".into()),
             ),
             ("Status".into(), "Backlog".into()),
+        ],
+        note: None,
+        payload: Some(serde_json::to_value(payload).map_err(|e| e.to_string())?),
+    })
+}
+
+/// "add a to-do: call the dentist by Friday": the whole line is the title, "by <day>" sets the due date, and
+/// the Telegram reminder starts Off (it is switched on from the To-dos list).
+fn todo_reading(text: &str, today: NaiveDate) -> Result<AddPreview, String> {
+    let mut c = text.trim().trim_end_matches([':', '.']).chars();
+    let title = clean_title(
+        &c.next()
+            .map(|f| f.to_uppercase().collect::<String>() + c.as_str())
+            .unwrap_or_default(),
+    )?;
+    let due = due_in(text, today);
+    let payload = Payload::Todo {
+        title: title.clone(),
+        due: due.map(|d| d.format("%Y-%m-%d").to_string()),
+        nudge: false,
+    };
+    Ok(AddPreview {
+        title,
+        fields: vec![
+            ("List".into(), "To-dos".into()),
+            (
+                "Due".into(),
+                due.map(label_day).unwrap_or_else(|| "No date".into()),
+            ),
+            ("Telegram reminder".into(), "Off".into()),
         ],
         note: None,
         payload: Some(serde_json::to_value(payload).map_err(|e| e.to_string())?),
@@ -778,6 +828,7 @@ pub(crate) fn preview_in(
         "habit-done" => return habit_done_reading(&text, dirs, today),
         "goal" => goal_reading(&text)?,
         "task" => task_reading(&text, &dirs.data, today)?,
+        "todo" => todo_reading(&text, today)?,
         _ => idea_reading(&text, &dirs.data)?,
     };
     Ok(ParseResult::Preview { preview })
@@ -959,6 +1010,26 @@ fn apply(
                 format!("Added {} · {}", rec.title, rec.date),
             ))
         }
+        Payload::Todo { title, due, nudge } => {
+            let title = clean_title(title)?;
+            let id = super::followups::add_todo_in(
+                &dirs.amara(),
+                &title,
+                due.as_deref(),
+                *nudge,
+                day_of(&now),
+            )
+            .map_err(|e| super::followups::todo_error_copy(&e).to_string())?;
+            Ok((
+                Saved {
+                    id: new_id("todo"),
+                    title: title.clone(),
+                    also: also("Needs you today ›", "terrance", "needs-you"),
+                },
+                UndoRef::Todo { item_id: id },
+                format!("Added {title}"),
+            ))
+        }
         Payload::Task {
             title,
             venture,
@@ -1028,6 +1099,7 @@ fn payload_kind(p: &Payload) -> &'static str {
         Payload::Goal { .. } => "goal",
         Payload::Date { .. } => "date",
         Payload::Task { .. } => "task",
+        Payload::Todo { .. } => "todo",
         Payload::Idea { .. } => "idea",
         Payload::HabitDone { .. } => "habit-done",
     }
@@ -1086,6 +1158,11 @@ fn revert(u: &UndoRef, dirs: &Dirs) -> Result<(), String> {
             prev,
         } => super::habits::revert(dirs, habit_id, day, prev),
         UndoRef::Date { id } => life_dates::delete_in(&dirs.life(), id).map(|_| ()),
+        UndoRef::Todo { item_id } => {
+            super::followups::remove_todo_in(&dirs.amara(), *item_id).map_err(|e| {
+                super::followups::todo_error_copy(&e).to_string()
+            })
+        }
         UndoRef::Task { line } | UndoRef::Idea { line } => {
             let name = if matches!(u, UndoRef::Task { .. }) {
                 "TASKS.md"
@@ -1616,6 +1693,34 @@ const RULES: &[(&str, &[St])] = &[
             St::Opt(&["a ", "the "]),
             St::Lit(&["date", "deadline"]),
             St::Opt(&[" for"]),
+            St::Body,
+        ],
+    ),
+    // "add a to-do: X", "add a todo item to X", "add another to do for X"
+    (
+        "todo",
+        &[
+            St::Lead,
+            St::Please,
+            St::Lit(&["add "]),
+            St::Opt(&["a ", "the ", "another "]),
+            St::Opt(&["new "]),
+            St::Lit(&["to-do", "todo", "to do"]),
+            St::Opt(&[" item"]),
+            St::Opt(&[" to", " for", " that", " of"]),
+            St::Body,
+        ],
+    ),
+    // "add to my to-do list: X", "add onto the todo list X"
+    (
+        "todo",
+        &[
+            St::Lead,
+            St::Please,
+            St::Lit(&["add "]),
+            St::Opt(&["to ", "onto "]),
+            St::Opt(&["my ", "the "]),
+            St::Lit(&["to-do list", "todo list", "to do list"]),
             St::Body,
         ],
     ),
@@ -2395,5 +2500,93 @@ mod tests {
                 "{text:?}"
             );
         }
+    }
+    // ---- to-do kind (Lists store `~/.hermes/amara/open_items.json`) ----
+
+    fn amara_dir(d: &Dirs) -> PathBuf {
+        let a = d.amara();
+        std::fs::create_dir_all(&a).unwrap();
+        std::fs::set_permissions(&a, std::os::unix::fs::PermissionsExt::from_mode(0o700)).unwrap();
+        a
+    }
+
+    #[test]
+    fn todo_intent_rule_takes_explicit_phrasings_only() {
+        let hit = |t: &str| detect_add_intent(t).map(|i| (i.kind, i.text));
+        assert_eq!(
+            hit("add a to-do: call the dentist"),
+            Some(("todo", "call the dentist".into()))
+        );
+        assert_eq!(
+            hit("Amara, please add a todo item to renew the card."),
+            Some(("todo", "renew the card".into()))
+        );
+        assert_eq!(
+            hit("add to my to-do list: buy stamps"),
+            Some(("todo", "buy stamps".into()))
+        );
+        // The Enterprise task rule keeps its own phrasings.
+        assert_eq!(hit("add task order jars").map(|i| i.0), Some("task"));
+        for no in [
+            "add a to-do",
+            "what is on my to-do list?",
+            "I should add a to-do someday",
+            "todo list is long",
+        ] {
+            assert_eq!(hit(no), None, "{no}");
+        }
+    }
+
+    #[test]
+    fn todo_preview_reads_the_title_and_a_by_day_and_writes_nothing() {
+        let d = dirs("todop");
+        let p = preview("todo", "call the dentist by Friday", &d);
+        assert_eq!(p.title, "Call the dentist by Friday");
+        assert!(p.fields.contains(&("List".into(), "To-dos".into())));
+        assert!(p.fields.contains(&("Due".into(), "Fri, Nov 13".into())));
+        assert!(p.fields.contains(&("Telegram reminder".into(), "Off".into())));
+        assert!(!d.amara().exists());
+    }
+
+    #[test]
+    fn todo_save_writes_the_row_history_and_undo_removes_it() {
+        let d = dirs("todos");
+        let a = amara_dir(&d);
+        // A row Hermes wrote, with a field this app has never heard of, must come through untouched.
+        let theirs = serde_json::json!({"id": 4, "text": "Theirs", "last_nudged_at": "2026-11-10T09:00:00+09:00",
+            "source": "telegram", "future_field": {"a": [1, 2]}});
+        std::fs::write(a.join("open_items.json"), serde_json::to_string(&[theirs.clone()]).unwrap()).unwrap();
+        std::fs::set_permissions(a.join("open_items.json"), std::os::unix::fs::PermissionsExt::from_mode(0o600)).unwrap();
+        let p = preview("todo", "call the dentist by Friday", &d);
+        let t = now_jst();
+        let saved = save_in("todo", &p, Some("chat"), &d, t).unwrap();
+        assert_eq!(saved.title, "Call the dentist by Friday");
+        let rows: Vec<Value> =
+            serde_json::from_str(&std::fs::read_to_string(a.join("open_items.json")).unwrap()).unwrap();
+        assert_eq!(rows.len(), 2);
+        assert_eq!(rows[0], theirs);
+        let mine = &rows[1];
+        assert_eq!(mine["id"], 5);
+        assert_eq!(mine["text"], mine["title"]);
+        assert_eq!(mine["status"], "open");
+        assert_eq!(mine["source"], "app");
+        assert_eq!(mine["nudge"], false);
+        assert!(mine.get("last_nudged_at").is_none());
+        let hist = history_in("todo", &d).unwrap();
+        assert_eq!(hist.len(), 1);
+        assert_eq!(hist[0].via, "chat");
+        assert!(undo_in("todo", &saved.id, &d, t).unwrap());
+        let rows: Vec<Value> =
+            serde_json::from_str(&std::fs::read_to_string(a.join("open_items.json")).unwrap()).unwrap();
+        assert_eq!(rows, vec![theirs]);
+        assert!(history_in("todo", &d).unwrap().is_empty());
+    }
+
+    #[test]
+    fn todo_save_with_no_hermes_folder_fails_and_leaves_no_history() {
+        let d = dirs("todon");
+        let p = preview("todo", "call the dentist", &d);
+        assert!(save_in("todo", &p, None, &d, now_jst()).is_err());
+        assert!(history_in("todo", &d).unwrap().is_empty());
     }
 }

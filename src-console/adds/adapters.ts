@@ -7,10 +7,10 @@ import type { AddAdapter, AddPreview, HistoryItem, ParseResult, Saved } from "./
  * so commands.registered.test.ts stays green and nothing is saved anywhere. Sample adapters are mock mode only,
  * and everything they return is shown with "Sample data".
  */
-export type AddKind = "goal" | "date" | "task" | "idea";
+export type AddKind = "goal" | "date" | "task" | "todo" | "idea";
 
 /** The command each add will call. "life_date_upsert" is the name from HANDOFF-1111a; the rest are the Lead's call. */
-export const ADD_COMMANDS: Record<AddKind, string> = { goal: "goal add command", date: "life_date_upsert", task: "task add command", idea: "content idea command" };
+export const ADD_COMMANDS: Record<AddKind, string> = { goal: "goal add command", date: "life_date_upsert", task: "task add command", todo: "followups add command", idea: "content idea command" };
 
 const unwired = (kind: AddKind): AddAdapter => ({
   command: ADD_COMMANDS[kind], wired: false,
@@ -76,12 +76,14 @@ const HISTORY: Record<AddKind, HistoryItem[]> = {
   goal: [{ id: "h1", when: "Oct 26", text: "Made Asleep by 23:30 a habit", via: "Weekly review" }, { id: "h2", when: "Oct 12", text: "Paused Cold shower", via: "voice" }],
   date: [{ id: "h1", when: "Oct 20", text: "Added Residence card expires · Sep 14", via: "typed" }, { id: "h2", when: "Oct 3", text: "Moved Lease renewal to Apr 1", via: "chat" }],
   task: [{ id: "h1", when: "Oct 26", text: "Done: Send supplier the label proof", via: "typed" }, { id: "h2", when: "Oct 24", text: "Added Plan next quarter", via: "chat" }],
+  todo: [{ id: "h1", when: "Oct 25", text: "Added Renew the library card", via: "chat" }],
   idea: [{ id: "h1", when: "Oct 19", text: "Published Formula teaser", via: "typed" }, { id: "h2", when: "Oct 15", text: "Added Routine reel", via: "voice" }],
 };
 const ALSO: Record<AddKind, Saved["also"]> = {
   goal: { label: "Weekly review ›", link: { id: "life", view: "weekly-review" } },
   date: { label: "Needs you today ›", link: { id: "terrance", view: "needs-you" } },
   task: { label: "Needs you today ›", link: { id: "terrance", view: "needs-you" } },
+  todo: { label: "Needs you today ›", link: { id: "terrance", view: "needs-you" } },
   idea: undefined,
 };
 
@@ -152,7 +154,7 @@ export function addAdapter(kind: AddKind, now: () => Date = () => new Date()): A
   }
   let a = samples.get(kind);
   if (!a) {
-    const parse = kind === "date" ? (t: string) => parseDateSample(t, now()) : kind === "task" ? parseTaskSample : kind === "idea" ? parseIdeaSample : parseGoalSample;
+    const parse = kind === "date" ? (t: string) => parseDateSample(t, now()) : kind === "task" || kind === "todo" ? parseTaskSample : kind === "idea" ? parseIdeaSample : parseGoalSample;
     a = sampleAdd(kind, parse);
     samples.set(kind, a);
   }

@@ -411,6 +411,64 @@
   {
    "text": "mark the",
    "intent": null
+  },
+  {
+   "text": "add a to-do: call the dentist",
+   "intent": {
+    "kind": "todo",
+    "text": "call the dentist"
+   }
+  },
+  {
+   "text": "Amara, please add a todo item to renew the library card.",
+   "intent": {
+    "kind": "todo",
+    "text": "renew the library card"
+   }
+  },
+  {
+   "text": "add another to do for Friday: book the sample dentist",
+   "intent": {
+    "kind": "todo",
+    "text": "Friday: book the sample dentist"
+   }
+  },
+  {
+   "text": "add to my to-do list: buy stamps",
+   "intent": {
+    "kind": "todo",
+    "text": "buy stamps"
+   }
+  },
+  {
+   "text": "Add onto the todo list pick up the parcel",
+   "intent": {
+    "kind": "todo",
+    "text": "pick up the parcel"
+   }
+  },
+  {
+   "text": "add a task to-do order jars",
+   "intent": {
+    "kind": "task",
+    "text": "to-do order jars"
+   }
+  },
+  {
+   "text": "what is on my to-do list?",
+   "intent": null
+  },
+  {
+   "text": "add a to-do",
+   "intent": null
+  },
+  {
+   "text": "I should add a to-do someday",
+   "intent": null
+  },
+  {
+   "text": "todo list is long",
+   "intent": null
   }
  ],
  "turns": [

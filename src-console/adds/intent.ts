@@ -15,6 +15,9 @@ const RULES: { kind: AddKind; re: RegExp }[] = [
   { kind: "goal", re: new RegExp(`^${LEAD}add (?:a |the )?(?:new )?(?:goal|habit)(?: to| that| of| for)?${BODY}`, "i") },
   { kind: "date", re: new RegExp(`^${LEAD}remind me (?:on|by)${BODY}`, "i") },
   { kind: "date", re: new RegExp(`^${LEAD}add (?:a |the )?(?:date|deadline)(?: for)?${BODY}`, "i") },
+  // "add a to-do: X", "add another todo item to X", "add to my to-do list: X"
+  { kind: "todo", re: new RegExp(`^${LEAD}add (?:a |the |another )?(?:new )?(?:to-do|todo|to do)(?: item)?(?: to| for| that| of)?${BODY}`, "i") },
+  { kind: "todo", re: new RegExp(`^${LEAD}add (?:to |onto )?(?:my |the )?(?:to-do list|todo list|to do list)${BODY}`, "i") },
   { kind: "task", re: new RegExp(`^${LEAD}add (?:a |the )?(?:enterprise )?task(?: to| for)?${BODY}`, "i") },
   { kind: "idea", re: new RegExp(`^${LEAD}(?:add (?:a |the )?)?content idea(?: for)?${BODY}`, "i") },
 ];
@@ -44,7 +47,7 @@ export function habitDoneText(base: boolean, body: string): string | null {
   return `${done ? "done" : "not"} ${day} ${s}`;
 }
 
-/** Explicit phrasings only. "add a goal …", "remind me on <date> …", "add task …", "content idea: …". */
+/** Explicit phrasings only. "add a goal …", "add a to-do: …", "remind me on <date> …", "add task …", "content idea: …". */
 export function detectAddIntent(input: string): AddIntent | null {
   const t = input.trim().replace(/\s+/g, " ");
   if (t.length > 500) return null;
