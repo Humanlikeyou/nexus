@@ -22,20 +22,6 @@ export function Heatmap({ days, label }: { days: DayMark[]; label: string }) {
   return <span className="gl-heat" role="img" aria-label={aria}>{cells.map((m, i) => <i key={i} data-m={m} data-today={i === cells.length - 1 || undefined} />)}</span>;
 }
 
-/** "Today" strip: each habit's mark for today, counted from its source (no hand ticks). */
-export function TodayStrip({ habits }: { habits: Habit[] }) {
-  if (!habits.length) return null;
-  return (
-    <ul className="gl-today" aria-label="Habits today">
-      {habits.map((h) => {
-        const t = h.days.length ? h.days[h.days.length - 1] : "none";
-        const text = t === "met" ? "Done today" : t === "nearly" ? "Nearly" : t === "missed" ? "Not today" : "Waiting for data";
-        return <li key={h.id} className="gl-today__item" data-m={t}><span className="gl-today__dot" aria-hidden="true" /><span>{h.title}</span><small>{text}</small></li>;
-      })}
-    </ul>
-  );
-}
-
 export function HabitRow({ h }: { h: Habit }) {
   const s = streakOf(h.days);
   const known = hasData(h.days);

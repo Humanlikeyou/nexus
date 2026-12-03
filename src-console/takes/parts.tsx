@@ -39,14 +39,6 @@ export function AnswerDots({ days, label }: { days: Array<AnswerState | "detecte
   );
 }
 
-export function DotsLegend() {
-  return (
-    <div className="t-legend" aria-hidden="true">
-      <span><i data-s="d" />done by you</span><span><i data-s="a" />detected</span><span><i data-s="s" />skipped</span><span><i data-s="n" />not today</span><span><i data-s="u" />unknown</span>
-    </div>
-  );
-}
-
 export function Nums({ rows }: { rows: Array<{ label: ReactNode; value: ReactNode; note: ReactNode }> }) {
   return <dl className="t-num">{rows.map((r, i) => <Fragment key={i}><dt>{r.label}</dt><dd className="t-num__v">{r.value}</dd><dd className="t-num__n">{r.note}</dd></Fragment>)}</dl>;
 }

@@ -8,7 +8,6 @@ import { Badge, Button, PageHero, SegmentedControl } from "../ui";
 import { AmaraTake } from "../amaraTake/AmaraTakeCard";
 import type { Route } from "../app/routes";
 import { LinkButton } from "../adds/Composer";
-import { monotonePath } from "../ui/charts/chartMath";
 import { ReadinessDrivers } from "./mindbody3d/ReadinessGfx";
 import "./MindBodyScreen.css";
 
@@ -103,49 +102,6 @@ function Gridlines() {
   return <g className="mind-body__grid" aria-hidden="true">{[0, 1, 2, 3].map((i) => { const y = CHART_TOP + i * ((CHART_BASE - CHART_TOP) / 3); return <line key={i} x1={0} x2={CHART_W} y1={y} y2={y} />; })}</g>;
 }
 
-export function LineChart({ points, label, variant }: { points: NoopMetricPoint[]; label: string; variant: "hrv" | "load" }) {
-  const vals = points.filter((p): p is { day: string; value: number } => typeof p.value === "number");
-  if (vals.length < 2) return <ChartBox state="empty" label={label} />;
-  const y = scale(vals.map((p) => p.value), CHART_TOP, CHART_BASE);
-  const x = (i: number) => (i / (vals.length - 1)) * CHART_W;
-  const d = vals.map((p, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(p.value).toFixed(1)}`).join(" ");
-  return (
-    <ChartBox state="ready" label={label}>
-      <svg viewBox={`0 0 ${CHART_W} ${CHART_H}`} role="img" aria-label={`${label}, ${vals.length} days`} preserveAspectRatio="none">
-        <Gridlines />
-        <path d={`${d} L${CHART_W},${CHART_BASE} L0,${CHART_BASE} Z`} className="mind-body__area" />
-        <path d={d} className="mind-body__line" data-series={variant} fill="none" />
-      </svg>
-    </ChartBox>
-  );
-}
-
-const BAR_GAP = 2;
-
-export function StrainBars({ points }: { points: NoopMetricPoint[] }) {
-  const vals = [...points].sort((a, b) => a.day.localeCompare(b.day)).slice(-28);
-  const nums = vals.map((p) => p.value).filter((v): v is number => typeof v === "number");
-  if (nums.length < 2) return <ChartBox state="empty" label="Strain" />;
-  const max = Math.max(...nums, 1);
-  // The first bar starts on the left edge and the last ends on the right edge.
-  const step = (CHART_W + BAR_GAP) / vals.length;
-  const bw = step - BAR_GAP;
-  // 7-day vs 28-day rolling average load (copper comparison line).
-  const avg = (i: number, w: number) => { const xs = vals.slice(Math.max(0, i - w + 1), i + 1).map((p) => p.value).filter((v): v is number => typeof v === "number"); return xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0; };
-  const yOf = (v: number) => CHART_BASE - (v / max) * (CHART_BASE - CHART_TOP);
-  // design-1110c C1: the load lines are monotone curves, so they never overshoot a day.
-  const line = (w: number) => monotonePath(vals.map((_, i) => [step * i + bw / 2, yOf(avg(i, w))] as const));
-  return (
-    <ChartBox state="ready" label="Strain">
-      <svg viewBox={`0 0 ${CHART_W} ${CHART_H}`} role="img" aria-label={`Daily strain with 7 and 28 day load, ${nums.length} days`} preserveAspectRatio="none">
-        <Gridlines />
-        {vals.map((p, i) => typeof p.value === "number" && <rect key={p.day} className="mind-body__bar" rx={1.5} x={step * i} width={bw} y={yOf(p.value)} height={CHART_BASE - yOf(p.value)} />)}
-        <path d={line(7)} className="mind-body__line" data-series="load" fill="none" />
-        <path d={line(28)} className="mind-body__line" data-series="baseline" fill="none" />
-      </svg>
-    </ChartBox>
-  );
-}
 
 export function ScatterChart({ points, label, xUnit }: { points: DriverPoint[]; label: string; xUnit: string }) {
   if (points.length === 0) return <ChartBox state="empty" label={label} />;

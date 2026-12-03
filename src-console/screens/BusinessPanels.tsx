@@ -68,13 +68,6 @@ export function waitingDecisions(adapter: BusinessAdapter) {
   return { open, tax, n: open.length + tax.length, unwired, sample };
 }
 
-/** `onOpen(itemId)` carries the one waiting item so Decisions opens on it; with several waiting it opens the page. */
-export function DecisionsCard({ adapter, onOpen }: { adapter: BusinessAdapter; onOpen?: (itemId?: string) => void }) {
-  const w = waitingDecisions(adapter);
-  const line = w.unwired ? "Funding votes and tax flags from the ledger appear here." : w.n === 0 ? "Nothing is waiting for a decision." : [...w.open.map((v) => `${v.requester} ${v.purpose.replace(/ \(.*\)$/, "").toLowerCase()} vote`), ...w.tax.map((t) => `tax flag: ${t.label.charAt(0).toLowerCase()}${t.label.slice(1)}`)].join(" · ");
-  return <LinkCard title={w.unwired ? "Decisions" : `Decisions · ${w.n} waiting`} line={line} open="Open Decisions ›" onOpen={onOpen ? () => onOpen(w.n === 1 ? (w.open[0]?.id ?? w.tax[0]?.id) : undefined) : undefined} tag={w.unwired ? <DataTag kind="wire" /> : w.sample ? <DataTag kind="sample" /> : null} />;
-}
-
 /** Enterprise › Overview, the start page (decision 0045 item 8): what this is, three actions, each venture's month, what needs your call.
  *  Trading appears once, as one line pointing at its full card in Ventures (it used to be a tile, a cell and a card). */
 export function BusinessOverview({ data, adapter = businessAdapter(data), onOpenVenture, onView, work, writes = ledgerWrites() }: { data: SystemSnapshot; adapter?: BusinessAdapter; onOpenVenture: (id: string) => void; onView?: (view: string) => void; work: React.ReactNode; writes?: LedgerWrites | null }) {

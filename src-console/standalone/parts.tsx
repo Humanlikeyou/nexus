@@ -35,7 +35,6 @@ export function ServiceStatus({ state }: { state: ServiceState }) {
   const kind = state === "healthy" ? "ok" : state === "degraded" ? "wait" : state === "failed" ? "fail" : "off";
   return <StatusText kind={kind}>{SERVICE_WORD[state]}</StatusText>;
 }
-export const serviceWord = (s: ServiceState) => SERVICE_WORD[s];
 
 /** `**bold**` in sample copy. */
 export function Rich({ text }: { text: string }) {

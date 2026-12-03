@@ -55,15 +55,3 @@ export function FollowUpBlock({ o, sample, onAction }: { o: TypeOutcome; sample:
     </section>
   );
 }
-
-/** One type's result as a small card (Patterns › Follow-through list, the verdict board). */
-export function OutcomeMini({ o }: { o: TypeOutcome }) {
-  return (
-    <div className="t-mini">
-      <VerdictChip v={o.verdict} />
-      <h4>{o.title} · {o.window}</h4>
-      <p><Rich text={o.headline} /> <Rich text={o.sentence} /></p>
-      <Nums rows={o.stats.map((s) => ({ label: s.label, value: s.mean, note: `${s.n} ${s.unit}` }))} />
-    </div>
-  );
-}

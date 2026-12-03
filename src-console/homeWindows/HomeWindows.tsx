@@ -1,5 +1,5 @@
 /** design-1111w: Jarvis windows stage on Home. Windows stay dark in both themes. */
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { AmaraLens } from "../components/AmaraLens/AmaraLens";
 import type { AmaraVoiceState } from "../hooks/useAmaraVoice";
 import { sampleAdaptersEnabled } from "../lib/sampleAdapters";
@@ -318,8 +318,4 @@ export function HomeWindowsStage({ onAsk, onOpen, ask, onOpenChat }: { onAsk?: (
 
 export function landingInert(phase: StagePhase): boolean {
   return phase === "entering" || phase === "windows" || phase === "closing";
-}
-
-export function HomeShell({ children, hidden }: { children: ReactNode; hidden: boolean }) {
-  return <div inert={hidden || undefined} aria-hidden={hidden || undefined}>{children}</div>;
 }

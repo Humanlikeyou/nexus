@@ -1,12 +1,6 @@
 /* Goals page (design-1112g). Existing tokens only; hairlines are inset shadows, never borders. */
 .gl-note { margin: 0; font-size: 11px; line-height: 1.45; color: var(--label-secondary); }
 .gl-vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.gl-today { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--space-2); }
-.gl-today__item { display: inline-flex; align-items: center; gap: var(--space-2); padding: var(--space-1) var(--space-3); border-radius: var(--radius-pill); box-shadow: inset 0 0 0 1px var(--separator); font-size: 13px; color: var(--label); }
-.gl-today__item small { font-size: 11px; color: var(--label-secondary); }
-.gl-today__dot { width: 8px; height: 8px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--label-secondary); }
-.gl-today__item[data-m="met"] .gl-today__dot { background: var(--tone-accent-text); box-shadow: none; }
-.gl-today__item[data-m="nearly"] .gl-today__dot { background: linear-gradient(90deg, var(--tone-accent-text) 50%, transparent 50%); }
 .gl-habit { display: grid; gap: var(--space-2); padding: var(--space-3) 0; box-shadow: 0 1px 0 var(--separator); }
 .gl-habit:last-of-type { box-shadow: none; }
 .gl-habit__head { display: flex; justify-content: space-between; gap: var(--space-4); align-items: flex-start; font-size: 13px; color: var(--label); }
