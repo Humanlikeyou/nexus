@@ -517,6 +517,8 @@ export const commands = {
 	noopSessionHrv: (start: string, end: string, options?: InvokeOptions) => __TAURI_INVOKE<SessionHrv_Serialize>("noop_session_hrv", { start, end }, options),
 	noopRrStatus: (options?: InvokeOptions) => __TAURI_INVOKE<RrStatus_Serialize>("noop_rr_status", undefined, options),
 	noopRrRecent: (minutes: number | null, options?: InvokeOptions) => __TAURI_INVOKE<RrRecent_Serialize>("noop_rr_recent", { minutes }, options),
+	/**  Last night's experimental rhythm picture (see the module notes). Never a diagnosis. */
+	noopRhythmNight: (options?: InvokeOptions) => __TAURI_INVOKE<RhythmNight_Serialize>("noop_rhythm_night", undefined, options),
 	/**
 	 *  Import all NOOP history into Amara's own store (`<data>/health/whoop.sqlite`), then NOOP's non-secret
 	 *  settings and Lucid log. Click-only, behind the native approval dialog. The NOOP store is only read.
@@ -6770,6 +6772,11 @@ export type PlannedAction_Serialize = {
 	done: boolean,
 };
 
+export type PoincarePoint = {
+	x: number | null,
+	y: number | null,
+};
+
 export type Pointer = Pointer_Serialize | Pointer_Deserialize;
 
 export type Pointer_Deserialize = {
@@ -7468,6 +7475,104 @@ export type Review_Serialize = {
 	 *  (`experiments::results_for_review`: also carries results from earlier weeks that no stored review listed yet); empty when none. Filled by `read_in`, not `build`.
 	 */
 	experiments: ExperimentResult_Serialize[],
+};
+
+export type RhythmNight = RhythmNight_Serialize | RhythmNight_Deserialize;
+
+export type RhythmNight_Deserialize = {
+	/**  `ready` (at least one readable window), `empty` (a night, nothing readable), `no_night`, `no_store`. */
+	state: string,
+	nightStart?: number | null,
+	nightEnd?: number | null,
+	/**  NOOP's night roll-up label (`unreadable` when nothing was readable). */
+	overall: string,
+	readableWindows: number,
+	steadyWindows: number,
+	occasionalWindows: number,
+	variedWindows: number,
+	variationRecurred: boolean,
+	/**  The window the stats describe: the first varied one, else the first with some variation, else the first readable. */
+	headline?: RhythmWindow_Deserialize | null,
+	windows: RhythmWindow_Deserialize[],
+	poincare: PoincarePoint[],
+	/**  Points in the full scatter before thinning. */
+	poincareTotal: number,
+	/**  Session-HRV RMSSD over the whole night (`noop_rr` filter), when there are accepted pairs. */
+	rmssdMs?: number | null,
+	/**  Share of the night's minutes that hold beats, 0–100. */
+	coveragePct: number | null,
+	beats: number,
+	/**  True when the row cap cut the read short. */
+	truncated: boolean,
+	/**  `gatheringData`, `deviceNoMotion` or `deviceBanksBeats` when nothing was readable (NOOP #1360). */
+	emptyReason?: string | null,
+	source: string,
+	method: string,
+};
+
+export type RhythmNight_Serialize = {
+	/**  `ready` (at least one readable window), `empty` (a night, nothing readable), `no_night`, `no_store`. */
+	state: string,
+	nightStart: number | null,
+	nightEnd: number | null,
+	/**  NOOP's night roll-up label (`unreadable` when nothing was readable). */
+	overall: string,
+	readableWindows: number,
+	steadyWindows: number,
+	occasionalWindows: number,
+	variedWindows: number,
+	variationRecurred: boolean,
+	/**  The window the stats describe: the first varied one, else the first with some variation, else the first readable. */
+	headline: RhythmWindow_Serialize | null,
+	windows: RhythmWindow_Serialize[],
+	poincare: PoincarePoint[],
+	/**  Points in the full scatter before thinning. */
+	poincareTotal: number,
+	/**  Session-HRV RMSSD over the whole night (`noop_rr` filter), when there are accepted pairs. */
+	rmssdMs: number | null,
+	/**  Share of the night's minutes that hold beats, 0–100. */
+	coveragePct: number | null,
+	beats: number,
+	/**  True when the row cap cut the read short. */
+	truncated: boolean,
+	/**  `gatheringData`, `deviceNoMotion` or `deviceBanksBeats` when nothing was readable (NOOP #1360). */
+	emptyReason: string | null,
+	source: string,
+	method: string,
+};
+
+export type RhythmWindow = RhythmWindow_Serialize | RhythmWindow_Deserialize;
+
+export type RhythmWindow_Deserialize = {
+	start: number,
+	end: number,
+	/**  `steady`, `occasionalEctopy`, `varied` or `unreadable` (NOOP's neutral labels). */
+	label: string,
+	sd1?: number | null,
+	sd2?: number | null,
+	sd1sd2?: number | null,
+	normRmssd?: number | null,
+	turningPointRate?: number | null,
+	ectopicFraction?: number | null,
+	nBeats: number,
+	/**  `calibrating`, `building` or `solid`. */
+	confidence: string,
+};
+
+export type RhythmWindow_Serialize = {
+	start: number,
+	end: number,
+	/**  `steady`, `occasionalEctopy`, `varied` or `unreadable` (NOOP's neutral labels). */
+	label: string,
+	sd1: number | null,
+	sd2: number | null,
+	sd1sd2: number | null,
+	normRmssd: number | null,
+	turningPointRate: number | null,
+	ectopicFraction: number | null,
+	nBeats: number,
+	/**  `calibrating`, `building` or `solid`. */
+	confidence: string,
 };
 
 export type Roadmap = Roadmap_Serialize | Roadmap_Deserialize;

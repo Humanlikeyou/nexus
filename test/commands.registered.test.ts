@@ -272,6 +272,14 @@ describe("Tauri command registry", () => {
     for (const name of names.filter((n: string) => n.startsWith("noop_timeline"))) expect(name).not.toMatch(/write|delete|set|add/);
   });
 
+  it("the Rhythm night reader is registered (read-only, no verdict or alert command next to it)", async () => {
+    const { readFileSync } = await import("node:fs");
+    const lib = readFileSync(new URL("../src-tauri/src/lib.rs", import.meta.url), "utf8");
+    const names = registeredCommands(lib).map((c: { name: string }) => c.name);
+    expect(names).toContain("noop_rhythm_night");
+    for (const name of names.filter((n: string) => n.startsWith("noop_rhythm"))) expect(name).not.toMatch(/write|delete|notify|alert|diagnos/);
+  });
+
   it("every frontend invoke/read names a registered command", async () => {
     const inv = (await inventory()) as Inventory;
     expect(inv.commands.length).toBeGreaterThan(100);

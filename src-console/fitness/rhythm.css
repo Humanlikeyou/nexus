@@ -1,0 +1,12 @@
+/* Fitness › Body › Health monitor › Rhythm, last night. hx- classes only, existing tokens only, neutral colours (no alarm red), no ring. */
+.hx-rhythm { display: grid; gap: var(--space-2); margin-top: var(--space-4); padding-top: var(--space-4); border-top: 1px solid var(--separator); }
+.hx-rhythm__h { margin: 0; color: var(--label); font: 600 var(--text-callout)/var(--lh-callout) var(--font-text); }
+.hx-rhythm__chip { justify-self: start; padding: var(--space-1) var(--space-3); border-radius: 999px; border: 1px solid color-mix(in srgb, var(--data-hrv) 34%, transparent); background: color-mix(in srgb, var(--data-hrv) 14%, transparent); color: var(--label); font: 500 var(--text-subheadline)/var(--lh-subheadline) var(--font-text); }
+.hx-rhythm__row { display: grid; grid-template-columns: minmax(180px, 260px) minmax(0, 1fr); gap: var(--space-5); align-items: start; }
+@media (max-width: 720px) { .hx-rhythm__row { grid-template-columns: 1fr; } }
+.hx-rhythm__plot { margin: 0; display: grid; gap: var(--space-2); }
+.hx-rhythm__plot svg { display: block; width: 100%; aspect-ratio: 1; border-radius: var(--radius-sm); background: color-mix(in srgb, var(--label) 4%, transparent); }
+.hx-rhythm__diag { stroke: var(--separator-strong); stroke-width: 0.4; }
+.hx-rhythm__dot { fill: var(--data-hrv); opacity: .55; }
+.hx-rhythm__stats { align-content: start; }
+.hx-rhythm__note { margin-top: var(--space-3); }

@@ -266,7 +266,7 @@ pub(crate) fn rr_status_in(conn: &Connection, device: &str) -> RrStatus {
     }
 }
 
-fn with_store<T>(f: impl FnOnce(&Connection, &str) -> T, missing: T) -> T {
+pub(crate) fn with_store<T>(f: impl FnOnce(&Connection, &str) -> T, missing: T) -> T {
     // Tests never open the real NOOP store (personal health data); they use in-memory stores.
     if cfg!(test) {
         return missing;

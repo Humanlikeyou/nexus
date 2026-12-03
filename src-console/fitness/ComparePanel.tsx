@@ -1,9 +1,8 @@
 import { useState } from "react";
 import { commands as bound } from "../bindings.gen";
-import type { RrRecent_Serialize, RrStatus_Serialize, StoreSummary } from "../bindings.gen";
-import { tachogram } from "./rhythmModel";
+import type { StoreSummary } from "../bindings.gen";
 import "./health2.css";
-import { Badge, Card, Figure, Figures, SegmentedControl, Select, Toggle } from "../ui";
+import { Badge, Card, SegmentedControl, Select, Toggle } from "../ui";
 import type { NoopMetricKey } from "../types";
 import { failureState, loadTrends, useLoad, type Load } from "./noopData";
 import { PanelState } from "./PanelState";
@@ -13,7 +12,7 @@ import { METRICS, METRIC_BY_KEY, RANGES, endDay, windowSeries, type RangeValue }
 
 const OPTS = METRICS.map((m) => ({ value: m.key, label: m.label }));
 
-/** Fitness › Compare (NOOP › Insights › Compare + Rhythm summary). */
+/** Fitness › Insights › Trends › Compare two (NOOP › Insights › Compare): the overlay only; Rhythm is on Body › Health monitor. */
 export function ComparePanel() {
   const [load, retry] = useLoad(loadTrends, "compare");
   const [a, setA] = useState<NoopMetricKey>("sleep_total_min");
@@ -46,34 +45,14 @@ export function ComparePanel() {
           </>}
         </>}
       </Card>
-      <RhythmCard />
     </div>
   );
 }
 
 async function readOr<T>(f: () => Promise<T>): Promise<Load<T>> { try { return { state: "live", value: await f() }; } catch (e) { return { state: failureState(e) }; } }
 
-/** NOOP › Insights › Rhythm: beat-to-beat (R-R) data status, and the newest five minutes beat by beat. */
-export function RhythmCard() {
-  const [load, retry] = useLoad(() => readOr(() => bound.noopRrStatus()), "rr");
-  const [recent] = useLoad(() => readOr(() => bound.noopRrRecent(5)), "rr-recent");
-  const s: RrStatus_Serialize | null = load.state === "live" ? load.value : null;
-  const r: RrRecent_Serialize | null = recent.state === "live" ? recent.value : null;
-  const t = r ? tachogram(r.beats) : null;
-  return (
-    <Card title="Rhythm (beat to beat)" accessory={s ? <Badge tone={s.available ? "success" : "neutral"}>{s.available ? "Has beats" : "No beats yet"}</Badge> : undefined}>
-      {!s && <PanelState load={load} what="beat-to-beat data" emptyHint="Beat-to-beat data comes from the strap." onRetry={retry} />}
-      {s && <Figures className="fx-figures"><Figure label="Beats in the last 24 h" value={s.beatsLast24h.toLocaleString("en-US")} /><Figure label="Newest beat" value={s.newestRrAt ? new Date(s.newestRrAt).toLocaleString("en-GB", { timeZone: "Asia/Tokyo", dateStyle: "medium", timeStyle: "short" }) + " JST" : "—"} /><Figure label="From" value={s.source} /></Figures>}
-      {s && t && r && <figure className="hx-tacho">
-        <svg viewBox="0 0 100 55" preserveAspectRatio="none" role="img" aria-label={`Beat-to-beat intervals, ${t.n} beats over the last ${t.minutes} minutes before the newest beat, ${t.lo} to ${t.hi} ms, about ${t.bpm} bpm${r.rmssdMs != null ? `, RMSSD ${Math.round(r.rmssdMs)} ms` : ""}`}>
-          <polyline className="hx-tacho__line" points={t.points} />
-        </svg>
-        <figcaption className="fx-muted">Each point is one heartbeat interval: {t.lo}–{t.hi} ms over {t.minutes} min, about {t.bpm} bpm{r.rmssdMs != null ? ` · RMSSD ${Math.round(r.rmssdMs)} ms` : ""}.</figcaption>
-      </figure>}
-      {s && r && !t && <p className="fx-muted">No beats to draw yet: the newest five minutes hold fewer than two clean intervals.</p>}
-    </Card>
-  );
-}
+/** The Rhythm card lives on Fitness › Body › Health monitor only (RhythmCard.tsx); re-exported for existing imports. */
+export { RhythmCard } from "./RhythmCard";
 
 const SOURCE_OF: Array<[RegExp, string]> = [[/^(hrSample|rrInterval|gravity|raw|battery|skin|spo2|temp|imu|event)/i, "WHOOP strap"], [/^(lab|lift)/i, "Lab Book and lifting"], [/^(journal)/i, "Journal"], [/^(workout)/i, "Workouts"], [/^(sleep|daily|metric|cycle|recovery)/i, "NOOP scoring"]];
 export const sourceOf = (table: string) => SOURCE_OF.find(([re]) => re.test(table))?.[1] ?? "Other";

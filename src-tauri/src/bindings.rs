@@ -389,6 +389,7 @@ pub(crate) fn builder() -> Builder<tauri::Wry> {
             crate::commands::noop_rr::noop_session_hrv,
             crate::commands::noop_rr::noop_rr_status,
             crate::commands::noop_rr::noop_rr_recent,
+            crate::commands::noop_rhythm::noop_rhythm_night,
             crate::commands::whoop::noop_import_history,
             crate::commands::whoop::noop_import_last,
             crate::commands::whoop::score::whoop_score_status,

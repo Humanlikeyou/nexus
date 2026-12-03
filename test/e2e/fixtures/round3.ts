@@ -26,6 +26,7 @@ export const R3_DATA = {
   noop_metric_catalog: ["recovery", "avgHrv", "restingHr", "totalSleepMin", "strain", "steps"].map((k) => ({ key: k, source: "daily", count: 120, lastDay: "2026-12-02" })).concat(["fitness_age", "vo2max_est", "vitality"].map((k) => ({ key: k, source: "series", count: 60, lastDay: "2026-12-02" }))),
   noop_metric_any: series(90, (i) => 60 + 15 * Math.sin(i / 6)),
   noop_rr_status: { available: true, newestRrAt: "2026-10-28T05:00:00Z", beatsLast24h: 41250, source: "noop" },
+  noop_rhythm_night: { state: "no_night", nightStart: null, nightEnd: null, overall: "unreadable", readableWindows: 0, steadyWindows: 0, occasionalWindows: 0, variedWindows: 0, variationRecurred: false, headline: null, windows: [], poincare: [], poincareTotal: 0, rmssdMs: null, coveragePct: 0, beats: 0, truncated: false, emptyReason: null, source: "noop", method: "rhythm-v1" },
   noop_store_summary: { owner: "noop", bytes: 2.4e9, tables: [{ name: "hrSample", rows: 7_100_000 }, { name: "rrInterval", rows: 3_200_000 }, { name: "dailyMetric", rows: 900 }, { name: "workout", rows: 310 }, { name: "journal", rows: 420 }] },
   noop_fused_day: [{ table: "hrSample", deviceId: "my-whoop", rows: 41200 }, { table: "dailyMetric", deviceId: "my-whoop-noop", rows: 1 }, { table: "journal", deviceId: "noop-journal", rows: 3 }],
   noop_settings: { "profile.heightCm": 172, "profile.weightKg": 70, "units.metric": true, "notif.masterEnabled": false, "sleep.targetMin": 480 },
