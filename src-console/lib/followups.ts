@@ -51,9 +51,9 @@ export function dueState(due: string | null, today: string): DueState {
   return (due as string) < today ? "overdue" : "later";
 }
 
-export type ItemDraft = { text: string; due: string; next: string };
+export type ItemDraft = { text: string; due: string; next: string; nudge: boolean };
 
-export const draftFrom = (item: FollowupItem): ItemDraft => ({ text: item.text, due: item.due ?? "", next: item.next ?? "" });
+export const draftFrom = (item: FollowupItem): ItemDraft => ({ text: item.text, due: item.due ?? "", next: item.next ?? "", nudge: item.nudge });
 
 /** Only what the person changed, so a field Amara updated meanwhile isn't overwritten. */
 export function itemPatch(base: FollowupItem, draft: ItemDraft): FollowupItemPatch {
@@ -64,6 +64,7 @@ export function itemPatch(base: FollowupItem, draft: ItemDraft): FollowupItemPat
   if (text !== start.text) patch.text = text;
   if (draft.due !== start.due) patch.due = draft.due || null;
   if (next !== start.next) patch.next = next || null;
+  if (draft.nudge !== start.nudge) patch.nudge = draft.nudge;
   return patch;
 }
 
@@ -71,6 +72,24 @@ export function itemPatch(base: FollowupItem, draft: ItemDraft): FollowupItemPat
 export function changedBySave(sent: { text?: string; next?: string | null }, saved: FollowupItem) {
   if (sent.text !== undefined && sent.text !== saved.text) return true;
   return sent.next !== undefined && (sent.next || null) !== saved.next;
+}
+
+/** "Nov 4" for an RFC 3339 instant or a plain day, read in Japan time (where Telegram Amara runs). Null if it isn't a date. */
+export function nudgedDay(item: Pick<FollowupItem, "lastNudgedAt" | "lastNudged">): string | null {
+  const at = item.lastNudgedAt ?? item.lastNudged;
+  if (!at) return null;
+  if (ISO_DAY.test(at)) return dayLabel(at);
+  const when = new Date(at);
+  return Number.isNaN(when.getTime()) ? null : when.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "Asia/Tokyo" });
+}
+
+/** What the app itself says after an add. Built from what was saved, never worded by a model. */
+export function addedAck(saved: Pick<FollowupItem, "text" | "due" | "nudge">, telegramOn: boolean | null): string {
+  const parts = [`Added “${saved.text}”.`];
+  if (saved.due) parts.push(`Due ${dayLabel(saved.due)}.`);
+  parts.push(saved.nudge ? "Telegram Amara will remind you about it." : "No Telegram reminder.");
+  if (saved.nudge && telegramOn === false) parts.push("Reminders from Telegram Amara are off in Settings, so none will come until you turn them on.");
+  return parts.join(" ");
 }
 
 export const CLEANED_NOTE = "Saved. Some of the text was cleaned up for safety, so it may look different from what you typed.";

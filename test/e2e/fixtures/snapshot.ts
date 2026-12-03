@@ -86,12 +86,12 @@ export const HA_ENTITIES = [
 ];
 
 /** Amara's follow-up lists (commands/followups.rs). Sample data only. */
-const followup = (id: number, text: string, o: Record<string, unknown> = {}) => ({ id, text, added: "2026-10-20", due: null, next: null, notes: [], lastNudged: null, done: null, ...o });
+const followup = (id: number, text: string, o: Record<string, unknown> = {}) => ({ id, text, added: "2026-10-20", due: null, next: null, notes: [], lastNudged: null, done: null, status: "open", nudge: false, lastNudgedAt: null, source: "app", createdAt: null, ...o });
 export const FOLLOWUPS = {
   open: [
     followup(1, "Send the release notes draft", { due: "2026-10-25", next: "Ask for a second read first" }),
     followup(2, "Book the sample dentist appointment", { due: "2026-10-28" }),
-    followup(3, "Renew the library card", { due: "2026-11-12", next: "Find the old card", notes: ["Branch closes early on Fridays"] }),
+    followup(3, "Renew the library card", { due: "2026-11-12", next: "Find the old card", notes: ["Branch closes early on Fridays"], nudge: true, lastNudgedAt: "2026-11-04T09:00:12+09:00" }),
     followup(4, "Pick a date for the sample dinner"),
   ],
   recentlyDone: [

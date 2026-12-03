@@ -104,7 +104,7 @@ test.describe("Today › Lists", () => {
     await expect(field.getByLabel("Text")).toHaveValue("Still wanted");
     await field.getByRole("button", { name: "Save as new item" }).click();
     await expect(field.getByLabel("Text")).toHaveCount(0);
-    expect(await callsOf(page, "followups_add_item")).toEqual([{ text: "Still wanted", due: "2026-10-25", next: "Ask for a second read first" }]);
+    expect(await callsOf(page, "followups_add_item")).toEqual([{ text: "Still wanted", due: "2026-10-25", next: "Ask for a second read first", nudge: false }]);
   });
 
   test("malformed file: plain message, no code, no empty state, Try again recovers", async ({ page, theme, consoleErrors }) => {
@@ -148,8 +148,24 @@ test.describe("Today › Lists", () => {
     await expect.poll(() => callsOf(page, "followups_delete_muted_topic")).toEqual([{ topic: "gym schedule" }]);
     expect(await callsOf(page, "followups_mark_done")).toEqual([{ id: 4 }]);
     expect(await callsOf(page, "followups_reopen_item")).toEqual([{ id: 5 }]);
-    expect(await callsOf(page, "followups_add_item")).toEqual([{ text: "Buy stamps", due: "2026-11-01" }]);
+    expect(await callsOf(page, "followups_add_item")).toEqual([{ text: "Buy stamps", due: "2026-11-01", nudge: false }]);
     expect(await callsOf(page, "followups_add_muted_topic")).toEqual([{ topic: "taxes", until: "2026-12-01" }]);
+  });
+
+  test("Remind me on Telegram? Yes is saved on the row, and the app says what it saved", async ({ page, theme, consoleErrors }) => {
+    const field = await open(page, theme, { ...responses(), followups_add_item: { ...FOLLOWUPS.open[3], id: 7, text: "Call the dentist", due: "2026-11-12", nudge: true }, proactive_settings_get: { nudges: { enabled: true, telegram: true, maxPerDay: 2, quietFrom: "22:00", quietTo: "07:00" } } });
+    await field.getByRole("button", { name: "Add item", exact: true }).click();
+    const add = field.getByRole("form", { name: "Add item" });
+    await expect(add.getByRole("radio", { name: "No" })).toHaveAttribute("aria-checked", "true");
+    await add.getByLabel("Text").fill("Call the dentist");
+    await add.getByLabel("Due date (optional)").fill("2026-11-12");
+    await add.getByRole("radio", { name: "Yes" }).click();
+    await add.getByRole("button", { name: "Add item" }).click();
+    await expect(field.getByText("Added “Call the dentist”. Due Nov 12. Telegram Amara will remind you about it.")).toBeVisible();
+    expect(await callsOf(page, "followups_add_item")).toEqual([{ text: "Call the dentist", due: "2026-11-12", nudge: true }]);
+    // The row shows when Telegram Amara last reminded.
+    await expect(field.getByText(/Telegram reminder on · Last reminded Nov 4/)).toBeVisible();
+    expect(consoleErrors).toEqual([]);
   });
 
   test("a keyboard-only edit: Tab to Edit, Enter, type, Enter saves", async ({ page, theme }) => {

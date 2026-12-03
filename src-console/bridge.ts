@@ -441,7 +441,7 @@ export interface HemiUnrankedTrack { trackId: string; n: number; sessionIds: str
 export interface HemiMeasureRanking { ranked: HemiRankedTrack[]; notEnoughSessions: HemiUnrankedTrack[] }
 export interface HemiTrackRanking { minSessions: number; focusField: string; calmField: string; focus: HemiMeasureRanking; calm: HemiMeasureRanking; rating: HemiMeasureRanking }
 export const hemisyncRanking = (): Promise<HemiTrackRanking> => bound.hemisyncRanking() as Promise<HemiTrackRanking>;
-export const addFollowupItem = (input: FollowupItemInput): Promise<FollowupItem> => bound.followupsAddItem(input.text, opt(input.due), opt(input.next));
+export const addFollowupItem = (input: FollowupItemInput): Promise<FollowupItem> => bound.followupsAddItem(input.text, opt(input.due), opt(input.next), opt(input.nudge));
 export const updateFollowupItem = (id: number, patch: FollowupItemPatch): Promise<FollowupItem> => bound.followupsUpdateItem(id, patch);
 export const markFollowupDone = (id: number): Promise<FollowupItem> => bound.followupsMarkDone(id);
 export const reopenFollowupItem = (id: number): Promise<FollowupItem> => bound.followupsReopenItem(id);

@@ -16,6 +16,10 @@
 .lists__form-row--end > .ui-button { margin-top: calc(var(--type-headline-line, 1.3em) + var(--space-2)); }
 .lists__form-actions { display: flex; justify-content: flex-end; gap: var(--space-2); }
 
+.lists__choice { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
+.lists__choice-label { font: var(--type-callout); color: var(--text-primary); }
+.lists__choice-hint { flex-basis: 100%; font: var(--type-footnote); color: var(--text-secondary); }
+.lists__ack { margin: 0; font: var(--type-callout); color: var(--tone-success-text); }
 .lists__notice { margin: 0; font: var(--type-callout); color: var(--tone-warning-text); }
 .lists__error { margin: 0; font: var(--type-callout); color: var(--tone-danger-text); }
 .lists__link { padding: 0; border: 0; background: none; color: var(--tone-accent-text); font: inherit; text-decoration: underline; cursor: pointer; }

@@ -122,6 +122,7 @@ const TABLE: Array<[string, unknown[], string, unknown]> = [
 ["hemisyncRanking", [], "hemisync_ranking", undefined],
 ["addFollowupItem", [{text:"t"}], "followups_add_item", {text:"t"}],
 ["addFollowupItem", [{text:"t",due:"2026-11-20",next:"n"}], "followups_add_item", {text:"t",due:"2026-11-20",next:"n"}],
+["addFollowupItem", [{text:"t",nudge:true}], "followups_add_item", {text:"t",nudge:true}],
 ["updateFollowupItem", [4,{text:"x"}], "followups_update_item", {id:4,patch:{text:"x"}}],
 ["markFollowupDone", [4], "followups_mark_done", {id:4}],
 ["reopenFollowupItem", [4], "followups_reopen_item", {id:4}],

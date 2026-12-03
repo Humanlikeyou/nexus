@@ -1,14 +1,14 @@
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode, type RefObject } from "react";
 import {
-  addFollowupItem, addMutedTopic, deleteFollowupItem, deleteMutedTopic, listFollowups, markFollowupDone, reopenFollowupItem, updateFollowupItem,
+  addFollowupItem, addMutedTopic, deleteFollowupItem, deleteMutedTopic, invokeBound, listFollowups, markFollowupDone, reopenFollowupItem, updateFollowupItem,
 } from "../bridge";
 import {
-  CLEANED_NOTE, FOLLOWUP_ERROR_COPY, INCOMPLETE_DATE, changedBySave, dayLabel, draftFrom, dueState, followupErrorKind, isIsoDay, itemPatch, nextError, textError, todayIso, topicError,
+  CLEANED_NOTE, FOLLOWUP_ERROR_COPY, INCOMPLETE_DATE, addedAck, changedBySave, nudgedDay, dayLabel, draftFrom, dueState, followupErrorKind, isIsoDay, itemPatch, nextError, textError, todayIso, topicError,
   type FollowupErrorKind, type ItemDraft,
 } from "../lib/followups";
 import type { FollowupItem, FollowupLists, MutedTopic } from "../types";
-import { Badge, Button, Card, Dialog, InsetGroup, ListRow, More, PageHero, TextField } from "../ui";
+import { Badge, Button, Card, Dialog, InsetGroup, ListRow, More, PageHero, SegmentedControl, TextField } from "../ui";
 import { TODOS_EVENT } from "../inbox/needsYou";
 import "./ListsScreen.css";
 
@@ -56,11 +56,27 @@ function useWindowFocus(onFocus: () => void) {
 
 const DUE_BADGE = { overdue: { tone: "warning", label: "Overdue" }, today: { tone: "accent", label: "Due today" } } as const;
 
+/** Yes/No. Yes only marks the row so Telegram Amara may remind; this app never sends to Telegram. */
+function TelegramChoice({ value, onChange }: { value: boolean; onChange: (nudge: boolean) => void }) {
+  return (
+    <div className="lists__choice">
+      <span className="lists__choice-label" id="lists-nudge-label">Remind me on Telegram?</span>
+      <SegmentedControl size="small" label="Remind me on Telegram?" aria-describedby="lists-nudge-hint" value={value ? "yes" : "no"}
+        options={[{ value: "yes", label: "Yes" }, { value: "no", label: "No" }]} onChange={(next) => onChange(next === "yes")} />
+      <span className="lists__choice-hint" id="lists-nudge-hint">Telegram Amara sends the reminder, not this app.</span>
+    </div>
+  );
+}
+
 function ItemMeta({ item }: { item: FollowupItem }) {
+  const reminded = nudgedDay(item);
   const parts = [
+    item.status === "snoozed" && "Snoozed",
     item.due && `Due ${dayLabel(item.due)}`,
     item.next && `Next: ${item.next}`,
     item.notes.length > 0 && `Notes: ${item.notes.join("; ")}`,
+    item.nudge && "Telegram reminder on",
+    reminded && `Last reminded ${reminded}`,
   ].filter(Boolean);
   return parts.length ? <>{parts.join(" · ")}</> : null;
 }
@@ -88,6 +104,7 @@ function ItemEditor({ edit, state, onChange, onSave, onCancel }: { edit: Edit; s
             onChange={(e) => onChange({ due: e.target.value })} />
           <TextField label="Next step (optional)" value={draft.next} error={errors.next} onChange={(e) => onChange({ next: e.target.value })} />
         </div>
+        <TelegramChoice value={draft.nudge} onChange={(nudge) => onChange({ nudge })} />
         {errors.form && <p className="lists__error" role="alert">{errors.form}</p>}
         <div className="lists__form-actions">
           <Button size="small" variant="plain" onClick={onCancel} disabled={saving}>Cancel</Button>
@@ -99,7 +116,7 @@ function ItemEditor({ edit, state, onChange, onSave, onCancel }: { edit: Edit; s
 }
 
 function AddItemForm({ onAdd, onCancel }: { onAdd: (draft: ItemDraft) => Promise<string | null>; onCancel: () => void }) {
-  const [draft, setDraft] = useState<ItemDraft>({ text: "", due: "", next: "" });
+  const [draft, setDraft] = useState<ItemDraft>({ text: "", due: "", next: "", nudge: false });
   const [errors, setErrors] = useState<FieldErrors>({});
   const [saving, setSaving] = useState(false);
   const textRef = useRef<HTMLInputElement>(null);
@@ -121,6 +138,7 @@ function AddItemForm({ onAdd, onCancel }: { onAdd: (draft: ItemDraft) => Promise
         <TextField label="Due date (optional)" type="date" value={draft.due} error={errors.due} onChange={(e) => setDraft({ ...draft, due: e.target.value })} />
         <TextField label="Next step (optional)" value={draft.next} error={errors.next} onChange={(e) => setDraft({ ...draft, next: e.target.value })} />
       </div>
+      <TelegramChoice value={draft.nudge} onChange={(nudge) => setDraft({ ...draft, nudge })} />
       {errors.form && <p className="lists__error" role="alert">{errors.form}</p>}
       <div className="lists__form-actions">
         <Button size="small" variant="plain" onClick={onCancel} disabled={saving}>Cancel</Button>
@@ -179,6 +197,8 @@ export function ListsField({ refreshSignal }: { refreshSignal?: number }) {
   const [actionError, setActionError] = useState<string | null>(null);
   const [status, setStatus] = useState("");
   const [note, setNote] = useState<string | null>(null);
+  /** The app's own line after an add. Cleared by the next action. */
+  const [ack, setAck] = useState<string | null>(null);
   const [pending, setPending] = useState<string[]>([]);
   // Drafts live here rather than in the rows, so a row Amara closes keeps its edit on screen.
   const [edits, setEdits] = useState<Record<number, Edit>>({});
@@ -243,6 +263,7 @@ export function ListsField({ refreshSignal }: { refreshSignal?: number }) {
   const runAction = async (key: string, work: () => Promise<unknown>, success: string, focus: FocusTarget, goneIsFine = false) => {
     setActionError(null);
     setNote(null);
+    setAck(null);
     setPending((keys) => [...keys, key]);
     let failed = false;
     try {
@@ -261,7 +282,7 @@ export function ListsField({ refreshSignal }: { refreshSignal?: number }) {
   };
 
   const addItem = async (draft: ItemDraft) => {
-    const input = { text: draft.text.trim(), due: draft.due || undefined, next: draft.next.trim() || undefined };
+    const input = { text: draft.text.trim(), due: draft.due || undefined, next: draft.next.trim() || undefined, nudge: draft.nudge };
     let saved: FollowupItem;
     try {
       saved = await addFollowupItem(input);
@@ -272,7 +293,12 @@ export function ListsField({ refreshSignal }: { refreshSignal?: number }) {
     setAdding(false);
     showSaved(saved);
     setNote(changedBySave(input, saved) ? CLEANED_NOTE : null);
-    setStatus("Added.");
+    // Whether Telegram Amara is switched on is only worth saying when the person asked for a reminder.
+    const telegramOn = saved.nudge
+      ? await invokeBound<{ nudges?: { telegram?: boolean } }>("proactive_settings_get").then((s) => (typeof s?.nudges?.telegram === "boolean" ? s.nudges.telegram : null), () => null)
+      : null;
+    const line = addedAck(saved, telegramOn);
+    setAck(line);
     await load();
     setFocusRequest({ target: { elementId: "lists-add" } });
     return null;
@@ -302,7 +328,7 @@ export function ListsField({ refreshSignal }: { refreshSignal?: number }) {
     if (state !== "gone" && Object.keys(patch).length === 0) { closeEdit(base.id); setFocusRequest(leaveTo); return; }
     setEdit(base.id, { saving: true, errors: {} });
     setNote(null);
-    const input = { text: draft.text.trim(), due: isIsoDay(draft.due) ? draft.due : undefined, next: draft.next.trim() || undefined };
+    const input = { text: draft.text.trim(), due: isIsoDay(draft.due) ? draft.due : undefined, next: draft.next.trim() || undefined, nudge: draft.nudge };
     let saved: FollowupItem;
     try {
       saved = await (state === "gone" ? addFollowupItem(input) : updateFollowupItem(base.id, patch));
@@ -389,6 +415,7 @@ export function ListsField({ refreshSignal }: { refreshSignal?: number }) {
         </div>
       ))}
       {note && <p className="lists__notice" role="status">{note}</p>}
+      {ack && <p className="lists__ack" role="status">{ack}</p>}
 
       <Card title={<SectionTitle headingRef={openHeading}>Open</SectionTitle>}
         accessory={!adding && <Button id="lists-add" size="small" variant="secondary" onClick={() => setAdding(true)}>Add item</Button>}>

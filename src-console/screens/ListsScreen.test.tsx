@@ -6,7 +6,7 @@ import { ListsField } from "./ListsScreen";
 const h = vi.hoisted(() => ({ invoke: vi.fn() }));
 vi.mock("@tauri-apps/api/core", () => ({ invoke: h.invoke }));
 
-const item = (id: number, text: string, over: Partial<FollowupItem> = {}): FollowupItem => ({ id, text, added: "2026-10-20", due: null, next: null, notes: [], lastNudged: null, done: null, ...over });
+const item = (id: number, text: string, over: Partial<FollowupItem> = {}): FollowupItem => ({ id, text, added: "2026-10-20", due: null, next: null, notes: [], lastNudged: null, done: null, status: "open", nudge: false, lastNudgedAt: null, source: "app", createdAt: null, ...over });
 const lists = (over: Partial<FollowupLists> = {}): FollowupLists => ({
   open: [item(1, "Call the bank", { due: "2026-11-12", next: "Find the number" }), item(2, "Renew the card")],
   recentlyDone: [item(3, "Return the parcel", { done: "2026-10-27" })],
@@ -16,19 +16,22 @@ const lists = (over: Partial<FollowupLists> = {}): FollowupLists => ({
 
 let current: FollowupLists | { reject: unknown };
 let saveAs: Partial<FollowupItem> | null = null;
+let telegram = true;
 const calls = (cmd: string) => h.invoke.mock.calls.filter(([name]) => name === cmd).map(([, args]) => args);
 const refocus = () => act(async () => { window.dispatchEvent(new Event("focus")); await Promise.resolve(); });
 
 beforeEach(() => {
   current = lists();
   saveAs = null;
+  telegram = true;
   h.invoke.mockReset();
   h.invoke.mockImplementation(async (cmd: string, args?: Record<string, unknown>) => {
     if (cmd === "followups_list") {
       if ("reject" in current) throw current.reject;
       return current;
     }
-    if (cmd === "followups_add_item") return item(99, String(args?.text), { next: (args?.next as string) ?? null });
+    if (cmd === "followups_add_item") return item(99, String(args?.text), { next: (args?.next as string) ?? null, due: (args?.due as string) ?? null, nudge: args?.nudge === true });
+    if (cmd === "proactive_settings_get") return { nudges: { telegram: telegram } };
     if (cmd === "followups_update_item") {
       const patch = args?.patch as Partial<FollowupItem>;
       return { ...item(Number(args?.id), "Call the bank"), ...(saveAs ?? patch) };
@@ -123,7 +126,7 @@ describe("Lists", () => {
     current = lists({ open: [item(1, "Call the bank")], recentlyDone: [] });
     await refocus();
     fireEvent.click(await screen.findByRole("button", { name: "Save as new item" }));
-    await waitFor(() => expect(calls("followups_add_item")).toEqual([{ text: "Renew it online" }]));
+    await waitFor(() => expect(calls("followups_add_item")).toEqual([{ text: "Renew it online", nudge: false }]));
   });
 
   it("shows what the backend stored, and says when it differs from what was typed", async () => {
@@ -210,7 +213,7 @@ describe("Lists", () => {
     const form = screen.getByRole("form", { name: "Add item" });
     fireEvent.change(within(form).getByLabelText("Text"), { target: { value: " Buy stamps " } });
     fireEvent.click(within(form).getByRole("button", { name: "Add item" }));
-    await waitFor(() => expect(calls("followups_add_item")).toEqual([{ text: "Buy stamps" }]));
+    await waitFor(() => expect(calls("followups_add_item")).toEqual([{ text: "Buy stamps", nudge: false }]));
     await waitFor(() => expect(screen.queryByRole("form", { name: "Add item" })).toBeNull());
   });
 
@@ -263,5 +266,57 @@ describe("Lists", () => {
     expect(await screen.findByText("Newest")).toBeInTheDocument();
     await act(async () => { slow(lists({ open: [item(8, "Stale")] })); await Promise.resolve(); });
     expect(screen.queryByText("Stale")).toBeNull();
+  });
+
+  const addWith = async (reminder: "Yes" | "No" | null, due = "") => {
+    await open();
+    fireEvent.click(screen.getByRole("button", { name: "Add item" }));
+    const form = screen.getByRole("form", { name: "Add item" });
+    fireEvent.change(within(form).getByLabelText("Text"), { target: { value: "Call the dentist" } });
+    if (due) fireEvent.change(within(form).getByLabelText("Due date (optional)"), { target: { value: due } });
+    if (reminder) fireEvent.click(within(within(form).getByRole("radiogroup", { name: "Remind me on Telegram?" })).getByRole("radio", { name: reminder }));
+    fireEvent.click(within(form).getByRole("button", { name: "Add item" }));
+  };
+
+  it("asks Remind me on Telegram? with No selected, and the add says plainly what was saved", async () => {
+    await open();
+    fireEvent.click(screen.getByRole("button", { name: "Add item" }));
+    const group = screen.getByRole("radiogroup", { name: "Remind me on Telegram?" });
+    expect(within(group).getByRole("radio", { name: "No" })).toHaveAttribute("aria-checked", "true");
+    expect(within(group).getByRole("radio", { name: "Yes" })).toHaveAttribute("aria-checked", "false");
+    expect(screen.getByText("Telegram Amara sends the reminder, not this app.")).toBeInTheDocument();
+  });
+
+  it("Yes sets nudge and an optional due date; the app words the acknowledgment itself", async () => {
+    await addWith("Yes", "2026-11-12");
+    await waitFor(() => expect(calls("followups_add_item")).toEqual([{ text: "Call the dentist", due: "2026-11-12", nudge: true }]));
+    expect(await screen.findByText("Added “Call the dentist”. Due Nov 12. Telegram Amara will remind you about it.")).toBeInTheDocument();
+    // Only the list read, the add and the settings read happen: nothing is sent anywhere.
+    const names = h.invoke.mock.calls.map(([name]) => String(name));
+    expect(names.filter((n) => /telegram|outbound|send/i.test(n))).toEqual([]);
+  });
+
+  it("No records nudge false and says there is no Telegram reminder", async () => {
+    await addWith("No");
+    await waitFor(() => expect(calls("followups_add_item")).toEqual([{ text: "Call the dentist", nudge: false }]));
+    expect(await screen.findByText("Added “Call the dentist”. No Telegram reminder.")).toBeInTheDocument();
+    expect(calls("proactive_settings_get")).toEqual([]);
+  });
+
+  it("warns, once, when a reminder was asked for but Telegram Amara is off in Settings", async () => {
+    telegram = false;
+    await addWith("Yes");
+    expect(await screen.findByText(/Reminders from Telegram Amara are off in Settings/)).toBeInTheDocument();
+  });
+
+  it("shows the last-nudged date and the reminder state on a row, and saves a changed reminder as a patch", async () => {
+    current = lists({ open: [item(1, "Call the bank", { nudge: true, lastNudgedAt: "2026-11-04T09:00:12+09:00" }), item(2, "Renew the card", { status: "snoozed" })] });
+    await open();
+    expect(screen.getByText("Telegram reminder on · Last reminded Nov 4")).toBeInTheDocument();
+    expect(screen.getByText("Snoozed")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Edit: Call the bank" }));
+    fireEvent.click(within(screen.getByRole("radiogroup", { name: "Remind me on Telegram?" })).getByRole("radio", { name: "No" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(calls("followups_update_item")).toEqual([{ id: 1, patch: { nudge: false } }]));
   });
 });

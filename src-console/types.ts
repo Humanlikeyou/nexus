@@ -663,6 +663,14 @@ export interface FollowupItem {
   notes: string[];
   lastNudged: string | null;
   done: string | null;
+  /** Shared contract (Hermes): "open", "done" or "snoozed". */
+  status: "open" | "done" | "snoozed" | string;
+  /** Telegram Amara may remind about it. Rows from before the field read as true. */
+  nudge: boolean;
+  /** RFC 3339, written only by Hermes's nudge script. */
+  lastNudgedAt: string | null;
+  source: "app" | "telegram" | string;
+  createdAt: string | null;
 }
 
 export interface MutedTopic {
@@ -684,6 +692,8 @@ export interface FollowupItemInput {
   text: string;
   due?: string;
   next?: string;
+  /** "Remind me on Telegram?" Yes. Only recorded on the row; the app sends nothing. */
+  nudge?: boolean;
 }
 
 /** Absent stays as it is; `null` or "" clears `due` and `next`. */
@@ -691,4 +701,5 @@ export interface FollowupItemPatch {
   text?: string;
   due?: string | null;
   next?: string | null;
+  nudge?: boolean;
 }
