@@ -19,6 +19,21 @@ Gates on `0ee27a0` (NEXUS_OUTBOUND_DISABLED=1): cargo test --lib 2217 passed / 1
 
 Design boundary: new UI uses existing primitives and class names only. Touched: `NoopTakeoverGroup.tsx`, new `StrapDetailsGroup.tsx`, one line each in `HealthDataView.tsx` and `HealthScreen.tsx`, the console and HRV cards, and the console subtitle ("read-only" dropped). Design Lead may want to review.
 
+### Tasks 23–26 and the install (2026-12-03 → 04)
+
+| Task | State | Commits |
+|---|---|---|
+| 23 Test Centre strap tests (#58) | "Run strap tests" in Test Centre: 7 read-only checks (answers, name/firmware, clock ±60 s, battery, sync in 24 h, ~10 s live HR, R-R). Waits until Amara owns the strap and is connected | `3ec34a5` |
+| 24 Menu bar extra (#60) | Taisun's pick "Add bpm to existing icon": "♥ 62" beside the one Amara icon (Home's 2-minute rule, every 10 s while the app runs); menu adds Open Fitness / Open Today. No LaunchAgent, no login item | `f069c6b` |
+| 25 App language (#88) | Taisun: "Keep English". No setting, no translation (decision 0071) | `a164391` |
+| 26 Other sensors (#23) | Taisun: "Taisun's Body Tracker. you have my ok" (decision 0072). Settings › Health data › Other heart-rate monitors: Find / Connect / Disconnect / Forget one standard 0x180D sensor; read-only, button-started, WHOOP excluded, kept under `hr-sensor`. FTMS and Polar PMD not built | `c568b6d` |
+
+Gates on `c568b6d` (NEXUS_OUTBOUND_DISABLED=1): cargo test --lib 2230 passed / 15 ignored; bindings ok; tsc and eslint clean; vitest 3246 passed / 9 skipped; test:neuro 21/21; check:secrets ok; npm run build ok. **Not run:** Playwright/e2e, cargo fmt/clippy.
+
+**Installed 2026-12-04 08:03 JST at Taisun's "build and install"** (the `c568b6d` build; the standing "do not install" line in the task prompts is overridden by his words). `APPLE_SIGNING_IDENTITY=- tauri build --bundles app` (sidecar check passed), `codesign --verify --deep --strict` OK on the bundle and on `/Applications/Amara OS.app` (com.taisun.nexus). Rollback copy `~/projects/nexus-proposals/rollback-20261204-080314/Amara OS.app`; previous app moved (not deleted) to `/Applications/Amara OS.app.old-install-20261204-080314`. Amara was not running; Claude Code did not launch it, did not quit NOOP and did not touch the strap.
+
+**Not run on the Mac yet:** the menu-bar bpm, the strap tests, and the heart-rate monitor card with Taisun's Body Tracker (unknown device: the Mac's Bluetooth list shows only "Taisun WHOOP"; if the tracker is the WHOOP renamed, the new card will not list it, by design). macOS's Bluetooth permission text still mentions only the Muse headband.
+
 ---
 
 # Handoff for review — Claude Code, 2026-11-11 → 2026-11-12
