@@ -395,6 +395,8 @@ const KEEP_PREFIXES: &[&str] = &[
     "noopBanisterEffort", "noopStressPersonalBaseline", "noopHrvReadiness", "noopPuffinExperiments",
     "noopSpo2CandidateDisplay", "hrv.window", "effort.scale", "intelligence.", "day_cycle_onset_ts",
     "workouts.dismissedDetected",
+    // The strap's firmware as NOOP last read it, shown read-only on Settings › Health data (NOOP #19 #20).
+    "noop.lastFirmware",
 ];
 const DENY_WORDS: &[&str] = &["ai.", "auth", "token", "secret", "password", "apikey", "api_key", "header", "baseurl"];
 
@@ -505,6 +507,8 @@ mod tests {
         assert!(!keep_key("noop.acceptedTermsAt"));
         assert!(keep_key("noop.hrvBaselineEpoch"));
         assert!(keep_key("intelligence.effortRescore.v313.done"));
+        assert!(keep_key("selectedWhoopModel") && keep_key("noop.lastFirmware"));
+        assert!(!keep_key("noop.lastSeenVersion") && !keep_key("alarm.lastArmDeviceId"));
         let mut d = plist::Dictionary::new();
         d.insert("lucidDream.enabled".into(), plist::Value::Boolean(true));
         d.insert("ai.customAuthHeader".into(), plist::Value::String("x".into()));
