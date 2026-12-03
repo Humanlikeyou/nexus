@@ -194,7 +194,7 @@ describe("Fitness tabs", () => {
     expect(within(screen.getByRole("radiogroup", { name: "Training section" })).getAllByRole("radio").map((r) => r.textContent)).toEqual(["Sessions", "Plans", "Library"]);
     fireEvent.click(within(tabs).getByRole("radio", { name: "Body" }));
     const body = screen.getByRole("radiogroup", { name: "Body section" });
-    expect(within(body).getAllByRole("radio").map((r) => r.getAttribute("aria-label") ?? r.textContent)).toEqual(["Stress", "Health monitor", "Breathe", "Live"]);
+    expect(within(body).getAllByRole("radio").map((r) => r.getAttribute("aria-label") ?? r.textContent)).toEqual(["Stress", "Health monitor", "Breathe", "Live", "Day"]);
     expect(await screen.findByRole("heading", { name: "Hour by hour" })).toBeInTheDocument();
     fireEvent.click(within(tabs).getByRole("radio", { name: "Sleep" }));
     expect(await screen.findByRole("heading", { name: "Sleep stages" })).toBeInTheDocument();

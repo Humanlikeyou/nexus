@@ -1,0 +1,5 @@
+/* Fitness › Body › Day. hx- classes only, existing tokens only, no ring. */
+.hx-dayc { display: grid; gap: var(--space-5); }
+.hx-dayc__none { color: var(--label-secondary); }
+.hx-dayc__track { margin-top: var(--space-3); }
+.hx-dayc__band { background: color-mix(in srgb, var(--data-strain) 34%, transparent); }

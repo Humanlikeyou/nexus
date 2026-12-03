@@ -73,7 +73,7 @@ async function walk(page: Page) {
 
   // Body has no workouts any more; Insights holds Last 14 days.
   await pick(f, "Fitness section", "Body");
-  await expect(f.getByRole("radiogroup", { name: "Body section" }).getByRole("radio")).toHaveText(["Stress", "Health monitor", "Breathe", "Live"]);
+  await expect(f.getByRole("radiogroup", { name: "Body section" }).getByRole("radio")).toHaveText(["Stress", "Health monitor", "Breathe", "Live", "Day"]);
   await pick(f, "Fitness section", "Insights");
   await expect(f.getByRole("region", { name: "Last 14 days" })).toBeVisible();
   await expect(f.getByRole("list", { name: "Insights" })).toBeVisible();

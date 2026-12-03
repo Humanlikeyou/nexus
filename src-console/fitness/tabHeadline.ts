@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 import { commands as bound } from "../bindings.gen";
 import { formatMinutes } from "../lib/format";
 import type { NoopDailyMetric } from "../types";
-import { BAND_WORD, hourLabel, illnessModel, stressBand, stressModel, type IllnessView, type StressView } from "./noopPagesModel";
+import { BAND_WORD, hourLabel, illnessModel, jstDay, stressBand, stressModel, type IllnessView, type StressView } from "./noopPagesModel";
+import { dayHeadline, dayView } from "./dayModel";
 
 /**
  * design-1202 round 2 (Taisun, Dec 2): each Fitness tab gets a short headline of its own, from real data only.
@@ -10,7 +11,7 @@ import { BAND_WORD, hourLabel, illnessModel, stressBand, stressModel, type Illne
  */
 export type TabHeadline = { statement: string; detail?: string };
 export type HeadlineTab = "today" | "sleep" | "training" | "body" | "insights";
-export type HeadlineSection = "workouts" | "sessions" | "plans" | "library" | "stress" | "health" | "breathe" | "live" | "trends" | "moves" | "lab" | null;
+export type HeadlineSection = "workouts" | "sessions" | "plans" | "library" | "stress" | "health" | "breathe" | "live" | "day" | "trends" | "moves" | "lab" | null;
 export type HeadlineInput = {
   day: string; days: readonly NoopDailyMetric[]; today: NoopDailyMetric | null;
   sleepMin: number | null; hrv: number | null; rhr: number | null;
@@ -66,6 +67,7 @@ export function tabHeadline(tab: HeadlineTab, section: HeadlineSection, x: Headl
     const usual = usualBefore(days, day, (d) => d.avgHrv);
     return { statement: `HRV ${r0(x.hrv)} ms`, detail: [usual != null ? `Usual ${r0(usual)} ms` : null, ok(x.rhr) ? `resting HR ${r0(x.rhr)} bpm` : null].filter(Boolean).join(" · ") || undefined };
   }
+  if (section === "day") return dayHeadline(dayView({ today, todayKey: jstDay(new Date()), sleepMin: null, windows: null }));
   if (section === "live") return { statement: "Live Body Console", detail: "Heart rate, beat to beat and the strap, read-only." };
   // Training (design-1202 round 4: workouts moved from Body into their own tab)
   const effort = today?.strain;
