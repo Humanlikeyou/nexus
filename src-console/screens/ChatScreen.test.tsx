@@ -73,6 +73,8 @@ describe("ChatField", () => {
   it("Enter sends, Shift+Enter adds a newline, and the composer clears", async () => {
     const props = setup();
     const box = screen.getByLabelText("Message Amara");
+    // Modern pass (decision 0073): the composer points at the ⌘K command bar.
+    expect(box).toHaveAttribute("placeholder", "Message Amara · ⌘K to go anywhere");
     await userEvent.type(box, "hello{Shift>}{Enter}{/Shift}there");
     expect(box).toHaveValue("hello\nthere");
     await userEvent.type(box, "{Enter}");

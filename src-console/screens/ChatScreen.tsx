@@ -476,7 +476,7 @@ export function ChatField({
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
             onKeyDown={onComposerKey}
-            placeholder={!online ? "Amara is offline — messages may fail" : deep && deepAvailable ? "Message Amara (Deep)" : "Message Amara"}
+            placeholder={!online ? "Amara is offline — messages may fail" : deep && deepAvailable ? "Message Amara (Deep)" : "Message Amara · ⌘K to go anywhere"}
             aria-keyshortcuts={home ? "Meta+1" : undefined}
           />
           {home && <kbd className="hchat__kbd" title="Focus the chat from anywhere" aria-hidden="true">⌘1</kbd>}
