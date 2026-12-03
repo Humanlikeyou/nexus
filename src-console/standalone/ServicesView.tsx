@@ -31,7 +31,7 @@ export function servicesDetail(list: Service[], checked: string): string {
 function ServiceRow({ s, onLogs, onAction, onWhy, busy }: { s: Service; onLogs: () => void; onAction: (a: "restart" | "start") => void; onWhy: () => void; busy: boolean }) {
   const restartDisabled = s.state === "restarting" || busy;
   let acts;
-  if (s.group === "side") acts = <Button size="small" variant="secondary" disabled aria-label={`Open ${s.name} (not available yet)`}>Open ›</Button>;
+  if (s.group === "side") acts = <Button size="small" variant="secondary" disabled disabledReason="This side tool isn't opened from here yet." aria-label={`Open ${s.name} (not available yet)`}>Open ›</Button>;
   else if (s.state === "waiting" && s.reasonOwner === "transition") acts = <Button size="small" variant="secondary" onClick={onWhy}>Why?</Button>;
   else acts = <>
     {s.state === "stopped" ? null

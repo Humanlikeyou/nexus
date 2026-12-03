@@ -163,7 +163,9 @@ describe("WHOOP 4 (Settings › Health data)", () => {
     expect(screen.getByRole("heading", { name: TAKEOVER_TITLE })).toBeInTheDocument();
     expect(TAKEOVER_TITLE).toBe("Another app is using your WHOOP; Amara will take over");
     for (const b of ["Sync Now", "Buzz Strap", "Re-pair…", "Forget"]) expect(screen.getByRole("button", { name: b })).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Let Amara Take Over…" })).toBeEnabled();
+    const take = screen.getByRole("button", { name: "Let Amara Take Over…" });
+    expect(take).toBeDisabled();
+    expect(take).toHaveAccessibleDescription(/switched off in this build/);
   });
   it("unwired: no lock notice, actions disabled, Not available yet", () => {
     const { container } = render(<WhoopPanel adapter={unwiredStandalone} data={data} />);
@@ -201,6 +203,29 @@ describe("First-run setup", () => {
     expect(screen.getByRole("switch", { name: "Open at login" })).toHaveAttribute("aria-checked", "true");
     expect(screen.getByRole("switch", { name: "Auto-update" })).toHaveAttribute("aria-checked", "true");
     fireEvent.click(screen.getByRole("button", { name: "Open Amara" }));
+    expect(onClose).toHaveBeenCalled();
+  });
+  it("Open Amara saves open-at-login and auto-update, and Review lists keys without values", async () => {
+    const onClose = vi.fn();
+    const finishSetup = vi.fn(async () => ({ state: "live" as const, value: { ok: true as const } }));
+    const setUpdatePrefs = vi.fn(async () => ({ state: "live" as const, value: { ok: true as const } }));
+    const setLoginItem = vi.fn(async () => ({ state: "live" as const, value: { ok: true as const } }));
+    render(<FirstRun adapter={{ ...sampleStandalone({ downloadsDone: true }), setupDownload: () => ({ state: "sample", value: { models: [], services: [] } }), finishSetup, setUpdatePrefs, setLoginItem }} onClose={onClose} />);
+    fireEvent.click(screen.getByRole("radio", { name: /Start fresh/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+    fireEvent.click(screen.getByRole("button", { name: "Download and Continue" }));
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+    fireEvent.click(screen.getByRole("switch", { name: "Open at login" }));
+    fireEvent.click(screen.getByRole("switch", { name: "Auto-update" }));
+    fireEvent.click(screen.getByRole("button", { name: "Review…" }));
+    expect(await screen.findByText(/Home Assistant token · in a file/)).toBeInTheDocument();
+    expect(screen.getByText(/n8n API key · in the Keychain/)).toBeInTheDocument();
+    expect(screen.queryByText(/eyJ|token=|sk-/)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Open Amara" }));
+    await Promise.resolve();
+    expect(finishSetup).toHaveBeenCalled();
+    expect(setUpdatePrefs).toHaveBeenCalledWith({ autoUpdate: false });
+    expect(setLoginItem).toHaveBeenCalledWith(false);
     expect(onClose).toHaveBeenCalled();
   });
 });

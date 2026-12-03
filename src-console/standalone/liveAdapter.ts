@@ -3,7 +3,7 @@ import { announceSnapshot } from "../lib/localStores";
 import { approvalOutcome } from "../legacy-core/terrance/system/approvalErrors";
 import { backupError } from "../settings/BackupSection";
 import { listen } from "@tauri-apps/api/event";
-import type { AlertKind, Fail, UpdateStatus, BackupRun, ModelTier, SetupDownload, BackupSettings, BackupStatus, KeyFileStatus, RelayPreview, RelaySettings, RestorePreview, SecretName, SecretStatus, ServiceEvent, ServiceLogs, ServicesSummary, StandaloneAdapter, SystemProfile, WhoopStatus } from "./adapters";
+import { KEYCHAIN_LABELS, type AlertKind, type Fail, type UpdateStatus, type BackupRun, type ModelTier, type SetupDownload, type BackupSettings, type BackupStatus, type KeyFileStatus, type RelayPreview, type RelaySettings, type RestorePreview, type SecretName, type SecretStatus, type ServiceEvent, type KeychainRow, type ServiceLogs, type ServicesSummary, type StandaloneAdapter, type SystemProfile, type WhoopStatus } from "./adapters";
 import { UNWIRED, type Wired } from "../lib/sampleAdapters";
 import { servicesFromMap } from "./servicesFromMap";
 import { eventsFromSupervisor, isSupStatus, serviceFromSupervisor, servicesFromSupervisor } from "./servicesFromSupervisor";
@@ -612,6 +612,21 @@ export function makeLiveStandalone(base: StandaloneAdapter): StandaloneAdapter {
       try { await invokeBound("key_file_make", { passphrase }); } catch (e) { console.warn("[standalone] key_file_make refused:", code(e)); return UNWIRED; }
       await refreshLive();
       return OK;
+    },
+    setLoginItem: async (enabled: boolean) => {
+      try { await invokeBound(enabled ? "login_item_enable" : "login_item_disable"); } catch (e) { console.warn("[standalone] login_item refused:", code(e)); return UNWIRED; }
+      return OK;
+    },
+    keychainReview: async () => {
+      try {
+        const raw = await invokeBound<Array<{ name: string; source: KeychainRow["source"]; fileModeOk: boolean }>>("keychain_import_review");
+        if (!Array.isArray(raw)) return { state: "unwired" as const };
+        const rows: KeychainRow[] = raw.map((r) => ({ name: r.name, label: KEYCHAIN_LABELS[r.name] ?? r.name, source: r.source, fileModeOk: r.fileModeOk }));
+        return { state: "done" as const, rows };
+      } catch (e) {
+        console.warn("[standalone] keychain_import_review refused:", code(e));
+        return { state: "unwired" as const };
+      }
     },
   };
 }

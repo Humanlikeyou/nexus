@@ -41,7 +41,7 @@ export function WhoopPanel({ adapter, data, embedded = false }: { adapter: Stand
           <div>
             <h3>{TAKEOVER_TITLE}</h3>
             <p>Only one app can talk to the strap at a time, or data can be lost. Until Amara takes over, it reads your health data read-only, and nothing is missing. This notice goes away once the move is done.</p>
-            <div className="pk-actions"><Button size="small" variant="primary" onClick={() => setConfirm(true)}>Let Amara Take Over…</Button><Button size="small" variant="secondary" onClick={() => setNote("OK. Amara keeps reading your health data and asks again later.")}>Not Now</Button>
+            <div className="pk-actions"><Button size="small" variant="primary" disabled disabledReason="Amara taking over the strap is switched off in this build.">Let Amara Take Over…</Button><Button size="small" variant="secondary" onClick={() => setNote("OK. Amara keeps reading your health data and asks again later.")}>Not Now</Button>
               <span className="pk-note">Asks first. Your health history is copied and checked; the original stays 30 days.</span></div>
           </div>
         </div>
@@ -105,7 +105,7 @@ export function WhoopPanel({ adapter, data, embedded = false }: { adapter: Stand
       <Dialog open={pairing} title="Pair your WHOOP 4" onCancel={() => setPairing(false)} className="sa-sheet">
         {steps ? <ol className="pk-steps">{steps.map((s) => <li key={s.id}><span>{s.title}<small>{s.sub}</small></span>{s.state === "done" ? <StatusText kind="ok">Done</StatusText> : s.state === "active" ? <Spin>Connecting</Spin> : <StatusText kind="wait">Next</StatusText>}</li>)}</ol> : <WireNote>Not available yet: pairing steps appear here once pairing starts.</WireNote>}
         <p>WHOOP 4 needs no account and no password. Re-pairing never deletes health history.</p>
-        <div className="pk-sheet__actions"><Button size="small" variant="secondary" onClick={() => setPairing(false)}>Cancel</Button><Button size="small" variant="primary" disabled>Pair</Button></div>
+        <div className="pk-sheet__actions"><Button size="small" variant="secondary" onClick={() => setPairing(false)}>Cancel</Button><Button size="small" variant="primary" disabled disabledReason="Pairing needs Amara to own the strap, and takeover is switched off in this build.">Pair</Button></div>
       </Dialog>
     </div>
   );

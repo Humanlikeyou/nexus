@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import { Button, DataTag, InsetGroup, ListRow, StatusText, Toggle } from "../ui";
+import { Button, DataTag, Dialog, InsetGroup, ListRow, StatusText, Toggle } from "../ui";
 import { valueOf } from "../lib/sampleAdapters";
-import type { StandaloneAdapter } from "./adapters";
+import { keychainSourceWord, type KeychainRow, type StandaloneAdapter } from "./adapters";
 import { Bar, KeyState, Row, SaCard, Spin, WireNote } from "./parts";
 
 const STEPS = ["Welcome", "Restore", "AI model", "Getting ready", "Preferences"] as const;
@@ -15,7 +15,6 @@ export function FirstRun({ adapter, onClose, again = false }: { adapter: Standal
   const [step, setStep] = useState(0);
   const [choice, setChoice] = useState<"restore" | "fresh">("restore");
   const [tier, setTier] = useState<string | null>(null);
-  const [cloud, setCloud] = useState(false);
   const [login, setLogin] = useState(true);
   const [auto, setAuto] = useState(true);
   const head = useRef<HTMLHeadingElement>(null);
@@ -36,6 +35,19 @@ export function FirstRun({ adapter, onClose, again = false }: { adapter: Standal
   const back = () => setStep((s) => (s === 2 && choice === "fresh" ? 0 : Math.max(0, s - 1)));
   const downloading = !!dl && dl.models.some((m) => m.state !== "done");
   
+  const [review, setReview] = useState<"loading" | KeychainRow[] | "failed" | null>(null);
+  const openReview = async () => {
+    setReview("loading");
+    const r = await adapter.keychainReview();
+    setReview(r.state === "done" ? r.rows : "failed");
+  };
+  const finish = () => {
+    if (picked) void adapter.finishSetup(picked);
+    void adapter.setUpdatePrefs({ autoUpdate: auto });
+    void adapter.setLoginItem(login);
+    onClose();
+  };
+
   let body, foot;
   if (step === 0) {
     body = <>
@@ -106,8 +118,8 @@ export function FirstRun({ adapter, onClose, again = false }: { adapter: Standal
       <div className="pk-g2">
         <div className="pk-stack">
           <InsetGroup title="Privacy">
-            <ListRow title="Cloud AI (Claude, MiniMax)" subtitle="Off. Amara thinks on this Mac only. Turn on later if you want a cloud fallback." accessory={<Toggle aria-label="Cloud AI" checked={cloud} onCheckedChange={setCloud} />} />
-            <ListRow title="Move keys into the Keychain" subtitle="Copies keys from old setup files into this Mac's Keychain. Values are never shown." accessory={<Button size="small" variant="secondary" disabled>Review…</Button>} />
+            <ListRow title="Cloud AI (Claude, MiniMax)" subtitle="Off. Amara thinks on this Mac only. You can turn it on later in Settings, if you allow sending off this Mac." accessory={<Toggle aria-label="Cloud AI" checked={false} disabled disabledReason="Cloud AI stays off until you turn it on in Settings, and only if outbound is allowed." onCheckedChange={() => undefined} />} />
+            <ListRow title="Move keys into the Keychain" subtitle="Copies keys from old setup files into this Mac's Keychain. Values are never shown." accessory={<Button size="small" variant="secondary" onClick={() => { void openReview(); }}>Review…</Button>} />
           </InsetGroup>
           <InsetGroup title="Startup">
             <ListRow title="Open Amara at login" subtitle="On. Starts quietly so health sync, crews and reminders keep running." accessory={<Toggle aria-label="Open at login" checked={login} onCheckedChange={setLogin} />} />
@@ -116,15 +128,15 @@ export function FirstRun({ adapter, onClose, again = false }: { adapter: Standal
         </div>
         <div className="pk-stack">
           <SaCard title="Permissions" tag="wire">
-            <Row title="Bluetooth" sub="Muse headband and WHOOP 4 strap"><Button size="small" variant="primary" disabled>Allow…</Button></Row>
-            <Row title="Microphone" sub="Voice and spoken check-ins (text only is kept)"><Button size="small" variant="secondary" disabled>Allow…</Button></Row>
-            <Row title="Notifications" sub="Reminders on this Mac"><Button size="small" variant="secondary" disabled>Allow…</Button></Row>
+            <Row title="Bluetooth" sub="Muse headband and WHOOP 4 strap"><Button size="small" variant="primary" disabled disabledReason="macOS asks when Amara first needs this.">Allow…</Button></Row>
+            <Row title="Microphone" sub="Voice and spoken check-ins (text only is kept)"><Button size="small" variant="secondary" disabled disabledReason="macOS asks when Amara first needs this.">Allow…</Button></Row>
+            <Row title="Notifications" sub="Reminders on this Mac"><Button size="small" variant="secondary" disabled disabledReason="macOS asks when Amara first needs this.">Allow…</Button></Row>
           </SaCard>
           <SaCard title="Checks" w={pw}>{p ? <><Row title="FileVault" sub="Your data is encrypted at rest"><StatusText kind="ok">On</StatusText></Row><Row title="Services" sub="Everything Amara needs"><StatusText kind="ok">All running</StatusText></Row><Row title="Models" sub="Fast and deep ready"><StatusText kind="ok">Ready</StatusText></Row></> : <WireNote>Not available yet: FileVault, services and models are checked here.</WireNote>}</SaCard>
         </div>
       </div>
     </>;
-    foot = <><span className="pk-note">macOS asks for each permission itself; Amara only explains why.</span><Button size="small" variant="secondary" onClick={back}>Back</Button><Button size="small" variant="primary" onClick={() => { if (picked) void adapter.finishSetup(picked); onClose(); }}>Open Amara</Button></>;
+    foot = <><span className="pk-note">macOS asks for each permission itself; Amara only explains why.</span><Button size="small" variant="secondary" onClick={back}>Back</Button><Button size="small" variant="primary" onClick={() => { void finish(); }}>Open Amara</Button></>;
   }
   return (
     <div className="pk-fr" data-first-run="">
@@ -134,6 +146,15 @@ export function FirstRun({ adapter, onClose, again = false }: { adapter: Standal
         <div className="pk-fr__body">{body}</div>
         <div className="pk-fr__foot">{foot}</div>
       </div>
+      
+      <Dialog open={review !== null} title="Keys on this Mac" onCancel={() => setReview(null)}>
+        <p>Shows only whether each key is in a file, the Keychain, both or neither. Values are never shown. Moving a key into the Keychain isn&apos;t enabled in this build.</p>
+        {review === "loading" && <p className="pk-note" role="status">Checking…</p>}
+        {review === "failed" && <p className="pk-note" role="status">The review couldn&apos;t run. Try again in a moment.</p>}
+        {Array.isArray(review) && (
+          <ul className="pk-notes">{review.map((r) => <li key={r.name}>{r.label} · {keychainSourceWord[r.source]}{r.fileModeOk ? "" : " · the file isn&apos;t in a form Amara can read"}</li>)}</ul>
+        )}
+      </Dialog>
     </div>
   );
 }

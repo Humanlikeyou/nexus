@@ -155,7 +155,14 @@ export interface StandaloneAdapter {
   finishSetup(tier: string): Action;
   startServices(): Action;
   resetSetup(): Action;
+  /** Open at login (login_item_enable / login_item_disable). Off by default on the Mac. */
+  setLoginItem(enabled: boolean): Action;
+  /** Names and sources only, never values (keychain_import_review). */
+  keychainReview(): Promise<Outcome<{ rows: KeychainRow[] }>>;
 }
+export type KeychainRow = { name: string; label: string; source: "file" | "keychain" | "both" | "none"; fileModeOk: boolean };
+export const KEYCHAIN_LABELS: Record<string, string> = { ha_token: "Home Assistant token", n8n_api_key: "n8n API key", crew_service_token: "Crew service token" };
+export const keychainSourceWord: Record<KeychainRow["source"], string> = { file: "in a file", keychain: "in the Keychain", both: "in a file and the Keychain", none: "not found" };
 
 const never = async () => UNWIRED;
 const nope = async (): Promise<Outcome<never>> => ({ state: "unwired" });
@@ -167,6 +174,7 @@ export const unwiredStandalone: StandaloneAdapter = {
   whoop: () => UNWIRED, whoopAction: never, pairSteps: () => UNWIRED,
   profile: () => UNWIRED, tiers: () => UNWIRED, setupDownload: () => UNWIRED, restorePreview: () => UNWIRED, setupDone: () => UNWIRED,
   pickTier: never, startDownload: never, finishSetup: never, startServices: never, resetSetup: never,
+  setLoginItem: never, keychainReview: nope,
 };
 
 const OK = { state: "sample", value: { ok: true } } as const;
@@ -284,6 +292,12 @@ export function sampleStandalone(opts: { whoopOwner?: WhoopStatus["owner"]; rela
     }),
     setupDone: () => sample(true),
     pickTier: async () => OK, startDownload: async () => OK, finishSetup: async () => OK, startServices: async () => OK, resetSetup: async () => OK,
+    setLoginItem: async () => OK,
+    keychainReview: async () => ({ state: "done" as const, rows: [
+      { name: "ha_token", label: "Home Assistant token", source: "file" as const, fileModeOk: true },
+      { name: "n8n_api_key", label: "n8n API key", source: "keychain" as const, fileModeOk: true },
+      { name: "crew_service_token", label: "Crew service token", source: "none" as const, fileModeOk: true },
+    ] }),
   };
 }
 
