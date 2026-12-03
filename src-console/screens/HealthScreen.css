@@ -63,6 +63,12 @@
 @media (prefers-reduced-motion: reduce) { .fitness__skel { animation: none; } }
 :root[data-reduce-motion="true"] .fitness__skel { animation: none; }
 
+/* Polish (Dec 3): near the 900px minimum window the three Today cards clipped their times (Wake 07:1…).
+ * Below 1080px they go two up, with Sleep across the full width under them. */
+@media (max-width: 1080px) {
+  .fitness__row--today { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .fitness__row--today > :nth-child(3):last-child { grid-column: 1 / -1; }
+}
 @media (max-width: 860px) {
   .fitness__row { grid-template-columns: 1fr; }
 }
