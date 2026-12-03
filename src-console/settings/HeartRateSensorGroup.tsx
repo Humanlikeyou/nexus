@@ -2,11 +2,13 @@
 // forget one standard Bluetooth heart-rate sensor. Every Bluetooth step starts from a button here; Amara only
 // reads the sensor, and the WHOOP strap is never listed.
 import { useEffect, useState } from "react";
+import { HeartPulse } from "lucide-react";
 import { commands as bound } from "../bindings.gen";
 import type { HrSensorAction, HrSensorStatus_Serialize } from "../bindings.gen";
 import { friendlyError } from "../lib/friendlyError";
 import { Button, InsetGroup, ListRow } from "../ui";
-import { HR_SENSOR_FOOTER, SENSOR_POLL_MS, sensorActive, sensorFacts, sensorLine, signalLabel } from "./hrSensorModel";
+import { DeviceCard } from "./DeviceCard";
+import { HR_SENSOR_FOOTER, SENSOR_POLL_MS, liveBpm, sensorActive, sensorFacts, sensorLine, sensorStatus, signalLabel } from "./hrSensorModel";
 
 const nowS = () => Date.now() / 1000;
 
@@ -43,9 +45,17 @@ export function HeartRateSensorGroup({ now = nowS }: { now?: () => number }) {
   const connecting = s?.state === "connecting";
   const found = (s?.found ?? []).filter((f) => !(live && f.id === saved?.id));
 
+  const bpm = liveBpm(s, now());
+  const rr = s?.rrMs ?? [];
+  const pill = sensorStatus(s);
   return (
-    <>
-      <InsetGroup title="Heart-rate monitor" footer={HR_SENSOR_FOOTER}>
+    <DeviceCard id="device-hr" icon={HeartPulse} name={saved?.name ?? "Heart-rate monitor"} kind="Standard Bluetooth · read only" status={pill.label} tone={pill.tone}
+      figures={[
+        { label: "Heart rate", value: bpm != null ? `${bpm} bpm` : "—" },
+        { label: "Battery", value: live && s?.batteryPct != null ? `${s.batteryPct}%` : "—" },
+        { label: "Beat to beat", value: live && rr.length ? `${rr[rr.length - 1]} ms` : "—" },
+      ]}>
+      <InsetGroup footer={HR_SENSOR_FOOTER}>
         {saved ? (
           <ListRow
             title={saved.name}
@@ -55,7 +65,7 @@ export function HeartRateSensorGroup({ now = nowS }: { now?: () => number }) {
               : <Button size="small" variant="primary" loading={busy === "connect"} onClick={() => { void run({ kind: "connect", id: saved.id }); }}>Connect</Button>}
           />
         ) : <ListRow title="Sensor" subtitle={sensorLine(s, now())} />}
-        {sensorFacts(s).map((f) => <ListRow key={f.label} title={f.label} value={f.value} />)}
+        {sensorFacts(s).filter((f) => f.label !== "Battery" && f.label !== "Beat to beat").map((f) => <ListRow key={f.label} title={f.label} value={f.value} />)}
         <ListRow
           title={saved ? "Use a different sensor" : "Find a sensor"}
           subtitle="Looks for about 12 seconds"
@@ -74,6 +84,6 @@ export function HeartRateSensorGroup({ now = nowS }: { now?: () => number }) {
         </InsetGroup>
       )}
       {(msg || (s?.state !== "error" && s?.reason)) && <p role="status" className="settings__save-state">{msg ?? s?.reason}</p>}
-    </>
+    </DeviceCard>
   );
 }

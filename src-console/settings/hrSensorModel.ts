@@ -59,3 +59,14 @@ export function signalLabel(rssi: number | null | undefined): string {
   if (rssi >= -80) return "Nearby";
   return "Far away";
 }
+
+/** The pill on the device card (modern pass, decision 0073). */
+export function sensorStatus(s: Pick<SensorStatus, "state" | "saved"> | null | undefined): { label: string; tone: "ok" | "wait" | "off" } {
+  switch (s?.state) {
+    case "live": return { label: "Connected · live", tone: "ok" };
+    case "connecting": return { label: "Connecting", tone: "wait" };
+    case "scanning": return { label: "Looking", tone: "wait" };
+    case "error": return { label: "Couldn't connect", tone: "wait" };
+    default: return { label: s?.saved ? "Not connected" : "None yet", tone: "off" };
+  }
+}

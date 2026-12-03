@@ -32,16 +32,17 @@ export function HealthDataView({ adapter, data }: { adapter?: StandaloneAdapter;
       <PageHero title="Health data" statement="Strap, store and imports" />
       <HpPage domain="charge" label="Health data">
       <HealthDataScene />
-      <Group id="hd-strap" title="WHOOP strap">
-        {adapter && data && <WhoopPanel adapter={adapter} data={data} embedded />}
+      {/* Modern pass (decision 0073): every device as one card, side by side. */}
+      <Group id="hd-devices" title="Devices">
         <div className="hx-row hx-row--g2">
           <StrapPanel />
-          <NoopTakeoverGroup />
+          <HeartRateSensorGroup />
         </div>
-        <TakeoverStepper />
       </Group>
-      <Group id="hd-sensors" title="Other heart-rate monitors">
-        <HeartRateSensorGroup />
+      <Group id="hd-strap" title="WHOOP strap">
+        {adapter && data && <WhoopPanel adapter={adapter} data={data} embedded />}
+        <NoopTakeoverGroup />
+        <TakeoverStepper />
       </Group>
       <Group id="hd-store" title="Store and imports">
         <div className="hx-row hx-row--g2">

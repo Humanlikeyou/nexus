@@ -1,0 +1,15 @@
+/* Device cards (modern pass, decision 0073). Tokens only. */
+.device-card { display: flex; flex-direction: column; gap: var(--space-3, 13px); min-width: 0; padding: var(--space-5, 21px); border-radius: var(--radius-xl); border: var(--hairline); background: linear-gradient(180deg, color-mix(in srgb, var(--label) 5%, var(--bg-content)), var(--bg-content)); box-shadow: var(--elev-1); color: var(--label); }
+.device-card__head { display: flex; align-items: center; gap: var(--space-3, 13px); }
+.device-card__icon { width: 44px; height: 44px; flex: none; display: grid; place-items: center; border-radius: var(--radius-lg); background: var(--fill-tertiary); color: var(--label-secondary); }
+.device-card[data-tone="ok"] .device-card__icon { background: var(--accent-soft); color: var(--accent-strong); }
+.device-card__title { flex: 1; min-width: 0; display: grid; gap: var(--space-0_5, 3px); }
+.device-card__title h3 { margin: 0; font: var(--type-title2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.device-card__kind { font: var(--type-subheadline); color: var(--label-secondary); }
+.device-card__status { flex: none; padding: var(--space-0_5, 3px) var(--space-2, 8px); border-radius: var(--radius-pill); font: 600 var(--text-subheadline)/16px -apple-system, system-ui, sans-serif; background: var(--fill-secondary); color: var(--label); }
+.device-card[data-tone="ok"] .device-card__status { background: var(--accent-soft); color: var(--tone-accent-text); }
+.device-card[data-tone="wait"] .device-card__status { background: color-mix(in srgb, var(--tone-warning) 16%, transparent); color: var(--tone-warning-text); }
+.device-card__figures { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-3, 13px); margin: 0; }
+.device-card__figures dt { font: var(--type-subheadline); color: var(--label-secondary); }
+.device-card__figures dd { margin: var(--space-0_5, 3px) 0 0; font: 600 var(--text-title2)/22px -apple-system, system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+.device-card .ui-inset-group { margin: 0; }
