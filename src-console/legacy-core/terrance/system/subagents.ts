@@ -191,17 +191,6 @@ export async function addSubagentJob(
   return (await saveToDisk(agents)) ? job : null;
 }
 
-export async function deleteSubagentJob(agentId: string, jobId: string): Promise<boolean> {
-  const agents = await getAgents();
-  const agent = agents.find((a) => a.id === agentId);
-  if (!agent) return false;
-  const idx = agent.jobs.findIndex((j) => j.id === jobId);
-  if (idx === -1) return false;
-  agent.jobs.splice(idx, 1);
-  _cache = agents;
-  return saveToDisk(agents);
-}
-
 // ─── Execution ──────────────────────────────────────────────────────────────
 
 /** Trivial output patterns — suppress Telegram delivery */

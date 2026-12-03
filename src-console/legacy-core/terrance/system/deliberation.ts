@@ -153,39 +153,6 @@ export async function deliberate(
   }
 }
 
-/**
- * Lightweight deliberation — only bull + bear, no synthesis.
- * Useful for quick second opinions on less critical decisions.
- */
-export async function quickDeliberate(
-  topic: string,
-): Promise<{ bull: string; bear: string } | null> {
-  try {
-    const cfg = await getConfig();
-    const routerConfig = buildRouterConfig(cfg);
-    const apiKey = cfg.anthropic_api_key ?? undefined;
-
-    const callLLM = async (prompt: string): Promise<string> => {
-      const resp = await invokeBound<RouterResponse>("chat_with_router", {
-        text: prompt,
-        config: routerConfig,
-        tags: [],
-        forceProvider: undefined,
-        anthropicApiKey: apiKey,
-      });
-      return resp.content.trim();
-    };
-
-    const bull = await callLLM(`${BULL_PROMPT}\n\nTopic: ${topic}`);
-    const bear = await callLLM(`${BEAR_PROMPT}\n\nTopic: ${topic}`);
-
-    return { bull, bear };
-  } catch (e) {
-    console.error("[deliberation] Quick deliberation failed:", e);
-    return null;
-  }
-}
-
 // ─── Helpers ────────────────────────────────────────────────────────────────
 
 function extractConfidence(synthesis: string): "high" | "medium" | "low" {

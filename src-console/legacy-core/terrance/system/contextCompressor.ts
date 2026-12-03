@@ -181,16 +181,6 @@ export function resetCompressor(): void {
   _summarizedCount = 0;
 }
 
-/**
- * Get current compressor status for UI display.
- */
-export function getCompressorStatus() {
-  return {
-    compressionCount: _compressionCount,
-    hasPreviousSummary: _previousSummary !== null,
-  };
-}
-
 // ─── Internal: Split a transcript into summarization-sized chunks ───────────
 
 function chunkByChars(messages: CompressibleMessage[], maxChars: number): CompressibleMessage[][] {

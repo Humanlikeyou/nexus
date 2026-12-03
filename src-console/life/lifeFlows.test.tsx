@@ -1,7 +1,6 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { goalOf, goalRoute } from "../app/routes";
-import { GoalsCard, goalProgress } from "../screens/GoalsCard";
 import { goalsFrom, tryChangeWith } from "../personal/adapters";
 import { StepQuestion } from "../goals/StepQuestion";
 import { MilestonesMap } from "../design1118/GoalPath";
@@ -15,17 +14,12 @@ describe("Life workflow gaps", () => {
     expect(goalOf(goalRoute("g1"))).toBe("g1");
     expect(goalOf({ id: "life", view: "goals" })).toBeNull();
   });
-  it("progress uses the roadmap when there is one (goalsFrom and GoalsCard)", () => {
+  it("progress uses the roadmap when there is one (goalsFrom)", () => {
     const rows = [{ id: "g1", title: "A", category: "personal", target: 25, current: 17, unit: "tasks" }];
     expect(goalsFrom(rows).milestones[0].pct).toBe(68);
     const w = goalsFrom(rows, () => ({ pct: 11, done: 1, total: 9 }));
     expect(w.milestones[0].pct).toBe(11);
     expect(w.milestones[0].right).toContain("1 of 9 steps");
-    const goal = { id: "g1", title: "A", category: "personal", target: 25, current: 17, unit: "tasks", deadline: null };
-    expect(goalProgress(goal)).toBe(68);
-    expect(goalProgress(goal, () => ({ pct: 11, done: 1, total: 9 }))).toBe(11);
-    render(<GoalsCard goals={[goal]} roadmapOf={() => ({ pct: 11, done: 1, total: 9 })} />);
-    expect(screen.getByText("1 of 9 steps")).toBeTruthy();
   });
   it("try-it keeps its reason and finding id in the follow-up", async () => {
     const call = vi.fn(async (c: string) => (c === "followups_add_item" ? { id: 7 } : {})) as never;

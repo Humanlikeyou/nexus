@@ -231,8 +231,3 @@ export async function tickCustomJobs(): Promise<JobRunResult[]> {
 
   return results;
 }
-
-/** Invalidate cache — call after external changes */
-export function invalidateJobsCache(): void {
-  _jobs = null;
-}

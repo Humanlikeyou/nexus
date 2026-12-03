@@ -74,43 +74,6 @@ export function singlePSD(samples: number[]): Float64Array {
   return psd;
 }
 
-/**
- * Welch PSD: split buffer into overlapping segments, window each, FFT,
- * average the periodograms. More stable than single-segment FFT.
- */
-export function welchPSD(samples: number[], overlap = 0.5): Float64Array {
-  const n = samples.length;
-  const step = Math.floor(FFT_SIZE * (1 - overlap));
-  const numSegments = Math.floor((n - FFT_SIZE) / step) + 1;
-
-  if (numSegments < 1) {
-    return singlePSD(samples);
-  }
-
-  const psd = new Float64Array(FFT_SIZE / 2);
-  const re = new Float64Array(FFT_SIZE);
-  const im = new Float64Array(FFT_SIZE);
-
-  for (let seg = 0; seg < numSegments; seg++) {
-    const offset = seg * step;
-    for (let i = 0; i < FFT_SIZE; i++) {
-      re[i] = (samples[offset + i] || 0) * WINDOW[i];
-      im[i] = 0;
-    }
-    fft(re, im);
-    for (let i = 0; i < FFT_SIZE / 2; i++) {
-      psd[i] += (re[i] * re[i] + im[i] * im[i]);
-    }
-  }
-
-  const norm = numSegments * WINDOW_ENERGY * SAMPLE_RATE;
-  for (let i = 0; i < FFT_SIZE / 2; i++) {
-    psd[i] /= norm;
-  }
-
-  return psd;
-}
-
 /** Sum power in a frequency range from a PSD array. */
 export function bandPower(powers: Float64Array, fMin: number, fMax: number): number {
   const binSize = SAMPLE_RATE / FFT_SIZE;

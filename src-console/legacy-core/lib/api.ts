@@ -344,9 +344,6 @@ export const stopEegRecording = () =>
 export const listReplays = () =>
   invokeBound<ReplayFileInfo[]>("list_replays");
 
-export const startReplayFile = (filename: string, speed: number) =>
-  invokeBound<void>("start_replay", { filename, speed });
-
 export const stopReplay = () => invokeBound<void>("stop_replay");
 
 export const startDemoEeg = (mode: string, speed: number) =>

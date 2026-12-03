@@ -373,13 +373,3 @@ export async function tickRituals(): Promise<void> {
 export function listRituals(): Ritual[] {
   return RITUALS;
 }
-
-/**
- * Toggle a ritual on/off by ID.
- */
-export function toggleRitual(id: string): boolean {
-  const ritual = RITUALS.find((r) => r.id === id);
-  if (!ritual) return false;
-  ritual.enabled = !ritual.enabled;
-  return ritual.enabled;
-}

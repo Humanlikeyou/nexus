@@ -159,9 +159,6 @@ export function goalWeeks(goals: Goal[], activity: ActivityRow[], monday: string
 
 // ─── Recommendations ────────────────────────────────────────────────────────
 
-const GOOD = new Set(["measured", "self_report"]);
-/** Evidence that can back an insight: some, and all measured or self-reported. */
-export const goodEvidence = (d: RecommendationDetail | null) => !!d && d.evidence.length > 0 && d.evidence.every((e) => GOOD.has(e.quality));
 export const QUALITY_LABEL: Record<string, string> = { measured: "Measured", self_report: "You recorded it", estimate: "Estimate", partial: "Partial", missing: "Missing" };
 export const ROLE_LABEL: Record<string, string> = { observation: "Observation", calculation: "Calculation", hypothesis: "Hypothesis" };
 

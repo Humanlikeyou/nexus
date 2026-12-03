@@ -183,18 +183,6 @@ export const PROTOCOLS: NfProtocol[] = [
   },
 ];
 
-/** Suggested session progression — easiest to most advanced */
-export const PROGRESSION_ORDER: string[] = [
-  "relaxed-flow",
-  "calm",
-  "creative-insight",
-  "deep-meditation",
-  "hypnagogic",
-  "focus",
-  "deep-relaxation",
-  "peak-performance",
-];
-
 export function getProtocol(id: string): NfProtocol | undefined {
   return PROTOCOLS.find((p) => p.id === id);
 }

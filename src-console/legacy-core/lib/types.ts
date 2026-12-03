@@ -327,14 +327,6 @@ export type EegChannel = "TP9" | "AF7" | "AF8" | "TP10";
 
 export const EEG_CHANNELS: EegChannel[] = ["TP9", "AF7", "AF8", "TP10"];
 
-export const DEFAULT_DISPLAY_CONFIG: EegDisplayConfig = {
-  windowSecs: 5,
-  displayFps: 15,
-  yRange: 200,
-  visibleChannels: ["TP9", "AF7", "AF8", "TP10"],
-  autoScale: true,
-};
-
 // ============================================================
 // FFT / Frequency Analysis
 // ============================================================

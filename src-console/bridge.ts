@@ -1,6 +1,6 @@
 import { Channel, invoke } from "@tauri-apps/api/core";
 import { commands as bound } from "./bindings.gen";
-import type { LoginItemStatus, ServiceEvent, ServiceId, ServiceLogTail, ServiceStatus, ServicesSummary, SupervisorInfo, UpdatePrefs, UpdateStatus } from "./bindings.gen";
+import type { LoginItemStatus, ServiceEvent, ServiceId, ServiceStatus, ServicesSummary } from "./bindings.gen";
 import { BOUND_TABLE } from "./boundTable";
 import { EMPTY_DEVICE_ID } from "./lib/devices";
 import type {
@@ -304,18 +304,7 @@ export const screenOpenCounts = (weeks?: number): Promise<ScreenWeekCount[]> => 
 export const getServicesStatus = (): Promise<ServiceStatus[]> => bound.servicesStatus();
 export const getServiceEvents = (since: number | null = null, id: ServiceId | null = null): Promise<ServiceEvent[]> => bound.serviceEvents(since, id);
 export const getServicesSummary = (): Promise<ServicesSummary> => bound.servicesSummary();
-/** Phase 9 first run: manifest tiers by RAM, click-only download (event model://progress), setup flag, start-all. Fixed error codes only. */
-export const getModelTiers = () => bound.modelTiers();
-export const downloadModels = (tier: string) => bound.modelDownload(tier);
-export const getSetupDone = () => bound.setupDone();
-export const completeSetup = (tier: string) => bound.setupComplete(tier);
 export const resetSetup = () => bound.setupReset();
-export const startAllServices = () => bound.servicesStartAll();
-export const getSupervisor = (): Promise<SupervisorInfo> => bound.supervisorGet();
-/** Same redacted, capped, read-only tail as serviceLogs; ids: amara-router and app have a source, the rest reject with no_log. */
-export const getServiceLogTail = (id: string): Promise<ServiceLogTail> => bound.serviceLogTail(id);
-/** Persist the act setting (native approval to enable; never asks to disable). Effective only in a build where act is switched on. */
-export const setSupervisorEnabled = (on: boolean): Promise<SupervisorInfo> => bound.supervisorSetEnabled(on);
 /** R13-F: read-only n8n probe; never errors (connected:false when it is down). */
 export const getN8nStatus = (): Promise<N8nStatusRow> => bound.n8nStatus();
 /** 1110i. Turning on opens the native dialog first and resolves only after crew-service confirms. */
@@ -424,23 +413,12 @@ export const saveMuseSession = (session: RecordedSession & { file_path: string }
 export const getAllowClaude = (): Promise<boolean> => bound.getAllowClaude();
 export const setAllowClaude = (enabled: boolean): Promise<boolean> => bound.setAllowClaude(enabled);
 
-/** Settings default for outbound (commands/outbound.rs). Saved choice only; env var and Local only can still force it off.
- *  Enabling goes through the native approval dialog and rejects with "declined:" on Deny. No Settings toggle is wired yet (tasks/design-questions.md). */
-export const getOutboundAllowed = (): Promise<boolean> => bound.outboundGet();
-export const setOutboundAllowed = (enabled: boolean): Promise<boolean> => bound.outboundSet(enabled);
 
 /** Open at login (commands/login_item.rs, Phase 13). SMAppService.mainApp, no LaunchAgent. Off by default; `status` only reads,
  *  `enable`/`disable` act only when the user's toggle calls them. No Settings toggle is wired yet (Design owns the Startup row). */
 export const getLoginItemStatus = (): Promise<LoginItemStatus> => bound.loginItemStatus();
 export const enableLoginItem = (): Promise<LoginItemStatus> => bound.loginItemEnable();
 export const disableLoginItem = (): Promise<LoginItemStatus> => bound.loginItemDisable();
-
-/** Auto-update (commands/updater.rs, Phase 15). Inert and fail-closed: `check`/`installNow` reject with "not_configured" until the
- *  updater key, manifest host and switch exist (gated). Prefs are stored but do nothing while unconfigured. */
-export const getUpdateStatus = (): Promise<UpdateStatus> => bound.updateStatus();
-export const checkForUpdate = (): Promise<UpdateStatus> => bound.updateCheck();
-export const installUpdateNow = (): Promise<null> => bound.updateInstallNow();
-export const setUpdatePrefs = (patch: { auto_update?: boolean | null; check_daily?: boolean | null }): Promise<UpdatePrefs> => bound.updateSetPrefs(patch);
 
 /** Keys: which file-backed keys are in a file, the Keychain, both or neither (names and flags only, never values).
  *  `migrateKeyToKeychain` is gated off (`disabled:`), asks in a native dialog, copies and verifies, and never deletes the file. */
@@ -454,15 +432,9 @@ export const stopVoice = (): Promise<VoiceStatus> => bound.voiceStop() as Promis
 export const getVoiceTurns = (n = 20): Promise<VoiceTurn[]> => bound.voiceRecentTurns(n) as Promise<VoiceTurn[]>;
 export const listVoices = (): Promise<VoiceList> => bound.voiceListVoices();
 export const setVoice = (name: string): Promise<VoiceList> => bound.voiceSetVoice(name);
-/** Interrupt the current spoken reply only (SIGUSR1). false = nothing sent (not running / loop not patched). */
-export const stopVoiceSpeaking = (): Promise<boolean> => bound.voiceStopSpeaking();
 
 /** Amara's follow-up lists (commands/followups.rs). Errors are the bare kinds in lib/followups.ts. */
 export const listFollowups = (): Promise<FollowupLists> => bound.followupsList();
-/** Experiment loop (commands/experiments.rs). Errors reach the caller. */
-export interface ExperimentRow { followupId: number; startDay: string; measure: string | null; pair: string | null }
-export const recordExperimentStart = (followupId: number, pair: string | null): Promise<ExperimentRow> => bound.experimentsRecordStart(followupId, pair);
-export const listExperiments = (): Promise<ExperimentRow[]> => bound.experimentsList();
 /** Hemi-Sync track ranking (read-only). Errors reach the caller. */
 export interface HemiRankedTrack { rank: number; trackId: string; n: number; mean: number; sessionIds: string[] }
 export interface HemiUnrankedTrack { trackId: string; n: number; sessionIds: string[]; reason: string }

@@ -42,11 +42,6 @@ async function loadSkills(): Promise<TerrranceSkill[]> {
   return _skillsCache;
 }
 
-/** Force reload skills (call after settings change) */
-export function invalidateSkillsCache(): void {
-  _skillsCache = null;
-}
-
 // ─── Identity ─────────────────────────────────────────────────────────────────
 
 /** The system prompt prefix: the private identity in app data, else the generic default (decision 0050). */
@@ -75,12 +70,6 @@ async function loadProfile(): Promise<string | null> {
     _profileCache = "";
   }
   return _profileCache || null;
-}
-
-/** Force reload identity + profile caches */
-export function invalidateIdentityCache(): void {
-  _identityCache = null;
-  _profileCache = null;
 }
 
 // ─── Amara Context (external memory store) ─────────────────────────────────
@@ -336,14 +325,6 @@ export async function summarizeAndStoreSessionSilent(
 }
 
 // ─── Parameter Consistency ────────────────────────────────────────────────────
-
-/** Consistent inference parameters — applied to all model calls for behavioral stability. */
-export const INFERENCE_PARAMS = {
-  temperature: 0.7,
-  top_p: 0.9,
-  repeat_penalty: 1.1,
-  max_tokens: 4096,
-};
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
