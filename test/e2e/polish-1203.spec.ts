@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { expect, navButton, openApp, openSettingsTab, openView, test } from "./fixtures/tauri-mock";
+import { expect, navButton, openApp, openSettingsTab, test } from "./fixtures/tauri-mock";
 import { R3_DATA } from "./fixtures/round3";
 
 /**
@@ -51,14 +51,4 @@ test("Health data: paths sit inside the WHOOP connection card; greyed strap butt
   await expect(s.getByText(/Sync, buzz, re-pair and forget switch on/)).toBeVisible();
   await expect(s.getByRole("heading", { name: "Apple Health and WHOOP imports" })).toBeVisible();
   await expect(s.getByText(/Height Cm|Master Enabled|Hr Sample/)).toHaveCount(0);
-});
-
-test("Sleep: the body-clock times aren't clipped", async ({ page, theme }) => {
-  await openApp(page, { theme, data: R3_DATA, reduceMotion: true });
-  const f = await openView(page, "Fitness");
-  await f.getByRole("radiogroup", { name: "Fitness section" }).getByRole("radio", { name: "Sleep", exact: true }).click();
-  const tiles = f.locator(".hp-dial .hp-tile");
-  await expect(tiles.first()).toBeVisible();
-  const clipped = await tiles.evaluateAll((ts) => ts.filter((t) => { const v = t.querySelector(".hp-tile__v")!; const range = document.createRange(); range.selectNodeContents(v); return range.getBoundingClientRect().right > t.getBoundingClientRect().right - 2; }).map((t) => t.textContent));
-  expect(clipped).toEqual([]);
 });

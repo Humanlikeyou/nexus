@@ -297,9 +297,6 @@
 /* Sleep › body clock (Taisun's explicit pick: NOOP's round dial) */
 .hp-dial { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: var(--space-5); align-items: center; }
 .hp-dial svg { width: 200px; height: 200px; display: block; overflow: visible; }
-/* Polish (Dec 3): the four time tiles beside the dial clipped their last digit (23:3|0) at 27px. */
-.hp-dial .hp-tile__v { font-size: 21px; line-height: 27px; white-space: nowrap; }
-.hp-dial .hp-tile__k { letter-spacing: .04em; }
 .hp-dial__face { fill: color-mix(in oklab, var(--bg-window) 70%, black 30%); stroke: var(--separator); }
 .hp-dial__track { fill: none; stroke: color-mix(in oklab, var(--fill-tertiary) 100%, black 15%); stroke-width: 14; }
 .hp-dial__sleep { fill: none; stroke: var(--data-sleep); stroke-width: 14; stroke-linecap: round; filter: drop-shadow(0 0 6px color-mix(in oklab, var(--data-sleep) 60%, transparent)); }
