@@ -1,7 +1,7 @@
 // design-1202 round 2 (approved by Taisun from the images, Dec 2): the new pieces around the existing Fitness page.
 // Additive only: the Summary cards, the take card, tokens and the shell are reused as they are. Real data only,
 // through the same commands the NOOP tabs already use; nothing here invents a number.
-import { Coffee, Droplet, NotebookPen, Plus } from "lucide-react";
+import { Coffee, Download, Droplet, NotebookPen, Plus } from "lucide-react";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { commands as bound } from "../bindings.gen";
 import type { HrPoint, IntakeEntry_Serialize, StoreSummary, WhoopSyncStatus_Serialize } from "../bindings.gen";
@@ -14,6 +14,7 @@ import { BAND_WORD, hourLabel, illnessModel, inAppAlerts, intakeToday, jstDay, s
 import "./health2.css";
 import { jstClock, useAlertExtra } from "./alertInputs";
 import { friendlyError } from "../lib/friendlyError";
+import { EXPORT_DAYS, exportColumns, exportName, healthCsv, savedLine } from "./healthExport";
 
 async function read<T>(f: () => Promise<T>, empty: (v: T) => boolean = () => false): Promise<Load<T>> {
   try { const v = await f(); return empty(v) ? { state: "empty" } : { state: "live", value: v }; } catch (e) { return { state: failureState(e) }; }
@@ -200,8 +201,34 @@ export function StorageCard() {
         <span className="hx-k">{total.toLocaleString("en-US")} rows · {s.owner === "amara" ? "Amara's own health store" : "still read from NOOP's store"}</span>
         <div className="hx-stack-bar" role="img" aria-label={groups.map((g) => `${g.label} ${g.rows.toLocaleString("en-US")} rows`).join(", ")}>{groups.map((g) => <i key={g.label} style={{ flex: g.rows, background: g.color }} />)}</div>
         <ul className="hx-legend" aria-hidden="true">{groups.map((g) => <li key={g.label}><i style={{ background: g.color }} />{g.label}<b>{g.rows >= 1e6 ? `${(g.rows / 1e6).toFixed(1)} M` : g.rows.toLocaleString("en-US")}</b></li>)}</ul>
+        <HealthExport />
       </>}
     </Card>
+  );
+}
+
+/** One CSV of every daily number in the store (healthExport.ts), saved where you pick on this Mac. */
+export function HealthExport() {
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+  const run = async () => {
+    setBusy(true); setMsg(null);
+    try {
+      const cols = exportColumns(await bound.noopMetricCatalog());
+      if (!cols.length) { setMsg("Nothing to export yet: the store has no daily numbers."); return; }
+      const series = await Promise.all(cols.map((c) => bound.noopMetricAny(c.key, c.source, EXPORT_DAYS)));
+      const built = healthCsv(cols.map((c, i) => ({ header: c.header, points: series[i] })));
+      const path = await bound.noopSaveCsv(exportName(jstDay(new Date())), built.text);
+      setMsg(savedLine(path, built));
+    } catch (e) {
+      setMsg(friendlyError(e, "Couldn't export your health data. Try again in a moment.", "health csv"));
+    } finally { setBusy(false); }
+  };
+  return (
+    <div className="hx-flex hx-export">
+      <Button variant="secondary" size="small" icon={Download} loading={busy} onClick={() => void run()}>Export CSV</Button>
+      <span className="hx-s" role="status">{msg ?? "Every daily number, one row per day. Raw heart-rate seconds aren't included."}</span>
+    </div>
   );
 }
 
