@@ -167,7 +167,7 @@ export function BackupSection({ pack = packItUp, restore = unpackBackup, pick = 
           <TextField label="Backup file" value={archive} placeholder="Choose… or paste the path of a .tar.gz backup"
             onChange={(e) => { setArchive(e.target.value); setRestored(null); setRestoreNote(null); setRestoreError(null); }}
             error={pathError ?? undefined} spellCheck={false} autoComplete="off" />
-          <Button variant="destructive" size="small" disabled={!canRestore} loading={restoring} onClick={() => setConfirming(true)}>Restore from Backup…</Button>
+          <Button variant="destructive" size="small" disabled={!canRestore} disabledReason={restoring ? "A restore is already running." : archive.trim() === "" ? "Choose a backup file first." : "That path isn't a backup file Amara can read."} loading={restoring} onClick={() => setConfirming(true)}>Restore from Backup…</Button>
         </li>
       </InsetGroup>
       <SkippedFilesList info={info} />

@@ -97,7 +97,7 @@ export function TelegramCheckins({ call = invokeBound as Call }: { call?: Call }
         accessory={<Toggle aria-label={CHECKIN_COPY.money.title} checked={s?.money.enabled ?? false} disabled={!ready} disabledReason="Check-in settings can\'t be read yet."
           onCheckedChange={(v) => { if (s) void save({ ...s, money: { ...s.money, enabled: v } }); }} />} />
       <ListRow title="Money day" subtitle="Japan time"
-        accessory={<Select label="Money day" hideLabel options={WEEKDAYS} value={s?.money.weekday ?? "Sun"} disabled={!ready}
+        accessory={<Select label="Money day" hideLabel options={WEEKDAYS} value={s?.money.weekday ?? "Sun"} disabled={!ready} title={ready ? undefined : "Check-in settings can't be read yet."}
           onChange={(e) => { if (s) void save({ ...s, money: { ...s.money, weekday: e.target.value } }); }} />} />
       <ListRow title="Money time" subtitle="Japan time"
         accessory={<TextField label="Money time" hideLabel type="time" value={times?.money ?? "19:00"} disabled={!ready}
