@@ -194,9 +194,11 @@ export function ImportsCard() {
     </Card>
   );
 }
+/** Strap-only controls switch on when the build gate is on AND Amara owns the strap (decision 0070), never on the gate alone. */
+export const strapOnFrom = (s: { enabled: boolean; amaraOwns: boolean } | null | undefined) => !!s && s.enabled === true && s.amaraOwns === true;
 export function useStrapOn(): boolean | null {
   const [strapOn, setStrapOn] = useState<boolean | null>(null);
-  useEffect(() => { void Promise.resolve().then(() => bound.whoopSyncStatus()).then((s) => setStrapOn(s.enabled), () => setStrapOn(false)); }, []);
+  useEffect(() => { void Promise.resolve().then(() => bound.whoopSyncStatus()).then((s) => setStrapOn(strapOnFrom(s)), () => setStrapOn(false)); }, []);
   return strapOn;
 }
 export function StrapControlsCard({ strapOn }: { strapOn: boolean | null }) {

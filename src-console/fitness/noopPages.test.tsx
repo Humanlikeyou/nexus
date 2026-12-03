@@ -5,7 +5,7 @@ const invoke = vi.fn();
 vi.mock("@tauri-apps/api/core", () => ({ invoke: (...a: unknown[]) => invoke(...a) }));
 
 import { clockOf, illnessModel, inAppAlerts, intakeToday, intervalAt, labMarkers, monitorRows, sleepExtrasModel, stressBand, stressModel, stressSummary } from "./noopPagesModel";
-import { HealthMonitorPanel, HealthNotificationsCard, ImportsCard, JournalLogCard, LabBookPanel, StrapControlsCard, StressPanel, WorkoutForm } from "./NoopPages";
+import { HealthMonitorPanel, HealthNotificationsCard, ImportsCard, JournalLogCard, LabBookPanel, StrapControlsCard, strapOnFrom, StressPanel, WorkoutForm } from "./NoopPages";
 import { QuickLogCard } from "./HealthRound2";
 
 const STRESS = { ok: true, day: "2026-12-02", personal: false, hours: [{ hour: 9, level: 0.6, meanHr: 70 }, { hour: 14, level: 2.4, meanHr: 95 }, { hour: 15, level: null }], dayMean: 1.5, peak: { hour: 14, level: 2.4 }, sustainedHigh: false, highStressMinutes: 60, activityMaskedHours: 1, hrOnlyFallback: false };
@@ -119,5 +119,12 @@ describe("noop pages", () => {
     fireEvent.click(screen.getByRole("button", { name: "Lab results CSV" }));
     expect(await screen.findByText("Imported 2 readings (1 markers)")).toBeInTheDocument();
     expect(invoke).toHaveBeenCalledWith("noop_import_file", { kind: "labs" }, undefined);
+  });
+
+  it("strap-only controls need the gate on AND Amara owning the strap, not the gate alone (decision 0070)", () => {
+    expect(strapOnFrom({ enabled: true, amaraOwns: false })).toBe(false);
+    expect(strapOnFrom({ enabled: false, amaraOwns: true })).toBe(false);
+    expect(strapOnFrom(null)).toBe(false);
+    expect(strapOnFrom({ enabled: true, amaraOwns: true })).toBe(true);
   });
 });

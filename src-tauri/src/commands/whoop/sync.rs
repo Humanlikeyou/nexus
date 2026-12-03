@@ -24,7 +24,9 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
 /// The gate. Flip only with Taisun's words logged in docs/decisions/ (strap takeover from NOOP).
-pub const STRAP_SYNC_ENABLED: bool = false;
+/// On since decision 0070 ("Ok to take over", 2026-12-03). Sync still needs the owner marker
+/// (written only after the native approval dialog) and NOOP quit; see `gate()`.
+pub const STRAP_SYNC_ENABLED: bool = true;
 pub const DEVICE_ID: &str = "my-whoop";
 const OWNER_MARKER: &str = "whoop-owner";
 const SCAN_FOR: Duration = Duration::from_secs(20);
@@ -352,8 +354,11 @@ mod tests {
     use super::*;
 
     #[test]
-    fn gate_order_and_default_off() {
-        assert!(!STRAP_SYNC_ENABLED, "the takeover is Taisun's decision");
+    fn gate_order_and_on_only_with_taisuns_words() {
+        // Decision 0070 holds Taisun's words; the gate is on only because that file says so.
+        let decision = include_str!("../../../../docs/decisions/0070-strap-takeover-gate-on-2026-12-03.md");
+        assert!(decision.contains("\"Ok to take over\""));
+        assert!(STRAP_SYNC_ENABLED);
         assert!(gate(false, true, "no").unwrap().contains("switched off"));
         assert!(gate(true, false, "no").unwrap().contains("NOOP still owns"));
         assert!(gate(true, true, "yes").unwrap().contains("Quit NOOP"));
