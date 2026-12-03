@@ -24,6 +24,7 @@ export const CHECKIN_COPY = {
   habits: { title: "Habit reminders", subtitle: "One message a day for habits not marked after their reminder time." },
   money: { title: "Weekly money check-in", subtitle: "Asks for your balance and anything new, once a week (JST)." },
   error: "Couldn't save that. Try again.",
+  readError: "Couldn't read your check-in settings, so they stay greyed. Open Settings again to retry.",
 };
 const KIND_LABEL: Record<string, string> = { checkin: "check-in", habit: "habits", money: "money" };
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((d) => ({ value: d, label: d }));
@@ -56,11 +57,12 @@ export function TelegramCheckins({ call = invokeBound as Call }: { call?: Call }
   const [s, setS] = useState<ProactiveSettings | null>(null);
   const [status, setStatus] = useState<InboxStatus | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [readFailed, setReadFailed] = useState(false);
   const [times, setTimes] = useState<{ checkin: string; money: string } | null>(null);
 
   const load = useCallback(async () => {
     const [a, b] = await Promise.allSettled([call<ProactiveSettings>("proactive_settings_get"), call<InboxStatus>("inbox_status")]);
-    if (a.status === "fulfilled" && a.value?.checkin) { setS(a.value); setTimes({ checkin: a.value.checkin.at, money: a.value.money.at }); }
+    if (a.status === "fulfilled" && a.value?.checkin) { setS(a.value); setTimes({ checkin: a.value.checkin.at, money: a.value.money.at }); setReadFailed(false); } else setReadFailed(true);
     if (b.status === "fulfilled" && b.value && Array.isArray(b.value.sentToday)) setStatus(b.value);
   }, [call]);
   // eslint-disable-next-line react-hooks/set-state-in-effect -- one read of an external source on mount
@@ -75,7 +77,7 @@ export function TelegramCheckins({ call = invokeBound as Call }: { call?: Call }
     } catch { setError(CHECKIN_COPY.error); await load(); }
   };
   const ready = s != null;
-  const footer = error ?? ([lastAppliedLine(status), sentTodayLine(status)].filter(Boolean).join(" · ") || CHECKIN_COPY.footer);
+  const footer = error ?? (readFailed && !s ? CHECKIN_COPY.readError : null) ?? ([lastAppliedLine(status), sentTodayLine(status)].filter(Boolean).join(" · ") || CHECKIN_COPY.footer);
   const commitTime = (key: "checkin" | "money", v: string) => {
     if (!s || !TIME.test(v) || v === s[key].at) return;
     void save({ ...s, [key]: { ...s[key], at: v } });

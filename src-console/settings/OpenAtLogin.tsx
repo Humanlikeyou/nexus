@@ -7,10 +7,11 @@ export const OPEN_AT_LOGIN_COPY = {
   title: "Open at login",
   subtitle: "Starts Amara OS when you sign in to this Mac.",
   footer: "Run setup again after moving to a bigger Mac to pick a larger model.",
-  needsApproval: "Allow Amara OS in System Settings > General > Login Items to finish.",
+  needsApproval: "Allow Amara OS in System Settings › General › Login Items to finish.",
   notInApplications: "Move Amara OS to your Applications folder first, then try again.",
   unsupported: "Open at login needs macOS 13 or newer.",
   error: "Couldn't change this setting. Try again.",
+  readError: "Couldn't read whether Amara OS opens at login, so the switch stays greyed. Open Settings again to retry.",
 };
 
 /** Maps a backend rejection to short plain copy. Fixed codes only; raw text is never shown. A declined confirm is the user's choice, so it says nothing. */
@@ -29,7 +30,7 @@ export function StartupGroup({ onRunSetup }: { onRunSetup?: () => void }) {
   const [message, setMessage] = useState<string | null>(null);
   useEffect(() => {
     let active = true;
-    getLoginItemStatus().then((s) => { if (active) setStatus(s); }).catch(() => {});
+    getLoginItemStatus().then((s) => { if (active) setStatus(s); }).catch(() => { if (active) setMessage(OPEN_AT_LOGIN_COPY.readError); });
     return () => { active = false; };
   }, []);
   const unsupported = status?.backend === "unsupported";

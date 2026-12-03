@@ -469,7 +469,7 @@ fn voice_hermes(p: &Probes) -> Verdict {
             ..
         }) => off(
             "Amara Voice is stopped",
-            Some("Start it from Settings > Services"),
+            Some("Start it from Settings › Services"),
         ),
         Err(f) => failed(f, "Amara Voice isn't answering", VOICE_RESTART_FIX),
     }
@@ -512,7 +512,7 @@ fn app_backups(p: &Probes) -> Verdict {
         Err(f) => failed(
             f,
             "Amara can't reach the backup folder",
-            "Check the backup folder in Settings > Backups",
+            "Check the backup folder in Settings › Backup",
         ),
         Ok(BackupFacts {
             newest_age_hours: Some(h),
@@ -526,14 +526,14 @@ fn app_backups(p: &Probes) -> Verdict {
         // expected, not a break: unknown with the fix, never red.
         }) => unknown(
             "The last backup is more than 2 days old (nightly backups aren't running yet)",
-            Some("Open Settings > Backups and press Back up now"),
+            Some("Open Settings › Backup and press Back Up Now"),
         ),
         Ok(BackupFacts {
             newest_age_hours: None,
             ..
         }) => unknown(
             "No backup has been made yet",
-            Some("Open Settings > Backups and press Back up now"),
+            Some("Open Settings › Backup and press Back Up Now"),
         ),
     }
 }
