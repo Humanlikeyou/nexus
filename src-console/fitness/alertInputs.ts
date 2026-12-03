@@ -5,8 +5,8 @@ import { intakeToday, jstDay } from "./noopPagesModel";
 import { consistencyModel } from "./sleepRound2";
 
 /** What the in-app notices need besides stress and illness. Each read is separate; a failed one leaves its field empty. */
-export type AlertExtra = { debtMin: number | null; needMin: number | null; batteryPct: number | null; charging: boolean | null; waterMl: number; wakeMin: number | null; recovery: number | null; effort: number | null };
-const EMPTY: AlertExtra = { debtMin: null, needMin: null, batteryPct: null, charging: null, waterMl: 0, wakeMin: null, recovery: null, effort: null };
+export type AlertExtra = { debtMin: number | null; needMin: number | null; batteryPct: number | null; charging: boolean | null; waterMl: number; wakeMin: number | null; recovery: number | null; effort: number | null; journalToday: boolean | null };
+const EMPTY: AlertExtra = { debtMin: null, needMin: null, batteryPct: null, charging: null, waterMl: 0, wakeMin: null, recovery: null, effort: null, journalToday: null };
 
 /** Minutes after 18:00 JST (the consistency axis) → minutes since midnight. */
 const fromEvening = (m: number) => (Math.round(m) + 18 * 60) % 1440;
@@ -20,6 +20,7 @@ export async function readAlertExtra(): Promise<AlertExtra> {
     step(() => bound.noopBatteryHistory(1), (b) => { const last = b[b.length - 1]; if (last) { x.batteryPct = last.soc; x.charging = last.charging; } }),
     step(() => bound.noopIntakeLog(), (rows) => { x.waterMl = intakeToday(rows).waterMl; }),
     step(() => bound.noopSleepWindows(14), (w) => { const m = consistencyModel(w); x.wakeMin = m.usualWakeMin == null ? null : fromEvening(m.usualWakeMin); }),
+    step(() => bound.noopJournal(2), (rows) => { x.journalToday = Array.isArray(rows) ? rows.some((r) => r.day === jstDay(new Date())) : null; }),
     step(() => readSnapshot(), (s) => { const t = s?.today; if (t && t.day === jstDay(new Date())) { x.recovery = t.recovery; x.effort = t.strain; } }),
   ]);
   return x;

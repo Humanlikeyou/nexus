@@ -136,7 +136,9 @@ export type AlertInputs = { stress: StressView | null; illness: IllnessView | nu
   /** design-1202 round 2: minutes since midnight JST now, your usual wake (minutes) and sleep need, for the wind-down notice. */
   nowMin?: number; wakeMin?: number | null; needMin?: number | null;
   /** Today's recovery (%) and effort (0–100), for the strain-target notice. */
-  recovery?: number | null; effort?: number | null };
+  recovery?: number | null; effort?: number | null;
+  /** NOOP JournalReminderCard: whether today (JST) already has journal answers; null when unknown. */
+  journalToday?: boolean | null };
 export function inAppAlerts(x: AlertInputs): Alert[] {
   const out: Alert[] = [];
   if (x.illness && !x.illness.learning && (x.illness.level === "mild" || x.illness.level === "raised" || x.illness.level === "alreadyUnwell")) out.push({ id: "illness", tone: x.illness.tone === "danger" ? "danger" : "warning", title: `Illness watch: ${x.illness.levelWord}`, body: x.illness.copy ?? "Your body signals moved away from your usual range." });
@@ -152,6 +154,8 @@ export function inAppAlerts(x: AlertInputs): Alert[] {
     if (since < 90) out.push({ id: "windDown", tone: "neutral", title: "Time to wind down", body: `To get your ${Math.round(x.needMin / 60 * 10) / 10} h before your usual ${clock(Math.round(x.wakeMin) % 1440)} wake, start winding down from ${clock(at)}.` });
   }
   const band = optimalStrainBand(x.recovery);
+  // NOOP JournalReminderCard: a quiet evening nudge (from 18:00 JST) when today has no journal answers yet.
+  if (x.journalToday === false && (x.hour ?? 0) >= 18) out.push({ id: "journal", tone: "neutral", title: "Log today's journal", body: "No answers for today yet. A few taps in What moves you." });
   if (band && x.effort != null && effortToStrain21(x.effort) >= band[0]) out.push({ id: "strainTarget", tone: "success", title: "Today's strain target reached", body: effortToStrain21(x.effort) > band[1] ? `Effort is past the top of your optimal band for today's recovery (${band[0]} to ${band[1]} of 21). Ease off if you can.` : `Effort is in your optimal band for today's recovery (${band[0]} to ${band[1]} of 21).` });
   return out;
 }
@@ -221,6 +225,7 @@ export const NOTIF_KINDS = [
   { id: "illness", label: "Illness watch" }, { id: "stress", label: "Stress stayed high" }, { id: "debt", label: "Sleep debt building" },
   { id: "water", label: "Drink some water" }, { id: "battery", label: "Strap battery low" },
   { id: "batteryFull", label: "Strap fully charged" }, { id: "windDown", label: "Wind-down reminder" }, { id: "strainTarget", label: "Strain target reached" },
+  { id: "journal", label: "Journal reminder" },
 ] as const;
 export type NotifId = (typeof NOTIF_KINDS)[number]["id"];
 /** design-1202: how the notices reach you. Both on by default (NOOP's "only buzz when worn" defaults on too). */

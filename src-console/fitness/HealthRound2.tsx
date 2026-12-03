@@ -105,6 +105,7 @@ export function NeedsYouCard({ go }: { go?: HealthGo }) {
     illness: <Button size="small" variant="secondary" onClick={() => go("body", "health")}>Why</Button>,
     stress: <Button size="small" variant="secondary" onClick={() => go("body", "breathe")}>Breathe</Button>,
     debt: <Button size="small" variant="secondary" onClick={() => go("sleep")}>Sleep</Button>,
+    journal: <Button size="small" variant="secondary" onClick={() => go("insights", "moves")}>Journal</Button>,
   } : {};
   return (
     <Card title="Needs you" accessory={alerts.length > 0 ? <span className="hx-s">{alerts.length} now</span> : undefined}>
