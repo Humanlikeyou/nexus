@@ -8,13 +8,11 @@ import { CHECKIN_EVENT, ENERGY_STEPS, MOOD_STEPS, PERSONAL_DEFAULTS, type CheckI
 import { Rich } from "./parts";
 import { HabitRow } from "../goals/HabitTracker";
 import { HabitsUnderMap, MilestonesMap, type PathGoal } from "../design1118/GoalPath";
-import { PageTake } from "../design1118/PageTake";
 import { AddChooser, GoalForm, GoalsHelperLine, HabitForm } from "../design1118/GoalEditors";
 import { goalStore, type GoalDraft, type HabitDraft } from "../design1118/goalStore";
 import { roadmapAdapter, type StepSize } from "../goals/roadmap";
 import { ReadyToKeepCard, SuggestedLatelyCard, TakeChange, TakesThisWeekCard, WeekSuggestionsCard, WeekSuggestionsTile } from "../takes/WeekTakes";
 import { takesAdapter } from "../takes/adapters";
-import { AmaraTake } from "../amaraTake/AmaraTakeCard";
 import { GoalsThisWeekCard, LastTryCard } from "../life/WeekReviewExtras";
 import { humanize } from "../lib/format";
 import "../ui/PanelKit.css";
@@ -23,7 +21,7 @@ import "../adds/v1111.css";
 
 const WIRE_NOTE = "Not available yet: this fills in once Amara has your data for it. Nothing here is made up.";
 
-/** Life › Goals (design-1118a, Direction A "the Path"): hero, Amara's take under it, the Milestones map
+/** Life › Goals (design-1118a, Direction A "the Path"): hero (no Amara's take on Life sub-tabs, Dec 3 2026), the Milestones map
  *  (arrival tangle → a goal in focus → the four-path grid), habits under the map with one shared
  *  "Link a source", then the add composer. One progress meaning: roadmap percent + steps done. */
 export function GoalsSection({ adapter, goals, goalsFailed, onRetry, composer, added = [], focusGoal = null, onOpenVenture, title = "Goals", habitsMoved, children }: { adapter: PersonalAdapter; goals: Goal[]; goalsFailed?: boolean; onRetry?: () => void; composer?: ReactNode; added?: Array<{ id: string; title: string }>; focusGoal?: string | null; onOpenVenture?: (ventureId: string) => void;
@@ -71,7 +69,6 @@ export function GoalsSection({ adapter, goals, goalsFailed, onRetry, composer, a
         onDelete={() => { void remove(editGoal.id, `“${editGoal.title}”`); }} onCancel={() => setEditing(null)} />}
       {editHabit && <HabitForm key={editHabit.id} habit={editHabit} row={store.row(editHabit.id)} onSave={(d) => { void saveHabit(editHabit.id, d); }} onDelete={() => { void remove(editHabit.id, `“${editHabit.title}”`); }} onCancel={() => setEditing(null)} />}
       {msg && <p className="d18-msg" role="status">{msg}</p>}
-      <PageTake surface="goals" className="life__take" />
       {goalsFailed && pathGoals.length === 0 ? (
         <Card title="Milestones"><p className="pk-note">Goals couldn&apos;t be read.</p>{onRetry && <Button variant="secondary" size="small" onClick={onRetry}>Retry</Button>}</Card>
       ) : <MilestonesMap goals={pathGoals} sampleTag={week.state === "sample"} focusGoal={req.id ?? focusGoal} focusNonce={req.n} newGoalId={newGoalId} onOpenVenture={onOpenVenture} onEditGoal={(id) => { setEditing({ kind: "goal", id }); setAdding(null); }} />}
@@ -197,7 +194,6 @@ export function WeeklyReviewSection({ adapter, onOpenCheckIn, onOpenGoal, onOpen
   return (
     <div className="v-page" id="weekly-review">
       <PageHero title="Weekly review" statement={v ? v.title : "Your week, every Sunday"} detail={v ? <>{v.week} {wr.state === "sample" && <DataTag kind="sample" />}</> : <>Ready {PERSONAL_DEFAULTS.weeklyReview} from your health, work and money <DataTag kind="wire" /></>} />
-      <AmaraTake page="life" className="life__take" />
       {!v ? <Card title="This week" accessory={<span className="pk-acc"><DataTag kind="wire" /></span>}><p className="pk-note">{WIRE_NOTE}</p></Card> : (
         <>
           <div className="t-tiles4">

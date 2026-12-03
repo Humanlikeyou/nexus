@@ -28,7 +28,6 @@ describe("design-1118a: Amara's take card on every page", () => {
 
   it("every redesigned page renders a take card under its hero", () => {
     const pages: Array<[string, string, RegExp]> = [
-      ["Life › Goals", todaySrc as string, /<PageTake surface="goals"/],
       ["Neuro (incl. Hemi-Sync)", neuroSrc as string, /<AmaraTake page="neuro"/],
       ["Ventures / Trading", venturesSrc as string, /<PageTake surface="ventures"/],
       ["Finances", revenueSrc as string, /<PageTake surface="finances"/],
@@ -37,6 +36,8 @@ describe("design-1118a: Amara's take card on every page", () => {
       ["Smart home", homeSrc as string, /<PageTake surface="smarthome"/],
     ];
     for (const [name, src, re] of pages) expect(src, name).toMatch(re);
+    // Taisun, Dec 3 2026: the take shows only on Today/Mind, Fitness Today and Overview, so Life › Goals no longer carries one.
+    expect(todaySrc as string, "Life › Goals").not.toMatch(/<PageTake surface="goals"/);
   });
 
   it("Agents and Smart home use their live generators: hidden once unwired, Sample data note only in previews", async () => {

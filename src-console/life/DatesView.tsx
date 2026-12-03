@@ -7,7 +7,6 @@ import { Composer, LinkButton, ResultLine } from "../adds/Composer";
 import type { AddPreview, Saved } from "../adds/flow";
 import { valueOf } from "../lib/sampleAdapters";
 import { addDays, jstToday, lifeDateFrom, PERSONAL_DEFAULTS, type LifeDate, type LifeDateWire, type LifeLane, type PersonalAdapter } from "../personal/adapters";
-import { AmaraTake } from "../amaraTake/AmaraTakeCard";
 import { Button, Card, DataTag, Dialog, PageHero, Select, StatusText, TextField } from "../ui";
 import { placeLabels } from "./timeline";
 import "../ui/PanelKit.css";
@@ -192,7 +191,6 @@ export function DatesView({ adapter, onOpen }: { adapter: PersonalAdapter; onOpe
     <div className="v-page" id="dates">
       <PageHero title="Dates & deadlines" statement={v ? `Next up: ${v.next}` : "Dates that matter"}
         detail={v ? <>{all.length} dates in {inRange && rangedDates ? spanLabel : "the next 12 months"} · reminders at {PERSONAL_DEFAULTS.lifeAdminLadder.join(", ")} days unless you pick your own · Enterprise dates are read-only here {la.state === "sample" && <DataTag kind="sample" />}</> : <>Visa, residence card and contract dates come from you or your documents <DataTag kind="wire" /></>} />
-      <AmaraTake page="life" className="life__take" />
       <p className="pk-note">For things with a hard date that need lead time: visas, renewals, filings, contracts. Soft targets belong in Goals and small to-dos in Lists. Amara reminds you at the lead times you pick (or 90, 30 and 7 days before), shows what is close in Needs you, and knows these dates when you chat. Mark a date done when it is handled.</p>
       {composer}
       {done && <ResultLine error={done.error} onUndo={done.undo} startedAt={done.at}>{done.text}</ResultLine>}
