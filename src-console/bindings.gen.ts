@@ -517,6 +517,8 @@ export const commands = {
 	noopSessionHrv: (start: string, end: string, options?: InvokeOptions) => __TAURI_INVOKE<SessionHrv_Serialize>("noop_session_hrv", { start, end }, options),
 	noopRrStatus: (options?: InvokeOptions) => __TAURI_INVOKE<RrStatus_Serialize>("noop_rr_status", undefined, options),
 	noopRrRecent: (minutes: number | null, options?: InvokeOptions) => __TAURI_INVOKE<RrRecent_Serialize>("noop_rr_recent", { minutes }, options),
+	/**  A seated HRV reading over an RFC 3339 window, from stored beats only (see `spot_hrv_in`). */
+	noopSpotHrv: (start: string, end: string, options?: InvokeOptions) => __TAURI_INVOKE<SessionHrv_Serialize>("noop_spot_hrv", { start, end }, options),
 	/**  Last night's experimental rhythm picture (see the module notes). Never a diagnosis. */
 	noopRhythmNight: (options?: InvokeOptions) => __TAURI_INVOKE<RhythmNight_Serialize>("noop_rhythm_night", undefined, options),
 	/**

@@ -378,6 +378,7 @@ export const BOUND_TABLE: Record<string, Row> = {
   noop_session_hrv: (a) => bound.noopSessionHrv(a.start as never, a.end as never),
   noop_rr_status: () => bound.noopRrStatus(),
   noop_rr_recent: (a) => bound.noopRrRecent(a.minutes as never),
+  noop_spot_hrv: (a) => bound.noopSpotHrv(a.start as never, a.end as never),
   noop_rhythm_night: () => bound.noopRhythmNight(),
   noop_import_history: () => bound.noopImportHistory(),
   noop_import_last: () => bound.noopImportLast(),

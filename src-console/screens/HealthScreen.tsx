@@ -21,6 +21,7 @@ import { JournalPanel } from "../fitness/JournalPanel";
 import { TrendsExplorer } from "../fitness/TrendsExplorer";
 import { ComparePanel } from "../fitness/ComparePanel";
 import { RhythmCard } from "../fitness/RhythmCard";
+import { HrvReadingCard } from "../fitness/HrvReading";
 import { LiveConsole } from "../fitness/LiveConsole";
 import { DayPage } from "../fitness/DayPage";
 import { WeekReview } from "../fitness/WeekReview";
@@ -296,7 +297,7 @@ function FitnessReady({ health, headerFor, onOpen, initialTab }: { health: NoopH
       </HpPage>}
       {tab === "training" && <TrainingPage days={days} section={training} />}
       {tab === "body" && body === "stress" && <HpPage domain="stress" label="Stress"><StressScene onBreathe={() => setBody("breathe")} /><StressPanel /></HpPage>}
-      {tab === "body" && body === "health" && <HpPage domain="charge" label="Health monitor"><MonitorScene days={days} /><HealthMonitorPanel /><RhythmCard /></HpPage>}
+      {tab === "body" && body === "health" && <HpPage domain="charge" label="Health monitor"><MonitorScene days={days} /><HealthMonitorPanel /><HrvReadingCard /><RhythmCard /></HpPage>}
       {tab === "body" && body === "breathe" && <BreatheStudio />}
       {tab === "body" && body === "live" && <HpPage domain="charge" label="Live"><LiveConsole /></HpPage>}
       {tab === "body" && body === "day" && <HpPage domain="charge" label="Day"><DayPage today={today ?? null} sleepMin={sleepMin} /></HpPage>}

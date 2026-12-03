@@ -311,6 +311,7 @@ pub fn run() {
             commands::noop_rr::noop_session_hrv,
             commands::noop_rr::noop_rr_status,
             commands::noop_rr::noop_rr_recent,
+            commands::noop_rr::noop_spot_hrv,
             commands::noop_rhythm::noop_rhythm_night,
             commands::whoop::noop_import_history,
             commands::whoop::noop_import_last,

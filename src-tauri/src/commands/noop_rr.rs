@@ -348,6 +348,96 @@ pub async fn noop_rr_status() -> Result<RrStatus, String> {
     .await
 }
 
+// ── Seated HRV reading (NOOP SpotHrvReading), from stored beats only ──
+
+pub(crate) const SPOT_METHOD: &str = "spot-v1 (NOOP SpotHrvReading): the window's stored RR intervals, one source channel (the one with most beats), tsSuspect excluded; RR 300-2000 ms and Malik 20% ectopic rejection; at least 20 clean beats and at most 35% rejected; RMSSD over originally adjacent beats only";
+const SPOT_MIN_BEATS: usize = 20;
+const SPOT_MAX_REJECTED: f64 = 0.35;
+const SPOT_MIN_S: i64 = 30;
+const SPOT_MAX_S: i64 = 300;
+const SPOT_SLICE_S: i64 = 10;
+
+/// A still, seated reading over a short window (NOOP's "Take an HRV reading"), scored from beats already in the
+/// store. It never opens Bluetooth or starts a stream: with no new beats in the window it says so.
+pub(crate) fn spot_hrv_in(conn: &Connection, device: &str, start: i64, end: i64) -> SessionHrv {
+    let newest = newest_rr(conn, device);
+    if end - start < SPOT_MIN_S || end - start > SPOT_MAX_S {
+        return unavailable("A reading covers 30 seconds to 5 minutes.".into(), newest);
+    }
+    let rows: Vec<(i64, i64, i64)> = conn
+        .prepare(
+            "SELECT ts, rrMs, IFNULL(srcChannel, -1) FROM rrInterval
+             WHERE deviceId = ?1 AND ts >= ?2 AND ts <= ?3 AND IFNULL(tsSuspect, 0) = 0
+             ORDER BY ts, IFNULL(ord, 0), seq LIMIT ?4",
+        )
+        .and_then(|mut s| s.query_map(params![device, start, end, MAX_ROWS], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?.collect())
+        .unwrap_or_default();
+    if rows.is_empty() {
+        let reason = match newest {
+            Some(n) if n < start => "No new beats reached Amara during that time. NOOP still owns the strap and syncs beats in batches, so no reading was taken.",
+            _ => "The store holds no beats for that time, so no reading was taken.",
+        };
+        return unavailable(reason.into(), newest);
+    }
+    let mut per_channel: BTreeMap<i64, u32> = BTreeMap::new();
+    for (_, _, c) in &rows {
+        *per_channel.entry(*c).or_default() += 1;
+    }
+    let channel = per_channel.iter().max_by_key(|(c, n)| (**n, -**c)).map(|(c, _)| *c).unwrap_or(-1);
+    let beats: Vec<(i64, f64)> = rows.iter().filter(|(_, _, c)| *c == channel).map(|(t, rr, _)| (*t, *rr as f64)).collect();
+    let raw: Vec<f64> = beats.iter().map(|b| b.1).collect();
+    let (nn, contiguous) = super::whoop::timeline::clean_rr_gap_aware(&raw);
+    let slices = ((end - start) as f64 / SPOT_SLICE_S as f64).ceil().max(1.0);
+    let covered = beats.iter().map(|(t, _)| (t - start) / SPOT_SLICE_S).collect::<std::collections::BTreeSet<_>>().len() as f64;
+    let round1 = |v: f64| (v * 10.0).round() / 10.0;
+    let pairs = contiguous.iter().filter(|c| **c).count() as u32;
+    let mut out = SessionHrv {
+        state: "available".into(),
+        rmssd_ms: None,
+        mean_rr_ms: (!nn.is_empty()).then(|| round1(nn.iter().sum::<f64>() / nn.len() as f64)),
+        beats: nn.len() as u32,
+        accepted_pairs: pairs,
+        rejected_pairs: (nn.len().saturating_sub(1) as u32).saturating_sub(pairs),
+        coverage_pct: round1((covered / slices).min(1.0) * 100.0),
+        newest_rr_at: newest.and_then(iso),
+        reason: None,
+        source: SOURCE.into(),
+        method: SPOT_METHOD.into(),
+    };
+    let rejected = 1.0 - nn.len() as f64 / raw.len() as f64;
+    let why = if nn.len() < SPOT_MIN_BEATS {
+        Some(format!("Only {} clean beats; a reading needs {SPOT_MIN_BEATS}.", nn.len()))
+    } else if rejected > SPOT_MAX_REJECTED {
+        Some(format!("{}% of the beats were noise (movement or a loose strap). Sit still and try again.", (rejected * 100.0).round()))
+    } else {
+        None
+    };
+    match why {
+        Some(w) => {
+            out.state = "not_available".into();
+            out.reason = Some(w);
+        }
+        None => out.rmssd_ms = super::whoop::timeline::rmssd_gap_aware(&nn, &contiguous).map(round1),
+    }
+    out
+}
+
+/// A seated HRV reading over an RFC 3339 window, from stored beats only (see `spot_hrv_in`).
+#[tauri::command]
+#[specta::specta]
+pub async fn noop_spot_hrv(start: String, end: String) -> Result<SessionHrv, String> {
+    blocking(JoinErr::Plain, move || {
+        Ok(with_store(
+            |c, d| match (chrono::DateTime::parse_from_rfc3339(&start), chrono::DateTime::parse_from_rfc3339(&end)) {
+                (Ok(s), Ok(e)) => spot_hrv_in(c, d, s.timestamp(), e.timestamp()),
+                _ => unavailable("The reading times couldn't be read.".into(), None),
+            },
+            no_store(),
+        ))
+    })
+    .await
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -364,6 +454,33 @@ mod tests {
             let rr = if i % 2 == 0 { 980 } else { 1020 };
             c.execute("INSERT INTO rrInterval (deviceId, ts, rrMs, seq, ord, srcChannel) VALUES ('d', ?1, ?2, ?3, ?3, ?4)", params![start + i, rr, i, channel]).unwrap();
         }
+    }
+
+    #[test]
+    fn spot_reading_follows_noop_and_never_pretends() {
+        let c = store();
+        // Nothing new since the press: honest "no reading".
+        fill(&c, 1_000, 60, Some(1));
+        let none = spot_hrv_in(&c, "d", 2_000, 2_060);
+        assert_eq!(none.state, "not_available");
+        assert!(none.reason.as_deref().unwrap().starts_with("No new beats reached Amara"), "{none:?}");
+        assert_eq!(none.rmssd_ms, None);
+        // A still minute of alternating 980/1020: RMSSD 40, mean 1000, full coverage.
+        fill(&c, 3_000, 60, Some(1));
+        let r = spot_hrv_in(&c, "d", 3_000, 3_059);
+        assert_eq!(r.state, "available", "{r:?}");
+        assert_eq!((r.rmssd_ms, r.mean_rr_ms, r.beats, r.coverage_pct), (Some(40.0), Some(1000.0), 60, 100.0));
+        assert!(r.method.starts_with("spot-v1"));
+        // Too few beats.
+        fill(&c, 5_000, 15, Some(1));
+        assert_eq!(spot_hrv_in(&c, "d", 5_000, 5_045).reason.as_deref(), Some("Only 15 clean beats; a reading needs 20."));
+        // Too much noise: every other beat implausible.
+        for i in 0..60 {
+            c.execute("INSERT INTO rrInterval (deviceId, ts, rrMs, seq, srcChannel) VALUES ('d', ?1, ?2, ?3, 1)", params![7_000 + i, if i % 2 == 0 { 1000 } else { 3000 }, 50_000 + i]).unwrap();
+        }
+        assert!(spot_hrv_in(&c, "d", 7_000, 7_059).reason.unwrap().contains("were noise"));
+        // Window limits.
+        assert_eq!(spot_hrv_in(&c, "d", 3_000, 3_010).reason.as_deref(), Some("A reading covers 30 seconds to 5 minutes."));
     }
 
     #[test]

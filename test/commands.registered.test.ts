@@ -280,6 +280,16 @@ describe("Tauri command registry", () => {
     for (const name of names.filter((n: string) => n.startsWith("noop_rhythm"))) expect(name).not.toMatch(/write|delete|notify|alert|diagnos/);
   });
 
+  it("the seated HRV reading scores stored beats only: no stream, pairing or sync command beside it", async () => {
+    const { readFileSync } = await import("node:fs");
+    const lib = readFileSync(new URL("../src-tauri/src/lib.rs", import.meta.url), "utf8");
+    const names = registeredCommands(lib).map((c: { name: string }) => c.name);
+    expect(names).toContain("noop_spot_hrv");
+    const rr = readFileSync(new URL("../src-tauri/src/commands/noop_rr.rs", import.meta.url), "utf8");
+    const spot = rr.slice(rr.indexOf("pub(crate) fn spot_hrv_in"), rr.indexOf("#[cfg(test)]"));
+    expect(spot).not.toMatch(/btleplug|bluetooth|STRAP_SYNC_ENABLED|start_stream|realtime/i);
+  });
+
   it("every frontend invoke/read names a registered command", async () => {
     const inv = (await inventory()) as Inventory;
     expect(inv.commands.length).toBeGreaterThan(100);
