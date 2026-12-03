@@ -1,12 +1,13 @@
 import { Play, RefreshCw, RotateCcw, Square } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getVoiceStatus, getVoiceTurns, listVoices, setVoice, startVoice, stopVoice } from "../bridge";
-import { dateTime, plainText } from "../lib/format";
+import { dateTime } from "../lib/format";
 import type { VoiceList, VoiceState, VoiceStatus, VoiceTurn } from "../types";
 import { Badge, Button, Card, InsetGroup, ListRow, More, PageHero, Select, type Tone } from "../ui";
 import { AmaraLens } from "../components/AmaraLens/AmaraLens";
 import { useAmaraVoice, useAmaraVoiceBridge } from "../hooks/useAmaraVoice";
 import "./VoiceScreen.css";
+import { friendlyError } from "../lib/friendlyError";
 
 export const VOICE_STATUS_POLL_MS = 1500;
 export const VOICE_TURNS_POLL_MS = 4000;
@@ -33,7 +34,7 @@ const ROUTE_BADGE: Record<string, { tone: Tone; text: string }> = {
 };
 
 function errorText(e: unknown): string {
-  return plainText(String(e instanceof Error ? e.message : e)).slice(0, 300);
+  return friendlyError(e, "Voice couldn't do that. Try again in a moment.", "voice");
 }
 
 const secs = (v: number | null | undefined) => (typeof v === "number" && Number.isFinite(v) ? `${v.toFixed(1)} s` : null);

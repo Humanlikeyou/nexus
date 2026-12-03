@@ -113,7 +113,7 @@ describe("decision 0063: business workspaces", () => {
   it("shows a load failure with a retry, never an empty workspace", async () => {
     const c = calls({ list: vi.fn().mockRejectedValueOnce("store locked").mockResolvedValue([biz("taiyo-skin", "TaiyoSkin")]) });
     render(<WorkspaceView calls={c} />);
-    expect(await screen.findByRole("alert")).toHaveTextContent("Couldn't load workspaces: store locked");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Couldn't load workspaces. Try again in a moment.");
     fireEvent.click(screen.getByRole("button", { name: "Retry" }));
     await screen.findByText(/linked to the ledger venture/);
   });

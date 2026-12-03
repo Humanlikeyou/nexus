@@ -12,6 +12,7 @@ import { PanelState } from "./PanelState";
 import { MonitorTiles } from "./HealthRound2";
 import { NotifPrefs, useNotifPrefs } from "./MorePages";
 import { BAND_WORD, hourLabel, illnessModel, inAppAlerts, jstDay, labMarkers, markerLabel, monitorRows, stressModel, stressSummary, type IllnessView, type StressView } from "./noopPagesModel";
+import { friendlyError } from "../lib/friendlyError";
 
 const BAND_COLOR = { calm: "var(--data-zone-2)", some: "var(--data-zone-4)", high: "var(--data-zone-5)" } as const;
 
@@ -76,7 +77,7 @@ export function HealthMonitorPanel() {
 const SPORTS = ["running", "walking", "cycling", "strength", "yoga", "swimming", "hiit", "aikido", "other"].map((v) => ({ value: v, label: v[0].toUpperCase() + v.slice(1) }));
 const jstTs = (day: string, time: string) => Math.floor(Date.parse(`${day}T${time}:00+09:00`) / 1000);
 const optNum = (s: string) => (s.trim() === "" || !Number.isFinite(Number(s)) ? null : Number(s));
-function useSaved() { const [msg, setMsg] = useState<string | null>(null); return [msg, (p: Promise<unknown>, ok: string) => p.then(() => setMsg(ok), (e) => setMsg(`Couldn't save: ${String(e).slice(0, 120)}`))] as const; }
+function useSaved() { const [msg, setMsg] = useState<string | null>(null); return [msg, (p: Promise<unknown>, ok: string) => p.then(() => setMsg(ok), (e) => setMsg(friendlyError(e, "Couldn't save. Try again in a moment.", "noop save")))] as const; }
 
 
 /** Fitness › Training › Log a workout: the body of the sheet. Saves to NOOP's store like a strap session. */
@@ -130,7 +131,7 @@ export function JournalLogCard() {
 export function ImportButton({ kind, label, onDone }: { kind: string; label: string; onDone?: () => void }) {
   const [msg, setMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const go = () => { setBusy(true); void bound.noopImportFile(kind).then((v) => { const o = (v ?? {}) as Record<string, unknown>; setMsg(o.cancelled ? null : String(o.message ?? o.error ?? "Done.")); onDone?.(); }, (e) => setMsg(`Couldn't import: ${String(e).slice(0, 120)}`)).finally(() => setBusy(false)); };
+  const go = () => { setBusy(true); void bound.noopImportFile(kind).then((v) => { const o = (v ?? {}) as Record<string, unknown>; setMsg(o.cancelled ? null : o.error ? friendlyError(o.error, "Couldn't import that file. Try again in a moment.", "noop import") : String(o.message ?? "Done.")); onDone?.(); }, (e) => setMsg(friendlyError(e, "Couldn't import that file. Try again in a moment.", "noop import"))).finally(() => setBusy(false)); };
   return <span className="fx-import"><Button variant="secondary" size="small" icon={FileUp} loading={busy} onClick={go}>{label}</Button>{msg && <span className="fx-muted" role="status">{msg}</span>}</span>;
 }
 /** Insights › Lab Book: lab results only (lifting sessions live in Training › Sessions; imports in Settings › Health data). */

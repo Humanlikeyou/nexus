@@ -7,6 +7,7 @@ import {
 } from "./workspaceApi";
 import { SiteOpsTab } from "./SiteOpsView";
 import { BusinessBriefingTab } from "./BusinessBriefingView";
+import { NOT_ALLOWED } from "../../lib/friendlyError";
 import "../../ui/PanelKit.css";
 
 /**
@@ -372,7 +373,7 @@ function PermissionsTab({ id, calls }: { id: string; calls: WorkspaceCalls }) {
         </Card>
       ))}
       <Card title="What Amara can see now" headingLevel={3}>
-        {seen.err ? <p className="pk-note"><StatusText kind="off">{seen.err.startsWith("not permitted") ? "Nothing: reading this business's context is off." : seen.err}</StatusText></p>
+        {seen.err ? <p className="pk-note"><StatusText kind="off">{seen.err === NOT_ALLOWED ? "Nothing: reading this business's context is off." : seen.err}</StatusText></p>
           : !seen.data ? <p className="pk-note" role="status">Checking…</p>
             : <p className="pk-note">{seen.data.length === 0 ? "No items yet (only approved items are given by default)." : `${seen.data.length} item${seen.data.length === 1 ? "" : "s"}: ${seen.data.map((i) => `${i.title} (${MATERIAL[i.status]?.text ?? i.status})`).join(", ")}`}</p>}
       </Card>
@@ -468,7 +469,7 @@ export function WorkspaceView({ calls = liveWorkspaceCalls }: { calls?: Workspac
   return (
     <div className="v-page biz page-inset cc-page pk-host" id="workspaces">
       <PageHero title="Workspaces" statement={current ? current.name : "Business workspaces"} detail="Each business keeps its own context, documents, memory, integrations and history, apart from your personal data and from every other business." />
-      {err && <p className="pk-note" role="alert"><StatusText kind="fail">{`Couldn't load workspaces: ${err}`}</StatusText> <Button size="small" variant="plain" onClick={load}>Retry</Button></p>}
+      {err && <p className="pk-note" role="alert"><StatusText kind="fail">Couldn't load workspaces. Try again in a moment.</StatusText> <Button size="small" variant="plain" onClick={load}>Retry</Button></p>}
       {!list && !err && <p className="pk-note" role="status">Loading workspaces…</p>}
       {list && (
         <p className="pk-note">

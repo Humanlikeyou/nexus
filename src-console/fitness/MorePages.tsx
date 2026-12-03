@@ -15,6 +15,7 @@ import { PanelState } from "./PanelState";
 import { CONFIDENCE_WORD, confidenceTone, latestCurrent, pointsWord, skinWord } from "./chargeReasons";
 import { editableSettings, jstDay, keyLabel, normalise, NOTIF_KEY, NOTIF_KINDS, NOTIF_RULES, notifPrefs, trendsCsv, type NotifPrefKey } from "./noopPagesModel";
 import { METRICS } from "./trendsModel";
+import { friendlyError } from "../lib/friendlyError";
 
 async function read<T>(f: () => Promise<T>, empty: (v: T) => boolean = () => false): Promise<Load<T>> {
   try { const v = await f(); return empty(v) ? { state: "empty" } : { state: "live", value: v }; } catch (e) { return { state: failureState(e) }; }
@@ -46,7 +47,7 @@ export function NapForm({ onDone, onCancel }: { onDone?: () => void; onCancel?: 
   const [f, setF] = useState({ day: jstDay(new Date()), from: "13:00", to: "13:30" });
   const [msg, setMsg] = useState<string | null>(null);
   const ts = (t: string) => Math.floor(Date.parse(`${f.day}T${t}:00+09:00`) / 1000);
-  const save = () => void bound.noopNapAdd(ts(f.from), ts(f.to)).then((added) => { setMsg(added ? "Nap added. Its stages fill in after the next scoring run." : "There's already a sleep starting then."); if (added) onDone?.(); }, (e) => setMsg(String(e)));
+  const save = () => void bound.noopNapAdd(ts(f.from), ts(f.to)).then((added) => { setMsg(added ? "Nap added. Its stages fill in after the next scoring run." : "There's already a sleep starting then."); if (added) onDone?.(); }, (e) => setMsg(friendlyError(e, "Couldn't add that nap. Try again in a moment.", "nap")));
   const mins = Math.round((ts(f.to) - ts(f.from)) / 60);
   return (
     <>
@@ -117,7 +118,7 @@ export function TrendsCsvButton({ data }: { data: TrendsData }) {
   const [msg, setMsg] = useState<string | null>(null);
   const save = () => {
     const cols = METRICS.map((m) => { const r = data[m.key]; return { key: m.key, points: r.status === "ready" ? r.points : [] }; });
-    void bound.noopSaveCsv(`amara-trends-${jstDay(new Date())}.csv`, trendsCsv(cols)).then((p) => setMsg(p ? `Saved to ${p}` : null), (e) => setMsg(`Couldn't save: ${String(e)}`));
+    void bound.noopSaveCsv(`amara-trends-${jstDay(new Date())}.csv`, trendsCsv(cols)).then((p) => setMsg(p ? `Saved to ${p}` : null), (e) => setMsg(friendlyError(e, "Couldn't save the file. Try again in a moment.", "trends csv")));
   };
   return <span className="fx-import"><Button variant="secondary" size="small" icon={Download} onClick={save}>Export CSV</Button>{msg && <span className="fx-muted" role="status">{msg}</span>}</span>;
 }
@@ -187,7 +188,7 @@ export function ChargeReasons() {
   const last: BackfillReport_Serialize | null = v?.last ?? null;
   const fill = () => {
     setBusy(true); setMsg(null);
-    void bound.noopChargeBackfill().then((r) => { setMsg(r.ok ? `Filled in ${r.stored} day${r.stored === 1 ? "" : "s"}.` : `Couldn't fill in: ${r.error ?? "unknown error"}`); setN((x) => x + 1); }, (e) => setMsg(`Couldn't fill in: ${String(e)}`)).finally(() => setBusy(false));
+    void bound.noopChargeBackfill().then((r) => { setMsg(r.ok ? `Filled in ${r.stored} day${r.stored === 1 ? "" : "s"}.` : friendlyError(r.error, "Couldn't fill in those days. Try again in a moment.", "charge backfill")); setN((x) => x + 1); }, (e) => setMsg(friendlyError(e, "Couldn't fill in those days. Try again in a moment.", "charge backfill"))).finally(() => setBusy(false));
   };
   const when = last?.at ? new Date(last.at * 1000).toLocaleString("en-GB", { timeZone: "Asia/Tokyo", dateStyle: "medium", timeStyle: "short" }) + " JST" : null;
   return (
@@ -217,7 +218,7 @@ export function BackupCard() {
   const [msg, setMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   useEffect(() => { void Promise.resolve().then(() => bound.noopBackups()).then(setList, () => undefined); }, []);
-  const go = () => { setBusy(true); void bound.noopBackupNow().then((b) => { setList((l) => [b, ...l]); setMsg(`Saved ${b.name}.`); }, (e) => setMsg(`Couldn't back up: ${String(e)}`)).finally(() => setBusy(false)); };
+  const go = () => { setBusy(true); void bound.noopBackupNow().then((b) => { setList((l) => [b, ...l]); setMsg(`Saved ${b.name}.`); }, (e) => setMsg(friendlyError(e, "Couldn't back up the health store. Try again in a moment.", "health store backup"))).finally(() => setBusy(false)); };
   return (
     <Card title="Health store backup" accessory={<Button variant="secondary" size="small" icon={Archive} loading={busy} onClick={go}>Back Up Health Store</Button>}>
       <p className="fx-muted">A full copy of your health store, kept on this Mac in the health folder&apos;s backups. No cloud sync.</p>
@@ -247,7 +248,7 @@ export function SettingsCard() {
   const [edits, setEdits] = useState<Record<string, boolean | number | string>>({});
   const [msg, setMsg] = useState<string | null>(null);
   const rows = editableSettings({ ...(live(load) ?? {}), ...edits });
-  const set = (k: string, v: boolean | number | string) => void bound.noopSettingsSet(k, v).then(() => { setEdits((e) => ({ ...e, [k]: v })); setMsg(`Saved ${keyLabel(k)}.`); }, (e) => setMsg(String(e)));
+  const set = (k: string, v: boolean | number | string) => void bound.noopSettingsSet(k, v).then(() => { setEdits((e) => ({ ...e, [k]: v })); setMsg(`Saved ${keyLabel(k)}.`); }, (e) => setMsg(friendlyError(e, `Couldn't save ${keyLabel(k)}. Try again in a moment.`, "noop settings")));
   return (
     <Card title="Settings">
       {rows.length === 0 && <PanelState load={load} what="settings" emptyHint="Import NOOP's settings in Settings › Health data." onRetry={retry} />}

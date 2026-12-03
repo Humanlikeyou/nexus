@@ -7,10 +7,11 @@ import {
   dayLabel, goalTree, isHabit, progressText, statusOf, STATUS_LABEL, tasksForProject,
   type Goal, type GoalNode, type LifeData, type LifeWrites,
 } from "./lifeApi";
+import { friendlyError } from "../lib/friendlyError";
 
 const TYPES = [{ value: "", label: "Not set" }, { value: "outcome", label: "Outcome" }, { value: "performance", label: "Performance" }, { value: "learning", label: "Learning" }];
 const STATUSES = ["active", "paused", "blocked", "completed", "archived"].map((s) => ({ value: s, label: STATUS_LABEL[s] }));
-const errText = (e: unknown) => (typeof e === "string" && e.length < 140 ? `Not saved: ${e}.` : "That didn't save. Nothing was changed.");
+const errText = (e: unknown) => friendlyError(e, "That didn't save. Nothing was changed.", "goals");
 
 /** A goal's Life fields (`life_update`). Blocked needs a reason (the backend refuses it otherwise). */
 export function GoalFields({ goal, data, writes, onDone }: { goal: Goal; data: LifeData; writes: LifeWrites; onDone: (msg: string) => void }) {

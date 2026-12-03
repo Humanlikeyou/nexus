@@ -7,6 +7,7 @@ import { biofeedback, type Biofeedback, type RrStatus } from "./biofeedback";
 import { TrendsCard } from "./TrendsCard";
 import { useMuseTelemetry } from "./useMuseTelemetry";
 import "../ui/PanelKit.css";
+import { friendlyError } from "../lib/friendlyError";
 
 /**
  * Decision 0059: Neuro › Training (design boundary lifted for this view only, as 0058 did for Calibration).
@@ -36,7 +37,7 @@ export function ProtocolSettingsCard({ training, disabled = false }: { training:
   if (!protocol || !current) return null;
   const s = draft ?? current;
   const set = (patch: Partial<ProtocolSettings>) => { setDraft({ ...s, ...patch }); setMsg(null); };
-  const save = (value: ProtocolSettings | null) => training.saveSettings(id, value).then(() => { setDraft(null); setMsg(value ? "Saved. The next session uses these settings." : "Back to this protocol's defaults."); }, (e: unknown) => setMsg(e instanceof Error ? e.message : String(e)));
+  const save = (value: ProtocolSettings | null) => training.saveSettings(id, value).then(() => { setDraft(null); setMsg(value ? "Saved. The next session uses these settings." : "Back to this protocol's defaults."); }, (e: unknown) => setMsg(friendlyError(e, "Couldn't save these settings. Try again in a moment.", "training settings")));
   return (
     <Card title="Protocol settings" accessory={<span className="pk-acc"><span className="v-note">{PROTOCOL_SET_VERSION}</span></span>}>
       <Select label="Protocol" options={training.protocols.map((p) => ({ value: p.id, label: p.name }))} value={id} onChange={(e) => { setId(e.target.value); setDraft(null); setMsg(null); }} />

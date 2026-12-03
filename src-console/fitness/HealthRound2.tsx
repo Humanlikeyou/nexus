@@ -13,6 +13,7 @@ import { PanelState } from "./PanelState";
 import { BAND_WORD, hourLabel, illnessModel, inAppAlerts, intakeToday, jstDay, stressModel, type MonitorRow, type StressView } from "./noopPagesModel";
 import "./health2.css";
 import { jstClock, useAlertExtra } from "./alertInputs";
+import { friendlyError } from "../lib/friendlyError";
 
 async function read<T>(f: () => Promise<T>, empty: (v: T) => boolean = () => false): Promise<Load<T>> {
   try { const v = await f(); return empty(v) ? { state: "empty" } : { state: "live", value: v }; } catch (e) { return { state: failureState(e) }; }
@@ -126,7 +127,7 @@ export function QuickLogCard({ go }: { go?: HealthGo }) {
   useEffect(() => { void Promise.resolve().then(() => bound.noopIntakeLog()).then((r) => setRows((cur) => (cur.length ? cur : r)), () => undefined); }, []);
   const t = intakeToday(rows);
   const lastCaffeine = rows.filter((r) => r.kind === "caffeine" && jstDay(new Date(r.ts * 1000)) === jstDay(new Date())).sort((a, b) => b.ts - a.ts)[0];
-  const add = (kind: "water" | "caffeine", amount: number) => void bound.noopIntakeAdd(kind, amount).then((r) => { setRows(r); setErr(null); }, (e) => setErr(`Couldn't save: ${String(e).slice(0, 100)}`));
+  const add = (kind: "water" | "caffeine", amount: number) => void bound.noopIntakeAdd(kind, amount).then((r) => { setRows(r); setErr(null); }, (e) => setErr(friendlyError(e, "Couldn't save that. Try again in a moment.", "intake")));
   return (
     <Card title="Quick log">
       <div className="hx-ql">

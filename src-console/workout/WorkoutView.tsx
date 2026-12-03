@@ -3,12 +3,13 @@ import { Button, Card, NumberField, Select, StatusText, TextField } from "../ui"
 import type { PlanSession, StrapLink } from "../fitness/workoutsModel";
 import { duration, FAMILY_LABEL, itemFor, liveWorkoutCalls, move, OPEN_STATES, prescription, STATE_LABEL, type Exercise, type NoopLink, type SessionView, type Template, type TemplateItem, type WorkoutCalls } from "./workoutApi";
 import "../ui/PanelKit.css";
+import { friendlyError } from "../lib/friendlyError";
 
 /**
  * Decision 0062: Mind-Body › Fitness › Workout (design boundary lifted for this view only). The Fitness page
  * itself is unchanged. Every number and time shown here comes from the Rust engine.
  */
-const errText = (e: unknown) => (e instanceof Error ? e.message : typeof e === "string" ? e : "Something went wrong.");
+const errText = (e: unknown) => friendlyError(e, "That didn't work with the workout. Try again in a moment.", "workout");
 
 export function ExerciseDetail({ e }: { e: Exercise }) {
   return (

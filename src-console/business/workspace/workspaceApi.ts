@@ -25,6 +25,7 @@ import type {
   Business_Serialize,
   RecommendationRow_Serialize,
 } from "../../bindings.gen";
+import { friendlyError } from "../../lib/friendlyError";
 
 export type Business = Business_Serialize;
 export type Overview = BusinessWorkspaceOverview_Serialize;
@@ -215,7 +216,7 @@ export const liveWorkspaceCalls: WorkspaceCalls = {
   recommendations: (businessId) => call("business_recommendations", { businessId }),
 };
 
-export const errText = (e: unknown) => (e instanceof Error ? e.message : typeof e === "string" ? e : "Something went wrong.");
+export const errText = (e: unknown) => friendlyError(e, "That didn't work. Nothing was changed. Try again in a moment.", "workspace");
 export const whenText = (iso: string | null | undefined) => {
   if (!iso) return "Not recorded";
   const d = new Date(iso);

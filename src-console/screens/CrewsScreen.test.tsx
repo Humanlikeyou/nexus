@@ -135,7 +135,7 @@ describe("Agents › Crews", () => {
     crew.decideCrewApproval.mockRejectedValue("declined: Denied in the native approval dialog. Nothing was changed.");
     await act(async () => { render(<CrewsField data={snap({ runs: [run()] })} />); });
     await act(async () => { fireEvent.click(await screen.findByRole("button", { name: "Approve Run tool send_note" })); });
-    expect(await screen.findByRole("status")).toHaveTextContent(/declined/i);
+    expect(await screen.findByRole("status")).toHaveTextContent(/Cancelled in the approval dialog/);
   });
 
   it("running: polls crew_status every 5 s while mounted, stops polling when done or unmounted", async () => {
@@ -181,7 +181,7 @@ describe("Agents › Crews", () => {
     fireEvent.change(screen.getByRole("textbox", { name: "Task" }), { target: { value: "hi" } });
     fireEvent.click(screen.getByRole("button", { name: "Start run" }));
     await act(async () => { fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Start run" })); });
-    expect(screen.getByRole("alert")).toHaveTextContent("too many running crews");
+    expect(screen.getByRole("alert")).toHaveTextContent("Crews couldn't do that. Try again in a moment.");
   });
 });
 
@@ -280,7 +280,7 @@ describe("Crews › design-1110d panels", () => {
       crew.decideCrewApproval.mockRejectedValue("declined: Denied in the native approval dialog. Nothing was changed.");
       const onRetry = await setup();
       await act(async () => { fireEvent.click(await screen.findByRole("button", { name: "Approve Run tool send_note" })); });
-      expect(screen.getByRole("status")).toHaveTextContent(/declined/i);
+      expect(screen.getByRole("status")).toHaveTextContent(/Cancelled in the approval dialog/);
       expect(screen.queryByRole("button", { name: "Open run ›" })).toBeNull();
       expect(onRetry).not.toHaveBeenCalled();
     });
@@ -292,7 +292,7 @@ describe("Crews › design-1110d panels", () => {
       fireEvent.change(screen.getByRole("textbox", { name: "Task" }), { target: { value: "Do it" } });
       fireEvent.click(screen.getByRole("button", { name: "Start run" }));
       await act(async () => { fireEvent.click(within(screen.getByRole("dialog", { name: "Start this run?" })).getByRole("button", { name: "Start run" })); });
-      expect(screen.getByRole("alert")).toHaveTextContent("crew service refused");
+      expect(screen.getByRole("alert")).toHaveTextContent("Crews couldn't do that. Try again in a moment.");
       expect(screen.getByRole("region", { name: "Runs" })).toBeInTheDocument();
     });
 

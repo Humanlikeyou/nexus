@@ -75,7 +75,7 @@ describe("Settings › Voice", () => {
     voice.startVoice.mockRejectedValue(new Error("Python not found at /nope"));
     await renderField();
     await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Start" })); await Promise.resolve(); });
-    expect(screen.getByRole("alert")).toHaveTextContent("Python not found");
+    expect(screen.getByRole("alert")).toHaveTextContent("Voice couldn't do that. Try again in a moment.");
   });
 
   it("recent turns newest first, with route badge and latencies", async () => {

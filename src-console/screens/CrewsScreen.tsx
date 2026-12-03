@@ -15,6 +15,7 @@ import { CrewToolsPage, GrantCell } from "./CrewToolsPanels";
 import { CREW_TOOL_OUTPUT_CAP, CREW_TOOL_TIMEOUT_S } from "../app/statusViews";
 import "./CrewsScreen.css";
 import "./CommandCenter.css";
+import { friendlyError } from "../lib/friendlyError";
 
 /** Same rule as crew-service CrewStartRequest._name. */
 export const CREW_NAME_RE = /^[A-Za-z0-9][A-Za-z0-9 _.-]{0,63}$/;
@@ -41,7 +42,7 @@ function runMetricCells(run: CrewInfo) {
 }
 
 function errorText(e: unknown): string {
-  return plainText(String(e instanceof Error ? e.message : e)).slice(0, 300);
+  return friendlyError(e, "Crews couldn't do that. Try again in a moment.", "crews");
 }
 
 function Unavailable({ label, onRetry }: { label: string; onRetry?: () => void }) {
