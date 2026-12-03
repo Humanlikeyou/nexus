@@ -530,6 +530,11 @@ mod tests {
             notes: vec![],
             last_nudged: None,
             done: None,
+            status: "open".into(),
+            nudge: true,
+            last_nudged_at: None,
+            source: "app".into(),
+            created_at: None,
         }
     }
     fn date(id: &str, in_days: i64, win: Option<i64>) -> LifeDateView {

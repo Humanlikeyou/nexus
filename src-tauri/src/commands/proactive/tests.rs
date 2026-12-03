@@ -379,3 +379,45 @@ async fn an_unwritable_state_file_never_makes_the_question_go_out_every_minute()
     assert_eq!(calls.load(Ordering::SeqCst), 1, "sent once, then held");
     let _ = std::fs::remove_dir_all(d);
 }
+
+#[test]
+fn todo_reminder_settings_use_the_contract_keys_defaults_and_limits() {
+    let d = temp_dir("pro-todo");
+    // Reading never creates the file: it appears only when the user changes a setting.
+    let s = load_settings_in(&d);
+    assert!(!d.join("proactive.json").exists());
+    assert_eq!(
+        (s.quiet_hours.as_str(), s.max_todo_nudges_per_day, s.undated_nudge_after_days),
+        ("23:00-07:00", 3, 3)
+    );
+    // An older file without the three keys reads as the defaults, and an old file's nudges stay.
+    std::fs::write(d.join("proactive.json"), r#"{"nudges": {"telegram": false}}"#).unwrap();
+    let s = load_settings_in(&d);
+    assert!(!s.nudges.telegram);
+    assert_eq!(s.max_todo_nudges_per_day, 3);
+    // Saved with the contract's snake_case names, where Hermes reads them.
+    let mut s = s;
+    s.quiet_hours = "22:30-06:45".into();
+    s.max_todo_nudges_per_day = 5;
+    s.undated_nudge_after_days = 7;
+    save_settings_in(&d, &s).unwrap();
+    let v: serde_json::Value =
+        serde_json::from_str(&std::fs::read_to_string(d.join("proactive.json")).unwrap()).unwrap();
+    assert_eq!(v["quiet_hours"], "22:30-06:45");
+    assert_eq!(v["max_todo_nudges_per_day"], 5);
+    assert_eq!(v["undated_nudge_after_days"], 7);
+    assert_eq!(v["nudges"]["telegram"], false);
+    assert_eq!(load_settings_in(&d), s);
+    assert!(!d.join("outbound_setting.json").exists());
+    for bad in ["22:30", "25:00-06:00", "22:30-6:00", ""] {
+        let mut b = s.clone();
+        b.quiet_hours = bad.into();
+        assert!(validate(&b).is_err(), "{bad}");
+    }
+    let mut b = s.clone();
+    b.max_todo_nudges_per_day = 11;
+    assert!(validate(&b).is_err());
+    b = s.clone();
+    b.undated_nudge_after_days = 0;
+    assert!(validate(&b).is_err());
+}

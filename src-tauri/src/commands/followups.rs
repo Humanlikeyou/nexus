@@ -51,6 +51,15 @@ pub struct FollowupItem {
     pub notes: Vec<String>,
     pub last_nudged: Option<String>,
     pub done: Option<String>,
+    /// Shared contract (knowledge-base 10.x): "open", "done" or "snoozed" (Hermes sets the last two on a reply).
+    pub status: String,
+    /// Whether Amara may remind on Telegram. Rows without the field read as true, as `items.py` does.
+    pub nudge: bool,
+    /// RFC 3339. Written by the Hermes nudge script only; the app never writes it.
+    pub last_nudged_at: Option<String>,
+    /// "app" or "telegram".
+    pub source: String,
+    pub created_at: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, specta::Type)]
@@ -84,6 +93,9 @@ pub struct FollowupItemPatch {
     #[serde(default, deserialize_with = "present")]
     #[specta(type = Option<String>)]
     pub next: Option<Option<String>>,
+    /// Remind on Telegram: Yes (true) or No (false). Absent stays as it is.
+    #[serde(default)]
+    pub nudge: Option<bool>,
 }
 
 /// Tells a `null` field (Some(None)) from an absent one (None).
@@ -162,6 +174,11 @@ fn clean_next(next: Option<&str>) -> Result<Option<String>, String> {
     Ok(next.filter(|n| !n.is_empty()))
 }
 
+/// The contract's `due_at` is RFC 3339. A bare day means 09:00 Japan time, as the Hermes side reads it.
+fn due_at_of(due: Option<&str>) -> Option<String> {
+    due.map(|d| format!("{d}T09:00:00+09:00"))
+}
+
 fn text_field(row: &Map<String, Value>, key: &str) -> Option<String> {
     row.get(key)
         .and_then(Value::as_str)
@@ -171,6 +188,9 @@ fn text_field(row: &Map<String, Value>, key: &str) -> Option<String> {
 
 /// items.py treats any falsy `done` as open.
 fn is_done(row: &Map<String, Value>) -> bool {
+    if row.get("status").and_then(Value::as_str) == Some("done") {
+        return true;
+    }
     match row.get("done") {
         None | Some(Value::Null) | Some(Value::Bool(false)) => false,
         Some(Value::String(s)) => !s.is_empty(),
@@ -195,6 +215,18 @@ fn item_view(row: &Map<String, Value>) -> FollowupItem {
             .collect(),
         last_nudged: text_field(row, "last_nudged"),
         done: text_field(row, "done"),
+        status: match text_field(row, "status").as_deref() {
+            Some(s @ ("open" | "done" | "snoozed")) => s.to_string(),
+            _ if is_done(row) => "done".to_string(),
+            _ => "open".to_string(),
+        },
+        nudge: row.get("nudge").and_then(Value::as_bool).unwrap_or(true),
+        last_nudged_at: text_field(row, "last_nudged_at"),
+        source: match text_field(row, "source").as_deref() {
+            Some("telegram") => "telegram".to_string(),
+            _ => "app".to_string(),
+        },
+        created_at: text_field(row, "created_at"),
     }
 }
 
@@ -418,11 +450,26 @@ impl Store {
         })
     }
 
+    #[cfg(test)]
     fn add_item(
         &self,
         text: &str,
         due: Option<&str>,
         next: Option<&str>,
+        today: NaiveDate,
+    ) -> Result<FollowupItem, String> {
+        self.add_item_with(text, due, next, None, today)
+    }
+
+    /// A new row carries the shared-contract fields (`title`, `created_at`, `due_at`, `status`, `source`,
+    /// `nudge`) and the legacy ones (`text`, `added`, `due`, `next`, `notes`) that `items.py` and older
+    /// readers still use. `last_nudged_at` is never written here: only the Hermes nudge script owns it.
+    fn add_item_with(
+        &self,
+        text: &str,
+        due: Option<&str>,
+        next: Option<&str>,
+        nudge: Option<bool>,
         today: NaiveDate,
     ) -> Result<FollowupItem, String> {
         let text = clean_text(text, 1, MAX_TEXT_CHARS)?;
@@ -433,10 +480,15 @@ impl Store {
                 .unwrap_or(0)
                 .checked_add(1)
                 .ok_or_else(|| ERR_MALFORMED.to_string())?;
-            let row = json!({
-                "id": id, "text": text, "added": today.to_string(),
+            let mut row = json!({
+                "id": id, "text": text, "title": text, "added": today.to_string(),
+                "created_at": Local::now().to_rfc3339_opts(chrono::SecondsFormat::Secs, false),
                 "due": due, "next": next, "notes": [],
+                "status": "open", "source": "app", "nudge": nudge.unwrap_or(false),
             });
+            if let Some(at) = due_at_of(due.as_deref()) {
+                row["due_at"] = json!(at);
+            }
             let Value::Object(row) = row else {
                 return Err(ERR_STORAGE.to_string());
             };
@@ -453,15 +505,24 @@ impl Store {
             .transpose()?;
         let due = patch.due.map(|d| clean_date(d.as_deref())).transpose()?;
         let next = patch.next.map(|n| clean_next(n.as_deref())).transpose()?;
+        let nudge = patch.nudge;
         self.change_item(id, |row| {
             if let Some(text) = text {
+                row.insert("title".into(), json!(text));
                 row.insert("text".into(), json!(text));
             }
             if let Some(due) = due {
+                match due_at_of(due.as_deref()) {
+                    Some(at) => row.insert("due_at".into(), json!(at)),
+                    None => row.remove("due_at"),
+                };
                 row.insert("due".into(), json!(due));
             }
             if let Some(next) = next {
                 row.insert("next".into(), json!(next));
+            }
+            if let Some(nudge) = nudge {
+                row.insert("nudge".into(), json!(nudge));
             }
         })
     }
@@ -472,12 +533,14 @@ impl Store {
             if !is_done(row) {
                 row.insert("done".into(), json!(today.to_string()));
             }
+            row.insert("status".into(), json!("done"));
         })
     }
 
     fn reopen(&self, id: i64) -> Result<FollowupItem, String> {
         self.change_item(id, |row| {
             row.remove("done");
+            row.insert("status".into(), json!("open"));
         })
     }
 
@@ -541,6 +604,38 @@ impl Store {
 
 fn today() -> NaiveDate {
     Local::now().date_naive()
+}
+
+/// Chat "add a to-do": the in-chat preview and confirm turn is the approval, so this writes without the
+/// native dialog. Same row shape and injection guard as the Lists add. `amara_dir` is `~/.hermes/amara`.
+pub(crate) fn add_todo_in(
+    amara_dir: &Path,
+    title: &str,
+    due: Option<&str>,
+    nudge: bool,
+    today: NaiveDate,
+) -> Result<i64, String> {
+    let mut store = Store::home()?;
+    store.dir = amara_dir.to_path_buf();
+    store
+        .add_item_with(title, due, None, Some(nudge), today)
+        .map(|item| item.id)
+}
+
+/// Undo of a chat add: removes the row it made.
+pub(crate) fn remove_todo_in(amara_dir: &Path, id: i64) -> Result<(), String> {
+    let mut store = Store::home()?;
+    store.dir = amara_dir.to_path_buf();
+    store.delete_item(id)
+}
+
+/// Maps a store error kind to a sentence for the chat reply.
+pub(crate) fn todo_error_copy(kind: &str) -> &'static str {
+    match kind {
+        ERR_INVALID => "invalid input",
+        ERR_MALFORMED | ERR_UNSAFE => "Amara's to-do file couldn't be used, so nothing was changed.",
+        _ => "Amara's to-do list couldn't be reached.",
+    }
 }
 
 /// Read-only snapshot of the lists for the turn context (`None` = the live `~/.hermes/amara` folder; tests pass a
@@ -730,17 +825,33 @@ async fn item_label(store: &Store, id: i64) -> Result<String, String> {
     Ok(format!("#{id} {}{ellipsis}", shown(&cut)))
 }
 
+#[cfg(test)]
 async fn add_item_gated(
     gate: &impl Gate,
     store: Store,
+    input: (String, Option<String>, Option<String>),
+    today: NaiveDate,
+) -> Result<FollowupItem, String> {
+    add_item_gated_with(gate, store, input, None, today).await
+}
+
+async fn add_item_gated_with(
+    gate: &impl Gate,
+    store: Store,
     (text, due, next): (String, Option<String>, Option<String>),
+    nudge: Option<bool>,
     today: NaiveDate,
 ) -> Result<FollowupItem, String> {
     let text = clean_text(&text, 1, MAX_TEXT_CHARS)?;
     let (due, next) = (clean_date(due.as_deref())?, clean_next(next.as_deref())?);
-    let operation = format!("Add follow-up: {}", shown(&text));
+    let suffix = if nudge == Some(true) {
+        " (Telegram reminders on)"
+    } else {
+        ""
+    };
+    let operation = format!("Add follow-up: {}{suffix}", shown(&text));
     gated_write(gate, ITEMS_FILE, operation, store, move |s| {
-        s.add_item(&text, due.as_deref(), next.as_deref(), today)
+        s.add_item_with(&text, due.as_deref(), next.as_deref(), nudge, today)
     })
     .await
 }
@@ -768,6 +879,12 @@ async fn update_item_gated(
         changes.push(format!(
             "next {}",
             next.as_deref().map_or("cleared".into(), shown)
+        ));
+    }
+    if let Some(nudge) = patch.nudge {
+        changes.push(format!(
+            "Telegram reminders {}",
+            if nudge { "on" } else { "off" }
         ));
     }
     let operation = format!("Edit follow-up #{id}: {}", changes.join(", "));
@@ -852,8 +969,16 @@ pub async fn followups_add_item(
     text: String,
     due: Option<String>,
     next: Option<String>,
+    nudge: Option<bool>,
 ) -> Result<FollowupItem, String> {
-    add_item_gated(&NativeGate(app), Store::home()?, (text, due, next), today()).await
+    add_item_gated_with(
+        &NativeGate(app),
+        Store::home()?,
+        (text, due, next),
+        nudge,
+        today(),
+    )
+    .await
 }
 
 #[tauri::command]
@@ -1017,11 +1142,13 @@ mod tests {
         t.0.delete_item(1).unwrap();
         assert_eq!(t.0.add_item("three", None, None, day(TODAY)).unwrap().id, 3);
         let rows = t.json(ITEMS_FILE);
-        assert_eq!(
-            rows[0],
-            json!({"id": 2, "text": "two", "added": TODAY, "due": "2026-12-01",
-                   "next": "call", "notes": []})
-        );
+        // The legacy `items.py` fields are all still there, with the contract fields beside them.
+        let legacy = json!({"id": 2, "text": "two", "added": TODAY, "due": "2026-12-01",
+                   "next": "call", "notes": []});
+        for (key, value) in legacy.as_object().unwrap() {
+            assert_eq!(&rows[0][key], value, "{key}");
+        }
+        assert_eq!(rows[0]["title"], "two");
         assert_eq!(rows[1]["due"], Value::Null);
         let text = fs::read_to_string(t.path(ITEMS_FILE)).unwrap();
         assert!(text.starts_with("[\n  {\n    \""), "{text}");
@@ -1567,5 +1694,95 @@ mod tests {
             assert_eq!(err, ERR_NOT_FOUND);
         }
         assert!(g3.asked().is_empty());
+    }
+    // ---- shared contract (knowledge-base 10.x): new fields beside the legacy ones ----
+
+    const HERMES_ROW: &str = r#"{"id": 3, "text": "From Telegram", "title": "From Telegram",
+        "added": "2026-11-01", "created_at": "2026-11-01T08:00:00+09:00", "due": "2026-11-09",
+        "due_at": "2026-11-09T09:00:00+09:00", "next": null, "notes": ["n"], "status": "snoozed",
+        "source": "telegram", "nudge": true, "last_nudged": "2026-11-04",
+        "last_nudged_at": "2026-11-04T09:00:12+09:00", "future": {"k": [1, "two", null]}}"#;
+
+    #[test]
+    fn add_writes_new_and_legacy_fields_and_never_last_nudged_at() {
+        let t = Temp::new();
+        let item =
+            t.0.add_item_with("Renew the card", Some("2026-11-12"), Some("Find it"), Some(true), day(TODAY))
+                .unwrap();
+        assert_eq!((item.id, item.status.as_str(), item.nudge), (1, "open", true));
+        let row = &t.json(ITEMS_FILE)[0];
+        for key in ["id", "text", "title", "added", "created_at", "due", "due_at", "next", "notes", "status", "source", "nudge"] {
+            assert!(row.get(key).is_some(), "missing {key}");
+        }
+        assert_eq!(row["text"], "Renew the card");
+        assert_eq!(row["title"], "Renew the card");
+        assert_eq!(row["due_at"], "2026-11-12T09:00:00+09:00");
+        assert_eq!((row["status"].as_str(), row["source"].as_str(), row["nudge"].as_bool()), (Some("open"), Some("app"), Some(true)));
+        assert!(chrono::DateTime::parse_from_rfc3339(row["created_at"].as_str().unwrap()).is_ok());
+        assert!(row.get("last_nudged_at").is_none() && row.get("done").is_none());
+        // No due date: no due_at key at all, and the nudge answer No is stored as false.
+        t.0.add_item_with("Undated", None, None, None, day(TODAY)).unwrap();
+        let row = &t.json(ITEMS_FILE)[1];
+        assert!(row.get("due_at").is_none());
+        assert_eq!(row["nudge"], false);
+        assert_eq!(t.files(), [ITEMS_FILE]); // the temp file is gone after the rename
+        assert_eq!(t.mode(ITEMS_FILE), 0o600);
+    }
+
+    #[test]
+    fn writes_keep_unknown_and_hermes_fields_and_untouched_rows() {
+        let t = Temp::new();
+        let other = r#"{"id": 9, "text": "Other", "extra": true}"#;
+        t.put(ITEMS_FILE, &format!("[{HERMES_ROW}, {other}]"));
+        let theirs: Value = serde_json::from_str(HERMES_ROW).unwrap();
+        // Edit, nudge off, done, reopen: only the app's fields move.
+        t.0.update_item(3, patch(serde_json::json!({"text": "Renamed", "due": null, "nudge": false}))).unwrap();
+        let row = t.json(ITEMS_FILE)[0].clone();
+        assert_eq!((row["text"].as_str(), row["title"].as_str()), (Some("Renamed"), Some("Renamed")));
+        assert_eq!(row["nudge"], false);
+        assert!(row.get("due_at").is_none() && row["due"].is_null());
+        for key in ["last_nudged_at", "last_nudged", "future", "source", "created_at", "notes", "status"] {
+            assert_eq!(row[key], theirs[key], "{key} changed");
+        }
+        t.0.mark_done(3, day(TODAY)).unwrap();
+        assert_eq!(t.json(ITEMS_FILE)[0]["status"], "done");
+        assert_eq!(t.json(ITEMS_FILE)[0]["last_nudged_at"], theirs["last_nudged_at"]);
+        t.0.reopen(3).unwrap();
+        let row = t.json(ITEMS_FILE)[0].clone();
+        assert_eq!(row["status"], "open");
+        assert!(row.get("done").is_none());
+        assert_eq!(row["future"], theirs["future"]);
+        assert_eq!(t.json(ITEMS_FILE)[1], serde_json::from_str::<Value>(other).unwrap());
+        assert_eq!(t.files(), [ITEMS_FILE]);
+    }
+
+    #[test]
+    fn views_read_hermes_rows_and_default_old_rows() {
+        let t = Temp::new();
+        t.put(
+            ITEMS_FILE,
+            &format!(r#"[{HERMES_ROW}, {{"id": 1, "text": "old"}}, {{"id": 2, "text": "closed", "status": "done"}}]"#),
+        );
+        let l = t.0.list(day(TODAY)).unwrap();
+        assert_eq!(l.open.len(), 2);
+        let h = &l.open[0];
+        assert_eq!((h.status.as_str(), h.source.as_str(), h.nudge), ("snoozed", "telegram", true));
+        assert_eq!(h.last_nudged_at.as_deref(), Some("2026-11-04T09:00:12+09:00"));
+        let old = &l.open[1];
+        assert_eq!((old.status.as_str(), old.source.as_str(), old.nudge), ("open", "app", true));
+        assert_eq!(old.last_nudged_at, None);
+        // status "done" with no `done` date still counts as closed.
+        assert_eq!(l.recently_done.iter().map(|i| i.id).collect::<Vec<_>>(), [2]);
+    }
+
+    #[test]
+    fn chat_todo_helpers_round_trip_through_the_same_store() {
+        let t = Temp::new();
+        let id = add_todo_in(&t.0.dir, "Call the dentist", Some("2026-11-06"), false, day(TODAY)).unwrap();
+        assert_eq!(id, 1);
+        assert_eq!(t.json(ITEMS_FILE)[0]["source"], "app");
+        remove_todo_in(&t.0.dir, id).unwrap();
+        assert_eq!(t.json(ITEMS_FILE), serde_json::json!([]));
+        assert_eq!(remove_todo_in(&t.0.dir, id).unwrap_err(), ERR_NOT_FOUND);
     }
 }

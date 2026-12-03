@@ -226,6 +226,11 @@ fn item(id: i64, text: &str, done: Option<&str>) -> super::super::followups::Fol
         notes: vec!["PRIVATE-NOTE".into()],
         last_nudged: None,
         done: done.map(str::to_string),
+        status: if done.is_some() { "done" } else { "open" }.into(),
+        nudge: true,
+        last_nudged_at: None,
+        source: "app".into(),
+        created_at: None,
     }
 }
 

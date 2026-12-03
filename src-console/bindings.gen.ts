@@ -84,7 +84,7 @@ export const commands = {
 	crewToolGrantRevoke: (crewId: string, options?: InvokeOptions) => __TAURI_INVOKE<CrewToolGrant_Serialize>("crew_tool_grant_revoke", { crewId }, options),
 	/**  Taisun's switch. `duration` is "run" (default), "1h" or "24h". */
 	crewToolGrantSet: (crewId: string, tools: string[], duration: string | null, options?: InvokeOptions) => __TAURI_INVOKE<CrewToolGrant_Serialize>("crew_tool_grant_set", { crewId, tools, duration }, options),
-	followupsAddItem: (text: string, due: string | null, next: string | null, options?: InvokeOptions) => __TAURI_INVOKE<FollowupItem_Serialize>("followups_add_item", { text, due, next }, options),
+	followupsAddItem: (text: string, due: string | null, next: string | null, nudge: boolean | null, options?: InvokeOptions) => __TAURI_INVOKE<FollowupItem_Serialize>("followups_add_item", { text, due, next, nudge }, options),
 	followupsAddMutedTopic: (topic: string, until: string | null, options?: InvokeOptions) => __TAURI_INVOKE<MutedTopic_Serialize>("followups_add_muted_topic", { topic, until }, options),
 	followupsDeleteItem: (id: number, options?: InvokeOptions) => __TAURI_INVOKE<null>("followups_delete_item", { id }, options),
 	followupsDeleteMutedTopic: (topic: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("followups_delete_muted_topic", { topic }, options),
@@ -4120,6 +4120,8 @@ export type FollowupItemPatch_Deserialize = {
 	text?: string | null,
 	due?: string | null,
 	next?: string | null,
+	/**  Remind on Telegram: Yes (true) or No (false). Absent stays as it is. */
+	nudge?: boolean | null,
 };
 
 /**  Fields to change. Absent stays as it is; `null` or `""` clears `due` and `next`. */
@@ -4127,6 +4129,8 @@ export type FollowupItemPatch_Serialize = {
 	text: string | null,
 	due: string | null,
 	next: string | null,
+	/**  Remind on Telegram: Yes (true) or No (false). Absent stays as it is. */
+	nudge: boolean | null,
 };
 
 export type FollowupItem_Deserialize = {
@@ -4138,6 +4142,15 @@ export type FollowupItem_Deserialize = {
 	notes: string[],
 	lastNudged?: string | null,
 	done?: string | null,
+	/**  Shared contract (knowledge-base 10.x): "open", "done" or "snoozed" (Hermes sets the last two on a reply). */
+	status: string,
+	/**  Whether Amara may remind on Telegram. Rows without the field read as true, as `items.py` does. */
+	nudge: boolean,
+	/**  RFC 3339. Written by the Hermes nudge script only; the app never writes it. */
+	lastNudgedAt?: string | null,
+	/**  "app" or "telegram". */
+	source: string,
+	createdAt?: string | null,
 };
 
 export type FollowupItem_Serialize = {
@@ -4149,6 +4162,15 @@ export type FollowupItem_Serialize = {
 	notes: string[],
 	lastNudged: string | null,
 	done: string | null,
+	/**  Shared contract (knowledge-base 10.x): "open", "done" or "snoozed" (Hermes sets the last two on a reply). */
+	status: string,
+	/**  Whether Amara may remind on Telegram. Rows without the field read as true, as `items.py` does. */
+	nudge: boolean,
+	/**  RFC 3339. Written by the Hermes nudge script only; the app never writes it. */
+	lastNudgedAt: string | null,
+	/**  "app" or "telegram". */
+	source: string,
+	createdAt: string | null,
 };
 
 export type FollowupLists = FollowupLists_Serialize | FollowupLists_Deserialize;
@@ -6891,16 +6913,40 @@ export type ProactiveSettings_Deserialize = {
 	checkin?: ProactiveCheckin_Deserialize,
 	habits?: ProactiveHabits_Deserialize,
 	money?: ProactiveMoney_Deserialize,
-	/**  Older files have no `nudges` and read as the defaults. */
+	/**
+	 *  Older files have no `nudges` and read as the defaults. `nudges.telegram` is also the switch the
+	 *  Hermes to-do nudge script reads.
+	 */
 	nudges?: ProactiveNudges_Deserialize,
+	/**
+	 *  To-do reminders sent by Telegram Amara (Hermes cron), `HH:MM-HH:MM` Asia/Tokyo. Written by the app,
+	 *  read by Hermes; the key names are the shared contract's, so they stay snake_case.
+	 */
+	quiet_hours?: string,
+	/**  Most to-do reminders Telegram Amara sends a day (0-10). */
+	max_todo_nudges_per_day?: number,
+	/**  Days an item with no due date waits before it is reminded (1-60). */
+	undated_nudge_after_days?: number,
 };
 
 export type ProactiveSettings_Serialize = {
 	checkin: ProactiveCheckin_Serialize,
 	habits: ProactiveHabits_Serialize,
 	money: ProactiveMoney_Serialize,
-	/**  Older files have no `nudges` and read as the defaults. */
+	/**
+	 *  Older files have no `nudges` and read as the defaults. `nudges.telegram` is also the switch the
+	 *  Hermes to-do nudge script reads.
+	 */
 	nudges: ProactiveNudges_Serialize,
+	/**
+	 *  To-do reminders sent by Telegram Amara (Hermes cron), `HH:MM-HH:MM` Asia/Tokyo. Written by the app,
+	 *  read by Hermes; the key names are the shared contract's, so they stay snake_case.
+	 */
+	quiet_hours: string,
+	/**  Most to-do reminders Telegram Amara sends a day (0-10). */
+	max_todo_nudges_per_day: number,
+	/**  Days an item with no due date waits before it is reminded (1-60). */
+	undated_nudge_after_days: number,
 };
 
 export type Progress = {

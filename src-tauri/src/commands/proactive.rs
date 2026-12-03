@@ -101,14 +101,53 @@ impl Default for ProactiveNudges {
     }
 }
 
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, specta::Type)]
+/// Defaults of the to-do reminder settings Hermes reads (knowledge-base 10.x).
+pub(crate) const DEFAULT_QUIET_HOURS: &str = "23:00-07:00";
+pub(crate) const DEFAULT_MAX_TODO_NUDGES: u32 = 3;
+pub(crate) const DEFAULT_UNDATED_AFTER_DAYS: u32 = 3;
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase", deny_unknown_fields, default)]
 pub struct ProactiveSettings {
     pub checkin: ProactiveCheckin,
     pub habits: ProactiveHabits,
     pub money: ProactiveMoney,
-    /// Older files have no `nudges` and read as the defaults.
+    /// Older files have no `nudges` and read as the defaults. `nudges.telegram` is also the switch the
+    /// Hermes to-do nudge script reads.
     pub nudges: ProactiveNudges,
+    /// To-do reminders sent by Telegram Amara (Hermes cron), `HH:MM-HH:MM` Asia/Tokyo. Written by the app,
+    /// read by Hermes; the key names are the shared contract's, so they stay snake_case.
+    #[serde(rename = "quiet_hours")]
+    pub quiet_hours: String,
+    /// Most to-do reminders Telegram Amara sends a day (0-10).
+    #[serde(rename = "max_todo_nudges_per_day")]
+    pub max_todo_nudges_per_day: u32,
+    /// Days an item with no due date waits before it is reminded (1-60).
+    #[serde(rename = "undated_nudge_after_days")]
+    pub undated_nudge_after_days: u32,
+}
+impl Default for ProactiveSettings {
+    fn default() -> Self {
+        Self {
+            checkin: ProactiveCheckin::default(),
+            habits: ProactiveHabits::default(),
+            money: ProactiveMoney::default(),
+            nudges: ProactiveNudges::default(),
+            quiet_hours: DEFAULT_QUIET_HOURS.into(),
+            max_todo_nudges_per_day: DEFAULT_MAX_TODO_NUDGES,
+            undated_nudge_after_days: DEFAULT_UNDATED_AFTER_DAYS,
+        }
+    }
+}
+
+/// `HH:MM-HH:MM`, both ends valid times.
+fn valid_quiet_hours(s: &str) -> Option<String> {
+    let (a, b) = s.split_once('-')?;
+    Some(format!(
+        "{}-{}",
+        super::goals::valid_hhmm(a)?,
+        super::goals::valid_hhmm(b)?
+    ))
 }
 
 const WEEKDAYS: [(&str, Weekday); 7] = [
@@ -135,6 +174,10 @@ pub(crate) fn validate(s: &ProactiveSettings) -> Result<ProactiveSettings, Strin
     out.nudges.quiet_from = super::goals::valid_hhmm(&s.nudges.quiet_from).ok_or_else(bad)?;
     out.nudges.quiet_to = super::goals::valid_hhmm(&s.nudges.quiet_to).ok_or_else(bad)?;
     if s.nudges.max_per_day > 10 {
+        return Err(bad());
+    }
+    out.quiet_hours = valid_quiet_hours(&s.quiet_hours).ok_or_else(bad)?;
+    if s.max_todo_nudges_per_day > 10 || !(1..=60).contains(&s.undated_nudge_after_days) {
         return Err(bad());
     }
     Ok(out)
