@@ -12,6 +12,7 @@ import { rank, journalGroups, rankedSentence, type RankedEffect } from "./effect
 import { failureState, loadTrends, useLoad, type Load, type TrendsData } from "./noopData";
 import { loadJournal } from "./noopMore";
 import { PanelState } from "./PanelState";
+import { learnedNote, learnedRows } from "./calibrationModel";
 import { CONFIDENCE_WORD, confidenceTone, latestCurrent, pointsWord, skinWord } from "./chargeReasons";
 import { editableSettings, jstDay, keyLabel, normalise, NOTIF_KEY, NOTIF_KINDS, NOTIF_RULES, notifPrefs, trendsCsv, type NotifPrefKey } from "./noopPagesModel";
 import { METRICS } from "./trendsModel";
@@ -204,6 +205,14 @@ export function ChargeReasons() {
       {day && day.drivers.length === 0 && <p className="fx-muted">NOOP is still learning your baseline, so there are no reasons to show for this day yet.</p>}
       {day && skinWord(day.skinTempRel) && <p className="fx-muted">{skinWord(day.skinTempRel)}.</p>}
       {!day && <p className="fx-muted">{v?.running || busy ? "Filling in Charge reasons…" : "No Charge reasons yet. Amara fills them in once a day while it's open, by scoring a private copy of your health store with NOOP's engine and then deleting the copy."}</p>}
+      <h3 className="fx-item__title" style={{ marginTop: "var(--space-3)" }}>What the engine has learned</h3>
+      {v?.calibration ? <>
+        <ul className="fx-list" aria-label="What the engine has learned">{learnedRows(v.calibration).map((r) => <li key={r.label} className="fx-item">
+          <div className="fx-item__head"><span>{r.label}</span><span className="fx-item__when">{r.value}</span></div>
+          <p className="fx-item__facts">{r.detail}</p>
+        </li>)}</ul>
+        <p className="fx-muted">{learnedNote(v.calibration)}</p>
+      </> : <p className="fx-muted">{v ? "The health store can't be read right now, so the baselines aren't shown." : "Reading the baselines…"}</p>}
       <div className="fx-item__head">
         <span className="fx-muted" role="status">{msg ?? (last ? (last.ok ? `Last filled in ${when} · ${last.stored} days` : `Last try ${when}: ${last.error ?? "failed"}`) : "")}</span>
         <Button variant="secondary" size="small" icon={RefreshCw} loading={busy || !!v?.running} onClick={fill}>Fill in reasons</Button>

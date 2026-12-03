@@ -1436,6 +1436,42 @@ export type Bands = {
 	gamma: (number | null)[],
 };
 
+export type BaselineView = BaselineView_Serialize | BaselineView_Deserialize;
+
+export type BaselineView_Deserialize = {
+	label: string,
+	unit: string,
+	/**  The personal centre, or None while there are no valid nights. */
+	baseline?: number | null,
+	/**  NOOP's σ (1.253 × the robust spread). */
+	sigma?: number | null,
+	validNights: number,
+	/**  `calibrating`, `provisional`, `trusted` or `stale`. */
+	status: string,
+	nightsSinceUpdate: number,
+	/**  True while imported nights seed the window (fewer than 14 own nights yet). */
+	seededByImport: boolean,
+	ownNights: number,
+	importedNights: number,
+};
+
+export type BaselineView_Serialize = {
+	label: string,
+	unit: string,
+	/**  The personal centre, or None while there are no valid nights. */
+	baseline: number | null,
+	/**  NOOP's σ (1.253 × the robust spread). */
+	sigma: number | null,
+	validNights: number,
+	/**  `calibrating`, `provisional`, `trusted` or `stale`. */
+	status: string,
+	nightsSinceUpdate: number,
+	/**  True while imported nights seed the window (fewer than 14 own nights yet). */
+	seededByImport: boolean,
+	ownNights: number,
+	importedNights: number,
+};
+
 export type BatteryPoint = BatteryPoint_Serialize | BatteryPoint_Deserialize;
 
 export type BatteryPoint_Deserialize = {
@@ -2356,6 +2392,8 @@ export type Business_Serialize = {
 	updatedAt: string,
 };
 
+export type Calibration = Calibration_Serialize | Calibration_Deserialize;
+
 export type CalibrationMethod = {
 	/**  The frontend feature code's version (e.g. `calibration-v1`). */
 	version: string,
@@ -2400,6 +2438,36 @@ export type CalibrationReport_Serialize = {
 	protocol: Value | null,
 	/**  Links a protocol calibration to its training session. */
 	sessionId: string | null,
+};
+
+export type Calibration_Deserialize = {
+	/**  The JST day the 21-day window ends on. */
+	anchorDay: string,
+	windowDays: number,
+	hrv: BaselineView_Deserialize,
+	restingHr: BaselineView_Deserialize,
+	respiration: BaselineView_Deserialize,
+	skinAnchor?: SkinAnchor | null,
+	/**  Recalibration days NOOP saved, if any (nights before them are left out). */
+	hrvSince?: string | null,
+	recoverySince?: string | null,
+	/**  Figures NOOP shows that Amara's store doesn't hold. */
+	notInBuild: string[],
+};
+
+export type Calibration_Serialize = {
+	/**  The JST day the 21-day window ends on. */
+	anchorDay: string,
+	windowDays: number,
+	hrv: BaselineView_Serialize,
+	restingHr: BaselineView_Serialize,
+	respiration: BaselineView_Serialize,
+	skinAnchor: SkinAnchor | null,
+	/**  Recalibration days NOOP saved, if any (nights before them are left out). */
+	hrvSince: string | null,
+	recoverySince: string | null,
+	/**  Figures NOOP shows that Amara's store doesn't hold. */
+	notInBuild: string[],
 };
 
 export type Can = {
@@ -2498,6 +2566,8 @@ export type ChargeView_Deserialize = {
 	days: ChargeDay_Deserialize[],
 	last?: BackfillReport_Deserialize | null,
 	running: boolean,
+	/**  What the engine has learned (baselines and the skin-temperature anchor), read-only; None without a store. */
+	calibration?: Calibration_Deserialize | null,
 };
 
 export type ChargeView_Serialize = {
@@ -2505,6 +2575,8 @@ export type ChargeView_Serialize = {
 	days: ChargeDay_Serialize[],
 	last: BackfillReport_Serialize | null,
 	running: boolean,
+	/**  What the engine has learned (baselines and the skin-temperature anchor), read-only; None without a store. */
+	calibration: Calibration_Serialize | null,
 };
 
 export type Chart = Chart_Serialize | Chart_Deserialize;
@@ -8360,6 +8432,14 @@ export type Skill_Serialize = {
 	status: string,
 	description: string,
 	content: string,
+};
+
+export type SkinAnchor = {
+	/**  The raw reading that maps to 33.0 °C for this strap. */
+	raw: number | null,
+	/**  `device` (learned from this strap's worn readings) or `default` (NOOP's global anchor). */
+	source: string,
+	samples: number,
 };
 
 export type SkinTempRel = {

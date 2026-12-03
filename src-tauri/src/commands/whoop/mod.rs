@@ -2,6 +2,7 @@
 //! the one-time NOOP history import, and read views of the rest of NOOP's data.
 //! See tasks/NOOP-PARITY.md.
 
+pub mod calibration;
 pub mod charge;
 pub mod export;
 pub mod extra;

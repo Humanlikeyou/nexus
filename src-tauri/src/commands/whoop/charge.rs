@@ -96,6 +96,8 @@ pub struct ChargeView {
     pub days: Vec<ChargeDay>,
     pub last: Option<BackfillReport>,
     pub running: bool,
+    /// What the engine has learned (baselines and the skin-temperature anchor), read-only; None without a store.
+    pub calibration: Option<super::calibration::Calibration>,
 }
 
 /// The helper's last JSON line that carries `"charge"`.
@@ -391,14 +393,18 @@ pub async fn noop_charge_detail(days: Option<u32>) -> Result<ChargeView, String>
         let health = super::score::health_dir();
         let last = last_backfill(&health);
         let running = BACKFILL_RUNNING.load(Ordering::SeqCst);
+        let store = super::super::noop::current_store()
+            .and_then(|(device, path)| super::super::noop::open_store(&path).ok().map(|c| (device, c)));
+        let prefs = health.join("noop-settings.json");
+        let prefs = prefs.is_file().then_some(prefs.as_path());
+        let now = chrono::Utc::now().timestamp();
+        let calibration = store.as_ref().map(|(device, c)| super::calibration::calibration_in(c, device, prefs, now));
         if !health.join(DETAIL_FILE).is_file() {
-            return ChargeView { days: vec![], last, running };
+            return ChargeView { days: vec![], last, running, calibration };
         }
-        let reference = super::super::noop::current_store()
-            .and_then(|(device, path)| super::super::noop::open_store(&path).ok().map(|c| reference_recovery(&c, &device)))
-            .unwrap_or_default();
+        let reference = store.as_ref().map(|(device, c)| reference_recovery(c, device)).unwrap_or_default();
         let days = open_detail(&health).map(|c| read_days(&c, &reference, days.unwrap_or(14))).unwrap_or_default();
-        ChargeView { days, last, running }
+        ChargeView { days, last, running, calibration }
     })
     .await
     .map_err(|_| "Charge reasons could not be read.".to_string())
