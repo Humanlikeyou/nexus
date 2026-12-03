@@ -71,8 +71,8 @@ test("Life opens on Overview; every Life tab is reachable and axe clean", async 
   await openApp(page, { theme, reduceMotion: true, data: data() });
   const field = await life(page);
   await expect(field.getByRole("radio", { name: "Overview", exact: true })).toHaveAttribute("aria-checked", "true");
-  await expect(field.getByRole("heading", { level: 1, name: "Overview" })).toBeVisible();
-  for (const [tab, h1] of [["Goals & projects", "Goals & projects"], ["Habits & routines", "Habits & routines"], ["Weekly review", "Weekly review"], ["Dates & deadlines", "Dates & deadlines"], ["Personal money", "Personal money"], ["Overview", "Overview"]] as const) {
+  await expect(field.getByRole("heading", { level: 1, name: "Life" })).toBeVisible();
+  for (const [tab, h1] of [["Goals & projects", "Goals & projects"], ["Habits & routines", "Habits & routines"], ["Weekly review", "Weekly review"], ["Dates & deadlines", "Dates & deadlines"], ["Personal money", "Personal money"], ["Overview", "Life"]] as const) {
     const f = await life(page, tab);
     await expect(f.getByRole("heading", { level: 1, name: h1 })).toBeVisible();
     if (tab !== "Personal money") { await page.waitForTimeout(250); expect(await blocking(page), tab).toEqual([]); }
@@ -80,16 +80,17 @@ test("Life opens on Overview; every Life tab is reachable and axe clean", async 
   expect(consoleErrors).toEqual([]);
 });
 
-test("Overview: focus, today's actions, a habit recorded, the plan edited, and the insight accepted, done and rated", async ({ page, theme, consoleErrors }) => {
+test("Overview: today's to-do, goal progress, a habit recorded, the plan edited, and the insight accepted, done and rated", async ({ page, theme, consoleErrors }) => {
   await openApp(page, { theme, reduceMotion: true, data: data() });
   const field = await life(page);
-  await expect(field.getByText("Focus: Run 300 km")).toBeVisible();
-  const actions = field.getByRole("list", { name: "Today's planned actions" });
+  const actions = field.getByRole("list", { name: "To do" });
   await expect(actions).toContainText("Run 10 km on Saturday");
   await expect(actions).toContainText("Buy running shoes");
-  await expect(field.getByRole("list", { name: "Goal progress" })).toContainText("212 / 300 km");
-  await expect(field.getByRole("list", { name: "Goal progress" })).not.toContainText("%");
-  await expect(field.getByRole("list", { name: "Upcoming deadlines" })).toContainText("Run 300 km");
+  const goals = field.getByRole("list", { name: "Goal progress" });
+  await expect(goals).toContainText("Run 300 km");
+  await expect(goals).toContainText("212 / 300 km");
+  // No fraction from the backend (no baseline) and no briefing trajectory: no percentage is made up.
+  await expect(goals).not.toContainText("%");
   // Daily habit recording.
   await field.getByRole("button", { name: "Done today: Meditate" }).click();
   expect(await waitCall(page, "habit_mark")).toEqual({ habitId: "h1", day: "2026-10-28", done: true, source: "manual" });
@@ -117,7 +118,8 @@ test("Overview: focus, today's actions, a habit recorded, the plan edited, and t
   await insight.getByRole("button", { name: "It helped" }).click();
   expect(await waitCall(page, "recommendation_record_outcome", 2)).toMatchObject({ id: "r1", outcome: "evaluated", evaluation: "helped" });
   await expect(insight).toContainText("Outcome recorded");
-  // Suggestion settings save the whole settings object (check-ins kept).
+  // Suggestion settings (folded under the insight) save the whole settings object (check-ins kept).
+  await insight.getByText("Suggestion settings").click();
   await field.getByRole("switch", { name: "Also on Telegram" }).click();
   expect((await waitCall(page, "proactive_settings_set")).settings).toMatchObject({ checkin: { enabled: true, at: "22:00" }, nudges: { telegram: false, maxPerDay: 2 } });
   expect((await calls(page, "life_insight")).length).toBe(1);

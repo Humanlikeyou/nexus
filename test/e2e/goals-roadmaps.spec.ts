@@ -48,10 +48,9 @@ test("Step question in the take (sample): shown once, Yes confirms with the road
   await page.addInitScript(() => localStorage.setItem("nexus.sampleAdapters", "1"));
   await openApp(page, { theme, reduceMotion: true });
   await gotoToday(page);
-  await navButton(page, "Life").click();
-  const field = activeField(page, "Life");
-  // Life opens on Overview now (decision 0056); the step question still lives in the Goals take.
-  await field.getByRole("radio", { name: "Goals & projects", exact: true }).click();
+  // Dec 3 2026: Life's sub-tabs carry no take any more, so the question rides the Mind–Body take (the first take he sees there).
+  await navButton(page, "Mind–Body").click();
+  const field = activeField(page, "Mind–Body");
   const q = field.getByRole("region", { name: "Step question" });
   await expect(q).toHaveCount(1);
   await expect(q).toContainText("Have you done:");

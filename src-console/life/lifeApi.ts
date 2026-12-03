@@ -9,11 +9,12 @@ import type {
   LifeFields_Deserialize as LifeFieldsDraft, LifeInsight_Serialize as LifeInsight, LifeLink, LifeProgress_Serialize as LifeProgress,
   RecommendationDetail_Serialize as RecommendationDetail, RecommendationRow_Serialize as RecommendationRow, TaskItem_Serialize as TaskItem,
   TerrenceProject_Serialize as Project, WeekPlan_Serialize as WeekPlan,
+  DailyBriefing_Serialize as DailyBriefing, MoneySummary_Serialize as MoneySummary, Review_Serialize as WeeklyReview, WorkoutWeek,
 } from "../bindings.gen";
 import { ADDS_EVENT, announceAdds, inTauri, realInvoke, type Invoke } from "../lib/localStores";
 import { addDays, jstToday } from "../personal/adapters";
 
-export type { ActivityRow, Goal, HabitDay, LifeArea, LifeDateView, LifeInsight, LifeLink, LifeProgress, Project, RecommendationDetail, RecommendationRow, TaskItem, WeekPlan };
+export type { ActivityRow, DailyBriefing, Goal, HabitDay, LifeArea, LifeDateView, LifeInsight, LifeLink, LifeProgress, MoneySummary, Project, RecommendationDetail, RecommendationRow, TaskItem, WeekPlan, WeeklyReview, WorkoutWeek };
 
 /** How far back habit history is read (12 weeks: the trend chart). */
 export const HISTORY_DAYS = 84;
@@ -176,6 +177,14 @@ export type LifeData = {
   plan: WeekPlan | null;
   dates: LifeDateView[];
   activity: ActivityRow[];
+  /** Today's briefing (goal pace, last 7 days of training and neuro); null when it isn't built or couldn't be read. */
+  brief: DailyBriefing | null;
+  /** The stored weekly review (last full week); null before the first one is built. */
+  review: WeeklyReview | null;
+  /** Last week's workouts (`workout_week_summary`, Monday of the week before this one). */
+  workouts: WorkoutWeek | null;
+  /** The personal statement summary (`money_summary_read`); null when no statement has been imported. */
+  money: MoneySummary | null;
   /** Commands that failed to load (each view says so where it would have shown them). */
   failed: string[];
 };
@@ -189,7 +198,7 @@ export async function loadLife(call: Invoke, today = jstToday()): Promise<LifeDa
     try { const v = await call<T>(cmd, args); return v ?? fallback; } catch { failed.push(cmd); return fallback; }
   };
   const monday = mondayOf(today);
-  const [goals, areas, projects, tasks, plan, dates, activity] = await Promise.all([
+  const [goals, areas, projects, tasks, plan, dates, activity, brief, review, workouts, money] = await Promise.all([
     get<Goal[]>("read_goals", undefined, []),
     get<LifeArea[]>("life_areas", undefined, []),
     get<Project[]>("list_terrence_projects", { query: null }, []),
@@ -197,6 +206,11 @@ export async function loadLife(call: Invoke, today = jstToday()): Promise<LifeDa
     get<WeekPlan | null>("life_week_plan_get", { weekStart: monday }, null),
     get<LifeDateView[]>("life_date_list", undefined, []),
     get<ActivityRow[]>("activity_list", { scope: "personal", subjectRef: null, since: `${addDays(monday, -27)}T00:00:00+09:00`, limit: 1000 }, []),
+    // Overview's glance tiles. Each one settles on its own, so a failure only blanks its own tile.
+    get<DailyBriefing | null>("briefing_daily_read", undefined, null),
+    get<WeeklyReview | null>("weekly_review_read", undefined, null),
+    get<WorkoutWeek | null>("workout_week_summary", { weekStart: addDays(monday, -7) }, null),
+    get<MoneySummary | null>("money_summary_read", undefined, null),
   ]);
   const list = Array.isArray(goals) ? goals : [];
   const from = addDays(today, -(HISTORY_DAYS - 1));
@@ -208,7 +222,15 @@ export async function loadLife(call: Invoke, today = jstToday()): Promise<LifeDa
     const [l, p] = await Promise.all([get<LifeLink[]>("life_links", { goalId: g.id }, []), get<LifeProgress | null>("life_progress", { goalId: g.id }, null)]);
     links[g.id] = l; if (p) progress[g.id] = p;
   }));
-  return { today, goals: list, areas, links, progress, history, projects, tasks, plan, dates, activity, failed: [...new Set(failed)] };
+  // A review row without a week (nothing built yet) is "no review", not an empty one.
+  const reviewOk = review && typeof review === "object" && typeof review.weekStart === "string" && review.weekStart ? review : null;
+  const moneyOk = money && typeof money === "object" && Array.isArray(money.recurring) ? money : null;
+  const briefOk = brief && typeof brief === "object" && Array.isArray(brief.trajectories) ? brief : null;
+  const workoutsOk = workouts && typeof workouts === "object" && typeof workouts.sessions === "number" ? workouts : null;
+  return {
+    today, goals: list, areas, links, progress, history, projects, tasks, plan, dates, activity,
+    brief: briefOk, review: reviewOk, workouts: workoutsOk, money: moneyOk, failed: [...new Set(failed)],
+  };
 }
 
 /** The Life views' shared state. Re-reads after any Life write (`announceLife`) and after the add flow (`ADDS_EVENT`, which habit marks also send). */

@@ -83,7 +83,9 @@ test("(1111t) money: read-only badges, seed phrase refused and cleared, JPY view
   await sub(page, "Life", "Personal money");
   const field = activeField(page, "Life");
   await expect(field.getByText("Can't move money", { exact: true })).toHaveCount(8);
-  await expect(field.getByText(/^Not financial advice\./)).toBeVisible();
+  // Dec 3 2026: Personal money carries no Amara's take any more (Taisun), so the take's money suggestion and its
+  // "Not financial advice" line are no longer on this page.
+  await expect(field.getByRole("region", { name: /^Amara's take$/ })).toHaveCount(0);
   await field.getByRole("radio", { name: "JPY" }).click();
   await expect(field.locator(".page-hero").first()).toContainText("7,511,767 JPY personal");
   await field.getByRole("button", { name: "Connect an account…" }).click();
@@ -105,7 +107,8 @@ test("(1111t) money states: expired is greyed and left out; no suggestion on par
   await sub(page, "Life", "Personal money");
   const field = activeField(page, "Life");
   await expect(field.getByText("as of Oct 19")).toBeVisible();
-  await expect(field.getByText("No money suggestion today.")).toBeVisible();
+  // The "No money suggestion today." line lived in the take, which Personal money no longer carries (Dec 3 2026).
+  await expect(field.getByText("No money suggestion today.")).toHaveCount(0);
   await page.waitForTimeout(300);
   expect(await blocking(page)).toEqual([]);
 });

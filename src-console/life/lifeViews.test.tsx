@@ -17,7 +17,7 @@ const goal = (id: string, extra: Partial<Goal> = {}): Goal => ({ id, title: `Goa
 const habit = (id: string, extra: Partial<Goal> = {}): Goal => goal(id, { title: `Habit ${id}`, category: "habit", target: 7, current: 0, unit: "days", ...extra });
 
 function data(over: Partial<LifeData> = {}): LifeData {
-  return { today: TODAY, goals: [], areas: [], links: {}, progress: {}, history: {}, projects: [], tasks: [], plan: null, dates: [], activity: [], failed: [], ...over };
+  return { today: TODAY, goals: [], areas: [], links: {}, progress: {}, history: {}, projects: [], tasks: [], plan: null, dates: [], activity: [], brief: null, review: null, workouts: null, money: null, failed: [], ...over };
 }
 const rec = (over: Partial<RecommendationRow> = {}): RecommendationRow => ({
   recommendationId: "r1", scope: "personal", domain: "life", kind: "habit_below_target", title: "Meditate was done 1 of 5 days", body: "", observation: "1 done, 1 not done.",
@@ -71,6 +71,17 @@ describe("Life rules (no invented values)", () => {
     expect(t[0].goals[0].habits[0].habit?.id).toBe("h");
     expect(t[0].goals[0].tasks.map((x) => x.title)).toEqual(["Call"]);
   });
+  it("loadLife reads the glance sources too; one that fails is listed and the rest still arrive", async () => {
+    const review = { weekStart: "2026-11-16", health: { state: "data" } };
+    const call = caller({ read_goals: [goal("a")], money_summary_read: new Error("x"), weekly_review_read: review, briefing_daily_read: { trajectories: [] }, workout_week_summary: { sessions: 2 } });
+    const d = await loadLife(call, TODAY);
+    expect(d.failed).toEqual(["money_summary_read"]);
+    expect(d.money).toBeNull();
+    expect(d.review).toEqual(review);
+    expect(d.workouts).toEqual({ sessions: 2 });
+    expect(d.brief).toEqual({ trajectories: [] });
+    expect(call).toHaveBeenCalledWith("workout_week_summary", { weekStart: "2026-11-16" });
+  });
   it("loadLife lists a failed source instead of filling it in", async () => {
     const call = caller({ read_goals: [goal("a")], life_progress: new Error("x") });
     const d = await loadLife(call, TODAY);
@@ -80,27 +91,87 @@ describe("Life rules (no invented values)", () => {
   });
 });
 
-describe("Overview", () => {
-  it("shows focus, priority, today's actions, due habits, deadlines and the one insight; Done records the habit", async () => {
-    const call = caller({ life_insight: { recommendation: rec(), nudged: true, held: null }, habit_mark: { changed: true, id: "h1" }, proactive_settings_get: null });
-    const d = data({
-      goals: [goal("a", { deadline: "2026-12-20", life: { nextAction: "Email the agent" } as never }), habit("h", { life: { frequency: { times: 5, per: "week" } } as never })],
-      plan: { weekStart: "2026-11-23", priority: "Ship the offer", priorityGoalId: null, actions: [{ text: "Visit Kamakura", goalId: null, done: false }], note: null, updatedAt: "x" },
-      dates: [{ id: "d1", title: "Visa", date: "2027-01-10", lane: "residence", sub: "", leadDays: [], goalId: null, done: false, inDays: 46, reminders: [], activeWindow: null } as never],
-      tasks: [{ title: "Book train", status: "active", priority: null, tags: [], venture: null }],
-    });
+describe("Overview, Life at a glance", () => {
+  const plan = { weekStart: "2026-11-23", priority: "Ship the offer", priorityGoalId: "a", actions: [{ text: "Visit Kamakura", goalId: null, done: false }, { text: "Email the agent", goalId: "a", done: false }, { text: "Pay rent", goalId: null, done: true }], note: null, updatedAt: "x" };
+  const rich = () => data({
+    goals: [goal("a", { deadline: "2026-12-20", life: { nextAction: "Email the agent", areaId: "ar1" } as never }), habit("h", { life: { frequency: { times: 5, per: "week" } } as never })],
+    areas: [{ id: "ar1", name: "Health", description: null, status: "active", createdAt: "", updatedAt: "" }],
+    links: { a: [{ id: "l1", kind: "goal_project", goalId: "a", otherRef: "project:p1", createdAt: "" }] },
+    projects: [{ id: "p1", title: "Akiya", objective: "", currentState: "", status: "active", milestones: [{ title: "Sign the lease", status: "open", dueAt: "2026-12-04" }, { title: "Undated step", status: "open", dueAt: null }], nextAction: null, blockers: [], dependencies: [], contextItemIds: [], provenanceSource: "", createdAt: "", updatedAt: "", completedAt: null }],
+    plan,
+    dates: [{ id: "d1", title: "Visa", date: "2027-01-10", lane: "residence", sub: "", leadDays: [], goalId: null, done: false, inDays: 46, reminders: [], activeWindow: null } as never],
+    tasks: [{ title: "Book train", status: "active", priority: null, tags: [], venture: null }],
+    history: { h: [{ day: "2026-11-23", state: "done" }, { day: "2026-11-24", state: "done" }] },
+    brief: { day: TODAY, builtAt: "", trigger: "timer", sections: [], openRecommendations: [], missing: [], method: "",
+      trajectories: [{ goalId: "a", title: "Goal a", measure: "km", progressPct: 70, expectedPct: 60, deadline: "2026-12-20", daysLeft: 25, moves14d: 2, state: "on_pace", nextStep: null, sources: [] }],
+      training: { periodStart: "", periodEnd: "", sessions: 0, doneSets: 0, totalReps: 0, activeMin: null, baselineSetsPerWeek: null, setsByMuscle: {}, detectedWorkoutMin: null, meanStrain: null, sourceIds: [], note: "" },
+      neuro: { periodStart: "", periodEnd: "", sessions: 0, minutes: null, eligibleTraining: 0, medianTimeInTargetPct: null, medianValidPct: null, trends: [], sourceIds: [], note: "" } },
+    money: { currency: "JPY", as_of: "2026-11-24", months_of_data: 6, single_account: true, account_id: "m1", months: [], current_month: "2026-11", current_spend: 150000, usual_monthly_spend: 200000, buffer_months: 3.2, savings_rate: null,
+      recurring: [{ label: "NETFLIX.COM", amount: 1490, months: 6, last_date: "2026-11-12" }, { label: "RENT", amount: 98000, months: 6, last_date: "2026-11-01" }] },
+  });
+
+  it("one summary line, then tiles: pace, streak, de-duplicated to-do, dated project milestone, honest money; marks and ticks save for real", async () => {
+    const call = caller({ life_insight: { recommendation: rec(), nudged: true, held: null }, habit_mark: { changed: true, id: "h1" }, life_week_plan_set: plan });
+    const d = rich();
     expect(currentFocus(d).goal?.id).toBe("a");
+    // "Email the agent" is both a plan action and the goal's next action: it shows once, as the plan action.
     expect(todaysActions(d).map((x) => x.text)).toEqual(["Visit Kamakura", "Email the agent", "Book train"]);
     expect(upcoming(d).map((x) => x.title)).toEqual(["Goal a", "Visa"]);
     render(<OverviewView data={d} writes={lifeWrites(call)} call={null} roadmapOf={() => null} />);
-    expect(screen.getByRole("heading", { level: 1, name: "Overview" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "Life" })).toBeTruthy();
+    expect(screen.getByText("1 of 1 goal on pace · 0 of 1 habit done today")).toBeTruthy();
+    expect(screen.getByText("Next up: Visa, in 46 days")).toBeTruthy();
     expect(screen.getByText("Ship the offer")).toBeTruthy();
+    expect(screen.getAllByText("Email the agent")).toHaveLength(1);
+    expect(screen.getByText("On pace")).toBeTruthy();
+    expect(screen.getByText(/Next: Sign the lease · Dec 4/)).toBeTruthy();
+    expect(screen.getByText("2")).toBeTruthy(); // streak: Mon and Tue done, today not marked yet
+    expect(screen.getByText(/75% vs a usual month/)).toBeTruthy();
+    expect(screen.getByText("Recurring")).toBeTruthy();
+    expect(screen.queryByText(/Subscriptions/)).toBeNull();
+    expect(screen.queryByText(/Bills|Left after/)).toBeNull();
+    expect(screen.queryByText(/couldn't be read/)).toBeNull();
     expect(await screen.findByText("Meditate was done 1 of 5 days")).toBeTruthy();
+
     fireEvent.click(screen.getByRole("button", { name: "Done today: Habit h" }));
     await waitFor(() => expect(call).toHaveBeenCalledWith("habit_mark", { habitId: "h", day: TODAY, done: true, source: "manual" }));
     expect(await screen.findByText(/Marked “Habit h” done today/)).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("checkbox", { name: "Tick: Visit Kamakura" }));
+    await waitFor(() => expect(call).toHaveBeenCalledWith("life_week_plan_set", { plan: { ...plan, actions: [{ ...plan.actions[0], done: true }, plan.actions[1], plan.actions[2]] } }));
+    expect(await screen.findByText(/Ticked “Visit Kamakura”/)).toBeTruthy();
+    // A task has no complete command here: its circle is display-only.
+    expect(screen.queryByRole("checkbox", { name: /Book train/ })).toBeNull();
     expect(call.mock.calls.filter((c) => c[0] === "life_insight")).toHaveLength(1);
   });
+
+  it("a failing source shows a friendly line only in its own tile", () => {
+    render(<OverviewView data={{ ...rich(), money: null, failed: ["money_summary_read"] }} writes={null} call={null} roadmapOf={() => null} />);
+    const money = screen.getByRole("region", { name: "Money, this month" });
+    expect(within(money).getByText(/Your money summary couldn't be read just now/)).toBeTruthy();
+    expect(within(screen.getByRole("region", { name: "Goals" })).queryByText(/couldn't be read/)).toBeNull();
+    expect(screen.getAllByText(/couldn't be read/)).toHaveLength(1);
+  });
+
+  it("first run: every tile says in plain words what's missing and where to add it", () => {
+    render(<OverviewView data={data()} writes={null} call={null} roadmapOf={() => null} onOpen={() => {}} />);
+    expect(screen.getByText("Your life, at a glance")).toBeTruthy();
+    for (const t of ["Nothing planned yet", "No active goals yet", "No habits yet", "Nothing dated coming up", "No statement imported yet", "Last week's review isn't ready yet", "Today's briefing isn't built yet"]) {
+      expect(screen.getByText(t)).toBeTruthy();
+    }
+    expect(screen.getByRole("button", { name: "Add your first habit ›" })).toBeTruthy();
+  });
+
+  it("Edit plan opens the plan form in the Today tile and saves through life_week_plan_set", async () => {
+    const call = caller({ life_insight: { recommendation: null, nudged: false, held: null }, life_week_plan_set: plan });
+    render(<OverviewView data={rich()} writes={lifeWrites(call)} call={null} roadmapOf={() => null} />);
+    fireEvent.click(screen.getByRole("button", { name: "Edit plan" }));
+    setField(screen.getByLabelText("Primary priority"), "Rest");
+    fireEvent.click(screen.getByRole("button", { name: "Save plan" }));
+    await waitFor(() => expect(call).toHaveBeenCalledWith("life_week_plan_set", { plan: expect.objectContaining({ priority: "Rest", weekStart: "2026-11-23" }) }));
+    expect(await screen.findByText("Plan saved.")).toBeTruthy();
+  });
+
   it("says why nothing is suggested (quiet hours)", async () => {
     const call = caller({ life_insight: { recommendation: null, nudged: false, held: "quiet_hours" } });
     render(<OverviewView data={data()} writes={lifeWrites(call)} call={null} roadmapOf={() => null} />);

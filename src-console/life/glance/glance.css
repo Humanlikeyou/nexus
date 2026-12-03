@@ -1,0 +1,126 @@
+/* Life › Overview, "Life at a glance" (direction A). Existing tokens only; spacing on the Fibonacci scale, type on the 11/13/17/21/27/34 scale.
+   The layout answers to the page's own width (container query), so it holds at the 900 px minimum window. */
+.lg-page { container-type: inline-size; }
+.lg-page .pk-note { margin: 0; }
+.lg-sub { margin: 0; color: var(--label-secondary); font-size: var(--text-subheadline); line-height: var(--lh-subheadline); }
+.lg-more { color: var(--label-secondary); font-size: var(--text-subheadline); }
+.lg-tile { display: flex; flex-direction: column; }
+.lg-tile > :last-child { margin-top: auto; }
+.lg-foot { display: flex; justify-content: flex-end; padding-top: var(--space-3); }
+
+/* Big numbers */
+.lg-big { display: inline-flex; align-items: baseline; gap: 3px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.lg-big b { font-size: var(--text-title1); line-height: var(--lh-title1); font-weight: 700; color: var(--label); letter-spacing: -.01em; }
+.lg-big small { font-size: var(--text-subheadline); color: var(--label-secondary); }
+
+/* Pace bar: a bar with a tick for where the plan says you'd be today */
+.lg-pace { position: relative; padding: 3px 0; }
+.lg-pace .ui-meter { --ui-meter-height: 8px; }
+.lg-pace__tick { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--label); opacity: .7; }
+
+/* Habits */
+.lg-strip { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; min-width: 0; grid-template-columns: repeat(28, minmax(0, 1fr)); }
+.lg-strip li { height: 21px; border-radius: 3px; background: var(--fill-secondary); }
+.lg-strip li[data-s="done"] { background: var(--accent); }
+.lg-strip li[data-s="not_done"] { background: color-mix(in srgb, var(--label-tertiary) 55%, transparent); }
+.lg-strip li[data-s="no_record"] { background: transparent; outline: 1px dashed var(--separator-strong); outline-offset: -1px; }
+.lg-strip li[data-s="future"] { background: var(--fill-tertiary); }
+.lg-legend { margin: 0; display: flex; gap: var(--space-2); align-items: center; flex-wrap: wrap; color: var(--label-secondary); font-size: var(--text-subheadline); }
+.lg-legend i { display: inline-block; width: 13px; height: 13px; border-radius: 3px; background: var(--fill-secondary); margin-left: var(--space-2); }
+.lg-legend i:first-child { margin-left: 0; }
+.lg-legend i[data-s="done"] { background: var(--accent); }
+.lg-legend i[data-s="not_done"] { background: color-mix(in srgb, var(--label-tertiary) 55%, transparent); }
+.lg-legend i[data-s="no_record"] { background: transparent; outline: 1px dashed var(--separator-strong); outline-offset: -1px; }
+.lg-habits { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-3); }
+.lg-habits > li { display: grid; gap: var(--space-2); padding-top: var(--space-3); border-top: 1px solid var(--separator); }
+.lg-habits > li:first-child { padding-top: 0; border-top: 0; }
+.lg-habit__top { display: flex; align-items: center; gap: var(--space-3); min-width: 0; flex-wrap: wrap; }
+.lg-habit__name { flex: 1; min-width: 0; display: grid; font-weight: 600; color: var(--label); }
+.lg-habit__name small { font-weight: 400; color: var(--label-secondary); font-size: var(--text-subheadline); }
+.lg-habit__viz { display: grid; grid-template-columns: minmax(0, 1fr) 89px; gap: var(--space-3); align-items: center; }
+.lg-habit__viz svg { width: 100%; height: 21px; }
+.lg-streak { display: inline-flex; align-items: baseline; gap: 3px; white-space: nowrap; }
+.lg-streak b { font-size: var(--text-title3); font-variant-numeric: tabular-nums; color: var(--label); }
+.lg-streak small { color: var(--label-secondary); font-size: var(--text-subheadline); }
+.lg-streak[data-zero] b { color: var(--label-tertiary); }
+.lg-mark { display: inline-flex; gap: 3px; align-items: center; flex-wrap: wrap; }
+
+/* Goals */
+.lg-goals { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-5); }
+.lg-goals > li { display: grid; gap: 3px; }
+.lg-goal__top { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); }
+.lg-goal__name { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; font-weight: 600; color: var(--label); min-width: 0; }
+.lg-goal__name .v-link { font-weight: 600; color: var(--label); text-align: left; }
+.lg-goal__meta { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; color: var(--label-secondary); font-size: var(--text-subheadline); }
+.lg-goal__ms { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lg-goal__end { margin-left: auto; }
+.lg-goals [data-focus] .lg-goal__name::before { content: ""; width: 3px; align-self: stretch; border-radius: 2px; background: var(--accent); margin-right: 3px; }
+.lg-area { display: inline-block; padding: 0 var(--space-2); border-radius: var(--radius-pill); background: var(--fill-tertiary); color: var(--label-secondary); font-size: var(--text-subheadline); font-weight: 400; line-height: var(--lh-subheadline); }
+
+/* Today: priority and to-do */
+.lg-priority { margin: 0 0 var(--space-3); display: grid; gap: 3px; justify-items: start; font-size: var(--text-title3); line-height: var(--lh-title3); font-weight: 600; color: var(--label); }
+.lg-priority small { font-size: var(--text-subheadline); font-weight: 400; color: var(--label-secondary); text-transform: uppercase; letter-spacing: .04em; }
+.lg-todo { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
+.lg-todo li { display: flex; gap: var(--space-3); align-items: flex-start; }
+.lg-todo label { display: flex; gap: var(--space-3); align-items: flex-start; cursor: pointer; }
+.lg-todo__box, .lg-check { flex: none; width: 17px; height: 17px; margin: 1px 0 0; border-radius: 50%; border: 1.5px solid var(--separator-strong); box-sizing: border-box; }
+.lg-check { appearance: none; -webkit-appearance: none; background: transparent; cursor: pointer; display: grid; place-content: center; }
+.lg-check:checked { background: var(--accent); border-color: var(--accent); }
+.lg-check:checked::after { content: ""; width: 7px; height: 4px; border: solid var(--on-accent); border-width: 0 0 2px 2px; transform: translateY(-1px) rotate(-45deg); }
+.lg-check:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.lg-check:disabled { cursor: default; opacity: .6; }
+.lg-todo__box { border-style: dotted; }
+.lg-todo__t { display: grid; color: var(--label); }
+.lg-todo__t small { color: var(--label-secondary); font-size: var(--text-subheadline); }
+.lg-todo [data-done] .lg-todo__t { color: var(--label-secondary); text-decoration: line-through; }
+
+/* Coming up */
+.lg-river { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
+.lg-river__month { margin: var(--space-3) 0 var(--space-1); font-size: var(--text-subheadline); font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--label-tertiary); }
+.lg-river > li:first-child .lg-river__month { margin-top: 0; }
+.lg-river__row { position: relative; display: grid; grid-template-columns: 34px 13px minmax(0, 1fr) auto; gap: var(--space-2); align-items: center; padding: var(--space-2) 0; }
+.lg-river__row::before { content: ""; position: absolute; left: calc(34px + var(--space-2) + 6px); top: 0; bottom: 0; width: 1px; background: var(--separator); }
+.lg-river__day { display: grid; justify-items: end; line-height: 1; }
+.lg-river__day b { font-size: var(--text-title3); font-variant-numeric: tabular-nums; }
+.lg-river__day small { font-size: var(--text-badge); color: var(--label-tertiary); }
+.lg-river__dot { position: relative; width: 13px; height: 13px; border-radius: 50%; background: var(--bg-content); border: 2px solid var(--accent); box-sizing: border-box; }
+.lg-river > li[data-lane="residence"] .lg-river__dot { border-color: var(--tone-info); }
+.lg-river__t { display: grid; min-width: 0; color: var(--label); }
+.lg-river__t small { color: var(--label-secondary); font-size: var(--text-subheadline); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Money, last week, training and neuro */
+.lg-money { display: grid; gap: var(--space-2); }
+.lg-money__top { display: flex; justify-content: space-between; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
+.lg-money svg { width: 100%; height: 34px; }
+.lg-kv { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 3px var(--space-3); font-size: var(--text-body); }
+.lg-kv dt { color: var(--label-secondary); }
+.lg-kv dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; color: var(--label); font-weight: 600; }
+.lg-kv small { font-weight: 400; color: var(--label-secondary); }
+.lg-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); }
+.lg-brief { display: grid; gap: var(--space-3); }
+.lg-brief__k { margin: 0 0 var(--space-1); color: var(--label); }
+.lg-brief__k b { font-size: var(--text-title1); font-variant-numeric: tabular-nums; }
+.lg-brief__k small { color: var(--label-secondary); font-size: var(--text-subheadline); }
+.lg-settings { margin-top: var(--space-3); }
+.lg-settings > summary { cursor: pointer; color: var(--label-secondary); font-size: var(--text-subheadline); }
+.lg-settings[open] > summary { margin-bottom: var(--space-3); }
+
+/* Empty states */
+.lg-empty { display: grid; gap: var(--space-1); justify-items: start; padding: var(--space-3) 0; }
+.lg-empty__t { margin: 0; font-weight: 600; color: var(--label); }
+.lg-empty__b { margin: 0; color: var(--label-secondary); font-size: var(--text-subheadline); line-height: var(--lh-subheadline); max-width: 55ch; }
+.lg-empty__a { padding-top: var(--space-2); }
+
+/* Dashboard grid */
+.lg-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--space-3); align-items: stretch; }
+.lg-grid > * { min-width: 0; }
+.lg-today { grid-column: span 5; }
+.lg-goalsT { grid-column: span 7; }
+.lg-habitsT { grid-column: span 7; }
+.lg-dates { grid-column: span 5; }
+.lg-moneyT, .lg-week, .lg-trainT { grid-column: span 4; }
+.lg-insight { grid-column: span 12; }
+@container (max-width: 820px) {
+  .lg-today, .lg-goalsT, .lg-habitsT, .lg-dates, .lg-trainT, .lg-insight { grid-column: span 12; }
+  .lg-moneyT, .lg-week { grid-column: span 6; }
+}

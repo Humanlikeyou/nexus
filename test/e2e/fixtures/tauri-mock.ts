@@ -119,6 +119,12 @@ function initScript({ data, theme, reduceMotion, failing, delays, lens }: InitAr
         if (!(canned && typeof canned === "object" && "__reject" in canned)) return structuredClone(canned);
       }
       if (canned && typeof canned === "object" && "__reject" in canned) throw structuredClone(canned.__reject);
+      // __byArg: one answer per value of one argument (e.g. life_progress per goalId), with a fallback.
+      if (canned && typeof canned === "object" && (canned as { __byArg?: unknown }).__byArg) {
+        const by = (canned as unknown as { __byArg: { arg: string; map: Record<string, unknown>; fallback?: unknown } }).__byArg;
+        const k = String(args?.[by.arg] ?? "");
+        return structuredClone(k in by.map ? by.map[k] : by.fallback);
+      }
       if (canned && typeof canned === "object" && canned.__byTool) {
         const tool = String(args?.tool ?? "");
         if (tool in canned.__byTool) {
