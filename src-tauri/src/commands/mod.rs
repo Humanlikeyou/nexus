@@ -45,6 +45,7 @@ pub(crate) mod life_plan;
 pub(crate) mod life_week;
 pub mod llm_router;
 pub mod loopback_http;
+pub mod hr_sensor;
 pub mod memory_read;
 pub mod menu_bar;
 pub mod memory_write;

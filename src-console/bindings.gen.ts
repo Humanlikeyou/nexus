@@ -586,6 +586,11 @@ export const commands = {
 	 */
 	noopRawFrames: (minutes: number | null, options?: InvokeOptions) => __TAURI_INVOKE<RawFrames_Serialize>("noop_raw_frames", { minutes }, options),
 	whoopStrap: (action: StrapAction, options?: InvokeOptions) => __TAURI_INVOKE<StrapReply_Serialize>("whoop_strap", { action }, options),
+	/**
+	 *  Other heart-rate monitors (NOOP #23, decision 0072). Every action starts from a button in
+	 *  Settings › Health data › Other heart-rate monitors; read-only to the sensor.
+	 */
+	hrSensor: (action: HrSensorAction, options?: InvokeOptions) => __TAURI_INVOKE<HrSensorStatus_Serialize>("hr_sensor", { action }, options),
 	noopJournal: (days: number | null, options?: InvokeOptions) => __TAURI_INVOKE<JournalEntry_Serialize[]>("noop_journal", { days }, options),
 	noopBatteryHistory: (days: number | null, options?: InvokeOptions) => __TAURI_INVOKE<BatteryPoint_Serialize[]>("noop_battery_history", { days }, options),
 	noopSleepWindows: (days: number | null, options?: InvokeOptions) => __TAURI_INVOKE<SleepWindow[]>("noop_sleep_windows", { days }, options),
@@ -4280,6 +4285,22 @@ export type FollowupLists_Serialize = {
 	muted: MutedTopic_Serialize[],
 };
 
+export type FoundSensor = FoundSensor_Serialize | FoundSensor_Deserialize;
+
+export type FoundSensor_Deserialize = {
+	id: string,
+	name: string,
+	/**  Signal strength in dBm (closer is higher), when the Mac reported it. */
+	rssi?: number | null,
+};
+
+export type FoundSensor_Serialize = {
+	id: string,
+	name: string,
+	/**  Signal strength in dBm (closer is higher), when the Mac reported it. */
+	rssi: number | null,
+};
+
 export type FreezeCopyResult = FreezeCopyResult_Serialize | FreezeCopyResult_Deserialize;
 
 export type FreezeCopyResult_Deserialize = {
@@ -4944,6 +4965,62 @@ export type HrMinute_Serialize = {
 export type HrPoint = {
 	ts: number,
 	bpm: number | null,
+};
+
+export type HrSensorAction = { kind: "status" } | 
+/**  Look for sensors nearby for about 12 seconds. */
+{ kind: "find" } | 
+/**  Remember this sensor and connect to it. */
+{ kind: "connect"; id: string } | { kind: "disconnect" } | 
+/**  Disconnect and forget the remembered sensor. Its kept readings stay in the store. */
+{ kind: "forget" };
+
+export type HrSensorStatus = HrSensorStatus_Serialize | HrSensorStatus_Deserialize;
+
+export type HrSensorStatus_Deserialize = {
+	/**  idle | scanning | connecting | live | error */
+	state: string,
+	/**  What went wrong, in plain words. */
+	reason?: string | null,
+	saved?: SavedSensor | null,
+	/**  Sensors the last Find saw, closest first. Never includes the WHOOP strap. */
+	found: FoundSensor_Deserialize[],
+	connectedName?: string | null,
+	bpm?: number | null,
+	/**  When the newest reading arrived (unix seconds). */
+	at?: number | null,
+	/**  The newest beat-to-beat intervals in ms, oldest first (at most 12). */
+	rrMs: number[],
+	/**  Readings on this connection that carried beat-to-beat intervals. */
+	rrBeats: number,
+	batteryPct?: number | null,
+	/**  notSupported | notDetected | detected */
+	contact?: string | null,
+	/**  Whether readings are kept in Amara's health store. */
+	keeping: boolean,
+};
+
+export type HrSensorStatus_Serialize = {
+	/**  idle | scanning | connecting | live | error */
+	state: string,
+	/**  What went wrong, in plain words. */
+	reason: string | null,
+	saved: SavedSensor | null,
+	/**  Sensors the last Find saw, closest first. Never includes the WHOOP strap. */
+	found: FoundSensor_Serialize[],
+	connectedName: string | null,
+	bpm: number | null,
+	/**  When the newest reading arrived (unix seconds). */
+	at: number | null,
+	/**  The newest beat-to-beat intervals in ms, oldest first (at most 12). */
+	rrMs: number[],
+	/**  Readings on this connection that carried beat-to-beat intervals. */
+	rrBeats: number,
+	batteryPct: number | null,
+	/**  notSupported | notDetected | detected */
+	contact: string | null,
+	/**  Whether readings are kept in Amara's health store. */
+	keeping: boolean,
 };
 
 export type HrStats = {
@@ -7977,6 +8054,11 @@ export type SavedCalibration_Serialize = {
 	baselineBefore: PersonalBaseline_Serialize,
 	/**  Post-session recordings only: the comparison with the same day's pre-meditation recording. */
 	prePost: PrePost_Serialize | null,
+};
+
+export type SavedSensor = {
+	id: string,
+	name: string,
 };
 
 export type Saved_Deserialize = {

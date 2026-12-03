@@ -310,6 +310,24 @@ describe("Tauri command registry", () => {
     expect(reader).not.toMatch(/INSERT|UPDATE|DELETE|whoop::sync|btleplug|STRAP_SYNC_ENABLED/);
   });
 
+  it("hr_sensor is registered; it only reads a standard heart-rate sensor and never touches the WHOOP link (NOOP #23, decision 0072)", async () => {
+    const { readFileSync } = await import("node:fs");
+    const lib = readFileSync(new URL("../src-tauri/src/lib.rs", import.meta.url), "utf8");
+    expect(registeredCommands(lib).map((c: { name: string }) => c.name)).toContain("hr_sensor");
+    const rs = readFileSync(new URL("../src-tauri/src/commands/hr_sensor.rs", import.meta.url), "utf8");
+    const code = rs.slice(0, rs.indexOf("#[cfg(test)]")).split("\n").filter((l: string) => !/^\s*\/\//.test(l)).join("\n");
+    // Read-only to the sensor: subscribe and read, never write.
+    expect(code).not.toMatch(/\.write\(|WriteType/);
+    // Separate from the WHOOP strap link and its gate; the WHOOP is filtered out.
+    expect(code).not.toMatch(/STRAP_SYNC_ENABLED|whoop::sync|whoop-owner/);
+    expect(code).toContain("is_whoop(");
+    // Its readings never land under the WHOOP's device id.
+    expect(code).toContain('pub const DEVICE_ID: &str = "hr-sensor";');
+    expect(code).not.toContain('"my-whoop"');
+    // Nothing starts it in the background: no setup hook calls it.
+    expect(lib).not.toMatch(/hr_sensor::(session|scan|start)/);
+  });
+
   it("whoop_strap is registered; rename is approval-gated and no destructive or flag-writing opcode exists (decision 0070)", async () => {
     const { readFileSync } = await import("node:fs");
     const lib = readFileSync(new URL("../src-tauri/src/lib.rs", import.meta.url), "utf8");

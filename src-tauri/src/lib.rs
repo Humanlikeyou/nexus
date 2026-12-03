@@ -357,6 +357,7 @@ pub fn run() {
             commands::whoop::pages::noop_test_centre,
             commands::whoop::pages::noop_raw_frames,
             commands::whoop::strap::whoop_strap,
+            commands::hr_sensor::hr_sensor,
             commands::whoop::extra::noop_journal,
             commands::whoop::extra::noop_battery_history,
             commands::whoop::extra::noop_sleep_windows,

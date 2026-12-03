@@ -11,7 +11,7 @@ License: NOOP is **PolyForm Noncommercial 1.0.0** (Copyright 2026 NoopApp). Pers
 
 Status: **Skipped by Taisun** = left out on his instruction · **Done** = works in this branch · **Partial** = some of it works · **Missing** = not built yet · **Blocked** = needs Taisun (hardware, a decision, or a permission) · **N/A** = iPhone/Watch only.
 
-Counts (89 items, after round 2 on 2026-12-02 evening: Rhythm, battery/bedtime alerts, Intelligence and the worn-only rule moved to Done): **Done 46 · Partial 18 · Blocked 2 · Missing 17 · Skipped by Taisun 4 · N/A 2** (2026-12-04: App language → Skipped by Taisun, English only) (Mac, after the NOOP pages: Done 31 · Partial 29 · Blocked 2 · Missing 22 · Skipped 3 · N/A 2) (after NOOP scoring: Done 17 · Partial 23 · Blocked 4 · Missing 43 · N/A 2; first pass: Done 15 · Partial 20 · Blocked 8 · Missing 44).
+Counts (89 items, after round 2 on 2026-12-02 evening: Rhythm, battery/bedtime alerts, Intelligence and the worn-only rule moved to Done): **Done 46 · Partial 19 · Blocked 2 · Missing 16 · Skipped by Taisun 4 · N/A 2** (2026-12-04: App language → Skipped by Taisun, English only; other sensors → Partial, standard heart-rate sensor built) (Mac, after the NOOP pages: Done 31 · Partial 29 · Blocked 2 · Missing 22 · Skipped 3 · N/A 2) (after NOOP scoring: Done 17 · Partial 23 · Blocked 4 · Missing 43 · N/A 2; first pass: Done 15 · Partial 20 · Blocked 8 · Missing 44).
 Taisun (2026-12-02 15:28 JST): skip Coach, every feature that needs the internet, and Mi Band; keep Apple Health as an offline file import.
 
 ## Data and engine
@@ -45,7 +45,7 @@ Taisun (2026-12-02 15:28 JST): skip Coach, every feature that needs the internet
 | 20 | Firmware/version info, body location, feature flags | — | Missing |
 | 21 | Raw data capture / IMU | Raw history frames kept in `rawBatch`; no IMU capture | Partial |
 | 22 | WHOOP 5/MG | Not needed (strap is 4.0); frames rejected, never guessed | N/A |
-| 23 | Other sensors (Polar, Oura ring, Mi Band, FTMS, generic HR) | Mi Band: skipped by Taisun. Polar/Oura ring/FTMS/generic HR not built | Missing (Mi Band: Skipped by Taisun) |
+| 23 | Other sensors (Polar, Oura ring, Mi Band, FTMS, generic HR) | Standard Bluetooth heart-rate sensors (Polar/Wahoo/Garmin straps, armbands, watches broadcasting 0x180D): Settings › Health data › **Other heart-rate monitors** (`hr_sensor`, decision 0072, Taisun's "Taisun's Body Tracker"). Read-only, button-started, WHOOP excluded, kept under `hr-sensor`. Not run on the device yet. FTMS and Polar PMD not built; Mi Band and Oura cloud skipped by Taisun | Partial: built + unit-tested, not run on the device (Mi Band: Skipped by Taisun) |
 
 ## Fitness pages (Mind–Body › Fitness tabs)
 

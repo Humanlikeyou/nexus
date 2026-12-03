@@ -12,6 +12,7 @@ import { StrapPanel } from "../fitness/StrapPanel";
 import { RawDataCard } from "../fitness/RawDataCard";
 import { NoopSettingsGroup } from "./NoopSettingsGroup";
 import { NoopTakeoverGroup } from "./NoopTakeoverGroup";
+import { HeartRateSensorGroup } from "./HeartRateSensorGroup";
 import { HealthDataScene, HpPage, StrapOnlyPreview } from "../fitness/Round3";
 import "../fitness/fitness.css";
 
@@ -38,6 +39,9 @@ export function HealthDataView({ adapter, data }: { adapter?: StandaloneAdapter;
           <NoopTakeoverGroup />
         </div>
         <TakeoverStepper />
+      </Group>
+      <Group id="hd-sensors" title="Other heart-rate monitors">
+        <HeartRateSensorGroup />
       </Group>
       <Group id="hd-store" title="Store and imports">
         <div className="hx-row hx-row--g2">
