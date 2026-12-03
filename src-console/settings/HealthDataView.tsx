@@ -5,7 +5,7 @@ import type { StandaloneAdapter } from "../standalone/adapters";
 import { WhoopPanel } from "../standalone/WhoopPanel";
 import { AutomationsCard, FusedCard } from "../fitness/ComparePanel";
 import { FusedDayCard, SettingsCard, TestCentreCard } from "../fitness/MorePages";
-import { ImportsCard, LimitsCard, StrapControlsCard, useStrapOn } from "../fitness/NoopPages";
+import { BuildCard, ImportsCard, LimitsCard, ScoringGuideCard, StrapControlsCard, useStrapOn } from "../fitness/NoopPages";
 import { StorageCard, TakeoverStepper } from "../fitness/HealthRound2";
 import { StrapPanel } from "../fitness/StrapPanel";
 import { NoopSettingsGroup } from "./NoopSettingsGroup";
@@ -51,6 +51,8 @@ export function HealthDataView({ adapter, data }: { adapter?: StandaloneAdapter;
         <div className="fx">
           <TestCentreCard />
           <LimitsCard />
+          <ScoringGuideCard />
+          <BuildCard />
           <FusedCard />
           <FusedDayCard />
           {strapOn ? <><StrapControlsCard strapOn={strapOn} /><AutomationsCard strapOn /></> : (

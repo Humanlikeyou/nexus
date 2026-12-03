@@ -11,6 +11,7 @@ import { failureState, useLoad, type Load } from "./noopData";
 import { PanelState } from "./PanelState";
 import { MonitorTiles } from "./HealthRound2";
 import { NotifPrefs, useNotifPrefs } from "./MorePages";
+import { BUILD_ITEMS, scoringGuide } from "./helpCopy";
 import { BAND_WORD, hourLabel, illnessModel, inAppAlerts, jstDay, labMarkers, markerLabel, monitorRows, stressModel, stressSummary, type IllnessView, type StressView } from "./noopPagesModel";
 import { friendlyError } from "../lib/friendlyError";
 
@@ -219,6 +220,24 @@ export function LimitsCard() {
         <li>Live heart rate, strap alarms and power saving need the strap, which NOOP still owns.</li>
         <li>Coach, Mi Band and anything needing the internet are left out on purpose.</li>
       </ul>
+    </Card>
+  );
+}
+
+/** Beside the limits card: how the scores are made, in plain words (the Intelligence card's Charge weights). */
+export function ScoringGuideCard() {
+  return (
+    <Card title="How scoring works">
+      <ul className="fx-list" aria-label="How scoring works">{scoringGuide().map((i) => <li key={i.title} className="fx-item"><h3 className="fx-item__title">{i.title}</h3><p className="fx-item__facts">{i.body}</p></li>)}</ul>
+    </Card>
+  );
+}
+
+/** Beside the limits card: the NOOP pages that are in Amara now and where each lives. */
+export function BuildCard() {
+  return (
+    <Card title="What's in this build">
+      <ul className="fx-list" aria-label="What's in this build">{BUILD_ITEMS.map((i) => <li key={i.title} className="fx-item"><div className="fx-item__head"><h3 className="fx-item__title">{i.title}</h3><span className="fx-item__when">{i.where}</span></div><p className="fx-item__facts">{i.body}</p></li>)}</ul>
     </Card>
   );
 }
