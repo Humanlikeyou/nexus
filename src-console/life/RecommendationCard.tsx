@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Button, Card, StatusText, TextField } from "../ui";
 import { MEASURED_LABEL, parsePlan, planText } from "../briefings/briefingApi";
 import { dayLabel, QUALITY_LABEL, ROLE_LABEL, type LifeWrites, type RecommendationDetail, type RecommendationRow } from "./lifeApi";
@@ -23,8 +23,8 @@ const windowText = (a: string | null, b: string | null) => (a && b ? `${dayLabel
  * and uncertainty) and Record outcome (done, then how it went). Each control is offered only where the
  * backend's status machine allows it, so nothing is shown that would be refused.
  */
-export function RecommendationCard({ rec, writes, title = "Amara's suggestion", heading = 2, onChanged }: {
-  rec: RecommendationRow; writes: RecWrites; title?: string; heading?: 2 | 3; onChanged?: () => void;
+export function RecommendationCard({ rec, writes, title = "Amara's suggestion", heading = 2, onChanged, className, children }: {
+  rec: RecommendationRow; writes: RecWrites; title?: string; heading?: 2 | 3; onChanged?: () => void; className?: string; children?: ReactNode;
 }) {
   const [status, setStatus] = useState(rec.status);
   const [action, setAction] = useState(rec.suggestedAction ?? "");
@@ -58,7 +58,7 @@ export function RecommendationCard({ rec, writes, title = "Amara's suggestion", 
     void run(() => writes.recRespond(rec.recommendationId, "modified", { suggestedAction: { from: rec.suggestedAction, to: text } }), "modified", "Saved with your change.").then(() => { setAction(text); setEditing(false); });
   };
   return (
-    <Card title={title} headingLevel={heading} className="lf-rec" accessory={<StatusText kind={answerable ? "wait" : status === "dismissed" || status === "expired" ? "off" : "ok"}>{STATUS_TEXT[status] ?? status}</StatusText>}>
+    <Card title={title} headingLevel={heading} className={className ? `lf-rec ${className}` : "lf-rec"} accessory={<StatusText kind={answerable ? "wait" : status === "dismissed" || status === "expired" ? "off" : "ok"}>{STATUS_TEXT[status] ?? status}</StatusText>}>
       <p className="lf-rec__title"><b>{rec.title}</b></p>
       {rec.observation && <p className="pk-note">{rec.observation}</p>}
       {action && !editing && <p className="lf-rec__action"><span className="lf-k">Suggested</span> {action}</p>}
@@ -105,6 +105,7 @@ export function RecommendationCard({ rec, writes, title = "Amara's suggestion", 
             </>}
         </div>
       )}
+      {children}
     </Card>
   );
 }
