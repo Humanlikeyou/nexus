@@ -109,7 +109,7 @@ export function PersonalMoneyView({ adapter, onOpenFinances }: { adapter: Person
               <table className="pk-table" aria-label="Bills due"><thead><tr><th scope="col">Bill</th><th scope="col">Due</th><th scope="col" className="r">Amount</th><th scope="col">Status</th></tr></thead>
                 <tbody>{v.bills.map((b) => <tr key={b.id}><td>{b.name}<small>{b.sub}</small></td><td>{b.due}</td><td className="r">{amt(b.amount)}</td><td>{b.status === "pay" ? <StatusText kind="wait">Pay</StatusText> : <StatusText kind="ok">{b.status === "auto" ? "Auto" : "Scheduled"}</StatusText>}</td></tr>)}</tbody></table>
             </Card>
-            <Card title={`Subscriptions · ${amt(v.subsMonthly)} / mo`} accessory={<span className="pk-acc">{pm.state === "sample" && <DataTag kind="sample" />}</span>}>
+            <Card title={v.subsMonthly.state === "unwired" ? "Subscriptions" : `Subscriptions · ${money(v.subsMonthly.value)} / mo`} accessory={<span className="pk-acc">{v.subsMonthly.state === "unwired" ? wiredTag(v.subsMonthly) : pm.state === "sample" && <DataTag kind="sample" />}</span>}>
               {v.subscriptions.map((s) => <div className="pk-row" key={s.id}><div className="pk-row__main"><span>{s.name}</span><small>{s.sub}</small></div>{s.unusedDays != null && <span className="pk-pill" data-tone="warn">Unused {s.unusedDays} d</span>}<span className="pk-num">{amt(s.amount)}</span></div>)}
               <p className="pk-note">{v.moreSubs}</p>
             </Card>
