@@ -204,7 +204,7 @@ describe("Fitness tabs", () => {
     fireEvent.click(within(tabs).getByRole("radio", { name: "Insights" }));
     expect(await screen.findByRole("heading", { name: "Trends" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "What the numbers say" })).toBeInTheDocument();
-    expect(within(screen.getByRole("radiogroup", { name: "Insights section" })).getAllByRole("radio").map((r) => r.getAttribute("aria-label") ?? r.textContent)).toEqual(["Trends", "What moves you", "Lab Book"]);
+    expect(within(screen.getByRole("radiogroup", { name: "Insights section" })).getAllByRole("radio").map((r) => r.getAttribute("aria-label") ?? r.textContent)).toEqual(["Trends", "What moves you", "Lab Book", "Week in review"]);
     fireEvent.click(within(tabs).getByRole("radio", { name: "Mind ↗" }));
     expect(onOpen).toHaveBeenCalledWith({ id: "mindbody", view: "neuro" });
     fireEvent.click(within(tabs).getByRole("radio", { name: "Today" }));

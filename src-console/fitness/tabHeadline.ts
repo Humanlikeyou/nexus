@@ -11,7 +11,7 @@ import { dayHeadline, dayView } from "./dayModel";
  */
 export type TabHeadline = { statement: string; detail?: string };
 export type HeadlineTab = "today" | "sleep" | "training" | "body" | "insights";
-export type HeadlineSection = "workouts" | "sessions" | "plans" | "library" | "stress" | "health" | "breathe" | "live" | "day" | "trends" | "moves" | "lab" | null;
+export type HeadlineSection = "workouts" | "sessions" | "plans" | "library" | "stress" | "health" | "breathe" | "live" | "day" | "trends" | "moves" | "lab" | "review" | null;
 export type HeadlineInput = {
   day: string; days: readonly NoopDailyMetric[]; today: NoopDailyMetric | null;
   sleepMin: number | null; hrv: number | null; rhr: number | null;
@@ -35,6 +35,7 @@ const r0 = (x: number) => String(Math.round(x));
 
 export function tabHeadline(tab: HeadlineTab, section: HeadlineSection, x: HeadlineInput): TabHeadline | null {
   const { day, days, today } = x;
+  if (section === "review") return { statement: "Week in review", detail: "Your Monday–Sunday, read in one glance." };
   if (tab === "today") return null;
   if (tab === "sleep") {
     if (!ok(x.sleepMin)) return { statement: "No sleep record yet", detail: "Last night shows here once it syncs." };

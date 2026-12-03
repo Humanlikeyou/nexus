@@ -23,6 +23,7 @@ import { ComparePanel } from "../fitness/ComparePanel";
 import { RhythmCard } from "../fitness/RhythmCard";
 import { LiveConsole } from "../fitness/LiveConsole";
 import { DayPage } from "../fitness/DayPage";
+import { WeekReview } from "../fitness/WeekReview";
 import { ExplorePanel, IntelligenceCard } from "../fitness/MorePages";
 import { HealthMonitorPanel, JournalLogCard, LabBookPanel, StressPanel } from "../fitness/NoopPages";
 import { TodayRow, type HealthGo } from "../fitness/HealthRound2";
@@ -226,7 +227,7 @@ const FITNESS_TABS = [{ value: "today", label: "Today" }, { value: "sleep", labe
 export type FitnessTab = (typeof FITNESS_TABS)[number]["value"];
 const BODY_SECTIONS = [{ value: "stress", label: "Stress" }, { value: "health", label: "Health monitor" }, { value: "breathe", label: "Breathe" }, { value: "live", label: "Live" }, { value: "day", label: "Day" }] as const;
 type BodySection = (typeof BODY_SECTIONS)[number]["value"];
-const INSIGHT_SECTIONS = [{ value: "trends", label: "Trends" }, { value: "moves", label: "What moves you" }, { value: "lab", label: "Lab Book" }] as const;
+const INSIGHT_SECTIONS = [{ value: "trends", label: "Trends" }, { value: "moves", label: "What moves you" }, { value: "lab", label: "Lab Book" }, { value: "review", label: "Week in review" }] as const;
 type InsightSection = (typeof INSIGHT_SECTIONS)[number]["value"];
 const TREND_MODES = [{ value: "one", label: "One metric" }, { value: "two", label: "Compare two" }, { value: "all", label: "Every metric" }] as const;
 type TrendMode = (typeof TREND_MODES)[number]["value"];
@@ -317,6 +318,7 @@ function FitnessReady({ health, headerFor, onOpen, initialTab }: { health: NoopH
       </HpPage>}
       {tab === "insights" && ins === "moves" && <HpPage domain="charge" label="What moves you"><JournalPanel /><JournalLogCard /><IntelligenceCard /></HpPage>}
       {tab === "insights" && ins === "lab" && <HpPage domain="charge" label="Lab Book"><LabBookPanel /></HpPage>}
+      {tab === "insights" && ins === "review" && <HpPage domain="charge" label="Week in review"><WeekReview /></HpPage>}
       {tab === "today" && <>
       <AmaraTake page="fitness" className="fitness__take" />
       {health.status === "stale" && (
