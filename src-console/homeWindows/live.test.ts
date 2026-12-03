@@ -40,7 +40,7 @@ describe("live Home windows sync", () => {
     expect(r.calls.filter((c) => c.startsWith("open"))).toEqual(["open win-tradingview-1 chart https://tradingview.com"]);
   });
 
-  it("never opens the sample-only news host or a local PDF: they stay Needs wiring", async () => {
+  it("never opens the sample-only news host or a local PDF: they stay Not available yet", async () => {
     const r = rig();
     r.openWin("akiya");
     r.openWin("lease", "loading", "chat", 2);

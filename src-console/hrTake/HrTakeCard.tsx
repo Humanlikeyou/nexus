@@ -110,7 +110,7 @@ export function HrTakeCard({ w, reading, now, variant, block, onOpenDevices }: H
     return (
       <section className={cls} aria-label="Amara's take" data-state="unwired">
         <Head small={small} tag={<DataTag kind="wire" />} />
-        <p className="hrt-quiet">The heart-rate take needs wiring. Amara will read the last {HR_WINDOW_MIN} minutes of heart rate and write a new take when you come back to Home after 30 minutes. Nothing here is written by Amara yet.</p>
+        <p className="hrt-quiet">The heart-rate take isn't available yet. Amara will read the last {HR_WINDOW_MIN} minutes of heart rate and write a new take when you come back to Home after 30 minutes. Nothing here is written by Amara yet.</p>
       </section>
     );
   }

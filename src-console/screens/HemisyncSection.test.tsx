@@ -39,10 +39,10 @@ const pick = (title: string) => fireEvent.click(screen.getByRole("button", { nam
 const start = () => fireEvent.click(screen.getByRole("button", { name: "Start" }));
 
 describe("Hemi-Sync section", () => {
-  it("unwired: says it isn't connected, tags Needs wiring, never shows sample or numbers", async () => {
+  it("unwired: says it isn't connected, tags Not available yet, never shows sample or numbers", async () => {
     setup(unwiredHemisync);
     expect(screen.getByText("Your Hemi-Sync library isn't connected yet.")).toBeInTheDocument();
-    expect(screen.getAllByText("Needs wiring").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Not available yet").length).toBeGreaterThan(0);
     expect(screen.queryByText("Sample data")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Import your collection" }));
     expect(await screen.findByText(/Importing isn't connected yet/)).toBeInTheDocument();
@@ -90,7 +90,7 @@ describe("Hemi-Sync section", () => {
   it("live: no sample tag and no tags at all when every value is live", () => {
     setup(liveAdapter());
     expect(screen.queryByText("Sample data")).toBeNull();
-    expect(screen.queryByText("Needs wiring")).toBeNull();
+    expect(screen.queryByText("Not available yet")).toBeNull();
     expect(screen.getByText(/No Hemi-Sync sessions with the Muse yet\. Pick .+ above and press Start with your Muse on\./)).toBeInTheDocument();
   });
 

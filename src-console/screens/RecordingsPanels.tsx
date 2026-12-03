@@ -95,7 +95,7 @@ export function RetentionCard({ adapter }: { adapter: RecordingsAdapter }) {
     setOpen(false);
     if (!ids.length) return;
     const result = adapter.removeConfirmed(ids, { confirmedByUser: true, at: new Date().toISOString() });
-    setNote(result.state === "unwired" ? "Removing recordings needs wiring, so nothing was deleted." : result.state === "sample" ? `Sample data: nothing was deleted (${result.value.removed.length} would be removed).` : `${result.value.removed.length} removed.`);
+    setNote(result.state === "unwired" ? "Removing recordings isn't available yet, so nothing was deleted." : result.state === "sample" ? `Sample data: nothing was deleted (${result.value.removed.length} would be removed).` : `${result.value.removed.length} removed.`);
   };
   return (
     <Card title="Keep raw recordings" headingLevel={2} className="rec-card" accessory={<span className="rec-acc"><span className="rec-select">{RETENTION_DAYS} days</span>{wiredTag(state)}</span>}>
@@ -265,7 +265,7 @@ export function RecordingDetail({ item, adapter, onBack, context = NO_CONTEXT }:
       <details className="rec-fold ui-card" {...(five ? { open: true } : {})}>
         <summary><span className="rec-fold__title">Heart and motion</span><span className="rec-acc">PPG 64 Hz · motion 52 Hz {body.state === "unwired" ? <DataTag kind="wire" /> : wiredTag(body)}</span></summary>
         {body.state === "unwired" || (!body.value.heart && !body.value.motion)
-          ? <div className="rec-wire"><span>Heart (PPG) and motion aren&apos;t recorded yet.</span><small>The headset streams them live; saving them with the recording needs wiring.</small></div>
+          ? <div className="rec-wire"><span>Heart (PPG) and motion aren&apos;t recorded yet.</span><small>The headset streams them live; saving them with the recording isn't available yet.</small></div>
           : (
             <>
               <SignalLanes scaleLabel={null} lanes={[

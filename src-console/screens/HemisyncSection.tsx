@@ -145,7 +145,7 @@ export function DoneWithMuse({ tracks, waves, stats, sessions, onRate, onOpenRec
     <section className="mb-section" aria-labelledby="hs-done">
       <div className="mb-section__head"><h2 id="hs-done" className="mb-section__title">What the Muse found</h2>{tagOf(stats)}</div>
       {stats.state === "unwired"
-        ? <p className="mind-body__hint">Your history per track needs wiring before it can show here.</p>
+        ? <p className="mind-body__hint">Your history per track isn't available yet.</p>
         : done.length === 0
           ? <p className="mind-body__hint">No Hemi-Sync sessions with the Muse yet. {next ? `Pick ${next.title} above and press Start with your Muse on.` : "Pick a track above and press Start with your Muse on."}</p>
           : (

@@ -125,7 +125,7 @@ export function StateBody({ state, host, onSignIn, onPopOut, onRetry }: { state:
     signed_out: { h: `Sign in to ${host} once`, p: "Sign in inside Amara, on this site's own page. Amara reads nothing while you do. You stay signed in on this Mac.", act: <><Button size="small" onClick={onSignIn}>Sign in inside Amara</Button> <Button size="small" variant="secondary">Not now</Button></> },
     blocked: { h: "This site won't open inside Home", p: "It refuses to be embedded. Open it in its own window on this Mac instead.", act: <Button size="small" onClick={onPopOut}>Open in pop-out window</Button> },
     offline: { h: "You're offline", p: "The last time this page loaded is kept on this Mac. Try again when you're back online.", act: <Button size="small" onClick={onRetry}>Try again</Button> },
-    unwired: { h: "Needs wiring", p: "Home windows need a webview from Claude before a live page can open here. Nothing on this card is made up.", act: <DataTag kind="wire" /> },
+    unwired: { h: "Not available yet", p: "Live pages can't open in a home window yet. Nothing on this card is made up.", act: <DataTag kind="wire" /> },
   };
   const c = copy[state];
   if (!c) return null;

@@ -61,7 +61,7 @@ export function buildOverview(accounts: RawAccountLite[], balances: RawBalance[]
   const personal = accounts.filter((a) => a.scope === "personal");
   const venture = accounts.filter((a) => a.scope === "venture");
   const withBal = personal.filter((a) => bal.has(a.id));
-  if (withBal.length === 0) return null; // nothing real to summarise: stays "Needs wiring"
+  if (withBal.length === 0) return null; // nothing real to summarise: stays "Not available yet"
 
   const item = (a: RawAccountLite): Amt => ({ amount: bal.get(a.id)!.amount, currency: a.currency });
   const crypto = withBal.filter((a) => a.currency === "BTC" || a.currency === "ETH" || a.kind === "btc" || a.kind === "eth");

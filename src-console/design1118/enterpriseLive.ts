@@ -9,7 +9,7 @@ import { announceStores, inTauri, live } from "../lib/localStores";
  *
  * Reads are synchronous over a cache filled on first touch and refreshed after each write (same shape as
  * `marketProposalsLive`). Rules:
- * - Missing is `unwired` ("Needs wiring"), never 0 and never a made-up row. No ledger, or a ledger that
+ * - Missing is `unwired` ("Not available yet"), never 0 and never a made-up row. No ledger, or a ledger that
  *   will not load, is `unwired`.
  * - Dollars come only from the business ledger's dated rate. `fx()` carries its `asOf` and `stale` flag;
  *   `usd` fields are null without a rate, so Yen stays NEEDS_CONVERSION until the ledger has one.

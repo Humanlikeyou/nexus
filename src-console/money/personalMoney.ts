@@ -6,7 +6,7 @@ import { formatNative, monthName, type RawSummary } from "./overview";
 
 /**
  * `personal.money` from `money_summary_read` + the stored FX rate (pure). Live only when this month's spend is real AND a stored
- * rate converts yen to dollars (the card is in USD); otherwise null and the card stays "Needs wiring". Bills due, left after bills,
+ * rate converts yen to dollars (the card is in USD); otherwise null and the card stays "Not available yet". Bills due, left after bills,
  * subscriptions and categories have no source (a statement has no due dates or categories), so they stay unwired or empty:
  * recurring debits are in `money_summary_read` but are not called "subscriptions" (rent and loans recur too).
  */

@@ -40,7 +40,7 @@ for (const sample of [false, true]) {
   }
 }
 
-test("(1111t) unwired: the take says today's one thing Needs wiring and offers no answer buttons", async ({ page, theme }) => {
+test("(1111t) unwired: the take says today's one thing Not available yet and offers no answer buttons", async ({ page, theme }) => {
   await openApp(page, { theme, reduceMotion: true });
   const field = await openView(page, "Neuro");
   const take = field.locator(".take").first();

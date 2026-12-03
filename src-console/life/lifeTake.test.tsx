@@ -47,7 +47,7 @@ describe("Life pages show Amara's take (design-1111w)", () => {
     expect(take()).toHaveAttribute("data-state", "fresh");
   });
 
-  it("live mode with no Life facts is a Needs wiring card, with no invented numbers", () => {
+  it("live mode with no Life facts is a Not available yet card, with no invented numbers", () => {
     localStorage.removeItem("nexus.sampleAdapters");
     render(<AmaraTakeCard page="life" view={takeView("life", UNWIRED, false)} />);
     expect(take()).toHaveAttribute("data-state", "unwired");
@@ -56,13 +56,13 @@ describe("Life pages show Amara's take (design-1111w)", () => {
     expect(take()).not.toHaveTextContent("Mar 1");
   });
 
-  it("Personal money in live mode is still one Needs wiring take, with no money numbers", async () => {
+  it("Personal money in live mode is still one Not available yet take, with no money numbers", async () => {
     localStorage.removeItem("nexus.sampleAdapters");
     render(<PersonalMoneyView adapter={personalAdapter()} />);
     const region = await screen.findByRole("region", { name: /^Amara's take$/ });
     await waitFor(() => expect(region).toHaveAttribute("data-state", "unwired"));
     expect(screen.getAllByRole("region", { name: /^Amara's take$/ })).toHaveLength(1);
-    expect(region).toHaveTextContent(/Needs wiring|isn't written yet/);
+    expect(region).toHaveTextContent(/Not available yet|isn't written yet/);
     expect(region).not.toHaveTextContent("4 of 5");
     expect(region).not.toHaveTextContent("5.5");
     expect(region).not.toHaveTextContent("$250");

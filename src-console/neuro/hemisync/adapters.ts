@@ -4,7 +4,7 @@ import { UNWIRED, sample, type Wired } from "../../lib/sampleAdapters";
  * Hemi-Sync in Neuro (decision 0010). The CONTRACT between the backend (Rust commands +
  * `live.ts`) and Design (the Neuro screens). Design renders only through `HemisyncAdapter`;
  * the backend implements it in `live.ts`. Keep `Wired<T>` semantics: unwired shows
- * "Needs wiring", sample only in mock mode (tagged "◇ Sample data"), never an invented number.
+ * "Not available yet", sample only in mock mode (tagged "◇ Sample data"), never an invented number.
  */
 
 export type HemisyncTrack = {

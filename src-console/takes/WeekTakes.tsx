@@ -7,7 +7,7 @@ import { AnswerDots, Rich, VerdictChip } from "./parts";
 import "./takes.css";
 import { useTakeLogVersion } from "./takeLog";
 
-const said = (r: Action, done: string) => (r.state === "unwired" ? "Needs wiring, so nothing was set." : `${r.state === "sample" ? "Sample data: " : ""}${done}`);
+const said = (r: Action, done: string) => (r.state === "unwired" ? "Not available yet, so nothing was set." : `${r.state === "sample" ? "Sample data: " : ""}${done}`);
 
 /** Weekly review tile: how many of this week's suggestions were done (t5). */
 export function WeekSuggestionsTile({ adapter = takesAdapter(), title = "AMARA'S SUGGESTIONS" }: { adapter?: TakesAdapter; title?: string }) {
@@ -31,7 +31,7 @@ export function WeekSuggestionsCard({ adapter = takesAdapter() }: { adapter?: Ta
   const v = valueOf(w);
   return (
     <Card title="Suggestions this week" accessory={<span className="pk-acc">{w.state === "sample" ? <DataTag kind="sample" /> : <DataTag kind="wire" />}</span>}>
-      {!v ? <p className="pk-note">Each page&apos;s daily suggestion and your answers collect here once the answer log is wired. Nothing is counted until then.</p> : (
+      {!v ? <p className="pk-note">Each page&apos;s daily suggestion and your answers collect here once answers are being saved. Nothing is counted until then.</p> : (
         <table className="pk-table" aria-label="Suggestions this week">
           <thead><tr><th scope="col">Page</th><th scope="col">Suggestion</th><th scope="col">Mon → Sun</th><th scope="col" className="r">Done</th><th scope="col">So far</th></tr></thead>
           <tbody>{v.rows.map((r) => (

@@ -46,7 +46,7 @@ describe("fitness rings model", () => {
     expect(recoveryTakeaway(74, null, "High", drivers)).toMatch(/after 7 days/);
     expect(effortTakeaway(35, 29, [{ day: "a", value: 20 }, { day: "b", value: 49 }, { day: "c", value: 35 }])).toBe("Above your usual so far today; inside this week's range.");
   });
-  it("zone minutes are Needs wiring unless sample adapters are on", () => {
+  it("zone minutes are Not available yet unless sample adapters are on", () => {
     expect(eff().zones.state).toBe("unwired");
     expect(eff({ sampleZones: true }).zones.state).toBe("sample");
   });
@@ -73,15 +73,15 @@ describe("RecoveryCard / EffortCard", () => {
     expect(screen.getByText("Arrives after the sleep record closes")).toBeInTheDocument();
     expect(screen.queryByRole("meter", { name: "Recovery" })).toBeNull();
     rerender(<RecoveryCard m={rec({ recovery: null }, [])} />);
-    expect(screen.getAllByText("Needs wiring").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Not available yet").length).toBeGreaterThan(0);
     expect(screen.queryByText(/\d+%/)).toBeNull();
   });
-  it("Effort live: zone minutes say Needs wiring, never numbers", () => {
+  it("Effort live: zone minutes say Not available yet, never numbers", () => {
     render(<EffortCard m={eff()} max={100} />);
     const card = screen.getByRole("region", { name: "Effort" });
     expect(within(card).getByRole("meter", { name: "Effort" })).toHaveAttribute("aria-valuenow", "35");
     expect(card).toHaveTextContent("Zone minutes");
-    expect(card).toHaveTextContent("Needs wiring");
+    expect(card).toHaveTextContent("Not available yet");
     expect(card.textContent).not.toMatch(/Z[1-5]/);
     expect(card.textContent).not.toContain("Sample data");
   });

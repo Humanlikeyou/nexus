@@ -13,7 +13,7 @@ import { INITIAL_SNAPSHOT } from "./bridge";
 import { unwiredCrews } from "./crews/adapters";
 import type { CrewInfo } from "./types";
 
-const WIRE = "Needs wiring";
+const WIRE = "Not available yet";
 
 describe("wire tag only when unwired: Connected accounts", () => {
   it("live accounts: no wire tag on the card", () => {
@@ -53,7 +53,7 @@ describe("wire tag only when unwired: Services footer note", () => {
     expect(n.textContent).toContain("Sample data");
     expect(n.textContent).not.toContain(WIRE);
   });
-  it("unwired services: the page says Needs wiring", () => {
+  it("unwired services: the page says Not available yet", () => {
     const { container } = render(<ServicesView adapter={unwiredStandalone} />);
     expect(container.textContent).toContain(WIRE);
   });

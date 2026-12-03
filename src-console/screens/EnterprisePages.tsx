@@ -66,7 +66,7 @@ export function DecisionsView({ data, adapter = businessAdapter(data), onOpen, f
   const [failed, setFailed] = useState(false);
   const whyId = useId();
   const now = new Date();
-  const unwiredReason = "Needs wiring · decisions log";
+  const unwiredReason = "Not available yet · decisions log";
 
   const draftOf = (p: Pending): DecisionDraft => {
     if (p.kind === "vote") {

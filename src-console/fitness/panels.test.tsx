@@ -47,10 +47,10 @@ describe("Training › Sessions (was WorkoutsPanel)", () => {
     expect(await screen.findByText("No workouts yet.")).toBeInTheDocument();
     expect(container.querySelector(".ui-meter")).toBeNull();
   });
-  it("unwired says Needs wiring and offers Check again", async () => {
+  it("unwired says Not available yet and offers Check again", async () => {
     invoke.mockRejectedValue("NOOP has not created its local health store yet.");
     render(<WorkoutsPanel />);
-    expect(await screen.findByText("Needs wiring")).toBeInTheDocument();
+    expect(await screen.findByText("Not available yet")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Check again" })).toBeInTheDocument();
   });
   it("error: plain sentence, never the backend's text; Retry reads again", async () => {
@@ -103,7 +103,7 @@ describe("SleepDetailPanel", () => {
   it("unwired and error states", async () => {
     invoke.mockRejectedValueOnce("NOOP has not created its local health store yet.");
     const { unmount } = render(<SleepDetailPanel days={[]} />);
-    expect(await screen.findByText("Needs wiring")).toBeInTheDocument();
+    expect(await screen.findByText("Not available yet")).toBeInTheDocument();
     unmount();
     invoke.mockRejectedValueOnce("boom");
     render(<SleepDetailPanel days={days} />);
@@ -158,7 +158,7 @@ describe("TrendsExplorer", () => {
     a.unmount();
     invoke.mockReset(); invoke.mockRejectedValue({ kind: "binary_missing", detail: "x" });
     const b = render(<TrendsExplorer />);
-    expect(await screen.findByText("Needs wiring")).toBeInTheDocument();
+    expect(await screen.findByText("Not available yet")).toBeInTheDocument();
     b.unmount();
     invoke.mockReset(); invoke.mockRejectedValue({ kind: "timeout", detail: "x" });
     render(<TrendsExplorer />);

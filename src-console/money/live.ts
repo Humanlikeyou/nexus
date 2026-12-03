@@ -8,7 +8,7 @@ import { mapFacts, type MoneyFacts, type MoneyFactsWire } from "./facts";
 /**
  * Live money adapter over the READ-ONLY Rust commands `money_accounts_list` and `fx_rate_get`
  * (src-tauri/src/commands/money.rs). Reads are synchronous over a cache; a store is wired only after its
- * first successful read, so a missing backend keeps showing "Needs wiring". Nothing here invents a value:
+ * first successful read, so a missing backend keeps showing "Not available yet". Nothing here invents a value:
  * account rows take their native amount from `money_balances_list` ("–", not 0, with none) and a USD value only for USD or JPY with a stored rate (never BTC/ETH), and a
  * null FX rate is unwired. `money.overview` is built from accounts + `money_balances_list` (see overview.ts). `fx_rate_refresh` is never called here (it is an outbound fetch Taisun triggers).
  */

@@ -10,7 +10,7 @@ import { makeLiveMarket } from "./marketProposalsLive";
  * - Approve opens a second confirm sheet; Confirm only RECORDS his choice. There is no order path:
  *   this adapter has no method that sends, places, executes or submits anything.
  * - Not financial advice. Never invent prices or headlines: until the market feed, news feed and the
- *   choice store are wired (Needs wiring), the app shows a designed empty state; the sample adapter's
+ *   choice store are wired (Not available yet), the app shows a designed empty state; the sample adapter's
  *   fictional tickers are always labelled Sample data.
  */
 export type ProposalSide = "buy" | "sell" | "watch";

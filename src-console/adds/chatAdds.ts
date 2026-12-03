@@ -36,7 +36,7 @@ export function createChatAdds(deps: ChatAddDeps = {}) {
       seq++; // any parse still in flight is now stale and can't re-arm a pending save
       try {
         const r = await adapter(live.kind).save(live.preview, live.via);
-        if (r.state === "unwired") return "This needs wiring, so nothing was saved.";
+        if (r.state === "unwired") return "This isn't available yet, so nothing was saved.";
         return `Saved: ${r.value.title}. You can undo it from the page for 8 seconds, and it is in History as from ${live.via}.`;
       } catch { return "Couldn't save, so nothing was added. Say the add again to retry."; }
     }
@@ -48,7 +48,7 @@ export function createChatAdds(deps: ChatAddDeps = {}) {
     try {
       const r = await adapter(intent.kind).parse(intent.text);
       if (mine !== seq) return "A newer request replaced this one. Nothing was saved.";
-      if (r.state === "unwired") return "Adding this needs wiring, so nothing was saved.";
+      if (r.state === "unwired") return "Adding this isn't available yet, so nothing was saved.";
       const v = r.value;
       if (v.kind === "ask") return `${v.question}${v.note ? ` ${v.note}` : ""} Say the add again with the answer. Nothing was saved.`;
       if (v.kind === "elsewhere") return `${v.message} Nothing was saved.`;

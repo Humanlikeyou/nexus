@@ -216,7 +216,7 @@ export function SystemMap({ adapter: given, now: nowFn = Date.now }: { adapter?:
 
   if (w.state === "unwired") return (
     <Card title="System map" id="system-map" ref={rootRef as RefObject<HTMLElement>} accessory={<DataTag kind="wire" />} className="sysmap">
-      <WireNote>Needs wiring: Amara&apos;s status check feeds this map once the backend lands (decision 0011). Nothing here is made up.</WireNote>
+      <WireNote>Not available yet: this map fills in once Amara&apos;s status check reports. Nothing here is made up.</WireNote>
     </Card>
   );
 

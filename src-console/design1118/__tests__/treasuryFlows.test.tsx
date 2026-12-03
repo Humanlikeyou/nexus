@@ -48,10 +48,10 @@ describe("Treasury flows", () => {
     type("Name", "Again"); fireEvent.click(screen.getByRole("button", { name: "Add stream" }));
     expect(await screen.findByText(/not in the business ledger/)).toBeTruthy();
   });
-  it("add stream without a ledger says Needs wiring", () => {
+  it("add stream without a ledger says Not available yet", () => {
     const { tools } = mk(); tools.ventures = null;
     render(<TreasuryBody treasury={unwiredTreasury} monitor={unwiredTreasuryMonitor} tools={tools} />);
-    expect(screen.getByText(/Needs wiring/)).toBeTruthy();
+    expect(screen.getByText(/Not available yet/)).toBeTruthy();
   });
   it("import: preview first, nothing written until Import; cancel writes nothing", async () => {
     const { calls, tools } = mk();

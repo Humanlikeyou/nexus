@@ -13,7 +13,7 @@ import "../ui/PanelKit.css";
 import "./personal.css";
 import "../adds/v1111.css";
 
-const WIRE_NOTE = "Needs wiring: this appears once Claude builds its store (HANDOFF-1111a). Nothing here is made up.";
+const WIRE_NOTE = "Not available yet: this fills in once Amara has your data for it. Nothing here is made up.";
 
 /** Mind–Body › Patterns (1111a #2): findings as sentences with the numbers, strength and confidence behind them. */
 export function PatternsView({ adapter, initialTab = "findings" }: { adapter: PersonalAdapter; initialTab?: "findings" | "follow" }) {
@@ -131,7 +131,7 @@ function MemoryRow({ m, adapter, onDone }: { m: Memory; adapter: PersonalAdapter
   const [editing, setEditing] = useState(false);
   const [text, setText] = useState(m.text);
   const [confirm, setConfirm] = useState(false);
-  const result = (r: Wired<{ ok: true }>, what: string) => onDone(adapter.memoryWriteNote?.() ?? (r.state === "unwired" ? `${what} needs wiring, so nothing changed.` : r.state === "sample" ? `Sample data: ${what.toLowerCase()} in the preview only.` : `${what} done.`), r.state === "live" && adapter.restoreMemory ? m.id : undefined);
+  const result = (r: Wired<{ ok: true }>, what: string) => onDone(adapter.memoryWriteNote?.() ?? (r.state === "unwired" ? `${what} isn't available yet, so nothing changed.` : r.state === "sample" ? `Sample data: ${what.toLowerCase()} in the preview only.` : `${what} done.`), r.state === "live" && adapter.restoreMemory ? m.id : undefined);
   if (editing) {
     return (
       <form className="pk-mem" onSubmit={(e) => { e.preventDefault(); void adapter.editMemory(m.id, text.trim()).then((r) => { setEditing(false); result(r, "Editing"); }); }}>
@@ -171,7 +171,7 @@ export function MemorySection({ adapter }: { adapter: PersonalAdapter }) {
   const cats = (Object.keys(MEMORY_LABEL) as MemoryCategory[]).filter((c) => (all ?? []).some((m) => m.category === c));
   return (
     <div className="pk-host memory">
-      <PageHero title="Memory" statement="What Amara knows about you" detail={all ? (mem.state === "live" ? <>{all.length} memory {all.length === 1 ? "block" : "blocks"} · stored on this Mac (Letta) · edits and deletes change Amara&apos;s memory here, and the old text is saved first</> : <>{all.length} memories · stored on this Mac (Letta) · you can edit or delete any of them {mem.state === "sample" && <DataTag kind="sample" />}</>) : <>Stored on this Mac (Letta) · editing and deleting need wiring <DataTag kind="wire" /></>} />
+      <PageHero title="Memory" statement="What Amara knows about you" detail={all ? (mem.state === "live" ? <>{all.length} memory {all.length === 1 ? "block" : "blocks"} · stored on this Mac (Letta) · edits and deletes change Amara&apos;s memory here, and the old text is saved first</> : <>{all.length} memories · stored on this Mac (Letta) · you can edit or delete any of them {mem.state === "sample" && <DataTag kind="sample" />}</>) : <>Stored on this Mac (Letta) · editing and deleting aren't available yet <DataTag kind="wire" /></>} />
       {!all ? <Card title="Memories" accessory={<span className="pk-acc">{!note0 && <DataTag kind="wire" />}</span>}><p className="pk-note" role={note0 ? "status" : undefined}>{note0 ?? "Amara's memory list appears here once the app can read it from Letta. Nothing is read or changed in Letta until then."}</p></Card> : (
         <>
           <div className="pk-search memory__search">
@@ -185,8 +185,8 @@ export function MemorySection({ adapter }: { adapter: PersonalAdapter }) {
             <Card title={`Amara wants to remember · ${pending.length}`} accessory={<span className="pk-acc">{wiredTag(pend)}</span>}>
               {pending.map((p) => (
                 <div className="pk-row" key={p.id}><StatusText kind="wait" /><div className="pk-row__main"><span>&ldquo;{p.text}&rdquo;</span><small>{p.source}</small></div>
-                  <Button size="small" onClick={() => { void adapter.decideMemory(p.id, false).then((r) => done(r.state === "unwired" ? "Needs wiring." : "Not kept.")); }}>Don&apos;t keep</Button>
-                  <Button size="small" variant="primary" onClick={() => { void adapter.decideMemory(p.id, true).then((r) => done(r.state === "unwired" ? "Needs wiring." : r.state === "sample" ? "Sample data: kept in the preview only." : "Kept.")); }}>Keep</Button></div>
+                  <Button size="small" onClick={() => { void adapter.decideMemory(p.id, false).then((r) => done(r.state === "unwired" ? "Not available yet." : "Not kept.")); }}>Don&apos;t keep</Button>
+                  <Button size="small" variant="primary" onClick={() => { void adapter.decideMemory(p.id, true).then((r) => done(r.state === "unwired" ? "Not available yet." : r.state === "sample" ? "Sample data: kept in the preview only." : "Kept.")); }}>Keep</Button></div>
               ))}
               <p className="pk-note">New {PERSONAL_DEFAULTS.confirmMemories.map((c) => MEMORY_LABEL[c].toLowerCase()).join(" and ")} memories, and anything Amara infers rather than hears from you, wait here until you keep them.</p>
             </Card>

@@ -19,7 +19,7 @@ export function SignedInSites() {
   const signOut = async (s: SignedSite) => {
     try {
       const r = await homeWindowsAdapter().signOut(s.id);
-      setNote(r.state === "unwired" ? `Sign out for ${s.host} needs wiring.` : `Signed out of ${s.host}. The profile for this site on this Mac was deleted.`);
+      setNote(r.state === "unwired" ? `Signing out of ${s.host} isn't available yet.` : `Signed out of ${s.host}. The profile for this site on this Mac was deleted.`);
     } catch {
       setNote(`Sign out of ${s.host} didn't happen. Nothing was changed.`);
     }
@@ -36,7 +36,7 @@ export function SignedInSites() {
       </p>
       {wired.state === "live" && rows.length === 0 && <p className="w-sites__lead">No sites yet. A site appears here after you open it in a Home window.</p>}
       {wired.state === "unwired" && !sample && (
-        <p className="w-sites__lead">Needs wiring: a session store from Claude before signed-in sites appear here (HANDOFF-1111w). Nothing here is made up.</p>
+        <p className="w-sites__lead">Not available yet: signed-in sites can't be listed right now. Nothing here is made up.</p>
       )}
       {rows.map((s) => (
         <div className="w-sites__row" key={s.id} data-site={s.id} data-signed={s.signed}>

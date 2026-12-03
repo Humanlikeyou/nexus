@@ -125,7 +125,7 @@ export function NeedsYouToday({ inbox, onOpen }: { inbox: NeedsYou; onOpen?: (ro
               <li key={s} data-source={s} data-quiet>
                 <span className="v-src">{SOURCE_LABEL[s]}</span>
                 <span className="v-inbox__t"><b>{SOURCE_LABEL[s]} will show here</b><span>{UNWIRED_REASON[s]} <DataTag kind="wire" /></span></span>
-                <OffButton reason="Needs wiring" label={`Open ${SOURCE_LABEL[s]}`}>Open</OffButton>
+                <OffButton reason="Not available yet" label={`Open ${SOURCE_LABEL[s]}`}>Open</OffButton>
               </li>
             ))}
           </ul>

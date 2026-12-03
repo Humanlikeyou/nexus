@@ -21,7 +21,7 @@ import "../ui/PanelKit.css";
 import "./personal.css";
 import "../adds/v1111.css";
 
-const WIRE_NOTE = "Needs wiring: this appears once Claude builds its store (HANDOFF-1111a). Nothing here is made up.";
+const WIRE_NOTE = "Not available yet: this fills in once Amara has your data for it. Nothing here is made up.";
 
 /** Life › Goals (design-1118a, Direction A "the Path"): hero, Amara's take under it, the Milestones map
  *  (arrival tangle → a goal in focus → the four-path grid), habits under the map with one shared
@@ -65,7 +65,7 @@ export function GoalsSection({ adapter, goals, goalsFailed, onRetry, composer, a
       <div className="d18-goalbar"><GoalsHelperLine /><span className="d18-grow" />
         <AddChooser open={adding === "choose"} onOpen={() => { setAdding("choose"); setEditing(null); }} onClose={() => setAdding(null)} onChoose={(k) => { setAdding(k); setMsg(""); }} /></div>
       {adding === "goal" && <GoalForm onSave={(d) => { void addGoal(d); }} onCancel={() => setAdding(null)} />}
-      {adding === "habit" && (composer ?? <p className="d18-note">Adding habits needs the add store to be wired first.</p>)}
+      {adding === "habit" && (composer ?? <p className="d18-note">Adding habits isn't available yet.</p>)}
       {editGoal && <GoalForm key={editGoal.id} row={store.row(editGoal.id) ?? { id: editGoal.id, title: editGoal.title, category: "personal", target: 0, current: 0, unit: "", deadline: null }}
         roadmap={valueOf(roadmaps.roadmap(editGoal.id))} onSave={(d) => { void saveGoal(editGoal.id, d); }} onSaveStep={(sid, t, sz) => { void saveStep(editGoal.id, sid, t, sz); }}
         onDelete={() => { void remove(editGoal.id, `“${editGoal.title}”`); }} onCancel={() => setEditing(null)} />}
@@ -121,7 +121,7 @@ export function CheckInSection({ adapter }: { adapter: PersonalAdapter }) {
   const save = async (e: FormEvent) => {
     e.preventDefault();
     const r = await adapter.saveCheckIn({ mood, energy, tags, text: text.trim() });
-    setNote(r.state === "unwired" ? "Saving check-ins needs wiring, so nothing was saved." : r.state === "sample" ? "Sample data: saved to the preview list only." : "Saved to this Mac.");
+    setNote(r.state === "unwired" ? "Saving check-ins isn't available yet, so nothing was saved." : r.state === "sample" ? "Sample data: saved to the preview list only." : "Saved to this Mac.");
     if (r.state !== "unwired") { setMood(null); setEnergy(null); setTags([]); setText(""); bump((n) => n + 1); window.dispatchEvent(new Event(CHECKIN_EVENT)); }
   };
   const voice = async () => {
@@ -150,7 +150,7 @@ export function CheckInSection({ adapter }: { adapter: PersonalAdapter }) {
             <button type="button" className="pk-mic ci-mic" aria-label="Say it: transcribed to text, no audio kept" onClick={() => { void voice(); }}><Mic size={13} aria-hidden="true" /></button>
             <Button type="submit" size="small" variant="primary" disabled={mood == null || energy == null}>Save</Button>
           </div>
-          <p className="pk-note">Pick a mood and energy, add tags or a line if you like. The mic transcribes on this Mac and only the text is saved; no audio is stored. {wired ? "" : "Saving needs wiring."}</p>
+          <p className="pk-note">Pick a mood and energy, add tags or a line if you like. The mic transcribes on this Mac and only the text is saved; no audio is stored. {wired ? "" : "Saving isn't available yet."}</p>
           {note && <p className="pk-note ci-status" role="status">{note}</p>}
         </form>
       </Card>
@@ -193,7 +193,7 @@ export function WeeklyReviewSection({ adapter, onOpenCheckIn, onOpenGoal, onOpen
   const decide = async (take: boolean) => {
     if (!take) { setSkipped(true); setDecided(null); return; }
     const r = await adapter.tryChange(take);
-    setDecided(r.state === "unwired" ? "Needs wiring, so nothing was set." : `${r.state === "sample" ? "Sample data: " : ""}${r.value.reminder ?? "Reminder set"}. Your goals didn't change.`);
+    setDecided(r.state === "unwired" ? "Not available yet, so nothing was set." : `${r.state === "sample" ? "Sample data: " : ""}${r.value.reminder ?? "Reminder set"}. Your goals didn't change.`);
   };
   return (
     <div className="v-page" id="weekly-review">

@@ -48,9 +48,9 @@ describe("system map helpers", () => {
 });
 
 describe("SystemMap", () => {
-  it("unwired: says Needs wiring and invents nothing", () => {
+  it("unwired: says Not available yet and invents nothing", () => {
     renderMap(UNWIRED);
-    expect(document.querySelector(".data-tag")?.textContent).toMatch(/Needs wiring/);
+    expect(document.querySelector(".data-tag")?.textContent).toMatch(/Not available yet/);
     expect(screen.queryByText("Sample data")).toBeNull();
     expect(screen.queryAllByRole("button")).toHaveLength(0);
   });

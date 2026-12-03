@@ -31,7 +31,7 @@ export function servicesDetail(list: Service[], checked: string): string {
 function ServiceRow({ s, onLogs, onAction, onWhy, busy }: { s: Service; onLogs: () => void; onAction: (a: "restart" | "start") => void; onWhy: () => void; busy: boolean }) {
   const restartDisabled = s.state === "restarting" || busy;
   let acts;
-  if (s.group === "side") acts = <Button size="small" variant="secondary" disabled aria-label={`Open ${s.name} (needs wiring)`}>Open ›</Button>;
+  if (s.group === "side") acts = <Button size="small" variant="secondary" disabled aria-label={`Open ${s.name} (not available yet)`}>Open ›</Button>;
   else if (s.state === "waiting" && s.reasonOwner === "transition") acts = <Button size="small" variant="secondary" onClick={onWhy}>Why?</Button>;
   else acts = <>
     {s.state === "stopped" ? null
@@ -87,7 +87,7 @@ export function ServicesView({ adapter }: { adapter: StandaloneAdapter }) {
     <div className="pk-host sa-page">
       <PageHero title="Services" statement="Service health" detail={<>Status, restart and logs for everything Amara runs <DataTag kind="wire" /></>} />
       <SystemMap />
-      <SaCard title="Services" w={w}><WireNote>Needs wiring: Amara&apos;s supervisor reports each service here once Claude builds it (HANDOFF-1111s §2). Nothing here is made up.</WireNote></SaCard>
+      <SaCard title="Services" w={w}><WireNote>Not available yet: services appear here once Amara&apos;s supervisor reports them. Nothing here is made up.</WireNote></SaCard>
       <SignedInSites />
     </div>
   );

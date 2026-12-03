@@ -7,7 +7,7 @@ import { sampleHypnogram, sampleSeries, sampleWorkouts } from "./sampleData";
 
 /**
  * 0017 adapters for the Fitness tabs. Same pattern as the other panels (design-1110d): with no
- * source the panel says "Needs wiring", sample values exist only behind nexus.sampleAdapters=1 and
+ * source the panel says "Not available yet", sample values exist only behind nexus.sampleAdapters=1 and
  * are tagged "Sample data", and a failed read is a plain sentence, never the backend's text.
  */
 export type Load<T> =

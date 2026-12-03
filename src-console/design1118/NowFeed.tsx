@@ -33,7 +33,7 @@ export type NowSources = { backend: AgentsNow | null; jobs: NowJob[] | null };
 
 const SNAPSHOT_SOURCES = ["list_terrence_actions", "get_outbox_status", "list_activity_entries"];
 
-/** True when at least one source could be read. When none can, the feed shows "Needs wiring". */
+/** True when at least one source could be read. When none can, the feed shows "Not available yet". */
 export function nowReadable(data: SystemSnapshot, src: NowSources): boolean {
   const crewUp = data.crew.health === "online";
   const snapshotUp = SNAPSHOT_SOURCES.some((c) => !data.unavailableSources.some((u) => u.command === c));

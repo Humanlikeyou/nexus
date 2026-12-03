@@ -32,7 +32,7 @@ for (const sample of [false, true]) {
       await expect(take).toContainText("· WHOOP · 15 of 15 min");
     } else {
       await expect(take).toHaveAttribute("data-state", "unwired");
-      await expect(take.getByText("Needs wiring", { exact: true })).toBeVisible();
+      await expect(take.getByText("Not available yet", { exact: true })).toBeVisible();
       await expect(page.getByText("Sample data")).toHaveCount(0);
     }
     expect(await blocking(page)).toEqual([]);
@@ -49,7 +49,7 @@ for (const sample of [false, true]) {
       await expect(inline.getByRole("img", { name: /^Heart rate, last 15 minutes: \d+ to \d+, average \d+; your usual 62–74$/ })).toBeVisible();
       await expect(inline.getByText("Sample data")).toBeVisible();
     } else {
-      await expect(inline.getByText("Needs wiring", { exact: true })).toBeVisible();
+      await expect(inline.getByText("Not available yet", { exact: true })).toBeVisible();
     }
     await expect(card.getByRole("button", { name: NO_BUTTON })).toHaveCount(0);
     expect(await blocking(page)).toEqual([]);

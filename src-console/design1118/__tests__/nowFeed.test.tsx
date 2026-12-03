@@ -42,10 +42,10 @@ describe("Working now feed", () => {
     expect(screen.getByTestId("now-empty").textContent).toBe("Nobody is working right now.");
   });
 
-  it("all sources unreadable: Needs wiring, no rows", () => {
+  it("all sources unreadable: Not available yet, no rows", () => {
     const down = ["list_terrence_actions", "get_outbox_status", "list_activity_entries"].map((command) => ({ command, label: command }));
     render(<NowFeedView data={snap({ unavailableSources: down })} now={NOW} backend={null} jobs={null} />);
-    expect(screen.getByText("Needs wiring")).toBeTruthy();
+    expect(screen.getByText("Not available yet")).toBeTruthy();
     expect(screen.queryByTestId("now-feed")).toBeNull();
     expect(screen.queryByTestId("now-empty")).toBeNull();
   });

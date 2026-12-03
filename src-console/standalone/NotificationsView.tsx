@@ -40,7 +40,7 @@ export function NotificationsView({ adapter }: { adapter: StandaloneAdapter }) {
   const preview = valueOf(pw);
   const ready = token && chat;
   const on = !!relay?.enabled && ready;
-  const set = async (p: Parameters<StandaloneAdapter["setRelay"]>[0]) => { const r = await adapter.setRelay(p); if (r.state === "unwired") setNote("Saving needs wiring."); bump((n) => n + 1); };
+  const set = async (p: Parameters<StandaloneAdapter["setRelay"]>[0]) => { const r = await adapter.setRelay(p); if (r.state === "unwired") setNote("Saving isn't available yet."); bump((n) => n + 1); };
   const another = async () => { setWriting(true); const r = await adapter.writeAnotherPreview(); setWriting(false); setNote(r.state === "done" ? "Wrote a new preview. Nothing was sent." : r.state === "unwired" ? "Previews aren't connected in this view. Nothing changed." : r.message ?? "Couldn't write another one right now."); bump((n) => n + 1); };
   const savedNote = (name: SecretName) => { const other = name === "telegram_bot_token" ? chat : token; setNote(other ? "Saved to the Keychain. Both keys are set: turn the relay on, then Send Test." : "Saved to the Keychain. Add the other key to turn the relay on."); };
   const kind = (k: AlertKind) => relay?.kinds[k] ?? false;
@@ -64,7 +64,7 @@ export function NotificationsView({ adapter }: { adapter: StandaloneAdapter }) {
               <div className="pk-chips" role="group" aria-label="Alerts to send">
                 {ALERT_KINDS.map((k) => <button key={k.id} type="button" className="pk-chip sa-chip" data-on={kind(k.id) || undefined} aria-pressed={kind(k.id)} disabled={notYet(k.id)} onClick={() => { void set({ kinds: { [k.id]: !kind(k.id) } as Record<AlertKind, boolean> }); }}>{k.label}{notYet(k.id) ? " (not connected yet)" : ""}</button>)}
               </div>
-            ) : <WireNote>Needs wiring: pick sleep, recovery, effort, strap battery, sync problems, Lucid cues and illness signs once the relay is built (HANDOFF-1111s §5).</WireNote>}
+            ) : <WireNote>Not available yet: choose sleep, recovery, effort, strap battery, sync problems, Lucid cues and illness signs once the Telegram relay is ready.</WireNote>}
             {relay && <p className="pk-note">Each alert goes out as it happens. Lucid cues are off to start.</p>}
           </SaCard>
           {note && <p className="pk-note" role="status">{note}</p>}
@@ -76,14 +76,14 @@ export function NotificationsView({ adapter }: { adapter: StandaloneAdapter }) {
               <div className="pk-tg"><div className="pk-tg__head"><span className="pk-tg__av" aria-hidden="true" /><b className="sa-label">Amara</b><span>bot · Telegram</span></div>
                 <div className="pk-bubble">{preview.text}<time>{preview.at}</time></div></div>
               <p className="pk-note">Numbers come from your health data and are checked against it before sending. If a number can&apos;t be checked, Amara leaves it out.</p>
-            </> : <WireNote>Needs wiring: Amara&apos;s light model writes each message from that day&apos;s data. Nothing is sent from here.</WireNote>}
+            </> : <WireNote>Not available yet: Amara&apos;s light model writes each message from that day&apos;s data. Nothing is sent from here.</WireNote>}
           </SaCard>
         </div>
       </div>
       <SecretSheet open={sheet === "telegram_bot_token"} name="telegram_bot_token" title="Telegram bot token" intro="Paste the token @BotFather gave you. It goes straight into this Mac's Keychain." set={token} adapter={adapter}
-        onClose={(saved, wired) => { setSheet(null); if (!wired) setNote("Saving to the Keychain needs wiring. Nothing was stored."); else if (saved) savedNote("telegram_bot_token"); bump((n) => n + 1); }} />
+        onClose={(saved, wired) => { setSheet(null); if (!wired) setNote("Saving to the Keychain isn't available yet. Nothing was stored."); else if (saved) savedNote("telegram_bot_token"); bump((n) => n + 1); }} />
       <SecretSheet open={sheet === "telegram_chat_id"} name="telegram_chat_id" title="Telegram chat" intro="Paste your chat ID. Only this chat receives messages." set={chat} adapter={adapter}
-        onClose={(saved, wired) => { setSheet(null); if (!wired) setNote("Saving to the Keychain needs wiring. Nothing was stored."); else if (saved) savedNote("telegram_chat_id"); bump((n) => n + 1); }} />
+        onClose={(saved, wired) => { setSheet(null); if (!wired) setNote("Saving to the Keychain isn't available yet. Nothing was stored."); else if (saved) savedNote("telegram_chat_id"); bump((n) => n + 1); }} />
       {/* design-1202 round 4 (Taisun's pick 4a): the in-app health alerts moved here from Settings › Health data. */}
       <div className="fx sa-health-alerts"><HealthNotificationsCard /></div>
     </div>

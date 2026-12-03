@@ -100,7 +100,7 @@ function sampleAdd(kind: AddKind, parse: (text: string) => ParseResult): AddAdap
 /**
  * The real write path (src-tauri adds.rs): add_preview → add_save → add_undo (≤ 8 s) and add_history. Typed, chat
  * and voice all call this one adapter. wired flips true after the first History read succeeds, so a missing backend
- * stays "Needs wiring". Failed calls reject; the Composer keeps the text and shows Try again.
+ * stays "Not available yet". Failed calls reject; the Composer keeps the text and shows Try again.
  */
 export function makeLiveAdd(kind: AddKind | "habit-done", call: Invoke = realInvoke): AddAdapter & { probe(): Promise<void> } {
   let ok = false;

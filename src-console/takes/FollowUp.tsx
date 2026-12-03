@@ -32,7 +32,7 @@ export function OutcomeChart({ o, sample }: { o: TypeOutcome; sample: boolean })
 /** Follow-up take (t3a): replaces the suggestion block on the day a type's result is ready. Words are fixed by rule. */
 export function FollowUpBlock({ o, sample, onAction }: { o: TypeOutcome; sample: boolean; onAction: (a: "keep" | "keep_suggesting" | "stop") => Promise<Action> }) {
   const [note, setNote] = useState<string | null>(null);
-  const act = async (a: "keep" | "keep_suggesting" | "stop", ok: string) => { const r = await onAction(a); setNote(r.state === "unwired" ? "Needs wiring, so nothing changed." : `${r.state === "sample" ? "Sample data: " : ""}${ok}`); };
+  const act = async (a: "keep" | "keep_suggesting" | "stop", ok: string) => { const r = await onAction(a); setNote(r.state === "unwired" ? "Not available yet, so nothing changed." : `${r.state === "sample" ? "Sample data: " : ""}${ok}`); };
   return (
     <section className="t-out" aria-label={`Follow-up: ${o.title}`}>
       <div className="t-out__text">

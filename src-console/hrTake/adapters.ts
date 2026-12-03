@@ -9,7 +9,7 @@ import { sample, sampleAdaptersEnabled, UNWIRED, type Wired } from "../lib/sampl
  *
  * The 30-minute rule lives in the backend (docs/design/HANDOFF-1111u.md §4). The UI never decides when a take is
  * written; it only asks on open, focus and navigation, and shows what the backend says. In the app the take is unwired
- * ("Needs wiring") until `home_hr_take_status` / `home_hr_take_maybe_refresh` are registered and wired via `liveOf`. The sample adapter is preview/test only and
+ * ("Not available yet") until `home_hr_take_status` / `home_hr_take_maybe_refresh` are registered and wired via `liveOf`. The sample adapter is preview/test only and
  * every value it returns carries a "Sample data" tag. It mocks the 30-minute rule so the states can be seen.
  */
 
@@ -135,7 +135,7 @@ export function isHrStatus(v: unknown): v is HrTakeStatus {
 }
 
 /**
- * The app: unwired ("Needs wiring") until Claude registers the two commands (HANDOFF-1111u §10). Frontend code may
+ * The app: unwired ("Not available yet") until Claude registers the two commands (HANDOFF-1111u §10). Frontend code may
  * only invoke registered commands (test/commands.registered.test.ts), so the wiring is:
  *   status  → the home_hr_take_status command, answer passed through liveOf
  *   refresh → the home_hr_take_maybe_refresh command with { trigger }, answer passed through liveOf

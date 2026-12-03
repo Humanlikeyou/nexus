@@ -7,10 +7,10 @@ const page = (adapter = makeSampleCrewTools(() => new Date("2026-10-28T05:00:00Z
   render(<CrewToolsPage crew={crew} agents={["writer"]} lastRun="last run completed" adapter={adapter} onBack={() => {}} />);
 
 describe("design-1110i Files and terminal switch", () => {
-  it("unwired: Needs wiring, no switch, read-only stated, blocked list still shown", () => {
+  it("unwired: Not available yet, no switch, read-only stated, blocked list still shown", () => {
     page(unwiredCrewTools);
     expect(screen.queryByRole("switch")).toBeNull();
-    expect(screen.getAllByText("Needs wiring").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Not available yet").length).toBeGreaterThan(0);
     expect(screen.getByText(/stays read-only/)).toBeInTheDocument();
     expect(screen.getByText("Blocked")).toBeInTheDocument();
     expect(screen.queryByText("Allowed", { selector: ".status-text" })).not.toBeNull(); // kb_query only

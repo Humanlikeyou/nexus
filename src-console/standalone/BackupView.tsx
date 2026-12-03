@@ -25,7 +25,7 @@ export function KeyFileSheet({ open, adapter, onClose }: { open: boolean; adapte
     clear(); setBusy(true);
     const r = await adapter.makeKeyFile(p);
     setBusy(false);
-    onClose(r.state === "unwired" ? "Making the key file needs wiring. Nothing was written." : "Key file made. Keep the passphrase in your password manager.");
+    onClose(r.state === "unwired" ? "Making the key file isn't available yet. Nothing was written." : "Key file made. Keep the passphrase in your password manager.");
   };
   return (
     <Dialog open={open} title="Make the n8n key file" onCancel={() => { clear(); onClose(null); }} className="sa-sheet">
@@ -85,12 +85,12 @@ export function BackupView({ adapter }: { adapter: StandaloneAdapter }) {
       bump((n) => n + 1);
     });
   };
-  const say = (r: { state: string }, ok: string) => { setNote(r.state === "unwired" ? "That needs wiring. Nothing changed." : ok); bump((n) => n + 1); };
+  const say = (r: { state: string }, ok: string) => { setNote(r.state === "unwired" ? "That isn't available yet. Nothing changed." : ok); bump((n) => n + 1); };
   return (
     <div className="pk-host sa-page">
       <PageHero title="Backup" statement={run ? `Backing up… ${run.pct}%` : b?.last ? `Backed up at ${b.last.at.replace(/^.*, /, "")}` : "Backups"}
         detail={run ? `${run.done} of ${run.total} · ${run.left} · Amara keeps working` : b?.last ? `Every night at ${at12(s.at)} · ${s.keep} kept · ${b.last.size} · ${checkWord(b.last)}` : <>Every night at {at12(s.at)} to {s.dir}, {s.keep} kept, plus one before every update <DataTag kind="wire" /></>} />
-      {run && <div className="pk-ok"><strong>Backing up</strong><span className="sa-grow"><Bar pct={run.pct} label="Backup progress" /></span><span>{run.phase}</span><Button size="small" variant="secondary" onClick={() => setNote("Stop needs wiring.")}>Stop</Button></div>}
+      {run && <div className="pk-ok"><strong>Backing up</strong><span className="sa-grow"><Bar pct={run.pct} label="Backup progress" /></span><span>{run.phase}</span><Button size="small" variant="secondary" onClick={() => setNote("Stop isn't available yet.")}>Stop</Button></div>}
       <div className="pk-g2">
         <div className="pk-stack">
           <SaCard title="Back up and restore" w={bw}>
@@ -100,7 +100,7 @@ export function BackupView({ adapter }: { adapter: StandaloneAdapter }) {
             </div>
             {b?.last ? <Row title="Last backup" sub={`${b.last.at} · ${b.last.size} · ${checkWord(b.last)}`}><StatusText kind={b.last.checksumOk === false ? "fail" : "ok"}>{b.last.checksumOk === false ? "Check failed" : "Done"}</StatusText></Row>
               : bw.state === "live" ? <Row title="Last backup" sub="No backup yet in the backup folder"><StatusText kind="off">None</StatusText></Row>
-              : <Row title="Last backup" sub="Shows here once nightly backups are wired"><DataTag kind="wire" /></Row>}
+              : <Row title="Last backup" sub="Shows here once Amara can read your backup folder"><DataTag kind="wire" /></Row>}
             <Row title={`Every night at ${at12(s.at)}`} sub={`Skipped on battery under ${s.skipOnBatteryBelow}%`}><Toggle aria-label="Nightly backup" checked={s.nightly} disabled={!b} onCheckedChange={(v) => { void adapter.setBackupSettings({ nightly: v }).then((r) => say(r, v ? "Nightly backup on." : "Nightly backup off.")); }} /></Row>
             <Row title="Where" sub={`${s.dir} · keeps the last ${s.keep}`}><Button size="small" variant="secondary" disabled={!b} onClick={changeDir}>Change…</Button></Row>
             <Row title="Before each update" sub="A backup runs first, so an update can be undone"><StatusText kind={s.beforeUpdate ? "ok" : "off"}>{s.beforeUpdate ? "On" : "Off"}</StatusText></Row>
@@ -131,7 +131,7 @@ export function BackupView({ adapter }: { adapter: StandaloneAdapter }) {
             <p className="pk-note">Your old Mac keeps everything until you erase it yourself.</p>
           </SaCard>
           <SaCard title="Keys on this Mac" w={sw}>
-            {keys ? keys.map((k) => <div key={k.name} className="pk-keyrow"><div>{k.label}</div><KeyState set={k.set} /><span /></div>) : <WireNote>Needs wiring: each key shows Set or Not set once Claude builds secrets_status. Values are never shown.</WireNote>}
+            {keys ? keys.map((k) => <div key={k.name} className="pk-keyrow"><div>{k.label}</div><KeyState set={k.set} /><span /></div>) : <WireNote>Not available yet: each key shows Set or Not set once Amara can read your Keychain. Values are never shown.</WireNote>}
             {keys && <p className="pk-note">Shows only whether each key is set. Values are never shown.</p>}
           </SaCard>
         </div>

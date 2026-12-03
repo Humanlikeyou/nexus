@@ -24,7 +24,7 @@ export function HistorySheet({ page, open, onClose, adapter }: { page: TakePage;
   const count = (f: HistoryFilter) => (all ? all.filter((h) => f === "all" || (f === "suggestion" ? h.suggestion : h.kind === "followup")).length : 0);
   const title = `${TAKE_PAGE_LABEL[page]} · Amara's takes`;
   const weeks = list ? [...new Set(list.map((h) => h.week))] : [];
-  const forget = async (h: HistoryEntry) => { const r = await adapter.forget(page, h.id); setConfirm(null); setNote(r.state === "unwired" ? "Forgetting needs wiring, so nothing changed." : `${r.state === "sample" ? "Sample data: " : ""}Forgot the ${h.day} take. Its answer stays in the results; the next take says so.`); bump((n) => n + 1); };
+  const forget = async (h: HistoryEntry) => { const r = await adapter.forget(page, h.id); setConfirm(null); setNote(r.state === "unwired" ? "Forgetting isn't available yet, so nothing changed." : `${r.state === "sample" ? "Sample data: " : ""}Forgot the ${h.day} take. Its answer stays in the results; the next take says so.`); bump((n) => n + 1); };
   return (
     <Dialog open={open} title={title} onCancel={onClose} className="t-sheet">
       <div className="t-sheet__bar">

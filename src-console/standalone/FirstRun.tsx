@@ -9,7 +9,7 @@ const STEPS = ["Welcome", "Restore", "AI model", "Getting ready", "Preferences"]
 /**
  * First-run setup (design-1111s s1a–s1e): its own window before the shell. Opens on first launch once
  * setup_state is wired, and any time from Settings › General › Run Setup Again. Nothing here writes
- * anything until the backend exists; unwired parts say "Needs wiring".
+ * anything until the backend exists; unwired parts say "Not available yet".
  */
 export function FirstRun({ adapter, onClose, again = false }: { adapter: StandaloneAdapter; onClose: () => void; again?: boolean }) {
   const [step, setStep] = useState(0);
@@ -57,7 +57,7 @@ export function FirstRun({ adapter, onClose, again = false }: { adapter: Standal
       <h1 ref={head} tabIndex={-1}>Restore from a backup</h1><p>Amara checks the backup before touching anything. Nothing on this Mac is overwritten.</p>
       <div className="pk-g2">
         <div className="pk-stack">
-          <SaCard title={rp?.file ?? "Backup file"} w={rw}>{rp ? <dl className="pk-kv"><dt>Made on</dt><dd>{rp.madeOn}</dd><dt>Amara version</dt><dd>{rp.version}</dd><dt>Size</dt><dd>{rp.size}</dd><dt>Checksum</dt><dd><StatusText kind={rp.checksumOk ? "ok" : "fail"}>{rp.checksumOk ? "Matches" : "Doesn't match"}</StatusText></dd></dl> : <WireNote>Needs wiring: pick a backup file and Amara checks it here (restore_preview).</WireNote>}</SaCard>
+          <SaCard title={rp?.file ?? "Backup file"} w={rw}>{rp ? <dl className="pk-kv"><dt>Made on</dt><dd>{rp.madeOn}</dd><dt>Amara version</dt><dd>{rp.version}</dd><dt>Size</dt><dd>{rp.size}</dd><dt>Checksum</dt><dd><StatusText kind={rp.checksumOk ? "ok" : "fail"}>{rp.checksumOk ? "Matches" : "Doesn't match"}</StatusText></dd></dl> : <WireNote>Not available yet: pick a backup file and Amara checks it here.</WireNote>}</SaCard>
           {rp && <SaCard title="What comes back" w={rw}>{rp.contents.map((c) => <Row key={c.title} title={c.title} sub={c.sub}><StatusText kind="ok">Ready</StatusText></Row>)}</SaCard>}
         </div>
         <div className="pk-stack">
@@ -69,7 +69,7 @@ export function FirstRun({ adapter, onClose, again = false }: { adapter: Standal
           <SaCard title="You'll re-enter these">
             <p className="pk-note">Keys live in this Mac&apos;s Keychain only. Setup asks for each one after the restore.</p>
             {(keys ?? []).filter((k) => k.name !== "n8n_encryption_key").map((k) => <div key={k.name} className="pk-keyrow"><div>{k.label}{k.hint && <small>{k.hint}</small>}</div><KeyState set={false} /></div>)}
-            {!keys && <WireNote>Needs wiring: the list of missing keys comes back from the restore.</WireNote>}
+            {!keys && <WireNote>Not available yet: the list of missing keys appears after the restore.</WireNote>}
           </SaCard>
           <SaCard title="Then"><p className="pk-note">Re-pair your WHOOP 4 in Settings › Health data, and pick the model size for this Mac on the next step.</p></SaCard>
         </div>
@@ -86,7 +86,7 @@ export function FirstRun({ adapter, onClose, again = false }: { adapter: Standal
           <p>{t.available ? `For Macs with ${t.minRamGb} GB or more.` : `Needs ${t.minRamGb} GB or more.${p ? ` This Mac has ${p.ramGb} GB.` : ""}`}</p>
           <ul>{t.models.map((m) => <li key={m}>{m}</li>)}</ul>
           <p className="pk-note">{t.download}{t.note ? ` · ${t.note}` : ""}</p></button>))}</div>
-        : <SaCard title="Model sizes" w={tw}><WireNote>Needs wiring: Compact (16 GB+), Standard (32 GB+) and Large (64 GB+) come from the signed model manifest.</WireNote></SaCard>}
+        : <SaCard title="Model sizes" w={tw}><WireNote>Not available yet: Compact (16 GB+), Standard (32 GB+) and Large (64 GB+) are listed once Amara has the signed model list.</WireNote></SaCard>}
       <div className="pk-info">Model names and sizes {tiers ? <>are placeholders <DataTag kind="sample" /></> : "come from the signed manifest"}. Your current light model&apos;s name still needs your confirmation before setup ships. Cloud AI isn&apos;t part of this choice; it stays off.</div>
     </>;
     foot = <><span className="pk-note">You can change this later in Settings › General.</span><Button size="small" variant="secondary" onClick={back}>Back</Button><Button size="small" variant="primary" onClick={() => { if (picked) void adapter.startDownload(picked).then((r) => (r.state === "unwired" ? r : adapter.startServices())); next(); }}>Download and Continue</Button></>;
@@ -95,8 +95,8 @@ export function FirstRun({ adapter, onClose, again = false }: { adapter: Standal
       <h1 ref={head} tabIndex={-1}>Getting Amara ready</h1><p>Downloading the models and starting services. You can leave this open; it carries on if the Mac sleeps.</p>
       <div className="pk-g2">
         <div className="pk-stack"><SaCard title="Models" w={dw}>{dl ? <>{dl.models.map((m) => <div key={m.name} className="pk-dl"><div className="pk-dl__top"><span>{m.name}</span>{m.state === "done" ? <StatusText kind="ok">Done</StatusText> : m.state === "downloading" ? <Spin>Downloading</Spin> : <StatusText kind="wait">Waiting</StatusText>}<span>{m.detail}</span></div><Bar pct={m.pct} label={`${m.name} download`} /></div>)}
-          <p className="pk-note">Saved in Amara&apos;s own folder on this Mac. Checked against a signed list before use.</p></> : <WireNote>Needs wiring: resumable, checksum-checked downloads (model_download).</WireNote>}</SaCard></div>
-        <div className="pk-stack"><SaCard title="Services" w={dw}>{dl ? dl.services.map((s) => <Row key={s.name} title={s.name} sub={s.sub}>{s.state === "running" ? <StatusText kind="ok">Running</StatusText> : s.state === "starting" ? <Spin>Starting</Spin> : <StatusText kind="wait">Waiting</StatusText>}</Row>) : <WireNote>Needs wiring: services start in order (services_start_all).</WireNote>}</SaCard></div>
+          <p className="pk-note">Saved in Amara&apos;s own folder on this Mac. Checked against a signed list before use.</p></> : <WireNote>Not available yet: downloads resume if interrupted and are checked when they finish.</WireNote>}</SaCard></div>
+        <div className="pk-stack"><SaCard title="Services" w={dw}>{dl ? dl.services.map((s) => <Row key={s.name} title={s.name} sub={s.sub}>{s.state === "running" ? <StatusText kind="ok">Running</StatusText> : s.state === "starting" ? <Spin>Starting</Spin> : <StatusText kind="wait">Waiting</StatusText>}</Row>) : <WireNote>Not available yet: services start one after another here.</WireNote>}</SaCard></div>
       </div>
     </>;
     foot = <><span className="pk-note">Step 4 of 5 · nothing is sent anywhere except the model download.</span><Button size="small" variant="secondary" disabled={!dl}>Pause Download</Button><Button size="small" variant="primary" disabled={downloading} onClick={next}>Continue</Button></>;
@@ -120,7 +120,7 @@ export function FirstRun({ adapter, onClose, again = false }: { adapter: Standal
             <Row title="Microphone" sub="Voice and spoken check-ins (text only is kept)"><Button size="small" variant="secondary" disabled>Allow…</Button></Row>
             <Row title="Notifications" sub="Reminders on this Mac"><Button size="small" variant="secondary" disabled>Allow…</Button></Row>
           </SaCard>
-          <SaCard title="Checks" w={pw}>{p ? <><Row title="FileVault" sub="Your data is encrypted at rest"><StatusText kind="ok">On</StatusText></Row><Row title="Services" sub="Everything Amara needs"><StatusText kind="ok">All running</StatusText></Row><Row title="Models" sub="Fast and deep ready"><StatusText kind="ok">Ready</StatusText></Row></> : <WireNote>Needs wiring: FileVault, services and models are checked here.</WireNote>}</SaCard>
+          <SaCard title="Checks" w={pw}>{p ? <><Row title="FileVault" sub="Your data is encrypted at rest"><StatusText kind="ok">On</StatusText></Row><Row title="Services" sub="Everything Amara needs"><StatusText kind="ok">All running</StatusText></Row><Row title="Models" sub="Fast and deep ready"><StatusText kind="ok">Ready</StatusText></Row></> : <WireNote>Not available yet: FileVault, services and models are checked here.</WireNote>}</SaCard>
         </div>
       </div>
     </>;

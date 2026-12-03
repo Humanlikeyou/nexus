@@ -102,7 +102,7 @@ const ACCOUNTS_STATES: MoneyAccount[] = [
   { ...ACCOUNTS[0], status: "expired", synced: "Last synced Oct 19 · 9 days ago", native: "$3,190", usd: 3190, asOf: "Oct 19", note: "Read access ended on Oct 19 (aggregators ask every 90 days). Left out of today's suggestion." },
   { ...ACCOUNTS[2], status: "not_connected", synced: "Not connected", native: "–", usd: null, keychain: "not_set" },
   { ...ACCOUNTS[4], status: "stale", synced: "34 days old", native: "572,000 JPY", usd: null, asOf: "Sep 24", note: "The newest statement is 34 days old. Drop October's CSV to update." },
-  { ...ACCOUNTS[6], usd: null, note: "Price feed not wired, so there's no USD value and crypto is left out of the total." },
+  { ...ACCOUNTS[6], usd: null, note: "Prices aren't available yet, so there's no USD value and crypto is left out of the total." },
 ];
 
 const OVERVIEW: MoneyOverview = {

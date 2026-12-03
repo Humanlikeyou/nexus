@@ -11,6 +11,8 @@ type ButtonBase = Omit<ComponentPropsWithRef<"button">, "children"> & {
   size?: ButtonSize;
   /** Shows a spinner, sets aria-busy and ignores clicks. The button keeps its width. */
   loading?: boolean;
+  /** Why the button is disabled right now: shown as a tooltip and read as its description, only while it is disabled. */
+  disabledReason?: string;
 };
 
 type TextButtonProps = ButtonBase & { icon?: LucideIcon; iconOnly?: false; children: ReactNode };
@@ -19,11 +21,14 @@ type IconOnlyButtonProps = ButtonBase & { icon: LucideIcon; iconOnly: true; "ari
 
 export type ButtonProps = TextButtonProps | IconOnlyButtonProps;
 
-export function Button({ variant = "secondary", size = "regular", icon: Icon, iconOnly = false, loading = false, className, children, type = "button", onClick, ...rest }: ButtonProps) {
+export function Button({ variant = "secondary", size = "regular", icon: Icon, iconOnly = false, loading = false, disabledReason, className, children, type = "button", onClick, ...rest }: ButtonProps) {
+  const why = rest.disabled && disabledReason ? disabledReason : undefined;
   const handleClick = loading ? (event: MouseEvent<HTMLButtonElement>) => event.preventDefault() : onClick;
   return (
     <button
       {...rest}
+      title={why ?? rest.title}
+      aria-description={why}
       type={type}
       className={cx("ui-button", className)}
       data-variant={variant}

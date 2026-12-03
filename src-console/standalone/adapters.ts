@@ -4,7 +4,7 @@ import { makeLiveStandalone } from "./liveAdapter";
 
 /**
  * design-1111s: Amara OS as a standalone app (first-run, Services, Backup, Updates, Notifications, WHOOP 4).
- * Every surface reads from this adapter. In the app it is unwired ("Needs wiring") until Claude builds
+ * Every surface reads from this adapter. In the app it is unwired ("Not available yet") until Claude builds
  * the supervisor, commands and hooks in docs/design/HANDOFF-1111s.md. The sample adapter is preview/test
  * only, and every value it returns is shown with a "Sample data" tag.
  * Secrets contract: nothing here ever carries a secret value. Key fields report only `set: boolean`.

@@ -28,7 +28,7 @@ describe("G9 command bar mic", () => {
   it("not ready: an OffButton with its reason, disabled (not silent)", async () => {
     render(<HomeWindowsStage />);
     openWindow("tradingview");
-    expect(await screen.findByText("Needs wiring · on-device dictation")).toBeInTheDocument();
+    expect(await screen.findByText("Not available yet · on-device dictation")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Talk to Amara" })).toBeDisabled();
   });
   it("ready: the mic dictates once and asks what was heard through the same path as typing", async () => {

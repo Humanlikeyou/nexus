@@ -20,7 +20,7 @@ export type HistoryItem = { id: string; when: string; text: string; via: "typed"
 
 /** The one write path per page (HANDOFF-1111v §5). Unwired until the backend command exists. */
 export interface AddAdapter {
-  /** Shown in "Needs wiring · <command>" while unwired. */
+  /** Shown in "Not available yet · <command>" while unwired. */
   command: string;
   wired: boolean;
   parse(text: string): Promise<Wired<ParseResult>>;
@@ -55,7 +55,7 @@ export type FlowEvent =
   | { type: "expire" };
 
 export const IDLE: FlowState = { phase: "idle", text: "" };
-const UNWIRED_MSG = "This needs wiring, so nothing was saved. Your text is kept.";
+const UNWIRED_MSG = "This isn't available yet, so nothing was saved. Your text is kept.";
 
 export function flow(state: FlowState, event: FlowEvent): FlowState {
   switch (event.type) {

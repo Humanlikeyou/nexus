@@ -25,7 +25,7 @@ export type PathGoal = { id: string; title: string; tag?: string; detail?: strin
 type GoalState = { goal: PathGoal; rm: Roadmap | null; phase: PathPhase; sample: boolean; stations: Station[]; glance: Glance };
 
 const SIZE_OPTIONS = (["small", "medium", "big"] as const).map((v) => ({ value: v, label: SIZE_LABEL[v] }));
-const NOT_SAVED = "Not saved. This needs the roadmap store to be wired first.";
+const NOT_SAVED = "Not saved. Saving roadmaps isn't available yet.";
 
 /** The percent ring with steps under it: one progress meaning ("11% · 1 of 9"). */
 export function GlanceRing({ glance, size = 52 }: { glance: Glance; size?: number }) {
@@ -333,12 +333,12 @@ export function MilestonesMap({ goals, adapter, branches, sampleTag, onEditGoal,
   const acceptRoute = async (g: GoalState) => { const r = await a.accept(g.goal.id); setMsg(r.state === "unwired" ? NOT_SAVED : "Route accepted."); bump((n) => n + 1); };
   const takeBranch = async (g: GoalState, b: BranchSuggestion) => {
     const r = await br.accept(b.id);
-    if (r.state === "unwired") { setMsg("Not saved. This needs the branch store to be wired first."); return; }
+    if (r.state === "unwired") { setMsg("Not saved. Saving branches isn't available yet."); return; }
     setBranchState((s) => ({ ...s, [g.goal.id]: "accepted" })); setUndo({ id: b.id, goalId: g.goal.id, kind: "branch" }); setMsg("Route changed. The old route stays as a faint ghost.");
   };
   const declineBranch = async (g: GoalState, b: BranchSuggestion) => {
     const r = await br.decline(b.id);
-    if (r.state === "unwired") { setMsg("Not saved. This needs the branch store to be wired first."); return; }
+    if (r.state === "unwired") { setMsg("Not saved. Saving branches isn't available yet."); return; }
     setBranchState((s) => ({ ...s, [g.goal.id]: "retracting" })); window.setTimeout(() => setBranchState((s) => ({ ...s, [g.goal.id]: "declined" })), reducedMotion() ? 0 : 500); setMsg("Kept the current route."); setUndo({ id: b.id, goalId: g.goal.id, kind: "branch", label: "Route kept." });
   };
   const undoStep = async () => {

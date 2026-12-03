@@ -29,7 +29,7 @@ describe("design-1110f Amara's take", () => {
     expect(screen.getByText(/once a Muse session ends/)).toBeInTheDocument();
     unmount();
     render(<AmaraTakeCard page="neuro" view={takeView("neuro", UNWIRED, false)} />);
-    expect(screen.getByText("Needs wiring")).toBeInTheDocument();
+    expect(screen.getByText("Not available yet")).toBeInTheDocument();
     expect(screen.getByText(/Nothing here is written by Amara today/)).toBeInTheDocument();
   });
   it("failed: one manual Try again", () => {

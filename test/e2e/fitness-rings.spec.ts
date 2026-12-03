@@ -27,7 +27,7 @@ for (const sample of [false, true]) {
       await expect(effort.getByText("Sample data")).toBeVisible();
       await expect(recovery.getByText("Sample data")).toHaveCount(0);
     } else {
-      await expect(effort.getByText("Needs wiring")).toBeVisible();
+      await expect(effort.getByText("Not available yet")).toBeVisible();
       await expect(page.getByText("Sample data")).toHaveCount(0);
     }
     // Recovery and Effort sit in their columns at the same top; nothing spills out of a card.

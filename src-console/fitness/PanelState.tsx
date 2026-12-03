@@ -6,7 +6,7 @@ import type { Load } from "./noopData";
 export const SampleTag = () => <DataTag kind="sample" />;
 
 /**
- * Everything a Fitness tab shows when it has no values: loading, unwired ("Needs wiring"), an honest
+ * Everything a Fitness tab shows when it has no values: loading, unwired ("Not available yet"), an honest
  * empty state, or a failed read in plain words. `what` is a lower-case noun phrase ("workouts").
  */
 export function PanelState({ load, what, emptyHint, onRetry }: { load: Load<unknown>; what: string; emptyHint: string; onRetry?: () => void }) {

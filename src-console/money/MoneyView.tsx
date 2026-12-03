@@ -34,8 +34,8 @@ function AccountRow({ a, adapter }: { a: MoneyAccount; adapter: MoneyAdapter }) 
       {(a.status === "expired" || a.status === "stale") && (
         <div className="m-acct__acts">
           {a.status === "expired" ? <><Button size="small" variant="primary" onClick={() => { void adapter.reconnect(a.id).then((r) => setNote(r.state === "unwired" ? "Signing in again needs wiring." : "Sample data: opens Chime's own sign-in page in your browser.")); }}>Sign in again…</Button>
-            <Button size="small" onClick={() => { void adapter.disconnect(a.id).then((r) => setNote(r.state === "unwired" ? "Needs wiring, so nothing changed." : "Sample data: disconnected in the preview only.")); }}>Disconnect</Button></>
-            : <Button size="small" onClick={() => { void adapter.importStatement().then((r) => setNote(r.state === "sample" ? "Sample data: no file is read in the preview." : adapter.connectNote() ?? "Statement import needs wiring.")); }}>Import a statement…</Button>}
+            <Button size="small" onClick={() => { void adapter.disconnect(a.id).then((r) => setNote(r.state === "unwired" ? "Not available yet, so nothing changed." : "Sample data: disconnected in the preview only.")); }}>Disconnect</Button></>
+            : <Button size="small" onClick={() => { void adapter.importStatement().then((r) => setNote(r.state === "sample" ? "Sample data: no file is read in the preview." : adapter.connectNote() ?? "Statement import isn't available yet.")); }}>Import a statement…</Button>}
           {note && <span className="pk-note" role="status">{note}</span>}
         </div>
       )}
@@ -82,7 +82,7 @@ export function MoneyOverviewSection({ adapter = moneyAdapter(), currency, onCur
   const w = adapter.overview();
   const v = valueOf(w);
   if (!v) return null;
-  // JPY view needs a stored rate; without one the figure is "Needs wiring" rather than a guess.
+  // JPY view needs a stored rate; without one the figure is "Not available yet" rather than a guess.
   const s = (n: number) => (currency === "JPY" && !v.fx ? <DataTag kind="currency" /> : shown(n, currency, v.fx?.rate ?? 1));
   const usdOrWire = (n: number | null) => (n == null ? <DataTag kind="wire" /> : s(n));
   const tag = w.state === "sample" ? <DataTag kind="sample" /> : null;
@@ -182,7 +182,7 @@ export function PersonalMoneyTake({ adapter = moneyAdapter() }: { adapter?: Mone
   const t = valueOf(w);
   // If Life isn't a fresh note, AmaraTakeCard won't render slots. When money has data, use the
   // money note as the card body (still page="life") so the insight isn't dropped. When both are
-  // unwired, the Life unwired card is the single Needs wiring state.
+  // unwired, the Life unwired card is the single Not available yet state.
   const view: TakeView = lifeView.state === "fresh" || !t
     ? lifeView
     : { state: "fresh", note: t.note, sample: w.state === "sample" };

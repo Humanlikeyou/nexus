@@ -18,7 +18,7 @@ export type InboxSource = "todos" | "dates" | "checkin" | "decisions" | "approva
 export const SOURCE_LABEL: Record<InboxSource, string> = { todos: "To-dos", dates: "Dates & deadlines", checkin: "Check-in", decisions: "Decisions", approvals: "Amara approvals", crew: "Crew approvals", strap: "Strap", watchlist: "Watchlist", habits: "Habits" };
 export const OPEN_LABEL: Record<InboxSource, string> = { todos: "Open in To-dos ›", dates: "Open in Dates & deadlines ›", checkin: "Go to Check-in ↓", decisions: "Open in Decisions ›", approvals: "Open on Home ›", crew: "Open in Agents › Crews ›", strap: "Open in Mind–Body ›", watchlist: "Open in Ventures ›", habits: "Open habits ›" };
 /** What each source needs before it can list (HANDOFF-1111v §7). */
-export const UNWIRED_REASON: Record<InboxSource, string> = { todos: "Needs wiring · follow-ups", dates: "Needs wiring · life dates store", checkin: "Needs wiring · check-in store", decisions: "Needs wiring · business ledger and decisions log", approvals: "Needs wiring", crew: "Needs wiring · crew approvals (R13-D)", strap: "Needs wiring · NOOP store", watchlist: "Needs wiring · watchlist", habits: "Needs wiring · habit log" };
+export const UNWIRED_REASON: Record<InboxSource, string> = { todos: "Not available yet · follow-ups", dates: "Not available yet · life dates store", checkin: "Not available yet · check-in store", decisions: "Not available yet · business ledger and decisions log", approvals: "Not available yet", crew: "Not available yet · crew approvals", strap: "Not available yet · NOOP store", watchlist: "Not available yet · watchlist", habits: "Not available yet · habit log" };
 
 export type InboxPointer = {
   source: InboxSource;

@@ -21,7 +21,7 @@ const rm = (status: Roadmap["status"], steps: RoadmapStep[], pct = 0): Roadmap =
 describe("GoalRoadmap states", () => {
   it("unwired: says so, no buttons", () => {
     render(<GoalRoadmap goalId="g" adapter={unwiredRoadmaps} />);
-    expect(screen.getByTestId("roadmap-unwired")).toHaveTextContent("Needs wiring");
+    expect(screen.getByTestId("roadmap-unwired")).toHaveTextContent("Not available yet");
     expect(screen.queryByRole("button")).toBeNull();
   });
   it("empty: Draft a roadmap tonight calls request then confirms", async () => {

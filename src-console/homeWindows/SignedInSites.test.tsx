@@ -26,10 +26,10 @@ describe("Settings › Services signed-in sites", () => {
     expect(container.innerHTML).not.toMatch(SECRET_PATTERN);
   });
 
-  it("live mode is a Needs wiring state with no invented sites or secrets", () => {
+  it("live mode is a Not available yet state with no invented sites or secrets", () => {
     localStorage.removeItem("nexus.sampleAdapters");
     const { container } = render(<SignedInSites />);
-    expect(screen.getAllByText(/Needs wiring/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Not available yet/).length).toBeGreaterThan(0);
     expect(screen.queryByText("instagram.com")).not.toBeInTheDocument();
     expect(container.innerHTML).not.toMatch(SECRET_PATTERN);
   });

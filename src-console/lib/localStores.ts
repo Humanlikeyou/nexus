@@ -6,7 +6,7 @@ import type { Wired } from "./sampleAdapters";
  * design-1111v live stores (decisions log, life dates, adds, check-in, Needs you today): the Rust commands in
  * src-tauri/src/commands/{decisions_log,life_dates,adds,checkin,needs_you}.rs. Adapters stay synchronous over a
  * cache; a store counts as wired only after its first successful read, so a missing backend (browser, e2e mock,
- * older build) keeps showing "Needs wiring" and never a made-up list.
+ * older build) keeps showing "Not available yet" and never a made-up list.
  */
 export type Invoke = <T>(command: string, args?: Record<string, unknown>) => Promise<T>;
 export const realInvoke: Invoke = (command, args) => invokeBound(command, args);

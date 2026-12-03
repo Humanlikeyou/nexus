@@ -10,7 +10,7 @@ import { liveSuggestMethods } from "./liveSuggest";
  * data, with Undo; takes are kept 1 year, then summarized into Memory; no "Let Home do it"; outcomes are
  * grouped by recommendation type over time with the same honesty rules.
  *
- * In the app every read is unwired ("Needs wiring") until Claude builds the take log, catalog, adherence
+ * In the app every read is unwired ("Not available yet") until Claude builds the take log, catalog, adherence
  * and outcome stores (docs/design/HANDOFF-1111t.md). The sample adapter is preview/test only and every
  * value it returns carries a "Sample data" tag. Evidence sources are placeholders until a person checks them.
  */

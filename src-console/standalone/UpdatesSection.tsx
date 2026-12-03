@@ -43,7 +43,7 @@ export function UpdatesSection({ adapter }: { adapter: StandaloneAdapter }) {
             <SaCard title={ready.version ? `What's new in ${ready.version}` : "What's new"} w={uw}>
               {ready.notes.length > 0 ? <ul className="sa-notes">{ready.notes.map((n) => <li key={n}><Rich text={n} /></li>)}</ul> : <p className="pk-note">The update location sent no release notes.</p>}
               {u?.backend ? <p className="pk-note">The version is the update location&apos;s claim. It is checked against its signature before anything installs.</p> : <p className="pk-note">Signed by your Developer ID and checked before install. <DataTag kind="wire" /></p>}
-              <div className="pk-actions"><Button size="small" variant="primary" loading={busy === "install"} onClick={() => { void run("install"); }}>Restart and Update Now</Button>{!u?.backend && <><Button size="small" variant="secondary" onClick={() => setNote("Scheduling needs wiring.")}>Tonight at 3:30 AM</Button><Button size="small" variant="secondary" disabled>Full Notes ›</Button></>}</div>
+              <div className="pk-actions"><Button size="small" variant="primary" loading={busy === "install"} onClick={() => { void run("install"); }}>Restart and Update Now</Button>{!u?.backend && <><Button size="small" variant="secondary" onClick={() => setNote("Scheduling isn't available yet.")}>Tonight at 3:30 AM</Button><Button size="small" variant="secondary" disabled>Full Notes ›</Button></>}</div>
             </SaCard>
           ) : (
             <SaCard title="Version" w={uw}>

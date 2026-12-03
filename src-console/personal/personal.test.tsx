@@ -7,12 +7,12 @@ import type { PersonalAdapter } from "./adapters";
 import { MemorySection, PatternsView, PersonalMoneyView } from "./PageViews";
 
 describe("design-1111a personal OS", () => {
-  it("unwired: every surface says Needs wiring and shows no numbers or dates", () => {
+  it("unwired: every surface says Not available yet and shows no numbers or dates", () => {
     render(<>
       <GoalsSection adapter={unwiredPersonal} goals={[]} /><CheckInSection adapter={unwiredPersonal} /><DatesView adapter={unwiredPersonal} />
       <WeeklyReviewSection adapter={unwiredPersonal} /><PatternsView adapter={unwiredPersonal} /><PersonalMoneyView adapter={unwiredPersonal} /><MemorySection adapter={unwiredPersonal} />
     </>);
-    expect(screen.getAllByText("Needs wiring").length).toBeGreaterThanOrEqual(7);
+    expect(screen.getAllByText("Not available yet").length).toBeGreaterThanOrEqual(7);
     expect(screen.queryByText("Sample data")).toBeNull();
     expect(screen.queryByText(/\$\d/)).toBeNull();
     expect(screen.queryByText(/Sep 14|Residence card/)).toBeNull();

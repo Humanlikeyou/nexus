@@ -10,7 +10,7 @@ import { ADDS_EVENT, announceAdds, announceSnapshot, announceStores, inTauri, li
 
 /**
  * design-1111a: Amara as a personal OS. Every surface reads from this adapter. In the app it is
- * unwired ("Needs wiring") until Claude builds the stores and commands in HANDOFF-1111a.md; the
+ * unwired ("Not available yet") until Claude builds the stores and commands in HANDOFF-1111a.md; the
  * sample adapter is preview/test only and every value it returns carries a "Sample data" tag.
  * Real visa dates, money accounts and the JPY→USD rule come from Taisun later: never invented here.
  */

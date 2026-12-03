@@ -94,7 +94,7 @@ describe("dictation (W4)", () => {
 
   it("logic only: the Composer mic keeps its markup, class and copy", () => {
     expect(composerSource).toContain('className="v-mic" disabled={');
-    expect(composerSource).toContain('aria-label="Dictate on this Mac (needs wiring: on-device transcription)"');
-    expect(composerSource).toContain('title="Needs wiring · voice is transcribed on this Mac only"');
+    expect(composerSource).toContain("aria-label=\"Dictation isn't available yet (it will transcribe on this Mac)\"");
+    expect(composerSource).toContain('title="Not available yet · voice is transcribed on this Mac only"');
   });
 });

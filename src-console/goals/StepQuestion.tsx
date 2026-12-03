@@ -19,7 +19,7 @@ export function StepQuestion({ adapter, onAnswered, onOpenGoal = openGoal }: { a
     setHeld(q);
     try {
       const r = await a.answerStep(q.goalId, q.stepId, ans);
-      if (r.state === "unwired") { setReply("Not saved. This needs the roadmap store to be wired first."); return; }
+      if (r.state === "unwired") { setReply("Not saved. Saving roadmaps isn't available yet."); return; }
       onAnswered?.();
       setCanUndo(ans === "yes" && typeof (a as Partial<LiveRoadmapAdapter>).undoStepWrite === "function");
       if (ans === "not_yet") { setReply("No problem. Amara will ask again in a few days."); return; }

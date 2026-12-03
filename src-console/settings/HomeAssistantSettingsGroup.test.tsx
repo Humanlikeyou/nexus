@@ -23,7 +23,7 @@ describe("HomeAssistantSettingsGroup", () => {
   it("missing command shows Coming soon, not an error", async () => {
     backend({ getConfig: vi.fn(async () => { throw "Command ha_get_config not found"; }) });
     render(<HomeAssistantSettingsGroup />);
-    expect(await screen.findByText("Coming soon: needs Nexus update.")).toBeInTheDocument();
+    expect(await screen.findByText("Coming soon.")).toBeInTheDocument();
   });
 
   it("saves URL + token, then clears the token and never renders it", async () => {

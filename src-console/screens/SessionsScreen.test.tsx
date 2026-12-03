@@ -14,7 +14,7 @@ const badge = (text: string) => (_: string, el: Element | null) => !!el?.classLi
 const NOW = Date.parse("2026-11-10T18:00:00+09:00");
 
 describe("Neuro history (design-1110e recordings)", () => {
-  it("lists real sessions as 4-channel recordings, with no sample tag and honest Needs wiring states", () => {
+  it("lists real sessions as 4-channel recordings, with no sample tag and honest Not available yet states", () => {
     const sessions = [session("a"), session("b", { start: "2026-11-07T11:57:00+09:00", duration_secs: 682 })];
     render(<SessionsField data={snap({ sessions })} adapter={liveRecordings(sessions, NOW)} />);
     expect(screen.getByRole("heading", { level: 1, name: "Neuro history" })).toBeInTheDocument();
@@ -38,7 +38,7 @@ describe("Neuro history (design-1110e recordings)", () => {
     expect(screen.getByText(/1 recording is older than 90 days/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Review 1" }));
     fireEvent.click(screen.getByRole("button", { name: "Remove 1 recording" }));
-    expect(screen.getByRole("status")).toHaveTextContent("Removing recordings needs wiring, so nothing was deleted.");
+    expect(screen.getByRole("status")).toHaveTextContent("Removing recordings isn't available yet, so nothing was deleted.");
   });
 
   it("E12: no removal happens without the dialog's confirmation, and only what was ticked", () => {

@@ -12,7 +12,7 @@ export function StatusText({ kind, children, className }: { kind: StatusKind; ch
 
 /** A visible tag for values that are not live: sample values from a preview adapter, or no source yet. */
 export function DataTag({ kind }: { kind: "sample" | "wire" | "currency" }) {
-  const text = kind === "sample" ? "Sample data" : kind === "wire" ? "Needs wiring" : "Needs wiring · currency conversion";
+  const text = kind === "sample" ? "Sample data" : kind === "wire" ? "Not available yet" : "Not available yet · currency conversion";
   return <span className="data-tag" data-kind={kind === "sample" ? "sample" : "wire"}>{text}</span>;
 }
 

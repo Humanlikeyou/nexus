@@ -9,12 +9,12 @@ async function blocking(page: Page) {
 }
 const sampleOn = (page: Page) => page.addInitScript(() => { localStorage.setItem("nexus.sampleAdapters", "1"); localStorage.setItem("nexus.standalonePreview", "{}"); });
 
-test("(1112m) unwired: the map says Needs wiring, shows no dots and no sample tag, axe clean", async ({ page, theme }) => {
+test("(1112m) unwired: the map says Not available yet, shows no dots and no sample tag, axe clean", async ({ page, theme }) => {
   await openApp(page, { theme, reduceMotion: true });
   const field = await openSettingsTab(page, "Services");
   const map = field.locator("#system-map");
   await expect(map.getByRole("heading", { name: "System map" })).toBeVisible();
-  await expect(map.getByText(/Needs wiring/).first()).toBeVisible();
+  await expect(map.getByText(/Not available yet/).first()).toBeVisible();
   await expect(map.getByRole("button")).toHaveCount(0);
   await expect(map.getByText("Sample data")).toHaveCount(0);
   await page.waitForTimeout(300);

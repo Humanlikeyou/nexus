@@ -105,11 +105,11 @@ export function CrewToolsPage({ crew, agents, lastRun, adapter, onBack }: { crew
 
   const sub = !g ? "Can't be turned on yet: crew-service doesn't report per-crew grants. This crew stays read-only."
     : { off: "Lets this crew read and write files in this run's folder and run terminal commands there. Off by default.", error: "Lets this crew read and write files in this run's folder and run terminal commands there. Off by default.", pending: "The crew asked for this. Nothing changes until you approve.", applying: "Approved by you. Waiting for crew-service to confirm it's enforcing the new allowlist.", on: `On for this crew only, inside ${g.scopePath}.` }[status];
-  const footer = !g ? <>While off, this crew is read-only: it can only use <Code>kb_query</Code> and <Code>memory_query</Code>. Claude&apos;s crew backend enforces this, so the app can&apos;t override it.</>
+  const footer = !g ? <>While off, this crew is read-only: it can only use <Code>kb_query</Code> and <Code>memory_query</Code>. Amara&apos;s crew service enforces this, so the app can&apos;t override it.</>
     : status === "pending" ? `Approve or deny it in Crew approvals above. If you do nothing, the request expires in ${REQUEST_EXPIRY_MIN} minutes and the switch stays off.`
       : status === "applying" ? `The switch shows On only after the backend reports the allowlist it's enforcing. If it doesn't confirm in ${CONFIRM_TIMEOUT_S} s, it stays off and shows the error.`
         : status === "on" ? `Turns itself off ${g.expiresAt ? `at ${g.expiresAt}` : "when this run ends"}. Turning it off stops any terminal command that's still running.`
-          : <>While off, this crew is read-only: it can only use <Code>kb_query</Code> and <Code>memory_query</Code>. Claude&apos;s crew backend enforces this, so the app can&apos;t override it.</>;
+          : <>While off, this crew is read-only: it can only use <Code>kb_query</Code> and <Code>memory_query</Code>. Amara&apos;s crew service enforces this, so the app can&apos;t override it.</>;
   const accessory = !g ? <DataTag kind="wire" />
     : status === "pending" ? <StatusText kind="wait">Waiting for you</StatusText>
       : status === "applying" ? <span role="status"><StatusText kind="run">Applying…</StatusText></span>
@@ -159,7 +159,7 @@ export function CrewToolsPage({ crew, agents, lastRun, adapter, onBack }: { crew
           <div className="pk-field"><span>Folder · this run&apos;s folder</span><span className="pk-input">{g?.scopePath ?? "this run's folder"}</span></div>
           <div className="pk-field"><span id="crew-tools-duration">For how long</span>
             <SegmentedControl label="For how long" size="small" value={duration} onChange={setDuration} options={(["run", "1h", "24h"] as const).map((d) => ({ value: d, label: DURATION_LABEL[d] }))} /></div>
-          <p className="pk-note">Logged as &ldquo;Taisun turned on files and terminal&rdquo; with the time, folder and duration. Claude&apos;s crew backend enforces it; the switch shows On only once the backend confirms.</p>
+          <p className="pk-note">Logged as &ldquo;Taisun turned on files and terminal&rdquo; with the time, folder and duration. Amara&apos;s crew service enforces it; the switch shows On only once the backend confirms.</p>
         </div>
       </Dialog>
     </>

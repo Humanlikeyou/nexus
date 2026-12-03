@@ -1,6 +1,6 @@
 /**
  * design-1110d: panels with no backend yet read from adapters. In the app they are unwired (the
- * panel says "Needs wiring"); sample adapters are opt-in for previews and tests only, and every
+ * panel says "Not available yet"); sample adapters are opt-in for previews and tests only, and every
  * value they return is shown with a visible "Sample data" tag.
  */
 export const SAMPLE_ADAPTERS_KEY = "nexus.sampleAdapters";

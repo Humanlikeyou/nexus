@@ -38,7 +38,7 @@ test("Life Goals, Weekly review, Dates and Personal money each show Amara's take
 // Expectation updated for two intentional changes, not weakened:
 //  - 686340d gave Life takes live goal facts (goal_<id>: the roadmap's own %, or "current of target unit") from the live
 //    goals the backend returns. The fixture's read_goals (snapshot.ts: "Run 300 km", 212 of 300) is live, not sample, so the
-//    take is now "fresh" from those facts instead of "unwired"/"Needs wiring" (4e5ad29 also dropped the tag where data is live).
+//    take is now "fresh" from those facts instead of "unwired"/"Not available yet" (4e5ad29 also dropped the tag where data is live).
 //  - 4e5ad29 hid the empty "Today's one thing" box on Life.
 // The "invents no numbers" guarantee is kept and made stricter: no Sample data tag, none of the sample take's numbers, and
 // every number in the take text must come from the fixture's live goal (212 and 300).

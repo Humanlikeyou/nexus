@@ -25,7 +25,7 @@ export function WhoopPanel({ adapter, data, embedded = false }: { adapter: Stand
   // Polish (Dec 3): greyed strap buttons say why, on hover and under the buttons.
   const strapWhyId = useId();
   const strapWhy = !w ? "Sync, buzz, re-pair and forget switch on once Amara's health sync reports the strap." : locked ? "Sync, buzz, re-pair and forget switch on after Amara takes over the strap." : undefined;
-  const act = async (a: Parameters<StandaloneAdapter["whoopAction"]>[0], ok: string) => { const r = await adapter.whoopAction(a); setNote(r.state === "unwired" ? "That needs wiring. Nothing changed." : ok); bump((n) => n + 1); };
+  const act = async (a: Parameters<StandaloneAdapter["whoopAction"]>[0], ok: string) => { const r = await adapter.whoopAction(a); setNote(r.state === "unwired" ? "That isn't available yet. Nothing changed." : ok); bump((n) => n + 1); };
   // Live fallback: what the health snapshot already knows (battery, last update), until whoop_status exists.
   const snapBattery = data.noop.battery ? Math.round(data.noop.battery.percentage) : null;
   const battery = w?.batteryPct ?? snapBattery;
@@ -59,7 +59,7 @@ export function WhoopPanel({ adapter, data, embedded = false }: { adapter: Stand
                   <Button size="small" variant="secondary" disabled={!w || locked} title={strapWhy} aria-describedby={strapWhy ? strapWhyId : undefined} onClick={() => { void act("sync", "Syncing."); }}>Sync Now</Button>
                   <Button size="small" variant="secondary" disabled={!w || locked} title={strapWhy} aria-describedby={strapWhy ? strapWhyId : undefined} onClick={() => { void act("buzz", "Buzzed the strap."); }}>Buzz Strap</Button>
                   <Button size="small" variant="secondary" disabled={!w || locked} title={strapWhy} aria-describedby={strapWhy ? strapWhyId : undefined} onClick={() => setPairing(true)}>Re-pair…</Button>
-                  <Button size="small" variant="secondary" disabled={!w || locked} title={strapWhy} aria-describedby={strapWhy ? strapWhyId : undefined} onClick={() => setNote("Forget asks first, and needs wiring.")}>Forget</Button>
+                  <Button size="small" variant="secondary" disabled={!w || locked} title={strapWhy} aria-describedby={strapWhy ? strapWhyId : undefined} onClick={() => setNote("Forgetting isn't available yet.")}>Forget</Button>
                 </div>
                 {strapWhy && <p id={strapWhyId} className="pk-note">{strapWhy}</p>}
               </div>
@@ -71,7 +71,7 @@ export function WhoopPanel({ adapter, data, embedded = false }: { adapter: Stand
               <Row title="Live heart rate" sub={w.liveNote}>{w.liveHr === "live" ? <StatusText kind="run">Live</StatusText> : <StatusText kind="off">{w.liveHr === "delayed" ? "Delayed" : "Off"}</StatusText>}</Row>
               <Row title="History gaps" sub={w.gaps14d === 0 ? "None in the last 14 days" : `${w.gaps14d} in the last 14 days`}><StatusText kind={w.gaps14d === 0 ? "ok" : "wait"}>{w.gaps14d === 0 ? "None" : String(w.gaps14d)}</StatusText></Row>
               <Row title="Recovery, sleep, effort" sub={w.scores}><StatusText kind="ok">Current</StatusText></Row>
-            </> : <WireNote>Needs wiring: last sync, live heart rate and history gaps come from Amara&apos;s health sync (HANDOFF-1111s §6).</WireNote>}
+            </> : <WireNote>Not available yet: last sync, live heart rate and history gaps appear once Amara&apos;s health sync reports.</WireNote>}
           </SaCard>
         </div>
         <div className="pk-stack">
@@ -91,7 +91,7 @@ export function WhoopPanel({ adapter, data, embedded = false }: { adapter: Stand
               <Row title="Where" sub={w.store.where}><StatusText kind={w.store.verified ? "ok" : "wait"}>{w.store.verified ? "Checked" : "Checking"}</StatusText></Row>
               {w.store.oldCopyUntil && <Row title="Previous copy" sub={`Kept until ${w.store.oldCopyUntil} · deleted only when you say`}><StatusText kind="wait">Kept</StatusText></Row>}
               <Row title="Lucid Dream cues" sub="From this Mac through the strap"><Toggle aria-label="Lucid cues" checked={w.lucid} onCheckedChange={(v) => { void act(v ? "lucid_on" : "lucid_off", v ? "Lucid cues on." : "Lucid cues off."); }} /></Row>
-            </>) : <WireNote>Needs wiring: where your health history lives and when it was last checked.</WireNote>}
+            </>) : <WireNote>Not available yet: where your health history lives and when it was last checked.</WireNote>}
           </SaCard>
           {!embedded && <SaCard title="Other devices">
             <Row title="Muse headband" sub={w?.muse ?? "In-app Bluetooth"}>{data.muse.connected ? <StatusText kind="ok">Connected</StatusText> : <StatusText kind="ok">Ready</StatusText>}</Row>
@@ -103,7 +103,7 @@ export function WhoopPanel({ adapter, data, embedded = false }: { adapter: Stand
         <p>Amara asks the other app to let go of the strap (it never forces it closed), copies and checks your health history, then pairs. The original copy stays 30 days and is deleted only when you say.</p>
       </Dialog>
       <Dialog open={pairing} title="Pair your WHOOP 4" onCancel={() => setPairing(false)} className="sa-sheet">
-        {steps ? <ol className="pk-steps">{steps.map((s) => <li key={s.id}><span>{s.title}<small>{s.sub}</small></span>{s.state === "done" ? <StatusText kind="ok">Done</StatusText> : s.state === "active" ? <Spin>Connecting</Spin> : <StatusText kind="wait">Next</StatusText>}</li>)}</ol> : <WireNote>Needs wiring: pairing steps come from whoop_pair_events.</WireNote>}
+        {steps ? <ol className="pk-steps">{steps.map((s) => <li key={s.id}><span>{s.title}<small>{s.sub}</small></span>{s.state === "done" ? <StatusText kind="ok">Done</StatusText> : s.state === "active" ? <Spin>Connecting</Spin> : <StatusText kind="wait">Next</StatusText>}</li>)}</ol> : <WireNote>Not available yet: pairing steps appear here once pairing starts.</WireNote>}
         <p>WHOOP 4 needs no account and no password. Re-pairing never deletes health history.</p>
         <div className="pk-sheet__actions"><Button size="small" variant="secondary" onClick={() => setPairing(false)}>Cancel</Button><Button size="small" variant="primary" disabled>Pair</Button></div>
       </Dialog>

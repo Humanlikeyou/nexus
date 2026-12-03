@@ -6,7 +6,7 @@ import { Level, Nums, Rich, SourceLine } from "./parts";
 
 type AnswerFn = (state: AnswerState, reason?: SkipReason | null) => Promise<Action>;
 
-const said = (r: Action, ok: string) => (r.state === "unwired" ? "Saving answers needs wiring, so nothing was stored." : r.state === "sample" ? `Sample data: ${ok}` : ok);
+const said = (r: Action, ok: string) => (r.state === "unwired" ? "Saving answers isn't available yet, so nothing was stored." : r.state === "sample" ? `Sample data: ${ok}` : ok);
 
 type AnswerCtl = { a: Answer; note: string | null; tap: (state: AnswerState, reason?: SkipReason | null) => Promise<void>; undo: () => Promise<void>; reopen: () => void };
 

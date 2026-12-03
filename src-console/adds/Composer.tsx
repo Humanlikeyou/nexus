@@ -149,10 +149,10 @@ export function Composer({ title, kind, placeholder, hint, addLabel = "Add", sav
         <div className="v-composer__row">
           <input ref={input} id={id} className="v-composer__input" placeholder={placeholder} value={state.phase === "saved" || state.phase === "undone" ? "" : state.text} maxLength={500} disabled={isBusy}
             onChange={(e) => send({ type: "type", text: e.target.value })} />
-          <button type="button" className="v-mic" disabled={!micReady || listening || busy(state)} onClick={() => { void dictate(); }} aria-label="Dictate on this Mac (needs wiring: on-device transcription)" title="Needs wiring · voice is transcribed on this Mac only"><Mic aria-hidden="true" /></button>
+          <button type="button" className="v-mic" disabled={!micReady || listening || busy(state)} onClick={() => { void dictate(); }} aria-label="Dictation isn't available yet (it will transcribe on this Mac)" title="Not available yet · voice is transcribed on this Mac only"><Mic aria-hidden="true" /></button>
           {adapter.wired
             ? <Button type="submit" size="small" variant="primary" disabled={isBusy || !state.text.trim()}>{addLabel}</Button>
-            : <OffButton variant="primary" reason={`Needs wiring · ${adapter.command}`}>{addLabel}</OffButton>}
+            : <OffButton variant="primary" reason="Not available yet">{addLabel}</OffButton>}
         </div>
         <p className="v-hint">{hint}</p>
       </form>

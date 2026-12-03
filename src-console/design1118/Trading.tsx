@@ -108,7 +108,7 @@ export function ProposalsCard({ adapter: given, capUsd }: { adapter?: MarketProp
     setBusy(false); setConfirming(null);
     const toast = r.state === "live" ? r.value.toast : undefined;
     const base = toast ?? (choice === "approved" ? `Recorded: you approved “${p.title}”. No order was sent.` : `Dismissed “${p.title}”.`);
-    setNote(r.state === "unwired" ? "Your choice couldn't be saved: the choice log needs wiring. Nothing was sent." : choice === "approved" ? `${base} Now on your watchlist.` : base);
+    setNote(r.state === "unwired" ? "Your choice couldn't be saved: the choice log isn't available yet. Nothing was sent." : choice === "approved" ? `${base} Now on your watchlist.` : base);
     setToWatch(r.state === "live" && choice === "approved");
     setUndo(r.state === "live" && r.value.historyId ? r.value.historyId : null);
     bump();

@@ -55,8 +55,8 @@ describe("no NOOP or OpenClaw framing in any screen", () => {
       for (const v of views(make())) { const { container, unmount } = render(v); expect(container.textContent).not.toMatch(FORBIDDEN); unmount(); }
     });
   }
-  it("unwired screens say Needs wiring and never Sample data", () => {
-    for (const v of views(unwiredStandalone)) { const { container, unmount } = render(v); expect(container.textContent).toMatch(/Needs wiring/); expect(container.textContent).not.toMatch(/Sample data/); unmount(); }
+  it("unwired screens say Not available yet and never Sample data", () => {
+    for (const v of views(unwiredStandalone)) { const { container, unmount } = render(v); expect(container.textContent).toMatch(/Not available yet/); expect(container.textContent).not.toMatch(/Sample data/); unmount(); }
   });
 });
 
@@ -165,11 +165,11 @@ describe("WHOOP 4 (Settings › Health data)", () => {
     for (const b of ["Sync Now", "Buzz Strap", "Re-pair…", "Forget"]) expect(screen.getByRole("button", { name: b })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Let Amara Take Over…" })).toBeEnabled();
   });
-  it("unwired: no lock notice, actions disabled, Needs wiring", () => {
+  it("unwired: no lock notice, actions disabled, Not available yet", () => {
     const { container } = render(<WhoopPanel adapter={unwiredStandalone} data={data} />);
     expect(screen.queryByText(TAKEOVER_TITLE)).toBeNull();
     expect(screen.getByRole("button", { name: "Sync Now" })).toBeDisabled();
-    expect(container.textContent).toMatch(/Needs wiring/);
+    expect(container.textContent).toMatch(/Not available yet/);
   });
 });
 

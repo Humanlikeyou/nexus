@@ -220,11 +220,11 @@ describe("Crews › Tools", () => {
 
 describe("Crews › design-1110d panels", () => {
   const failing = () => snap({ runs: [run(), run({ id: "r2", name: "sample research", status: "failed", task: "List three sample facts", result: "LLM unavailable" })] });
-  it("hero names the failed run; unwired panels say Needs wiring and show no sample values", () => {
+  it("hero names the failed run; unwired panels say Not available yet and show no sample values", () => {
     render(<CrewsField data={failing()} adapter={unwiredCrews} />);
     expect(screen.getByText("1 of 2 recent runs failed")).toBeInTheDocument();
     expect(screen.queryByText("Sample data")).toBeNull();
-    expect(screen.getAllByText("Needs wiring").length).toBeGreaterThan(2);
+    expect(screen.getAllByText("Not available yet").length).toBeGreaterThan(2);
     expect(within(screen.getByRole("region", { name: "Crew approvals" })).getByText(/appear here once crews report them/)).toBeInTheDocument();
     expect(screen.getByRole("region", { name: "n8n workflows" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("row", { name: "Open run Sample research" }));
@@ -235,7 +235,7 @@ describe("Crews › design-1110d panels", () => {
     render(<CrewsField data={failing()} adapter={sampleCrews} />);
     const queue = screen.getByRole("region", { name: "Crew approvals · 3" });
     expect(within(queue).getByText("Sample data")).toBeInTheDocument();
-    expect(within(queue).getByText("Needs wiring · currency conversion")).toBeInTheDocument();
+    expect(within(queue).getByText("Not available yet · currency conversion")).toBeInTheDocument();
     expect(document.body.textContent).not.toMatch(/¥/);
     fireEvent.click(within(queue).getByRole("button", { name: "View all ›" }));
     expect(screen.getByText("3 crew approvals waiting")).toBeInTheDocument();

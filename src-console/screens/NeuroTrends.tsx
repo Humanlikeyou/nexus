@@ -60,7 +60,7 @@ export function NeuroTrends({ recordings }: { recordings: RecordingsAdapter }) {
             <p className="mind-body__meta">Each point is one session&apos;s average. Not a medical measurement.</p>
           </>
         ) : list.state === "unwired" ? (
-          <p className="mind-body__hint">Session trends need wiring before they can show here.</p>
+          <p className="mind-body__hint">Session trends aren't available yet.</p>
         ) : (
           <p className="mind-body__hint">Trends appear after two sessions with a focus or calm score.</p>
         )}

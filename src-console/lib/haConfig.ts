@@ -142,4 +142,4 @@ export function testResultCopy(result: HaTestResult): string {
   return (result.kind && (TEST_COPY as Record<string, string>)[result.kind]) || "Couldn't test the connection. Try again.";
 }
 
-export const COMING_SOON_COPY = "Coming soon: needs Nexus update.";
+export const COMING_SOON_COPY = "Coming soon.";

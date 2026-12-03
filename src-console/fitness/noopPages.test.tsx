@@ -72,10 +72,10 @@ describe("noop pages", () => {
     expect(screen.getByText("High stress · 2.4 · 95 bpm")).toBeInTheDocument();
     expect(invoke).toHaveBeenCalledWith("whoop_stress", { day: null }, undefined);
   });
-  it("Stress before the import says Needs wiring", async () => {
+  it("Stress before the import says Not available yet", async () => {
     invoke.mockRejectedValue("NOOP has not created its local health store yet.");
     render(<StressPanel />);
-    expect(await screen.findByText("Needs wiring")).toBeInTheDocument();
+    expect(await screen.findByText("Not available yet")).toBeInTheDocument();
   });
   it("Health shows the illness watch and monitor rows", async () => {
     invoke.mockImplementation(route({ whoop_illness: ILL, whoop_health_monitor: { fitnessAge: [{ day: "2026-12-01", value: 31.2 }], vo2max: [{ day: "2026-12-01", value: 44 }], bodyAge: [{ day: "2026-12-01", value: 33.4 }], vitality: [], sleepPerformance: [] } }));

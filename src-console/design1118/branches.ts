@@ -6,7 +6,7 @@ import { makeLiveBranches } from "./branchesLive";
 /**
  * design-1118a §4.2–4.3: Amara's alternative branches. A service proposes; the UI grows the branch
  * on its own and waits. Nothing about a goal changes until Taisun presses ✓ (accept) or ✗ (decline).
- * The branch store and the stagnation / better-route detector are Needs wiring (Claude, backend):
+ * The branch store and the stagnation / better-route detector are Not available yet (Claude, backend):
  * in the app this adapter answers "unwired" and no branch is ever drawn. Sample adapters (preview,
  * tests) return one sample branch, always labelled Sample data.
  */

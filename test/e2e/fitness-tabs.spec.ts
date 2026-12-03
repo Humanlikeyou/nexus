@@ -71,9 +71,9 @@ test.describe("Fitness tabs (0017)", () => {
     await expect(f.getByText(/sqlite/)).toHaveCount(0);
     await expect(f.getByRole("button", { name: "Retry" })).toBeVisible();
   });
-  test("Workouts: no store reads as Needs wiring", async ({ page, theme }) => {
+  test("Workouts: no store reads as Not available yet", async ({ page, theme }) => {
     await openApp(page, { theme, data: withNoop({ noop_recent_workouts: { __reject: "NOOP has not created its local health store yet." } }), reduceMotion: true });
-    await expect((await openTab(page, "Workouts")).getByText("Needs wiring").first()).toBeVisible();
+    await expect((await openTab(page, "Workouts")).getByText("Not available yet").first()).toBeVisible();
   });
 
   test("Sleep detail: hypnogram with text alternative and stages; the 14-night charts live in Insights", async ({ page, theme, consoleErrors }) => {
@@ -117,9 +117,9 @@ test.describe("Fitness tabs (0017)", () => {
     await expect(f.getByRole("alert")).toContainText("couldn't read trends");
     await expect(f.getByRole("button", { name: "Retry" })).toBeVisible();
   });
-  test("Trends: helper not set up reads as Needs wiring", async ({ page, theme }) => {
+  test("Trends: helper not set up reads as Not available yet", async ({ page, theme }) => {
     const reject = { kind: "binary_missing", detail: "x" };
     await openApp(page, { theme, data: withNoop({ noop_query: { __reject: reject } }), reduceMotion: true });
-    await expect((await openTab(page, "Trends")).getByText("Needs wiring").first()).toBeVisible();
+    await expect((await openTab(page, "Trends")).getByText("Not available yet").first()).toBeVisible();
   });
 });

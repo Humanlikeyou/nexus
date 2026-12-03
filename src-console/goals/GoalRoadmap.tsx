@@ -7,7 +7,7 @@ import "./goals.css";
 
 const SIZE_LABEL: Record<StepSize, string> = { small: "Small", medium: "Medium", big: "Big" };
 const SIZE_OPTIONS = (["small", "medium", "big"] as const).map((v) => ({ value: v, label: SIZE_LABEL[v] }));
-const NOT_SAVED = "Not saved. This needs the roadmap store to be wired first.";
+const NOT_SAVED = "Not saved. Saving roadmaps isn't available yet.";
 const FAILED = "That didn't save. Try again in a moment.";
 
 type Patch = Partial<Pick<RoadmapStep, "title" | "size" | "done" | "notYetCount">>;
@@ -43,7 +43,7 @@ export function GoalRoadmap({ goalId, adapter, defaultOpen = false }: { goalId: 
   const patchStep = (id: string, p: Patch) => setOver((o) => ({ ...o, [id]: { ...o[id], ...p } }));
 
   if (w.state === "unwired") {
-    return <p className="gl-note" data-testid="roadmap-unwired">Roadmaps appear once Amara&apos;s roadmap store is wired. Nothing here is made up. <DataTag kind="wire" /></p>;
+    return <p className="gl-note" data-testid="roadmap-unwired">Roadmaps appear here once Amara has one for you. Nothing here is made up. <DataTag kind="wire" /></p>;
   }
 
   const steps = (rm?.steps ?? []).slice().sort((x, y) => x.order - y.order).map((s) => ({ ...s, ...over[s.id] }));

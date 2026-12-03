@@ -119,16 +119,16 @@ describe("design-1111t takes", () => {
       expect((container.querySelector(".t-block") as HTMLElement).dataset.folded).toBe("true");
     } finally { delete document.documentElement.dataset.reduceMotion; }
   });
-  it("unwired: the take still shows, today's one thing says Needs wiring, no sample data", () => {
+  it("unwired: the take still shows, today's one thing says Not available yet, no sample data", () => {
     render(<Card page="neuro" adapter={unwiredTakes} />);
     expect(screen.getByText(/Today's one thing/)).toBeInTheDocument();
-    expect(screen.getAllByText("Needs wiring").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Not available yet").length).toBeGreaterThan(0);
     expect(screen.queryByRole("group", { name: /Your answer/ })).toBeNull();
     expect(screen.queryByText(/History ·/)).toBeNull();
     render(<><FollowThroughView adapter={unwiredTakes} /><WeekSuggestionsCard adapter={unwiredTakes} /><ReadyToKeepCard adapter={unwiredTakes} /><TakesSettingsCard adapter={unwiredTakes} /></>);
     expect(screen.queryByText(/Looks better/)).toBeNull();
   });
-  it("detection unwired: Done / Skipped by tap, auto-detect says Needs wiring", () => {
+  it("detection unwired: Done / Skipped by tap, auto-detect says Not available yet", () => {
     render(<Card page="neuro" adapter={sampleTakes({ unwired: ["detection"] })} />);
     expect(screen.getByText(/Tap Done or Skipped for now/)).toBeInTheDocument();
   });
@@ -178,7 +178,7 @@ describe("design-1111t takes", () => {
     unmount();
     render(<HistorySheet page="neuro" open onClose={() => {}} adapter={unwiredTakes} />);
     expect(screen.getByText(/Take history/)).toBeInTheDocument();
-    expect(screen.getAllByText("Needs wiring").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Not available yet").length).toBeGreaterThan(0);
   });
   it("settings: auto-mark Done toggle with Undo note", async () => {
     render(<TakesSettingsCard adapter={sampleTakes()} />);

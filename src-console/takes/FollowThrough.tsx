@@ -29,7 +29,7 @@ export function FollowThroughView({ adapter = takesAdapter() }: { adapter?: Take
   if (list.length === 0) return <Card title="Follow-through"><p className="pk-note">No results yet. Each suggestion type needs enough days done and not done before Amara says anything.</p></Card>;
   const sel = list.find((o) => o.type === pick) ?? list[0];
   const sample = w.state === "sample";
-  const act = async (a: "keep" | "keep_suggesting" | "stop", done: string) => { const r: Action = await adapter.typeAction(sel.type, a); setNote(r.state === "unwired" ? "Saving this needs wiring, so nothing changed." : `${r.state === "sample" ? "Sample data: " : ""}${done}`); };
+  const act = async (a: "keep" | "keep_suggesting" | "stop", done: string) => { const r: Action = await adapter.typeAction(sel.type, a); setNote(r.state === "unwired" ? "Saving this isn't available yet, so nothing changed." : `${r.state === "sample" ? "Sample data: " : ""}${done}`); };
   return (
     <div className="t-split">
       <Card title={`${sel.title} · ${sel.window}`} accessory={<span className="pk-acc">{sample && <DataTag kind="sample" />}</span>}>

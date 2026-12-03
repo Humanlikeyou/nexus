@@ -88,7 +88,7 @@ function PdfDateAdd({ hint, onOpen }: { hint: string; onOpen?: (route: Route) =>
     const a = addAdapter("date");
     void a.parse(`Lease notice due ${hint}`).then((r) => {
       setUnwired(r.state === "unwired");
-      if (r.state === "unwired") { setPhase("preview"); setPreview({ title: "Lease notice", fields: [["Date", hint], ["Lane", "Personal"]], note: "Needs wiring to save to Dates & deadlines." }); return; }
+      if (r.state === "unwired") { setPhase("preview"); setPreview({ title: "Lease notice", fields: [["Date", hint], ["Lane", "Personal"]], note: "Saving to Dates & deadlines isn't available yet." }); return; }
       if (r.value.kind === "preview") { setPreview(r.value.preview); setPhase("preview"); }
     });
   };
@@ -188,7 +188,7 @@ function WindowCard({ win, slot, focused, leaving, onSignIn, onRetry, onOpen }: 
           onPopOut={() => popOutWindow(win.id)}
           onRetry={onRetry}
         />
-        {sampleAdaptersEnabled() ? <SampleBody win={win} /> : win.contentState === "ready" && !liveEmbedding() ? <div className="w-center"><h3>Needs wiring</h3><p>A live page needs a webview from Claude before it can open here.</p><DataTag kind="wire" /></div> : null}
+        {sampleAdaptersEnabled() ? <SampleBody win={win} /> : win.contentState === "ready" && !liveEmbedding() ? <div className="w-center"><h3>Not available yet</h3><p>Live pages can't open in this window yet.</p><DataTag kind="wire" /></div> : null}
       </div>
       <Caption win={win} compact={slot !== "primary"} onOpen={onOpen} />
     </section>
@@ -222,7 +222,7 @@ function CommandBar({ onAsk }: { onAsk?: (text: string) => void }) {
     <form className="w-cmd" onSubmit={submit}>
       {micReady
         ? <button type="button" className="w-cmd__mic" aria-label="Talk to Amara" data-live={listening || undefined} disabled={listening} onClick={() => { void dictate(); }}><IconMic /></button>
-        : <OffButton variant="plain" reason="Needs wiring · on-device dictation" label="Talk to Amara"><IconMic /></OffButton>}
+        : <OffButton variant="plain" reason="Not available yet · on-device dictation" label="Talk to Amara"><IconMic /></OffButton>}
       <input className="w-cmd__field" value={text} onChange={(e) => setText(e.target.value)} placeholder="Ask Amara, or say “close the chart”" aria-label="Ask Amara" />
       <span className="w-kbd" aria-hidden="true">Esc</span>
       <span style={{ fontSize: 11 }}>closes the focused window</span>

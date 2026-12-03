@@ -132,7 +132,7 @@ export function TreasuryActions({ tools, streams, say }: { tools: TreasuryTools;
 
       <h3 className="d18-note"><b>Add a stream</b></h3>
       {ventures === null || ventures.length === 0
-        ? <p className="d18-note">Needs wiring · a stream belongs to a venture in the business ledger, and none is readable yet.</p>
+        ? <p className="d18-note">Not available yet · a stream belongs to a venture in the business ledger, and none can be read yet.</p>
         : (
           <div className="d18-actions d18-actions--form">
             <Select id="tr-venture" label="Venture" variant="menu" value={venture} onChange={(e) => setVenture(e.target.value)} options={[{ value: "", label: "Choose…" }, ...ventures.map((v) => ({ value: v.id, label: v.name }))]} />

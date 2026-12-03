@@ -10,7 +10,7 @@ test.describe("Home Assistant settings", () => {
     await openSettingsTab(page, "Devices");
     await openMore(page);
     const group = activeField(page, "Settings").locator("#home-assistant");
-    await expect(group).toContainText("Coming soon: needs Nexus update.");
+    await expect(group).toContainText("Coming soon.");
     await expect(group.getByRole("button", { name: "Test connection" })).toHaveCount(0);
     expect(consoleErrors).toEqual([]);
   });

@@ -196,7 +196,7 @@ export function DatesView({ adapter, onOpen }: { adapter: PersonalAdapter; onOpe
       <p className="pk-note">For things with a hard date that need lead time: visas, renewals, filings, contracts. Soft targets belong in Goals and small to-dos in Lists. Amara reminds you at the lead times you pick (or 90, 30 and 7 days before), shows what is close in Needs you, and knows these dates when you chat. Mark a date done when it is handled.</p>
       {composer}
       {done && <ResultLine error={done.error} onUndo={done.undo} startedAt={done.at}>{done.text}</ResultLine>}
-      {!v ? <Card title="Next 12 months" accessory={<span className="pk-acc"><DataTag kind="wire" /></span>}><p className="pk-note">Needs wiring: dates appear once the life dates store exists (HANDOFF-1111a). Nothing here is made up.</p></Card> : (
+      {!v ? <Card title="Next 12 months" accessory={<span className="pk-acc"><DataTag kind="wire" /></span>}><p className="pk-note">Not available yet: your dates and deadlines can't be read right now. Nothing here is made up.</p></Card> : (
         <>
           <Card title="Timeline" accessory={<span className="pk-acc">{la.state === "sample" && <DataTag kind="sample" />}<span className="v-note">{inRange ? `${range.from} – ${range.to}` : "Next 12 months"}</span></span>}>
             <form className="lf-range" aria-label="Date range" onSubmit={(e) => e.preventDefault()}>

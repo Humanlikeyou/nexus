@@ -11,7 +11,7 @@ import {
  * Hemi-Sync live adapter (decision 0010) over the Rust commands in src-tauri/src/commands/hemisync.rs.
  * Wired semantics: every read is synchronous over a cache, refreshed after each call and when the
  * backend reports import progress. A store is wired only after its first successful read, so a
- * missing backend keeps showing "Needs wiring". Nothing here invents a value.
+ * missing backend keeps showing "Not available yet". Nothing here invents a value.
  */
 
 // Shapes the Rust commands return (camelCase).
@@ -145,7 +145,7 @@ export function makeLiveHemisync(deps: HemisyncDeps = defaultDeps): HemisyncAdap
 
 /**
  * The adapter the Neuro screens use (decision 0010). Sample in mock mode; the live adapter inside
- * Tauri; otherwise unwired ("Needs wiring").
+ * Tauri; otherwise unwired ("Not available yet").
  */
 let sampleSingleton: HemisyncAdapter | null = null;
 let liveSingleton: HemisyncAdapter | null = null;

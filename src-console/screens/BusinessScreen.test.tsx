@@ -23,7 +23,7 @@ describe("Enterprise › Tasks (was Business › Work)", () => {
     expect(screen.getByRole("region", { name: "In progress · 1" })).toBeInTheDocument();
     expect(screen.getByRole("region", { name: "Other · 1" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Add task" })).toBeDisabled();
-    expect(screen.getByText("Needs wiring · task add command")).toBeInTheDocument();
+    expect(screen.getByText("Not available yet")).toBeInTheDocument();
   });
   it("empty and per-source error states", () => {
     const onRetry = vi.fn();
@@ -88,7 +88,7 @@ describe("Enterprise › Decisions (design-1111v §4)", () => {
   it("unwired: votes are disabled with the reason and no log is shown", () => {
     render(<BusinessField view="decisions" adapter={sampleBusiness} data={snap({})} />);
     expect(screen.getByRole("button", { name: "Vote yes" })).toBeDisabled();
-    expect(screen.getAllByText("Needs wiring · decisions log").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Not available yet · decisions log").length).toBeGreaterThan(0);
     expect(screen.queryByRole("table", { name: "Decisions log" })).toBeNull();
   });
 });
@@ -121,7 +121,7 @@ describe("Business › Ventures: Trading (design-1110d D-B5, answer 2)", () => {
     expect(screen.getAllByText("Sample data").length).toBeGreaterThan(0);
     fireEvent.click(screen.getByRole("button", { name: "Taiyo Skin" }));
     expect(screen.getByText("Taiyo Skin is at risk")).toBeInTheDocument();
-    expect(screen.getAllByText("Needs wiring · currency conversion").length).toBeGreaterThanOrEqual(2);
+    expect(screen.getAllByText("Not available yet · currency conversion").length).toBeGreaterThanOrEqual(2);
     expect(document.body.textContent).not.toMatch(/¥/);
   });
 });
@@ -159,7 +159,7 @@ describe("Enterprise › Finances (was Money; design-1110d D-B9–B11, USD only)
     // design-1118a: no rows of dashes; fund rows stay hidden until a fund has a balance.
     expect(screen.queryByRole("list", { name: "Fund balances" })).toBeNull();
     expect(screen.getByText(/Fund balances appear here once the ledger reports one/)).toBeInTheDocument();
-    expect(screen.getByText("Needs wiring · currency conversion")).toBeInTheDocument();
+    expect(screen.getByText("Not available yet · currency conversion")).toBeInTheDocument();
     expect(screen.queryByText("Sample data")).toBeNull();
     expect(screen.queryByText(/Kill switch|Within limits/)).toBeNull();
     expect(document.body.textContent).not.toMatch(/¥/);

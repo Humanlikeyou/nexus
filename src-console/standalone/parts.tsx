@@ -41,7 +41,7 @@ export function Rich({ text }: { text: string }) {
   return <>{text.split(/\*\*(.+?)\*\*/g).map((p, i) => (i % 2 ? <b key={i}>{p}</b> : <span key={i}>{p}</span>))}</>;
 }
 
-export const WIRE_NOTE = "Needs wiring: this fills in once Claude builds the backend (docs/design/HANDOFF-1111s.md). Nothing here is made up.";
+export const WIRE_NOTE = "Not available yet: this fills in once Amara's status check reports it. Nothing here is made up.";
 export function WireNote({ children }: { children?: ReactNode }) {
   return <p className="pk-note">{children ?? WIRE_NOTE} <DataTag kind="wire" /></p>;
 }

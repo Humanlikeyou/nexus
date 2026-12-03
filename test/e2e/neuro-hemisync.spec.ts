@@ -41,7 +41,7 @@ for (const [name, opts] of [
       await expect(field.getByText("Next track to try: Orientation", { exact: false })).toBeVisible();
     } else {
       await expect(field.getByText("Your Hemi-Sync library isn't connected yet.")).toBeVisible();
-      await expect(field.getByText("Needs wiring").first()).toBeVisible();
+      await expect(field.getByText("Not available yet").first()).toBeVisible();
       await expect(field.getByText("Sample data")).toHaveCount(0);
     }
     await page.waitForTimeout(300);

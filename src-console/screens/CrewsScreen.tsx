@@ -306,7 +306,7 @@ export function CrewsField({ data, onRetry, loading, openRunId = null, adapter =
               </tbody>
             </table>
           )}
-          <p className="cc-note">Files and terminal: per crew, off by default. Open a crew to turn it on or off. Next scheduled run per crew needs wiring.</p>
+          <p className="cc-note">Files and terminal: per crew, off by default. Open a crew to turn it on or off. Next scheduled run per crew isn't available yet.</p>
         </Card>
         <Card title="Tools and guardrails">
           {toolsDown ? <Unavailable label="Crew tools" onRetry={onRetry} />
