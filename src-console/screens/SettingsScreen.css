@@ -16,6 +16,7 @@
 
 /* Settings › WHOOP (NOOP) fields. */
 .settings__fields { display: grid; gap: var(--space-3); padding: var(--space-3) var(--space-4) 0; }
+.settings__fields--in-group { padding: var(--space-3) 0; list-style: none; }
 .settings__save-state { font: var(--type-footnote); color: var(--label-secondary); }
 .settings__save-error { margin: 0; font: var(--type-footnote); color: var(--tone-danger-text); }
 

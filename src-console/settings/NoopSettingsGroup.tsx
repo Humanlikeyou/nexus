@@ -75,8 +75,8 @@ export function NoopSettingsGroup() {
         <ListRow title="WHOOP source" accessory={
           <SegmentedControl label="WHOOP source" size="small" value={source} options={SOURCES} onChange={(v) => { setSource(v); edit(); }} />
         } />
-      </InsetGroup>
-      <div className="settings__fields">
+        {/* Polish (Dec 3): the paths and Save sit inside the WHOOP connection card, not loose under it. */}
+        <li className="settings__fields settings__fields--in-group">
         <TextField label="Health reader path" value={binary} placeholder="/usr/local/bin/noop" error={binaryError ?? undefined} spellCheck={false} autoComplete="off"
           onChange={(e) => { setBinary(e.target.value); edit(); }} />
         <TextField label="Health store path" value={db} placeholder="Leave empty to use the default" error={dbError ?? undefined} spellCheck={false} autoComplete="off"
@@ -88,7 +88,8 @@ export function NoopSettingsGroup() {
           </span>
         </div>
         {save.state === "error" && <p role="alert" className="settings__save-error">{save.message}</p>}
-      </div>
+        </li>
+      </InsetGroup>
     </form>
   );
 }
