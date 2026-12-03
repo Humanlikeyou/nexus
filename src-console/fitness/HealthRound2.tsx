@@ -56,7 +56,7 @@ export function dayLanes(start: number, nowTs: number, hypno: Hypnogram | null, 
   return { sleep, activity, stress: stressL, hr: hrPts, now: pct(nowTs, start), hrRange: pts.length ? [Math.round(lo), Math.round(hi)] : null };
 }
 
-export function DayTimelineCard({ now = new Date() }: { now?: Date }) {
+export function DayTimelineCard({ now = new Date(), onOpenDeep }: { now?: Date; onOpenDeep?: () => void }) {
   const start = jstMidnight(now);
   const nowTs = Math.floor(now.getTime() / 1000);
   const [hyp] = useLoad(() => loadHypnogram(), "r2-hypno");
@@ -69,7 +69,7 @@ export function DayTimelineCard({ now = new Date() }: { now?: Date }) {
   const marker = <span className="hx-now" style={{ left: `${lanes.now}%` }} aria-hidden="true" />;
   const peak = value(st)?.peak;
   return (
-    <Card title="Your day so far" className="hx-day">
+    <Card title="Your day so far" className="hx-day" accessory={onOpenDeep ? <Button size="small" variant="secondary" onClick={onOpenDeep}>Open Deep Timeline</Button> : undefined}>
       {nothing ? <PanelState load={loading ? { state: "loading" } : { state: "empty" }} what="today's timeline" emptyHint="Your day fills in here as the strap records sleep, workouts, stress and heart rate." /> : <>
         <div className="hx-lanes" role="img" aria-label={`Today so far: ${lanes.sleep.length ? "last night's sleep stages" : "no sleep record"}, ${lanes.activity.length} ${lanes.activity.length === 1 ? "workout" : "workouts"}, ${lanes.stress.length} hours of stress readings${lanes.hrRange ? `, heart rate ${lanes.hrRange[0]} to ${lanes.hrRange[1]} bpm` : ""}.`}>
           <span>Sleep</span><div className="hx-track">{lanes.sleep.map((s, i) => <i key={i} style={{ left: `${s.l}%`, width: `${s.w}%`, background: STAGE_VAR[s.stage] ?? STAGE_VAR.light }} />)}{marker}</div>
@@ -148,10 +148,10 @@ export function QuickLogCard({ go }: { go?: HealthGo }) {
 }
 
 /** The one row the round-2 Today adds, between the Summary cards and Last 14 days (Taisun's pick 2). */
-export function TodayRow({ go }: { go?: HealthGo }) {
+export function TodayRow({ go, onOpenDeep }: { go?: HealthGo; onOpenDeep?: () => void }) {
   return (
     <div className="hx-today">
-      <div className="hx-row hx-row--g2"><DayTimelineCard /><NeedsYouCard go={go} /></div>
+      <div className="hx-row hx-row--g2"><DayTimelineCard onOpenDeep={onOpenDeep} /><NeedsYouCard go={go} /></div>
       <QuickLogCard go={go} />
     </div>
   );

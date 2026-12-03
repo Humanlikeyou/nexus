@@ -562,6 +562,11 @@ export const commands = {
 	whoopExportLast: (options?: InvokeOptions) => __TAURI_INVOKE<ExportReport_Serialize | null>("whoop_export_last", undefined, options),
 	noopNapAdd: (startTs: number, endTs: number, options?: InvokeOptions) => __TAURI_INVOKE<boolean>("noop_nap_add", { startTs, endTs }, options),
 	noopWorkoutHr: (startTs: number, endTs: number, options?: InvokeOptions) => __TAURI_INVOKE<HrPoint[]>("noop_workout_hr", { startTs, endTs }, options),
+	/**
+	 *  Deep Timeline: one metric for one day (or a zoomed window of it), at a resolution that fits
+	 *  about `target_points` points.
+	 */
+	noopTimelineSeries: (day: string | null, metric: string, startTs: number | null, endTs: number | null, targetPoints: number | null, options?: InvokeOptions) => __TAURI_INVOKE<TimelineSeries_Serialize>("noop_timeline_series", { day, metric, startTs, endTs, targetPoints }, options),
 	noopMetricCatalog: (options?: InvokeOptions) => __TAURI_INVOKE<MetricKeyInfo_Serialize[]>("noop_metric_catalog", undefined, options),
 	noopMetricAny: (key: string, source: string, days: number | null, options?: InvokeOptions) => __TAURI_INVOKE<MonitorPoint[]>("noop_metric_any", { key, source, days }, options),
 	/**  Save text (a CSV built on screen) to a file the user picks. Local only. */
@@ -9253,6 +9258,74 @@ export type TerrenceRuntimeHealth_Serialize = {
 
 /**  Amara's tier as the app reports it. The router's `fast` is shown as `light`. */
 export type Tier = "light" | "deep" | "claude";
+
+export type TimelinePoint = {
+	ts: number,
+	value: number | null,
+};
+
+export type TimelineSeries = TimelineSeries_Serialize | TimelineSeries_Deserialize;
+
+export type TimelineSeries_Deserialize = {
+	metric: string,
+	/**  The local (JST) calendar day shown, `YYYY-MM-DD`. */
+	day: string,
+	dayStart: number,
+	dayEnd: number,
+	/**  The window actually read (clamped to the pan bounds). */
+	windowStart: number,
+	windowEnd: number,
+	points: TimelinePoint[],
+	/**  True when the points are raw seconds; false when they are `bucket_seconds` averages. */
+	isRaw: boolean,
+	bucketSeconds: number,
+	/**  Windowed rMSSD only: the trailing window width in seconds. */
+	hrvWindowSeconds?: number | null,
+	unit: string,
+	/**  Why there are no points, in plain words. `None` when there are points. */
+	emptyReason?: string | null,
+	sleep?: TimelineSpan | null,
+	workouts: TimelineSpan[],
+	/**  The most recent logical day with heart-rate data, if any. */
+	latestDay?: string | null,
+	/**  Today's logical day; the view never steps past it. */
+	today: string,
+	source: string,
+};
+
+export type TimelineSeries_Serialize = {
+	metric: string,
+	/**  The local (JST) calendar day shown, `YYYY-MM-DD`. */
+	day: string,
+	dayStart: number,
+	dayEnd: number,
+	/**  The window actually read (clamped to the pan bounds). */
+	windowStart: number,
+	windowEnd: number,
+	points: TimelinePoint[],
+	/**  True when the points are raw seconds; false when they are `bucket_seconds` averages. */
+	isRaw: boolean,
+	bucketSeconds: number,
+	/**  Windowed rMSSD only: the trailing window width in seconds. */
+	hrvWindowSeconds: number | null,
+	unit: string,
+	/**  Why there are no points, in plain words. `None` when there are points. */
+	emptyReason: string | null,
+	sleep: TimelineSpan | null,
+	workouts: TimelineSpan[],
+	/**  The most recent logical day with heart-rate data, if any. */
+	latestDay: string | null,
+	/**  Today's logical day; the view never steps past it. */
+	today: string,
+	source: string,
+};
+
+export type TimelineSpan = {
+	start: number,
+	end: number,
+	/**  Sleep: its length as "h:mm". Workout: the sport. */
+	label: string,
+};
 
 export type TokenSource = "app" | "env" | "legacy";
 

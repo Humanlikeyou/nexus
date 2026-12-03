@@ -23,6 +23,7 @@ import { ComparePanel, RhythmCard } from "../fitness/ComparePanel";
 import { ExplorePanel, IntelligenceCard } from "../fitness/MorePages";
 import { HealthMonitorPanel, JournalLogCard, LabBookPanel, StressPanel } from "../fitness/NoopPages";
 import { TodayRow, type HealthGo } from "../fitness/HealthRound2";
+import { DeepTimeline } from "../fitness/DeepTimeline";
 import { LucidNights, NapsCard, SleepNeedCard } from "../fitness/SleepNaps";
 import { TrainingPage } from "../fitness/Training";
 import { TRAINING_SECTIONS, type TrainingSection } from "../workout/WorkoutView";
@@ -233,8 +234,11 @@ function FitnessReady({ health, headerFor, onOpen, initialTab }: { health: NoopH
   const [body, setBody] = useState<BodySection>("stress");
   const [ins, setIns] = useState<InsightSection>("trends");
   const [mode, setMode] = useState<TrendMode>("one");
-  const pickTab = (t: FitnessTab) => { if (t === "mind") onOpen?.({ id: "mindbody", view: "neuro" }); else setTab(t); };
+  // Today › Your day so far opens the Deep Timeline in place of the tab content (NOOP #575); any tab closes it.
+  const [deep, setDeep] = useState(false);
+  const pickTab = (t: FitnessTab) => { setDeep(false); if (t === "mind") onOpen?.({ id: "mindbody", view: "neuro" }); else setTab(t); };
   const go: HealthGo = (t, section) => {
+    setDeep(false);
     setTab(t);
     if (t === "training" && section) setTraining(section as TrainingSection);
     if (t === "body" && section) setBody(section as BodySection);
@@ -261,6 +265,16 @@ function FitnessReady({ health, headerFor, onOpen, initialTab }: { health: NoopH
   const section: HeadlineSection = tab === "body" ? body : tab === "insights" ? ins : tab === "training" ? training : null;
   const bodyData = useBodyHeadlineData(tab === "body" ? body : null);
   const tabHero = tabHeadline(tab, section, { day: todayDay, days, today: today ?? null, sleepMin, hrv, rhr, ...bodyData });
+
+  if (deep) {
+    return (
+      <div className="fitness" data-state={health.status} data-tab="deep-timeline">
+        {headerFor({ statement: "Deep Timeline", detail: "Every second of your day, zoomable." })}
+        <SegmentedControl label="Fitness section" size="small" value={tab} options={FITNESS_TABS} onChange={pickTab} />
+        <DeepTimeline onBack={() => setDeep(false)} />
+      </div>
+    );
+  }
 
   return (
     <div className="fitness" data-state={health.status} data-tab={tab}>
@@ -313,7 +327,7 @@ function FitnessReady({ health, headerFor, onOpen, initialTab }: { health: NoopH
         <SleepCard model={nightly ? null : sleepModel} pending={nightly ? pending : undefined} />
       </div>
 
-      <TodayRow go={go} />
+      <TodayRow go={go} onOpenDeep={() => setDeep(true)} />
       </>}
     </div>
   );

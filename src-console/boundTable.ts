@@ -415,6 +415,7 @@ export const BOUND_TABLE: Record<string, Row> = {
   whoop_export_last: () => bound.whoopExportLast(),
   noop_nap_add: (a) => bound.noopNapAdd(a.startTs as never, a.endTs as never),
   noop_workout_hr: (a) => bound.noopWorkoutHr(a.startTs as never, a.endTs as never),
+  noop_timeline_series: (a) => bound.noopTimelineSeries((a.day ?? null) as never, a.metric as never, (a.startTs ?? null) as never, (a.endTs ?? null) as never, (a.targetPoints ?? null) as never),
   noop_metric_catalog: () => bound.noopMetricCatalog(),
   noop_metric_any: (a) => bound.noopMetricAny(a.key as never, a.source as never, (a.days ?? null) as never),
   noop_save_csv: (a) => bound.noopSaveCsv(a.name as never, a.text as never),

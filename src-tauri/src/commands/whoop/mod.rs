@@ -13,6 +13,7 @@ pub mod protocol;
 pub mod score;
 pub mod store;
 pub mod sync;
+pub mod timeline;
 
 /// Import all NOOP history into Amara's own store (`<data>/health/whoop.sqlite`), then NOOP's non-secret
 /// settings and Lucid log. Click-only, behind the native approval dialog. The NOOP store is only read.

@@ -1,0 +1,14 @@
+/* Fitness › Deep Timeline. hx- classes only, existing tokens only, no ring. */
+.hx-deep { display: grid; gap: var(--space-4); }
+.hx-deep__bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+.hx-deep__day { min-width: 9ch; text-align: center; }
+.hx-deep__chart { display: grid; gap: var(--space-2); }
+.hx-deep__tools { flex-wrap: wrap; }
+.hx-deep__plot { position: relative; height: 220px; border-radius: var(--radius-sm); background: color-mix(in srgb, var(--label) 4%, transparent); cursor: grab; touch-action: none; overflow: hidden; }
+.hx-deep__plot:active { cursor: grabbing; }
+.hx-deep__plot:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.hx-deep__plot svg { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.hx-deep__line { fill: none; stroke-width: 1.6; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+.hx-deep__sleep { position: absolute; top: 0; bottom: 0; background: color-mix(in srgb, var(--data-sleep) 14%, transparent); pointer-events: none; }
+.hx-deep__workout { position: absolute; bottom: 0; height: 6px; border-radius: 2px; background: var(--copper); pointer-events: none; }
+.hx-deep__empty { position: absolute; inset: 0; display: grid; place-content: center; gap: var(--space-1); text-align: center; padding: 0 var(--space-5); }

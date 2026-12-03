@@ -264,6 +264,14 @@ describe("Tauri command registry", () => {
     expect(names).toContain("system_map_status");
   });
 
+  it("the Deep Timeline reader is registered (read-only: no write or delete name next to it)", async () => {
+    const { readFileSync } = await import("node:fs");
+    const lib = readFileSync(new URL("../src-tauri/src/lib.rs", import.meta.url), "utf8");
+    const names = registeredCommands(lib).map((c: { name: string }) => c.name);
+    expect(names).toContain("noop_timeline_series");
+    for (const name of names.filter((n: string) => n.startsWith("noop_timeline"))) expect(name).not.toMatch(/write|delete|set|add/);
+  });
+
   it("every frontend invoke/read names a registered command", async () => {
     const inv = (await inventory()) as Inventory;
     expect(inv.commands.length).toBeGreaterThan(100);

@@ -337,6 +337,7 @@ pub fn run() {
             commands::whoop::export::whoop_export_last,
             commands::whoop::pages::noop_nap_add,
             commands::whoop::pages::noop_workout_hr,
+            commands::whoop::timeline::noop_timeline_series,
             commands::whoop::pages::noop_metric_catalog,
             commands::whoop::pages::noop_metric_any,
             commands::whoop::pages::noop_save_csv,
