@@ -11,6 +11,22 @@ export type RawWindow = (typeof RAW_WINDOWS)[number]["value"];
 export const RAW_EMPTY = "No raw strap frames yet. Amara keeps them when it syncs the strap itself, and Import all history brings in any NOOP kept.";
 export const RAW_LIVE_NOTE = "Live 100 Hz motion capture talks to the strap, so it stays off while NOOP owns the strap.";
 
+/** Bounded motion recordings (NOOP's Raw Data Collector): the strap streams raw motion until the end, then stops. */
+export const MOTION_LENGTHS = [
+  { value: "30", label: "30 s" },
+  { value: "60", label: "1 min" },
+  { value: "300", label: "5 min" },
+] as const;
+export type MotionLength = (typeof MOTION_LENGTHS)[number]["value"];
+export const MOTION_NOTE = "Records the strap's raw motion stream for the length you pick, then stops by itself and keeps it here for export. Nothing records unless you start it.";
+
+/** "Recording · 412 frames · stops in 0:42" while a recording runs; null otherwise. */
+export function motionLine(s: { motionUntil: number | null; motionFrames: number } | null | undefined, nowS: number): string | null {
+  if (!s || s.motionUntil == null) return null;
+  const left = Math.max(0, Math.round(s.motionUntil - nowS));
+  return `Recording · ${s.motionFrames.toLocaleString("en-US")} frames · stops in ${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`;
+}
+
 const when = (ts: number | null | undefined) =>
   ts == null ? "—" : new Date(ts * 1000).toLocaleString("en-GB", { timeZone: "Asia/Tokyo", dateStyle: "medium", timeStyle: "short" }) + " JST";
 

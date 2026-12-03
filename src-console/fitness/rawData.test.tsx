@@ -6,7 +6,7 @@ vi.mock("@tauri-apps/api/core", () => ({ invoke: (...a: unknown[]) => invoke(...
 
 import type { RawExport, RawFrames_Serialize } from "../bindings.gen";
 import { RawDataCard } from "./RawDataCard";
-import { hasRaw, RAW_EMPTY, RAW_LIVE_NOTE, rawExportName, rawFigures, rawSavedMessage, sizeLabel } from "./rawDataModel";
+import { hasRaw, MOTION_NOTE, motionLine, RAW_EMPTY, RAW_LIVE_NOTE, rawExportName, rawFigures, rawSavedMessage, sizeLabel } from "./rawDataModel";
 // @ts-expect-error vite ?raw import (no ambient type in this project; same as helpCopy.test.tsx)
 import viewRaw from "../settings/HealthDataView.tsx?raw";
 
@@ -62,8 +62,8 @@ describe("Raw data collector card", () => {
     expect(screen.getByText(RAW_LIVE_NOTE)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /export csv/i })).toBeNull();
     expect(screen.queryByRole("button", { name: /record|capture|start/i })).toBeNull();
-    expect(invoke.mock.calls.map((c) => c[0])).toEqual(["noop_raw_frames"]);
-    expect(invoke.mock.calls[0][1]).toEqual({ minutes: null });
+    expect(invoke.mock.calls.map((c) => c[0]).filter((c) => c !== "whoop_sync_status")).toEqual(["noop_raw_frames"]);
+    expect(invoke.mock.calls.find((c) => c[0] === "noop_raw_frames")?.[1]).toEqual({ minutes: null });
   });
 
   it("exports only when asked, for the chosen bounded window, through the save dialog", async () => {
@@ -74,7 +74,7 @@ describe("Raw data collector card", () => {
     });
     render(<RawDataCard />);
     expect(await screen.findByText("Has raw frames")).toBeInTheDocument();
-    expect(invoke).toHaveBeenCalledTimes(1);
+    expect(invoke.mock.calls.filter((c) => c[0] === "noop_raw_frames")).toHaveLength(1);
     fireEvent.click(screen.getByRole("radio", { name: "1 hour" }));
     fireEvent.click(screen.getByRole("button", { name: /export csv/i }));
     expect(await screen.findByText("Saved to /Users/me/raw.csv · 2 batches, 1.6 MB of frames.")).toBeInTheDocument();
@@ -89,5 +89,31 @@ describe("Raw data collector card", () => {
     fireEvent.click(await screen.findByRole("button", { name: /export csv/i }));
     await waitFor(() => expect(screen.getByRole("status").textContent).toMatch(/\S/));
     expect(screen.getByRole("status").textContent).not.toMatch(/undefined|Error:|panicked/);
+  });
+
+  it("motion recording: hidden unless Amara is connected; bounded and started only by the button", async () => {
+    const st = { state: "live", amaraOwns: true, enabled: true, motionUntil: null as number | null, motionFrames: 0 };
+    invoke.mockImplementation((cmd: string) => {
+      if (cmd === "noop_raw_frames") return Promise.resolve(frames());
+      if (cmd === "whoop_sync_status") return Promise.resolve({ ...st });
+      if (cmd === "whoop_strap") { st.motionUntil = Date.now() / 1000 + 60; return Promise.resolve({ message: "Recording motion. It stops by itself at the end.", name: null, firmware: null, flags: [], flagsComplete: false, rawHex: null }); }
+      return Promise.resolve(null);
+    });
+    render(<RawDataCard />);
+    expect(await screen.findByText(MOTION_NOTE)).toBeInTheDocument();
+    expect(invoke.mock.calls.map((c) => c[0])).not.toContain("whoop_strap");
+    fireEvent.click(screen.getByRole("button", { name: "Record motion" }));
+    expect(await screen.findByText("Recording motion. It stops by itself at the end.")).toBeInTheDocument();
+    expect(invoke).toHaveBeenCalledWith("whoop_strap", { action: { kind: "recordMotion", seconds: 60 } }, undefined);
+    expect(await screen.findByRole("button", { name: "Stop now" })).toBeInTheDocument();
+  });
+});
+
+describe("motion recording line", () => {
+  it("counts frames and time left, and is empty when idle", () => {
+    expect(motionLine({ motionUntil: 1_000_042, motionFrames: 1234 }, 1_000_000)).toBe("Recording · 1,234 frames · stops in 0:42");
+    expect(motionLine({ motionUntil: 999_000, motionFrames: 0 }, 1_000_000)).toBe("Recording · 0 frames · stops in 0:00");
+    expect(motionLine({ motionUntil: null, motionFrames: 0 }, 1)).toBeNull();
+    expect(motionLine(null, 1)).toBeNull();
   });
 });
