@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import { Button, DataTag, Dialog, PageHero, StatusText, Toggle } from "../ui";
 import { valueOf } from "../lib/sampleAdapters";
 import { dateTime } from "../lib/format";
@@ -22,6 +22,9 @@ export function WhoopPanel({ adapter, data, embedded = false }: { adapter: Stand
   const w = valueOf(ww);
   const steps = valueOf(adapter.pairSteps());
   const locked = w?.owner === "legacy";
+  // Polish (Dec 3): greyed strap buttons say why, on hover and under the buttons.
+  const strapWhyId = useId();
+  const strapWhy = !w ? "Sync, buzz, re-pair and forget switch on once Amara's health sync reports the strap." : locked ? "Sync, buzz, re-pair and forget switch on after Amara takes over the strap." : undefined;
   const act = async (a: Parameters<StandaloneAdapter["whoopAction"]>[0], ok: string) => { const r = await adapter.whoopAction(a); setNote(r.state === "unwired" ? "That needs wiring. Nothing changed." : ok); bump((n) => n + 1); };
   // Live fallback: what the health snapshot already knows (battery, last update), until whoop_status exists.
   const snapBattery = data.noop.battery ? Math.round(data.noop.battery.percentage) : null;
@@ -53,11 +56,12 @@ export function WhoopPanel({ adapter, data, embedded = false }: { adapter: Stand
                   {!w ? <DataTag kind="wire" /> : locked ? <StatusText kind="wait">Handing over</StatusText> : w.connected ? <StatusText kind="ok">Connected</StatusText> : <StatusText kind="off">Not connected</StatusText>}</div>
                 <div className="pk-battery"><span className="pk-battery__body" role="img" aria-label={battery != null ? `Battery ${battery}%` : "Battery unknown"}><i style={{ width: `${battery ?? 0}%` }} /></span><span className="pk-big sa-big17">{battery != null ? `${battery}%` : "—"}</span><span className="pk-note">{w ? w.batteryNote : snapBattery != null ? "from the health store" : "no reading yet"}</span></div>
                 <div className="pk-actions">
-                  <Button size="small" variant="secondary" disabled={!w || locked} onClick={() => { void act("sync", "Syncing."); }}>Sync Now</Button>
-                  <Button size="small" variant="secondary" disabled={!w || locked} onClick={() => { void act("buzz", "Buzzed the strap."); }}>Buzz Strap</Button>
-                  <Button size="small" variant="secondary" disabled={!w || locked} onClick={() => setPairing(true)}>Re-pair…</Button>
-                  <Button size="small" variant="secondary" disabled={!w || locked} onClick={() => setNote("Forget asks first, and needs wiring.")}>Forget</Button>
+                  <Button size="small" variant="secondary" disabled={!w || locked} title={strapWhy} aria-describedby={strapWhy ? strapWhyId : undefined} onClick={() => { void act("sync", "Syncing."); }}>Sync Now</Button>
+                  <Button size="small" variant="secondary" disabled={!w || locked} title={strapWhy} aria-describedby={strapWhy ? strapWhyId : undefined} onClick={() => { void act("buzz", "Buzzed the strap."); }}>Buzz Strap</Button>
+                  <Button size="small" variant="secondary" disabled={!w || locked} title={strapWhy} aria-describedby={strapWhy ? strapWhyId : undefined} onClick={() => setPairing(true)}>Re-pair…</Button>
+                  <Button size="small" variant="secondary" disabled={!w || locked} title={strapWhy} aria-describedby={strapWhy ? strapWhyId : undefined} onClick={() => setNote("Forget asks first, and needs wiring.")}>Forget</Button>
                 </div>
+                {strapWhy && <p id={strapWhyId} className="pk-note">{strapWhy}</p>}
               </div>
             </div>
           </SaCard>
