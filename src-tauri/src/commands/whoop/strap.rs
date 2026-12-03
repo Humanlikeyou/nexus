@@ -233,6 +233,8 @@ pub enum StrapAction {
     /// Record raw motion for this many seconds (10–300), then stop and keep it for the Raw data collector.
     RecordMotion { seconds: u32 },
     StopMotion,
+    /// Test Centre strap tests: read-only questions plus about 10 s of live heart rate. Nothing is written.
+    SelfTest,
 }
 
 #[derive(Debug, Clone, Default, Serialize, specta::Type)]
@@ -245,6 +247,117 @@ pub struct StrapReply {
     pub flags_complete: bool,
     /// Body-location reply exactly as the strap sent it (hex), never interpreted.
     pub raw_hex: Option<String>,
+    /// Test Centre strap tests, one row per check.
+    pub checks: Vec<super::pages::CheckResult>,
+}
+
+// ── Test Centre strap tests (NOOP #58): what was learned, then plain rows ──
+
+/// How far the strap clock may sit from this Mac before the test flags it.
+const CLOCK_OK_S: i64 = 60;
+/// How long the test listens for live heart rate.
+const LIVE_LISTEN_MS: u64 = 10_000;
+
+#[derive(Debug, Clone, Default, PartialEq)]
+pub(crate) struct SelfTestFacts {
+    pub name_answered: bool,
+    pub name: Option<String>,
+    pub fw_answered: bool,
+    pub firmware: Option<String>,
+    pub clock_answered: bool,
+    pub clock: Option<i64>,
+    pub mac_now: i64,
+    pub battery: Option<f64>,
+    pub last_sync_at: Option<i64>,
+    pub hr_arrived: bool,
+    pub rr_beats: i64,
+}
+
+fn span(s: i64) -> String {
+    let s = s.abs();
+    if s < 120 { format!("{s} s") } else if s < 7200 { format!("{} min", s / 60) } else { format!("{} h", s / 3600) }
+}
+
+/// The checks, in order, from what the test learned. Pure, so every verdict is unit-tested.
+pub(crate) fn self_test_rows(f: &SelfTestFacts, now: i64) -> Vec<super::pages::CheckResult> {
+    use super::pages::CheckResult as C;
+    let answered = f.name_answered || f.fw_answered || f.clock_answered;
+    let id = match (&f.name, &f.firmware) {
+        (Some(n), Some(v)) => format!("{n} · firmware {v}"),
+        (Some(n), None) => format!("{n} · no firmware in the reply"),
+        (None, Some(v)) => format!("firmware {v} · no name in the reply"),
+        (None, None) => "no reply".into(),
+    };
+    let clock = match (f.clock_answered, f.clock) {
+        (true, Some(c)) if c >= 1_577_836_800 => {
+            let d = c - f.mac_now;
+            let words = if d.abs() <= 2 { "matches this Mac".to_string() } else if d > 0 { format!("{} ahead of this Mac", span(d)) } else { format!("{} behind this Mac", span(d)) };
+            (d.abs() <= CLOCK_OK_S, words)
+        }
+        (true, _) => (false, "the strap's clock isn't set (Amara sets it on every connect)".into()),
+        (false, _) => (false, "no reply".into()),
+    };
+    let sync = match f.last_sync_at {
+        Some(t) if now - t <= 86_400 => (true, format!("last history sync {} ago", span(now - t))),
+        Some(t) => (false, format!("last history sync {} ago", span(now - t))),
+        None => (false, "no history sync on this connection yet".into()),
+    };
+    vec![
+        C { name: "Strap answers commands".into(), ok: answered, detail: if answered { "yes".into() } else { "no reply in 8 seconds".into() } },
+        C { name: "Name and firmware".into(), ok: f.name.is_some() && f.firmware.is_some(), detail: id },
+        C { name: "Strap clock".into(), ok: clock.0, detail: clock.1 },
+        C { name: "Battery".into(), ok: f.battery.is_some(), detail: f.battery.map_or("not reported yet".into(), |b| format!("{}%", b.round())) },
+        C { name: "History sync".into(), ok: sync.0, detail: sync.1 },
+        C { name: "Live heart rate".into(), ok: f.hr_arrived, detail: if f.hr_arrived { "arriving".into() } else { "nothing in 10 seconds".into() } },
+        C {
+            name: "Beat-to-beat intervals".into(),
+            ok: f.rr_beats > 0,
+            detail: if f.rr_beats > 0 { format!("{} beats in about 10 seconds", f.rr_beats) } else { "heart rate only, no beat-to-beat intervals".into() },
+        },
+    ]
+}
+
+async fn self_test(tx: &mpsc::UnboundedSender<StrapReq>) -> StrapReply {
+    let mut f = SelfTestFacts { mac_now: now(), ..Default::default() };
+    if let Ok((_, b)) = ask(Cmd::GetAdvertisingNameHarvard, &[0]).await {
+        f.name_answered = true;
+        f.name = p::advertising_name(&b);
+    }
+    if let Ok((_, b)) = ask(Cmd::ReportVersionInfo, &[0]).await {
+        f.fw_answered = true;
+        f.firmware = p::firmware_version(&b);
+    }
+    let sent = now();
+    if let Ok((_, b)) = ask(Cmd::GetClock, &[0]).await {
+        f.clock_answered = true;
+        f.clock = p::strap_clock(&b);
+        f.mac_now = (sent + now()) / 2;
+    }
+    super::sync::note_identity(f.name.clone(), f.firmware.clone());
+    let before = super::sync::whoop_sync_status().await;
+    f.battery = before.battery_pct;
+    f.last_sync_at = before.last_sync_at;
+    // About 10 s of live heart rate, only if it isn't already on (then it is left exactly as it was).
+    let was_live = before.live_until.is_some();
+    if !was_live {
+        let _ = tx.send(StrapReq::LiveUntil(Some(now() + 15)));
+    }
+    let mut after = before.clone();
+    for _ in 0..(LIVE_LISTEN_MS / 500) {
+        tokio::time::sleep(std::time::Duration::from_millis(500)).await;
+        after = super::sync::whoop_sync_status().await;
+        if after.live_at.is_some() && after.live_at != before.live_at && after.live_rr_beats != before.live_rr_beats {
+            break;
+        }
+    }
+    if !was_live {
+        let _ = tx.send(StrapReq::LiveUntil(None));
+    }
+    f.hr_arrived = after.live_at.is_some() && after.live_at != before.live_at;
+    f.rr_beats = if after.live_rr_beats >= before.live_rr_beats { after.live_rr_beats - before.live_rr_beats } else { after.live_rr_beats };
+    let checks = self_test_rows(&f, now());
+    let passed = checks.iter().filter(|c| c.ok).count();
+    StrapReply { message: format!("{passed} of {} strap checks passed. Nothing on the strap was changed.", checks.len()), checks, ..Default::default() }
 }
 
 fn hex(b: &[u8]) -> String {
@@ -329,6 +442,7 @@ pub async fn whoop_strap(app: tauri::AppHandle, action: StrapAction) -> Result<S
             tx.send(StrapReq::MotionUntil(Some(until))).map_err(|_| NOT_CONNECTED.to_string())?;
             Ok(StrapReply { message: "Recording motion. It stops by itself at the end.".into(), ..Default::default() })
         }
+        StrapAction::SelfTest => Ok(self_test(&tx).await),
         StrapAction::StopMotion => {
             tx.send(StrapReq::MotionUntil(None)).map_err(|_| NOT_CONNECTED.to_string())?;
             Ok(StrapReply { message: "Recording stopped and kept.".into(), ..Default::default() })
@@ -420,6 +534,29 @@ mod tests {
         let w = futures::executor::block_on(walk_flags(scripted(vec![Ok((1, vec![1, 5, 0])), rec(1, "x"), Ok((1, vec![1, 2, 1, 0]))])));
         assert_eq!((w.names.len(), w.complete), (1, false));
         assert_eq!(futures::executor::block_on(walk_flags(scripted(vec![]))), FlagWalk::default());
+    }
+
+    #[test]
+    fn strap_test_rows_say_what_passed_in_plain_words() {
+        let now = 1_800_000_000;
+        let good = SelfTestFacts { name_answered: true, name: Some("WHOOP 4C0001".into()), fw_answered: true, firmware: Some("41.17.3.0".into()), clock_answered: true, clock: Some(now + 1), mac_now: now, battery: Some(81.6), last_sync_at: Some(now - 300), hr_arrived: true, rr_beats: 11 };
+        let rows = self_test_rows(&good, now);
+        assert!(rows.iter().all(|r| r.ok), "{rows:?}");
+        let d: Vec<&str> = rows.iter().map(|r| r.detail.as_str()).collect();
+        assert_eq!(d, vec!["yes", "WHOOP 4C0001 · firmware 41.17.3.0", "matches this Mac", "82%", "last history sync 5 min ago", "arriving", "11 beats in about 10 seconds"]);
+        assert_eq!(rows[0].name, "Strap answers commands");
+
+        let silent = self_test_rows(&SelfTestFacts { mac_now: now, ..Default::default() }, now);
+        assert!(silent.iter().all(|r| !r.ok));
+        assert_eq!(silent[0].detail, "no reply in 8 seconds");
+        assert_eq!(silent[6].detail, "heart rate only, no beat-to-beat intervals");
+
+        let drift = self_test_rows(&SelfTestFacts { clock_answered: true, clock: Some(now - 600), mac_now: now, ..good.clone() }, now);
+        assert_eq!((drift[2].ok, drift[2].detail.as_str()), (false, "10 min behind this Mac"));
+        let unset = self_test_rows(&SelfTestFacts { clock: Some(31_538_447), ..good.clone() }, now);
+        assert!(!unset[2].ok && unset[2].detail.contains("isn't set"));
+        let old = self_test_rows(&SelfTestFacts { last_sync_at: Some(now - 3 * 86_400), ..good }, now);
+        assert_eq!((old[4].ok, old[4].detail.as_str()), (false, "last history sync 72 h ago"));
     }
 
     #[test]

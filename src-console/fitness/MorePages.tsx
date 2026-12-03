@@ -12,6 +12,7 @@ import { rank, journalGroups, rankedSentence, type RankedEffect } from "./effect
 import { failureState, loadTrends, useLoad, type Load, type TrendsData } from "./noopData";
 import { loadJournal } from "./noopMore";
 import { PanelState } from "./PanelState";
+import { StrapTests } from "./StrapTests";
 import { learnedNote, learnedRows } from "./calibrationModel";
 import { CONFIDENCE_WORD, confidenceTone, latestCurrent, pointsWord, skinWord } from "./chargeReasons";
 import { editableSettings, jstDay, keyLabel, normalise, NOTIF_KEY, NOTIF_KINDS, NOTIF_RULES, notifPrefs, trendsCsv, type NotifPrefKey } from "./noopPagesModel";
@@ -295,6 +296,7 @@ export function TestCentreCard() {
     <Card title="Test Centre" accessory={<><Badge tone={rows.length ? (bad ? "warning" : "success") : "neutral"}>{rows.length ? (bad ? `${bad} to look at` : "All good") : "—"}</Badge><Button variant="secondary" size="small" icon={RefreshCw} onClick={retry}>Run again</Button></>}>
       {rows.length === 0 && <PanelState load={load} what="checks" emptyHint="No checks ran." onRetry={retry} />}
       {rows.length > 0 && <ul className="fx-list" aria-label="Checks">{rows.map((r) => <li key={r.name} className="fx-item"><div className="fx-item__head"><h3 className="fx-item__title"><FlaskConical aria-hidden="true" size={14} /> {r.name}</h3><span className="fx-item__when">{r.ok ? "OK" : "Check"} · {r.detail}</span></div></li>)}</ul>}
+      <StrapTests />
     </Card>
   );
 }

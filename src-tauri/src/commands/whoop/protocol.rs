@@ -119,6 +119,12 @@ pub fn firmware_version(body: &[u8]) -> Option<String> {
     Some(format!("{}.{}.{}.{}", v[0], v[1], v[2], v[3]))
 }
 
+/// The strap's own clock (unix seconds) in a GET_CLOCK (11) response payload: NOOP's PostHooks read a u32 at
+/// `pay[2]`, which is offset 0 of Amara's `body`.
+pub fn strap_clock(body: &[u8]) -> Option<i64> {
+    (body.len() >= 4).then(|| u32::from_le_bytes([body[0], body[1], body[2], body[3]]) as i64)
+}
+
 /// One SEND_NEXT_FF (118) record (NOOP `FeatureFlagProbe`): `[revision][index][validKey][key ASCII, NUL]`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum FlagRecord {
@@ -523,6 +529,12 @@ mod tests {
         assert_eq!(firmware_version(&body).as_deref(), Some("41.17.3.0"));
         assert_eq!(firmware_version(&body[..29]).as_deref(), Some("41.17.3.0"));
         assert_eq!(firmware_version(&body[..20]), None);
+    }
+
+    #[test]
+    fn strap_clock_reads_the_u32_at_the_payload_start() {
+        assert_eq!(strap_clock(&[0x00, 0xF1, 0x53, 0x65, 9, 9]), Some(1_700_000_000));
+        assert_eq!(strap_clock(&[1, 2, 3]), None);
     }
 
     #[test]

@@ -8761,7 +8761,9 @@ export type StrapAction =
 /**  Keep the live heart-rate and beat stream on for this many seconds (10–120); a screen renews it. */
 { kind: "liveStream"; seconds: number } | { kind: "stopLiveStream" } | 
 /**  Record raw motion for this many seconds (10–300), then stop and keep it for the Raw data collector. */
-{ kind: "recordMotion"; seconds: number } | { kind: "stopMotion" };
+{ kind: "recordMotion"; seconds: number } | { kind: "stopMotion" } | 
+/**  Test Centre strap tests: read-only questions plus about 10 s of live heart rate. Nothing is written. */
+{ kind: "selfTest" };
 
 export type StrapReply = StrapReply_Serialize | StrapReply_Deserialize;
 
@@ -8773,6 +8775,8 @@ export type StrapReply_Deserialize = {
 	flagsComplete: boolean,
 	/**  Body-location reply exactly as the strap sent it (hex), never interpreted. */
 	rawHex?: string | null,
+	/**  Test Centre strap tests, one row per check. */
+	checks: CheckResult[],
 };
 
 export type StrapReply_Serialize = {
@@ -8783,6 +8787,8 @@ export type StrapReply_Serialize = {
 	flagsComplete: boolean,
 	/**  Body-location reply exactly as the strap sent it (hex), never interpreted. */
 	rawHex: string | null,
+	/**  Test Centre strap tests, one row per check. */
+	checks: CheckResult[],
 };
 
 export type StrapWorn = StrapWorn_Serialize | StrapWorn_Deserialize;

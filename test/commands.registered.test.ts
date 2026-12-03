@@ -321,6 +321,10 @@ describe("Tauri command registry", () => {
     const proto = readFileSync(new URL("../src-tauri/src/commands/whoop/protocol.rs", import.meta.url), "utf8");
     const cmds = proto.slice(proto.indexOf("pub enum Cmd {"), proto.indexOf("}", proto.indexOf("pub enum Cmd {")));
     expect(cmds).not.toMatch(/= (29|32|119|120|128),/);
+    // Test Centre strap tests (NOOP #58) only ask and listen: no rename, buzz, motion recording or alarm.
+    const selfTest = strap.slice(strap.indexOf("async fn self_test("), strap.indexOf("// ── The command ──") > strap.indexOf("async fn self_test(") ? strap.indexOf("// ── The command ──") : strap.indexOf("#[tauri::command]"));
+    expect(selfTest.length).toBeGreaterThan(200);
+    expect(selfTest).not.toMatch(/SetAdvertisingName|RunHaptics|StartRawData|ToggleImuMode|MotionUntil|SetAlarm|SetClock/);
   });
 
   it("every frontend invoke/read names a registered command", async () => {
