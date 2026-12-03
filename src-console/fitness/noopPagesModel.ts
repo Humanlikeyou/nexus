@@ -105,21 +105,7 @@ export function labMarkers(rows: LabReading_Serialize[]): LabMarker[] {
 }
 export const markerLabel = (k: string) => k.replace(/[_-]+/g, " ").replace(/^\w/, (c) => c.toUpperCase());
 
-// ── Breathe (NOOP Breathe patterns) and interval timer ──
-export type BreathPattern = { id: string; label: string; phases: Array<{ name: "Breathe in" | "Hold" | "Breathe out"; sec: number }> };
-export const BREATH_PATTERNS: BreathPattern[] = [
-  { id: "box", label: "Box 4-4-4-4", phases: [{ name: "Breathe in", sec: 4 }, { name: "Hold", sec: 4 }, { name: "Breathe out", sec: 4 }, { name: "Hold", sec: 4 }] },
-  { id: "478", label: "Relax 4-7-8", phases: [{ name: "Breathe in", sec: 4 }, { name: "Hold", sec: 7 }, { name: "Breathe out", sec: 8 }] },
-  { id: "coherent", label: "Coherent 5-5", phases: [{ name: "Breathe in", sec: 5 }, { name: "Breathe out", sec: 5 }] },
-];
-/** Where a breathing session is after `elapsed` seconds: the phase, seconds left in it, and the round. */
-export function breathAt(p: BreathPattern, elapsed: number) {
-  const cycle = p.phases.reduce((a, x) => a + x.sec, 0);
-  const round = Math.floor(elapsed / cycle) + 1;
-  let t = elapsed % cycle;
-  for (const ph of p.phases) { if (t < ph.sec) return { phase: ph.name, left: Math.ceil(ph.sec - t), round }; t -= ph.sec; }
-  return { phase: p.phases[0].name, left: p.phases[0].sec, round };
-}
+// ── Interval timer (Round3 Breathe uses intervalAt) ──
 export type IntervalPlan = { workSec: number; restSec: number; rounds: number };
 /** Interval timer state after `elapsed` seconds: work/rest, seconds left, round, done. */
 export function intervalAt(p: IntervalPlan, elapsed: number) {

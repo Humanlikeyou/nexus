@@ -1,11 +1,11 @@
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const invoke = vi.fn();
 vi.mock("@tauri-apps/api/core", () => ({ invoke: (...a: unknown[]) => invoke(...a) }));
 
-import { BREATH_PATTERNS, breathAt, clockOf, illnessModel, inAppAlerts, intakeToday, intervalAt, labMarkers, monitorRows, sleepExtrasModel, stressBand, stressModel, stressSummary } from "./noopPagesModel";
-import { BreathePanel, DataPanel, HealthMonitorPanel, JournalLogCard, LabBookPanel, StressPanel, WorkoutForm } from "./NoopPages";
+import { clockOf, illnessModel, inAppAlerts, intakeToday, intervalAt, labMarkers, monitorRows, sleepExtrasModel, stressBand, stressModel, stressSummary } from "./noopPagesModel";
+import { HealthMonitorPanel, HealthNotificationsCard, ImportsCard, JournalLogCard, LabBookPanel, StrapControlsCard, StressPanel, WorkoutForm } from "./NoopPages";
 import { QuickLogCard } from "./HealthRound2";
 
 const STRESS = { ok: true, day: "2026-12-02", personal: false, hours: [{ hour: 9, level: 0.6, meanHr: 70 }, { hour: 14, level: 2.4, meanHr: 95 }, { hour: 15, level: null }], dayMean: 1.5, peak: { hour: 14, level: 2.4 }, sustainedHigh: false, highStressMinutes: 60, activityMaskedHours: 1, hrOnlyFallback: false };
@@ -43,11 +43,7 @@ describe("noop page models", () => {
     const t = intakeToday([{ ts: Date.parse("2026-12-02T01:00:00Z") / 1000, kind: "water", amount: 250 }, { ts: Date.parse("2026-12-01T15:30:00Z") / 1000, kind: "caffeine", amount: 80 }, { ts: Date.parse("2026-12-01T10:00:00Z") / 1000, kind: "water", amount: 999 }], now);
     expect(t).toEqual({ waterMl: 250, caffeineMg: 80, entries: 2 });
   });
-  it("breathe and interval timers step through phases", () => {
-    const box = BREATH_PATTERNS[0];
-    expect(breathAt(box, 0)).toEqual({ phase: "Breathe in", left: 4, round: 1 });
-    expect(breathAt(box, 9)).toEqual({ phase: "Breathe out", left: 3, round: 1 });
-    expect(breathAt(box, 16).round).toBe(2);
+  it("the interval timer steps through work, rest and done", () => {
     const p = { workSec: 40, restSec: 20, rounds: 2 };
     expect(intervalAt(p, 0)).toMatchObject({ phase: "Work", left: 40, round: 1 });
     expect(intervalAt(p, 45)).toMatchObject({ phase: "Rest", left: 15 });
@@ -107,16 +103,6 @@ describe("noop pages", () => {
     fireEvent.click(screen.getByRole("button", { name: "Log answer" }));
     await waitFor(() => expect(invoke).toHaveBeenCalledWith("noop_journal_log", expect.objectContaining({ question: "Alcohol", yes: true }), undefined));
   });
-  it("Breathe counts down when started", () => {
-    vi.useFakeTimers();
-    try {
-      render(<BreathePanel />);
-      expect(screen.getByText(/Ready when you are/)).toBeInTheDocument();
-      fireEvent.click(screen.getAllByRole("button", { name: "Start" })[0]);
-      act(() => { vi.advanceTimersByTime(5000); });
-      expect(screen.getByText(/Hold · 3/)).toBeInTheDocument();
-    } finally { vi.useRealTimers(); }
-  });
   it("Lab Book lists markers only (lifting sessions moved to Training › Sessions)", async () => {
     invoke.mockImplementation(route({ noop_lab_book: [{ id: "1", markerKey: "ferritin", category: "blood", day: "2026-11-01", value: 80, valueText: null, unit: "ng/mL", source: "manual", note: null }], noop_lift_log: [{ startTs: Date.parse("2026-11-20T00:00:00Z") / 1000, endTs: 0, sport: "strength", source: "hevy", notes: null, sets: 12, volumeKg: 5400 }] }));
     render(<LabBookPanel />);
@@ -125,9 +111,9 @@ describe("noop pages", () => {
     expect(screen.queryByText(/strength, 12 sets/)).toBeNull();
     expect(invoke).not.toHaveBeenCalledWith("noop_lift_log", undefined, undefined);
   });
-  it("Data & app keeps strap alarms off and imports on this Mac", async () => {
+  it("Health data cards keep strap alarms off and import on this Mac", async () => {
     invoke.mockImplementation(route({ whoop_stress: STRESS, whoop_illness: ILL, whoop_sync_status: { state: "off", enabled: false }, whoop_score_status: { available: true, running: false, last: null }, noop_import_file: { ok: true, message: "Imported 2 readings (1 markers)" } }));
-    render(<DataPanel />);
+    render(<><HealthNotificationsCard /><ImportsCard /><StrapControlsCard strapOn={false} /></>);
     expect(await screen.findByText("Illness watch: A few signals mildly up")).toBeInTheDocument();
     expect(screen.getByLabelText("Wake alarm (JST)")).toBeDisabled();
     fireEvent.click(screen.getByRole("button", { name: "Lab results CSV" }));

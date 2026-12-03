@@ -62,7 +62,6 @@
 /* NOOP pages (Stress, Health, Log, Breathe, Lab Book, Data) */
 .fx-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: var(--space-3); margin-bottom: var(--space-3); align-items: end; }
 .fx-form[aria-disabled="true"] { opacity: .6; }
-.fx-breath { display: flex; align-items: center; gap: var(--space-2); margin: var(--space-2) 0; font: var(--type-title-2, var(--type-headline)); font-variant-numeric: tabular-nums; }
 .fx-imports { display: grid; gap: var(--space-2); margin-top: var(--space-3); }
 /* A long import label wraps inside the card instead of running past its edge. */
 .fx-import { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); min-width: 0; }

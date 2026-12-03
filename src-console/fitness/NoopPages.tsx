@@ -1,4 +1,4 @@
-import { Bell, FileUp, Pause, Play, Plus, RotateCcw, Wind } from "lucide-react";
+import { Bell, FileUp, Plus } from "lucide-react";
 import { jstClock, useAlertExtra } from "./alertInputs";
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { commands as bound } from "../bindings.gen";
@@ -10,9 +10,8 @@ import { WhoopExportImport } from "./WhoopExportImport";
 import { failureState, useLoad, type Load } from "./noopData";
 import { PanelState } from "./PanelState";
 import { MonitorTiles } from "./HealthRound2";
-import { AutomationsCard, FusedCard } from "./ComparePanel";
-import { BackupCard, FusedDayCard, IntelligenceCard, NotifPrefs, SettingsCard, TestCentreCard, useNotifPrefs } from "./MorePages";
-import { BAND_WORD, BREATH_PATTERNS, breathAt, hourLabel, illnessModel, inAppAlerts, intervalAt, jstDay, labMarkers, markerLabel, monitorRows, stressModel, stressSummary, type IllnessView, type StressView } from "./noopPagesModel";
+import { NotifPrefs, useNotifPrefs } from "./MorePages";
+import { BAND_WORD, hourLabel, illnessModel, inAppAlerts, jstDay, labMarkers, markerLabel, monitorRows, stressModel, stressSummary, type IllnessView, type StressView } from "./noopPagesModel";
 
 const BAND_COLOR = { calm: "var(--data-zone-2)", some: "var(--data-zone-4)", high: "var(--data-zone-5)" } as const;
 
@@ -127,51 +126,6 @@ export function JournalLogCard() {
 }
 
 
-// ── Breathe and Intervals (NOOP › Body) ──
-function useTicker(running: boolean) {
-  const [sec, setSec] = useState(0);
-  useEffect(() => { if (!running) return; const id = setInterval(() => setSec((s) => s + 1), 1000); return () => clearInterval(id); }, [running]);
-  return [sec, () => setSec(0)] as const;
-}
-export function BreathePanel() {
-  const [pid, setPid] = useState("box");
-  const [on, setOn] = useState(false);
-  const [sec, reset] = useTicker(on);
-  const p = BREATH_PATTERNS.find((x) => x.id === pid)!;
-  const b = breathAt(p, sec);
-  const [plan, setPlan] = useState({ work: "40", rest: "20", rounds: "8" });
-  const [ion, setIon] = useState(false);
-  const [isec, ireset] = useTicker(ion);
-  const irun = ion && !intervalAt({ workSec: optNum(plan.work) ?? 40, restSec: optNum(plan.rest) ?? 20, rounds: optNum(plan.rounds) ?? 8 }, isec).done;
-  const ip = { workSec: optNum(plan.work) ?? 40, restSec: optNum(plan.rest) ?? 20, rounds: optNum(plan.rounds) ?? 8 };
-  const iv = intervalAt(ip, isec);
-  return (
-    <div className="fx" data-tab="breathe">
-      <Card title="Breathe" accessory={<Select label="Pattern" hideLabel options={BREATH_PATTERNS.map((x) => ({ value: x.id, label: x.label }))} value={pid} onChange={(e) => { setPid(e.target.value); reset(); }} />}>
-        <p className="fx-breath" aria-live="polite"><Wind aria-hidden="true" /> {on || sec > 0 ? `${b.phase} · ${b.left}` : "Ready when you are"}</p>
-        {(on || sec > 0) && <p className="fx-muted">Round {b.round} · {formatMinutes(sec / 60)}</p>}
-        <div className="fx-tabs">
-          <Button variant="primary" size="small" icon={on ? Pause : Play} onClick={() => setOn(!on)}>{on ? "Pause" : "Start"}</Button>
-          <Button variant="secondary" size="small" icon={RotateCcw} onClick={() => { setOn(false); reset(); }}>Reset</Button>
-        </div>
-      </Card>
-      <Card title="Interval timer">
-        <div className="fx-form">
-          <TextField label="Work (sec)" inputMode="numeric" value={plan.work} onChange={(e) => setPlan({ ...plan, work: e.target.value })} />
-          <TextField label="Rest (sec)" inputMode="numeric" value={plan.rest} onChange={(e) => setPlan({ ...plan, rest: e.target.value })} />
-          <TextField label="Rounds" inputMode="numeric" value={plan.rounds} onChange={(e) => setPlan({ ...plan, rounds: e.target.value })} />
-        </div>
-        <p className="fx-breath" aria-live="polite">{iv.done ? "Done. Nice work." : irun || isec > 0 ? `${iv.phase} · ${iv.left}` : "Set your rounds and press Start"}</p>
-        {(irun || isec > 0) && !iv.done && <p className="fx-muted">Round {iv.round} of {ip.rounds}</p>}
-        <div className="fx-tabs">
-          <Button variant="primary" size="small" icon={irun ? Pause : Play} disabled={iv.done} onClick={() => setIon(!ion)}>{irun ? "Pause" : "Start"}</Button>
-          <Button variant="secondary" size="small" icon={RotateCcw} onClick={() => { setIon(false); ireset(); }}>Reset</Button>
-        </div>
-      </Card>
-    </div>
-  );
-}
-
 // ── Lab Book and lift log (NOOP › Insights › Lab Book) ──
 export function ImportButton({ kind, label, onDone }: { kind: string; label: string; onDone?: () => void }) {
   const [msg, setMsg] = useState<string | null>(null);
@@ -265,25 +219,5 @@ export function LimitsCard() {
         <li>Coach, Mi Band and anything needing the internet are left out on purpose.</li>
       </ul>
     </Card>
-  );
-}
-
-// ── Data & App: Data Sources, Apple Health, Notifications, Alarms, Power saving, Limitations, Test Centre ──
-export function DataPanel() {
-  const strapOn = useStrapOn();
-  return (
-    <div className="fx" data-tab="data">
-      <HealthNotificationsCard />
-      <ImportsCard />
-      <StrapControlsCard strapOn={strapOn} />
-      <FusedCard />
-      <FusedDayCard />
-      <AutomationsCard strapOn={!!strapOn} />
-      <LimitsCard />
-      <TestCentreCard />
-      <IntelligenceCard />
-      <SettingsCard />
-      <BackupCard />
-    </div>
   );
 }
