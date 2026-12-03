@@ -92,6 +92,30 @@ describe("⌘K command palette", () => {
     expect(onAsk).toHaveBeenCalledWith("what is my HRV trend");
   });
 
+  it("modern pass (decision 0073): matches under Go to with page icons, Ask Amara in its own group, ⌘Return asks any time", () => {
+    const onAsk = vi.fn(); const onNavigate = vi.fn();
+    render(<CommandPalette open onClose={vi.fn()} onNavigate={onNavigate} onAsk={onAsk} />);
+    const input = screen.getByRole("combobox", { name: "Search or ask Amara" });
+    fireEvent.change(input, { target: { value: "fitness" } });
+    const groups = screen.getAllByRole("group");
+    expect(groups.map((g) => g.getAttribute("aria-labelledby") && document.getElementById(g.getAttribute("aria-labelledby")!)?.textContent)).toEqual(["Go to", "Ask Amara"]);
+    const options = screen.getAllByRole("option");
+    expect(options[options.length - 1]).toHaveTextContent("Ask Amara: “fitness”");
+    expect(options[0].querySelector(".palette__tile svg")).not.toBeNull();
+    fireEvent.keyDown(input, { key: "Enter", metaKey: true });
+    expect(onAsk).toHaveBeenCalledWith("fitness");
+    expect(onNavigate).not.toHaveBeenCalled();
+  });
+
+  it("empty: only Go to, no Ask row; ⌘Return does nothing", () => {
+    const onAsk = vi.fn();
+    render(<CommandPalette open onClose={vi.fn()} onNavigate={vi.fn()} onAsk={onAsk} />);
+    expect(screen.getAllByRole("group")).toHaveLength(1);
+    fireEvent.keyDown(screen.getByRole("combobox"), { key: "Enter", metaKey: true });
+    expect(onAsk).not.toHaveBeenCalled();
+    expect(paletteCommands().every((c) => c.icon)).toBe(true);
+  });
+
   it("has no action buttons (content-only Dialog)", () => {
     render(<CommandPalette open onClose={vi.fn()} onNavigate={vi.fn()} onAsk={vi.fn()} />);
     expect(screen.queryByRole("button")).toBeNull();

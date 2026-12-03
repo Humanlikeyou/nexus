@@ -1,10 +1,13 @@
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
-import { MessageCircle } from "lucide-react";
+import { Search, type LucideIcon } from "lucide-react";
 import { HOST_VIEWS, SYSTEMS, TODAY_LABEL, TODAY_ROUTE, type Route } from "../app/routes";
+import { TakeEmber } from "../amaraTake/AmaraTakeCard";
 import { Dialog } from "../ui";
 import "./CommandPalette.css";
 
-export type PaletteCommand = { id: string; label: string; hint?: string; route?: Route; run?: () => void; keywords?: string };
+export type PaletteCommand = { id: string; label: string; hint?: string; route?: Route; run?: () => void; keywords?: string; icon?: LucideIcon };
+
+const iconFor = (id: string): LucideIcon | undefined => SYSTEMS.find((s) => s.id === id)?.icon;
 
 /** design-1111v: old names still find the renamed pages (typing "revenue" finds Finances). */
 const OLD_NAMES: Record<string, string> = {
@@ -14,10 +17,10 @@ const OLD_NAMES: Record<string, string> = {
 
 /** Navigation commands: the 7 sections (⌘1–7) and their sub-views / anchors. */
 export function paletteCommands(extra: PaletteCommand[] = []): PaletteCommand[] {
-  const sections = SYSTEMS.map((s, i) => ({ id: s.id, label: s.label, hint: `⌘${i + 1}`, route: { id: s.id, view: "main" }, keywords: OLD_NAMES[s.id] }));
+  const sections = SYSTEMS.map((s, i) => ({ id: s.id, label: s.label, hint: `⌘${i + 1}`, route: { id: s.id, view: "main" }, keywords: OLD_NAMES[s.id], icon: s.icon }));
   const subs: PaletteCommand[] = [];
   for (const s of SYSTEMS) {
-    for (const v of HOST_VIEWS[s.id] ?? []) if (v.view !== "main") subs.push({ id: `${s.id}:${v.view}`, label: `${s.label} › ${v.label}`, route: { id: s.id, view: v.view }, keywords: OLD_NAMES[`${s.id}:${v.view}`] });
+    for (const v of HOST_VIEWS[s.id] ?? []) if (v.view !== "main") subs.push({ id: `${s.id}:${v.view}`, label: `${s.label} › ${v.label}`, route: { id: s.id, view: v.view }, keywords: OLD_NAMES[`${s.id}:${v.view}`], icon: s.icon });
   }
   subs.push(
     { id: "terrance:today", label: `Home › ${TODAY_LABEL}`, route: TODAY_ROUTE },
@@ -29,7 +32,7 @@ export function paletteCommands(extra: PaletteCommand[] = []): PaletteCommand[] 
     { id: "settings:about", label: "About Amara OS", route: { id: "settings", view: "about" } },
     { id: "settings:updates", label: "Settings › General › Updates", route: { id: "settings", view: "updates" } },
   );
-  return [...sections, ...subs, ...extra];
+  return [...sections, ...subs.map((c) => ({ ...c, icon: c.icon ?? iconFor(c.route?.id ?? "") })), ...extra];
 }
 
 export function filterCommands(commands: PaletteCommand[], query: string): PaletteCommand[] {
@@ -51,7 +54,17 @@ type Props = {
   extra?: PaletteCommand[];
 };
 
-/** ⌘K command palette on ui/Dialog (Decision 15). Esc closes; ↑/↓ + Return; never offers destructive actions. */
+/** The rows in screen order: "Go to" matches, then "Ask Amara" once something is typed. */
+export function paletteRows(matches: PaletteCommand[], text: string, onAsk: (text: string) => void): { goTo: PaletteCommand[]; ask: PaletteCommand | null } {
+  return { goTo: matches, ask: text ? { id: "ask", label: `Ask Amara: “${text}”`, hint: "⌘↩", run: () => onAsk(text) } : null };
+}
+
+/**
+ * ⌘K command bar on ui/Dialog (Decision 15; modern pass, Taisun's "go ahead" on mock-up 4, decision 0073).
+ * Search icon, one icon per page, results under "Go to", and "Ask Amara" as its own copper row with Amara's mark.
+ * ↑/↓ + Return opens the highlighted row (a match first, so habits keep working); ⌘Return asks Amara any time;
+ * Esc closes. Never offers destructive actions.
+ */
 export function CommandPalette({ open, onClose, onNavigate, onAsk, extra }: Props) {
   const [query, setQuery] = useState("");
   const [index, setIndex] = useState(0);
@@ -60,7 +73,8 @@ export function CommandPalette({ open, onClose, onNavigate, onAsk, extra }: Prop
   const all = useMemo(() => paletteCommands(extra), [extra]);
   const matches = filterCommands(all, query);
   const text = query.trim();
-  const rows: PaletteCommand[] = text ? [...matches, { id: "ask", label: `Ask Amara: “${text}”`, run: () => onAsk(text) }] : matches;
+  const { goTo, ask } = paletteRows(matches, text, onAsk);
+  const rows: PaletteCommand[] = ask ? [...goTo, ask] : goTo;
   const active = Math.min(index, rows.length - 1);
 
   useEffect(() => { if (open) input.current?.focus(); }, [open]);
@@ -75,27 +89,37 @@ export function CommandPalette({ open, onClose, onNavigate, onAsk, extra }: Prop
   const onKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "ArrowDown") { e.preventDefault(); setIndex((i) => Math.min(rows.length - 1, i + 1)); }
     else if (e.key === "ArrowUp") { e.preventDefault(); setIndex((i) => Math.max(0, i - 1)); }
+    else if (e.key === "Enter" && e.metaKey) { e.preventDefault(); if (ask) choose(ask); }
     else if (e.key === "Enter") { e.preventDefault(); choose(rows[active]); }
+  };
+  const row = (cmd: PaletteCommand, i: number) => {
+    const Icon = cmd.icon;
+    return (
+      // Options are picked with the combobox keys (↑/↓, Return) or a click.
+      // eslint-disable-next-line jsx-a11y/click-events-have-key-events
+      <div key={cmd.id} id={`${listId}-${cmd.id}`} role="option" tabIndex={-1} aria-selected={i === active} className={cmd.id === "ask" ? "palette__row palette__row--ask" : "palette__row"} data-active={i === active || undefined}
+        onMouseEnter={() => setIndex(i)} onClick={() => choose(cmd)}>
+        {cmd.id === "ask" ? <TakeEmber small /> : <span className="palette__tile" aria-hidden="true">{Icon && <Icon className="palette__icon" />}</span>}
+        <span className="palette__label">{cmd.label}</span>
+        {cmd.hint && <kbd className="keycap">{cmd.hint}</kbd>}
+      </div>
+    );
   };
 
   return (
     <Dialog open={open} title="Command palette" hideTitle onCancel={close} className="palette">
-      <input ref={input} className="palette__input" type="text" role="combobox" aria-expanded="true" aria-controls={listId} aria-autocomplete="list"
-        aria-label="Search or ask Amara" aria-activedescendant={rows[active] ? `${listId}-${rows[active].id}` : undefined}
-        placeholder="Search or ask Amara…" value={query} onChange={(e) => { setQuery(e.target.value); setIndex(0); }} onKeyDown={onKeyDown} />
-      <ul id={listId} role="listbox" aria-label="Commands" className="palette__list">
-        {rows.map((cmd, i) => (
-          // Options are picked with the combobox keys (↑/↓, Return) or a click.
-          // eslint-disable-next-line jsx-a11y/click-events-have-key-events
-          <li key={cmd.id} id={`${listId}-${cmd.id}`} role="option" aria-selected={i === active} className="palette__row" data-active={i === active || undefined}
-            onMouseEnter={() => setIndex(i)} onClick={() => choose(cmd)}>
-            {cmd.id === "ask" && <MessageCircle className="palette__icon" aria-hidden="true" />}
-            <span className="palette__label">{cmd.label}</span>
-            {cmd.hint && <kbd className="keycap">{cmd.hint}</kbd>}
-          </li>
-        ))}
-      </ul>
-      <p className="palette__footer"><kbd className="keycap">↑</kbd><kbd className="keycap">↓</kbd> to move · <kbd className="keycap">↩</kbd> to open · <kbd className="keycap">esc</kbd> to close</p>
+      <div className="palette__search">
+        <Search className="palette__search-icon" aria-hidden="true" />
+        <input ref={input} className="palette__input" type="text" role="combobox" aria-expanded="true" aria-controls={listId} aria-autocomplete="list"
+          aria-label="Search or ask Amara" aria-activedescendant={rows[active] ? `${listId}-${rows[active].id}` : undefined}
+          placeholder="Search or ask Amara…" value={query} onChange={(e) => { setQuery(e.target.value); setIndex(0); }} onKeyDown={onKeyDown} />
+        <kbd className="keycap">esc</kbd>
+      </div>
+      <div id={listId} role="listbox" aria-label="Commands" className="palette__list">
+        {goTo.length > 0 && <div role="group" aria-labelledby={`${listId}-go`}><div id={`${listId}-go`} className="palette__group" role="presentation">Go to</div>{goTo.map((cmd, i) => row(cmd, i))}</div>}
+        {ask && <div role="group" aria-labelledby={`${listId}-ask`}><div id={`${listId}-ask`} className="palette__group" role="presentation">Ask Amara</div>{row(ask, goTo.length)}</div>}
+      </div>
+      <p className="palette__footer"><kbd className="keycap">↑</kbd><kbd className="keycap">↓</kbd> to move · <kbd className="keycap">↩</kbd> to open · <kbd className="keycap">⌘↩</kbd> to ask Amara · <kbd className="keycap">esc</kbd> to close</p>
     </Dialog>
   );
 }
