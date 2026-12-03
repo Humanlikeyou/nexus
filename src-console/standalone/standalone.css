@@ -119,7 +119,7 @@
 .sa-section__title { margin: 0; font-size: 13px; line-height: 1.3; color: var(--copper-text); letter-spacing: .02em; font-weight: 500; }
 .sa-section__statement { margin: 0; font-size: 21px; line-height: 1.25; color: var(--label); }
 .sa-section__detail { margin: 0; font-size: 13px; color: var(--label-secondary); }
-.sa-legacy { display: grid; gap: 8px; }
+.sa-backup-more { display: grid; gap: 8px; min-width: 0; }
 .sidebar-status__link { font: inherit; background: none; border: 0; padding: 0; color: inherit; text-align: left; cursor: pointer; border-radius: 5px; }
 .sidebar-status__link:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 3px; }
 .pk-fr__win { max-height: calc(100vh - 34px); }

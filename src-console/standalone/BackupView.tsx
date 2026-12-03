@@ -90,21 +90,26 @@ export function BackupView({ adapter }: { adapter: StandaloneAdapter }) {
     <div className="pk-host sa-page">
       <PageHero title="Backup" statement={run ? `Backing up… ${run.pct}%` : b?.last ? `Backed up at ${b.last.at.replace(/^.*, /, "")}` : "Backups"}
         detail={run ? `${run.done} of ${run.total} · ${run.left} · Amara keeps working` : b?.last ? `Every night at ${at12(s.at)} · ${s.keep} kept · ${b.last.size} · ${checkWord(b.last)}` : <>Every night at {at12(s.at)} to {s.dir}, {s.keep} kept, plus one before every update <DataTag kind="wire" /></>} />
-      {run && <div className="pk-ok"><strong>Backing up</strong><span className="sa-grow"><Bar pct={run.pct} label="Backup progress" /></span><span>{run.phase}</span><Button size="small" variant="secondary" onClick={() => setNote("Stop isn't available yet.")}>Stop</Button></div>}
+      {run && <div className="pk-ok"><strong>Backing up</strong><span className="sa-grow"><Bar pct={run.pct} label="Backup progress" /></span><span>{run.phase}</span><Button size="small" variant="secondary" disabled disabledReason="Stopping a backup part-way isn't available yet. It finishes by itself.">Stop</Button></div>}
+      <p className="pk-note sa-backup-intro">Three kinds of backup live here: nightly and on-demand backups in your backup folder, a single backup file you save or restore anywhere, and a copy of your health store.</p>
       <div className="pk-g2">
         <div className="pk-stack">
-          <SaCard title="Back up and restore" w={bw}>
+          <SaCard title="Backup folder" w={bw}>
             <div className="pk-actions sa-actions-pad">
-              <Button size="small" variant="primary" disabled={!!run || !b} onClick={() => { void adapter.backupNow().then((r) => say(r, "Backup finished.")); }}>Back Up Now</Button>
-              <Button size="small" variant="secondary" disabled={!b || restoreBusy} onClick={() => setRestoring(true)}>Restore from a Backup…</Button>
+              <Button size="small" variant="primary" disabled={!!run || !b} disabledReason={run ? "A backup is already running." : "Backup settings can't be read yet, so this is off."} onClick={() => { void adapter.backupNow().then((r) => say(r, "Backup finished.")); }}>Back Up Now</Button>
+              <Button size="small" variant="secondary" disabled={!b || restoreBusy} disabledReason={restoreBusy ? "A restore is already running." : "Backup settings can't be read yet, so this is off."} onClick={() => setRestoring(true)}>Restore from a Backup…</Button>
             </div>
             {b?.last ? <Row title="Last backup" sub={`${b.last.at} · ${b.last.size} · ${checkWord(b.last)}`}><StatusText kind={b.last.checksumOk === false ? "fail" : "ok"}>{b.last.checksumOk === false ? "Check failed" : "Done"}</StatusText></Row>
               : bw.state === "live" ? <Row title="Last backup" sub="No backup yet in the backup folder"><StatusText kind="off">None</StatusText></Row>
               : <Row title="Last backup" sub="Shows here once Amara can read your backup folder"><DataTag kind="wire" /></Row>}
-            <Row title={`Every night at ${at12(s.at)}`} sub={`Skipped on battery under ${s.skipOnBatteryBelow}%`}><Toggle aria-label="Nightly backup" checked={s.nightly} disabled={!b} onCheckedChange={(v) => { void adapter.setBackupSettings({ nightly: v }).then((r) => say(r, v ? "Nightly backup on." : "Nightly backup off.")); }} /></Row>
-            <Row title="Where" sub={`${s.dir} · keeps the last ${s.keep}`}><Button size="small" variant="secondary" disabled={!b} onClick={changeDir}>Change…</Button></Row>
+            <Row title={`Every night at ${at12(s.at)}`} sub={`Skipped on battery under ${s.skipOnBatteryBelow}%`}><Toggle aria-label="Nightly backup" checked={s.nightly} disabled={!b} disabledReason="Backup settings can't be read yet, so this is off." onCheckedChange={(v) => { void adapter.setBackupSettings({ nightly: v }).then((r) => say(r, v ? "Nightly backup on." : "Nightly backup off.")); }} /></Row>
+            <Row title="Where" sub={`${s.dir} · keeps the last ${s.keep}`}><Button size="small" variant="secondary" disabled={!b} disabledReason="Backup settings can't be read yet, so this is off." onClick={changeDir}>Change…</Button></Row>
             <Row title="Before each update" sub="A backup runs first, so an update can be undone"><StatusText kind={s.beforeUpdate ? "ok" : "off"}>{s.beforeUpdate ? "On" : "Off"}</StatusText></Row>
           </SaCard>
+          <section className="sa-backup-more" aria-label="Back up to a file">
+            <BackupSection />
+          </section>
+          <div className="fx sa-backup-more" aria-label="Health store backup"><BackupCard /></div>
           <SaCard title="What's in a backup">
             <div className="pk-chips sa-chips-pad">{BACKUP_CONTENTS.map((c) => <span key={c} className="pk-chip" data-on>{c}</span>)}</div>
             <p className="pk-note">One file, readable only by you on this Mac (0600). Paths are stored relative to Amara&apos;s folder, so it restores on any Mac.</p>
@@ -137,7 +142,6 @@ export function BackupView({ adapter }: { adapter: StandaloneAdapter }) {
         </div>
       </div>
       {note && <p className="pk-note" role="status">{note}</p>}
-      <section className="sa-legacy" aria-label="Back up to a file now"><BackupSection /></section>
       {restored && (
         <div className="backup-restore__result" role="status">
           <p>Restored from the backup of {restored.label}. Restart Amara OS to load the restored data.</p>
@@ -161,8 +165,6 @@ export function BackupView({ adapter }: { adapter: StandaloneAdapter }) {
         <div className="pk-sheet__actions"><Button size="small" variant="secondary" onClick={closeRestore}>Cancel</Button><Button size="small" variant="destructive" disabled={!ready || !ready.checksumOk} onClick={runRestore}>Save Today, Then Restore</Button></div>
       </Dialog>
       <KeyFileSheet open={keySheet} adapter={adapter} onClose={(m) => { setKeySheet(false); if (m) setNote(m); bump((n) => n + 1); }} />
-      {/* design-1202 round 4 (Taisun's pick 4a): the health store's own backups moved here from Settings › Health data. */}
-      <div className="fx sa-health-backup"><BackupCard /></div>
     </div>
   );
 }
