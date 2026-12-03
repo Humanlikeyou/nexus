@@ -20,6 +20,7 @@ import { standaloneAdapter, type StandaloneAdapter } from "../standalone/adapter
 import { ServicesView } from "../standalone/ServicesView";
 import { NotificationsView } from "../standalone/NotificationsView";
 import { TelegramCheckins } from "../settings/TelegramCheckins";
+import { TelegramTodoReminders } from "../settings/TelegramTodoReminders";
 import { BackupView } from "../standalone/BackupView";
 import { UpdatesSection } from "../standalone/UpdatesSection";
 import { VoiceField } from "./VoiceScreen";
@@ -118,6 +119,7 @@ function GeneralTab({ data, theme, setTheme, reduceMotion, setReduceMotion, onRe
       <StartupGroup onRunSetup={onRunSetup} />
 
       <TelegramCheckins />
+      <TelegramTodoReminders />
 
       <More label="Connections and diagnostics" id="settings-more">
       <InsetGroup title="General">
