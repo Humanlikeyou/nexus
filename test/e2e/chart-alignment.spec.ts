@@ -20,6 +20,8 @@ async function openOverview(page: Page, theme: "light" | "dark") {
   await navButton(page, "Mind–Body").click();
   const field = activeField(page, "Mind–Body");
   await field.locator(".mb-band .mb-tile").first().waitFor();
+  // Mock-up 12 (decision 0079 amendment): each card's detailed 0045 chart opens under "Show detailed chart".
+  for (const summary of await field.locator(".mb-more > summary").all()) await summary.click();
   await field.locator(".mind-body__chart").first().waitFor();
   await routeSettled(page);
   return field;
@@ -29,17 +31,21 @@ for (const size of SIZES) {
   test.describe(`${size.width}x${size.height}`, () => {
     test.beforeEach(async ({ page }) => { await page.setViewportSize(size); });
 
-    // Round 3 mock-up 12 (decision 0079): the charts sit in cards on a two-column grid (Sleep and Training load left,
-    // Trends right; Also that day | Week and month; Focus drivers | Session body context; one column when narrow).
+    // Round 3 mock-up 12 (decision 0079): the cards sit on a 12-column grid (Sleep | Trends, Training load | Week and
+    // month, Also that day | Focus drivers; one column when narrow), each with its detailed chart opened under it.
     // Cards in one column share both edges, and every row head and plot stays inside its own card.
     test("Mind–Body: cards share their column's edges and every plot stays inside its card", async ({ page, theme }) => {
       await openOverview(page, theme);
       const card = async (area: string) => (await boxes(page, `.mb-card[data-area="${area}"]`))[0];
-      const left = (await Promise.all(["sleep", "load", "also", "drivers"].map(card))).filter(Boolean);
-      const right = (await Promise.all(["trends", "compare", "context"].map(card))).filter(Boolean);
-      expect(left.length).toBeGreaterThanOrEqual(3);
+      // Sleep | Trends and Training load | Week and month share both column edges; Also that day | Focus drivers split 6/6.
+      const left = (await Promise.all(["sleep", "load"].map(card))).filter(Boolean);
+      const right = (await Promise.all(["trends", "compare"].map(card))).filter(Boolean);
+      expect(left).toHaveLength(2);
       sameEdges(left, left[0], "left column");
       sameEdges(right, right[0], "right column");
+      const also = await card("also"), drivers = await card("drivers");
+      expect(Math.abs(also.left - left[0].left), "also left").toBeLessThanOrEqual(TOLERANCE);
+      expect(Math.abs(drivers.right - right[0].right), "drivers right").toBeLessThanOrEqual(TOLERANCE);
       for (const area of ["sleep", "trends", "load", "drivers"]) {
         const c = await card(area);
         for (const head of await boxes(page, `.mb-card[data-area="${area}"] .mb-row__head`)) expect(head.left - c.inner, `${area} row head`).toBeGreaterThanOrEqual(-TOLERANCE);

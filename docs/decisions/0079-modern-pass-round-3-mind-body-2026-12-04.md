@@ -13,3 +13,12 @@
 **Differences from the mock-up, on purpose:** big numbers use the type-scale sizes (34 px stats, the 40 px headline size for Recovery), not 89/44 px; the Trends card keeps the approved full charts (mock-up 12 drew sparklines but said the 0045 charts stay); Training load keeps its 3D chart and dial.
 
 **Tests updated on purpose (design changed):** mind-body.spec data state (cards and band, no "driving today" list), chart-alignment Mind–Body (cards share their column's edges, plots stay inside their card), navigation edge (Mind–Body tabs share their own edge), polish-1203 headline size (the r3 title).
+
+## Amendment: "Mock-up exactly" (Taisun, 2026-12-04, ~16:00)
+
+**Taisun's words:** "I can see from just a quick glance the overview page is not exactly like mockup. Fix it please." Asked how, since mock-up 12 draws the 0045 charts (decision 0077) as compact cards, he picked **"Mock-up exactly (Recommended)": each card looks exactly like mock-up 12; the detailed chart sits inside the card behind a "Show detailed chart" link, so nothing is lost.**
+
+- Card faces as in mock-up 12, from real data (`MindBodyCards.tsx`): Sleep (last night's total + change from usual, one lane per stage with the totals, key; NOOP stores no stage timing so lanes are totals, not a timeline), Trends (HRV, Sleep, Recovery, Resting HR: 30 days over the usual band + Up/Down/Usual), Training load (28 daily strain bars, last week brightest, peak copper; this week ÷ last four on an Easy/Building/Too much bar), Week and month (four tiles against the window before), Also that day (rows), Focus drivers (Pearson r per driver over matched sessions, or "n = …" while collecting).
+- Grid as in mock-up 12: Sleep | Trends, Training load | Week and month, Also that day | Focus drivers.
+- Under each card, "Show detailed chart" opens the unchanged 0045 drawing (SleepNightGfx and nightly sleep, the BaselineCharts, LoadGfx with its dial, the full Week and month table; Focus drivers also holds the scatter plot and Session body context). The range control moved into the detailed charts. Once a card is open, only that card grows.
+- Header line: "{level} readiness · {sentence} · Reading for {day}". Readiness tiles: Recovery chip says Above/Below usual; stat chips "+9 ms" / "Usual"; "Respiratory rate"; usual ranges without units. The "Open Fitness ›" link and the driver sentence are gone from the face (Fitness is the next tab).

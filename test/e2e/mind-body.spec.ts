@@ -17,14 +17,17 @@ test.describe("Mind–Body", () => {
     await expect(f.getByRole("heading", { level: 1 })).toHaveText("Mind–Body");
     await openMore(page);
     // Round 3 mock-up 12 (decision 0079): the 0045 charts are back as cards (decision 0077), under the readiness band.
-    for (const name of ["Readiness", "Sleep", "Trends against your usual", "Training load", "Week and month", "Focus drivers", "Session body context"]) await expect(f.getByRole("heading", { level: 2, name, exact: true })).toBeVisible();
+    for (const name of ["Readiness", "Sleep", "Trends against your usual", "Training load", "Week and month", "Also that day", "Focus drivers"]) await expect(f.getByRole("heading", { level: 2, name, exact: true })).toBeVisible();
+    // Each card's detailed 0045 chart is one click away (decision 0079 amendment, "Mock-up exactly").
+    await expect(f.locator(".mb-more > summary")).toHaveCount(5);
+    for (const summary of await f.locator(".mb-more > summary").all()) await summary.click();
+    await expect(f.getByRole("heading", { level: 3, name: "Session body context" })).toBeVisible();
     await expect(f.getByLabel(/^Readiness: (High|Moderate|Low)$/)).toBeVisible();
     await expect(f.getByLabel(/^Recovery \d+%$/)).toBeVisible();
     const band = f.locator(".mb-band");
-    for (const stat of ["HRV", "Resting heart rate", "Breathing"]) await expect(band.getByText(stat, { exact: true })).toBeVisible();
+    for (const stat of ["HRV", "Resting heart rate", "Respiratory rate"]) await expect(band.getByText(stat, { exact: true })).toBeVisible();
     await expect(f.locator(".mb-take").getByRole("region", { name: "Amara's take" })).toBeVisible();
     await expect(f.locator(".r3-hero")).toContainText("Mind–Body · Overview");
-    await expect(f.getByRole("button", { name: /Open Fitness/ })).toBeVisible();
     await expect(f.getByText("Collecting data: 1/15 sessions")).toBeVisible();
     await expect(f.getByText("n = 1 matched sessions")).toBeVisible();
     await expect(f.getByText("Correlation, not causation.")).toBeVisible();
