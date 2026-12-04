@@ -144,13 +144,14 @@ button.nx-recent__row:hover { background: color-mix(in srgb, var(--label) 6%, tr
 .nx-recent__v { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
 
 /* Tabs beside the headline on a wide window, as on Overview. */
-:root main.command-surface > .active-field:has(> .neuro > .r3-hero) > .subview-bar[data-host="mindbody"] .ui-segmented { gap: 3px; padding: 3px; border: 1px solid color-mix(in srgb, var(--label) 6%, transparent); border-radius: 13px; background: color-mix(in srgb, var(--label) 6%, transparent); }
-:root main.command-surface > .active-field:has(> .neuro > .r3-hero) > .subview-bar[data-host="mindbody"] .ui-segmented__segment { min-height: 34px; padding: 0 var(--space-3); border-radius: 10px; font-size: var(--text-headline); }
-:root main.command-surface > .active-field:has(> .neuro > .r3-hero) > .subview-bar[data-host="mindbody"] .ui-segmented__segment[data-checked] { background: color-mix(in srgb, var(--label) 12%, transparent); color: var(--label); font-weight: 600; }
-:root main.command-surface > .active-field:has(> .neuro > .r3-hero) > .subview-bar[data-host="mindbody"] .ui-segmented__indicator { display: none; }
+:root main.command-surface > .active-field:has(> .neuro .r3-hero) > .subview-bar[data-host="mindbody"] .ui-segmented { gap: 3px; padding: 3px; border: 1px solid color-mix(in srgb, var(--label) 6%, transparent); border-radius: 13px; background: color-mix(in srgb, var(--label) 6%, transparent); }
+:root main.command-surface > .active-field:has(> .neuro .r3-hero) > .subview-bar[data-host="mindbody"] .ui-segmented__segment { min-height: 34px; padding: 0 var(--space-3); border-radius: 10px; font-size: var(--text-headline); }
+:root main.command-surface > .active-field:has(> .neuro .r3-hero) > .subview-bar[data-host="mindbody"] .ui-segmented__segment[data-checked] { background: color-mix(in srgb, var(--label) 12%, transparent); color: var(--label); font-weight: 600; }
+:root main.command-surface > .active-field:has(> .neuro .r3-hero) > .subview-bar[data-host="mindbody"] .ui-segmented__indicator { display: none; }
 @media (min-width: 1600px) {
-  :root main.command-surface > .active-field:has(> .neuro > .r3-hero) > .subview-bar[data-host="mindbody"] { justify-content: flex-end; position: relative; z-index: 1; margin-bottom: -55px; transform: translateY(56px); }
-  .neuro > .r3-hero { min-height: 89px; }
+  :root main.command-surface > .active-field:has(> .neuro .r3-hero) > .subview-bar[data-host="mindbody"] { justify-content: flex-end; position: relative; z-index: 1; margin-bottom: -55px; transform: translateY(56px); }
+  .neuro > .r3-hero, .nx-v > .r3-hero { min-height: 89px; }
+  .nx-v > .r3-hero .r3-hero__text { max-width: calc(100% - 560px); }
   /* The header's actions sit under the tab bar, never on it. */
   .neuro > .r3-hero:has(.nx-hero__actions) { min-height: 144px; }
   .neuro > .r3-hero .r3-hero__text { max-width: calc(100% - 560px); }
@@ -186,3 +187,22 @@ button.nx-recent__row:hover { background: color-mix(in srgb, var(--label) 6%, tr
 .nx-now.neuro__hero { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); }
 .nx-bio .nx-tile { gap: 3px; }
 .nx-now .neuro__calm { grid-column: 1 / -1; order: 5; }
+
+/* Mock-up 18: Calibration (step 1) and Training (steps 2 and 3) as pages in the same language. */
+.nx-v { display: flex; flex-direction: column; gap: var(--space-5); }
+.nx-v__grid > [data-area] { min-width: 0; }
+.nx-v__grid > [data-area] > .ui-card { height: 100%; box-sizing: border-box; }
+.nx-v__grid > [data-area="cal-step"] { grid-column: span 5; display: flex; flex-direction: column; gap: var(--space-3); }
+.nx-v__grid > [data-area="cal-base"] { grid-column: span 7; }
+.nx-v__grid > [data-area="tr-protocol"] { grid-column: span 5; }
+.nx-v__grid > [data-area="tr-bio"] { grid-column: span 7; }
+.nx-v__grid > [data-area="tr-records"] { grid-column: span 7; }
+.nx-v__grid > [data-area="tr-trends"] { grid-column: span 5; }
+.nx-v__grid > [data-area="tr-after"] { grid-column: span 12; }
+:root:root:root:root:root:root:root:root .nx-v__step > .ui-card { background: linear-gradient(155deg, color-mix(in srgb, var(--copper) 16%, transparent), transparent 55%), var(--card-sheen), var(--card-bg); box-shadow: var(--card-shadow), inset 0 0 0 1px color-mix(in srgb, var(--copper) 35%, transparent); }
+:root:root:root:root:root:root:root:root .nx-v__grid > [data-tone="nf"] > .ui-card { background: linear-gradient(155deg, color-mix(in srgb, var(--accent) 14%, transparent), transparent 55%), var(--card-sheen), var(--card-bg); box-shadow: var(--card-shadow), inset 0 0 0 1px color-mix(in srgb, var(--accent) 28%, transparent); }
+:root:root:root:root:root:root:root:root .nx-v__grid > [data-tone="bf"] > .ui-card { background: linear-gradient(155deg, color-mix(in srgb, var(--band-theta) 14%, transparent), transparent 55%), var(--card-sheen), var(--card-bg); box-shadow: var(--card-shadow), inset 0 0 0 1px color-mix(in srgb, var(--band-theta) 35%, transparent); }
+.nx-v__report { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); align-items: start; }
+.nx-v__report > :not(.nx-cond) { grid-column: 1 / -1; }
+.nx-vcard .nx-tiles { margin-bottom: var(--space-2); }
+@media (max-width: 1199px) { .nx-v__grid > [data-area] { grid-column: span 12 !important; } .nx-v__report { grid-template-columns: 1fr; } }

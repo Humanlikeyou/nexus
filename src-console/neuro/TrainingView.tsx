@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { invokeBound } from "../bridge";
-import { Button, Card, PageHero, Select, Toggle } from "../ui";
+import { Button, Card, Select, Toggle } from "../ui";
 import type { NfProtocol } from "../legacy-core/lib/types";
 import { describeFeature, PROTOCOL_SET_VERSION, targetFeatures, type ProtocolSettings, type ProtocolSound } from "./protocolConfig";
 import { biofeedback, type Biofeedback, type RrStatus } from "./biofeedback";
@@ -134,19 +134,31 @@ export function LiveBiofeedback() {
 
 export function TrainingView({ training, running = false, onDone, onRecordAfter }: { training: TrainingApi; running?: boolean; onDone?: () => void; onRecordAfter?: () => void }) {
   return (
-    <>
-      <PageHero title="Training" statement="Protocols, settings and your session records" detail="Neurofeedback follows the EEG features listed for each protocol. Everything here is optional." />
-      <ProtocolSettingsCard training={training} disabled={running} />
-      <TrainingRecordsCard protocols={training.protocols} />
-      <TrendsCard protocols={training.protocols} />
-      <LiveBiofeedback />
-      {onRecordAfter && (
-        <Card title="Before and after a session">
-          <p className="pk-note">Optional. Make a resting recording in Calibration before a session and another here after it, and the two are compared feature by feature. It shows a measured change in the signal, not an improvement.</p>
-          <div className="pk-actions"><Button size="small" variant="secondary" disabled={running} onClick={onRecordAfter}>Record an after-session rest</Button></div>
-        </Card>
-      )}
+    <div className="nx-v">
+      {/* Round 4 mock-up 18 (decision 0081): steps 2 and 3, the brain (neurofeedback) and the body (biofeedback), then the records. */}
+      <header className="r3-hero">
+        <div className="r3-hero__text">
+          <span className="r3-hero__eyebrow">Mind–Body · Neuro · steps 2 and 3, during a session</span>
+          <h1 className="r3-hero__title">Training</h1>
+          <p className="r3-hero__line">Protocols, settings and your session records</p>
+          <p className="r3-hero__line r3-hero__line--sub">Neurofeedback follows the EEG features listed for each protocol. Biofeedback follows your body signals, kept apart. Everything here is optional.</p>
+        </div>
+      </header>
+      <div className="mb-grid nx-grid nx-v__grid">
+        <div data-area="tr-protocol" data-tone="nf"><ProtocolSettingsCard training={training} disabled={running} /></div>
+        <div data-area="tr-bio" data-tone="bf"><LiveBiofeedback /></div>
+        <div data-area="tr-records"><TrainingRecordsCard protocols={training.protocols} /></div>
+        <div data-area="tr-trends"><TrendsCard protocols={training.protocols} /></div>
+        {onRecordAfter && (
+          <div data-area="tr-after">
+            <Card title="Before and after a session">
+              <p className="pk-note">Optional. Make a resting recording in Calibration before a session and another here after it, and the two are compared feature by feature. It shows a measured change in the signal, not an improvement.</p>
+              <div className="pk-actions"><Button size="small" variant="secondary" disabled={running} onClick={onRecordAfter}>Record an after-session rest</Button></div>
+            </Card>
+          </div>
+        )}
+      </div>
       {onDone && <div className="pk-actions"><Button size="small" variant="plain" onClick={onDone}>Back to Neuro</Button></div>}
-    </>
+    </div>
   );
 }

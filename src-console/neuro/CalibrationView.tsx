@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { invokeBound } from "../bridge";
-import { Button, Card, PageHero, Select, StatusText } from "../ui";
+import { Button, Card, Select, StatusText } from "../ui";
 import { CalibrationRun, CHANNELS, DEFAULT_SECS, FEATURE_LABEL, REJECT_LABEL, type CalibrationState, type ConditionResult, type RejectReason } from "./calibration";
 import { useMuseTelemetry } from "./useMuseTelemetry";
 import "../ui/PanelKit.css";
@@ -29,7 +29,7 @@ function ConditionReport({ r, comparison, eligible }: { r: ConditionResult; comp
   const f = r.features;
   const rows: Array<[string, number | null]> = f ? [...(["delta", "theta", "alpha", "beta", "gamma"] as const).map((k) => [k, f.relBands[k] ?? null] as [string, number | null]), ["alpha_peak_hz", f.alphaPeakHz], ["variability", f.variability]] : [];
   return (
-    <Card title={COND_LABEL[r.condition]} headingLevel={3}>
+    <Card className="nx-vcard nx-cond" title={COND_LABEL[r.condition]} headingLevel={3}>
       <p className="pk-note">{r.epochsAccepted} of {r.epochsTotal} one-second epochs kept ({Math.round(r.recordedSecs)} of {r.plannedSecs} s recorded).
         {rejected.length > 0 && ` Rejected: ${rejected.map(([k, n]) => `${n} ${REJECT_LABEL[k as RejectReason]}`).join(", ")}.`}
         {eligible === true ? " Good enough to count toward your baseline." : eligible === false ? " Not good enough to count toward your baseline (it is still saved)." : ""}</p>
@@ -81,7 +81,15 @@ export function useBaseline(call: Call = invokeBound as Call): Baseline | null {
 export function BaselineCard({ base }: { base: Baseline | null }) {
   if (!base) return null;
   return (
-    <Card title="Your resting baseline" accessory={<span className="pk-acc"><span className="v-note">{base.version}</span></span>}>
+    <Card className="nx-vcard" title="Your resting baseline" accessory={<span className="pk-acc"><span className="v-note">{base.version}</span></span>}>
+      {/* Mock-up 18: the baseline as big numbers first, the full sentences under them. */}
+      <div className="nx-tiles" aria-hidden="true">
+        {base.conditions.map((c) => c.relBands.alpha && (
+          <div key={c.condition} className="nx-tile"><span className="mb-face__note">{COND_LABEL[c.condition]} · alpha</span><b className="nx-num nx-num--mid">{c.relBands.alpha.median.toFixed(1)}%</b><span className="mb-face__note">usual {(c.relBands.alpha.median - c.relBands.alpha.robustSd).toFixed(1)}–{(c.relBands.alpha.median + c.relBands.alpha.robustSd).toFixed(1)}%</span></div>
+        ))}
+        {base.conditions.find((c) => c.alphaPeakHz) && (() => { const c = base.conditions.find((x) => x.condition === "eyes_closed" && x.alphaPeakHz) ?? base.conditions.find((x) => x.alphaPeakHz)!; return <div className="nx-tile"><span className="mb-face__note">Alpha peak</span><b className="nx-num nx-num--mid">{c.alphaPeakHz!.median.toFixed(1)} Hz</b><span className="mb-face__note">{COND_LABEL[c.condition].toLowerCase()}</span></div>; })()}
+        {base.alphaReactivity && <div className="nx-tile"><span className="mb-face__note">Alpha reactivity</span><b className="nx-num nx-num--mid">{base.alphaReactivity.median.toFixed(2)}×</b><span className="mb-face__note">closed vs open (n={base.alphaReactivity.n})</span></div>}
+      </div>
       {base.conditions.map((c) => (
         <p key={c.condition} className="pk-note"><b>{COND_LABEL[c.condition]}</b>: {c.relBands.alpha ? `alpha ${c.relBands.alpha.median.toFixed(1)}% (usual ${(c.relBands.alpha.median - c.relBands.alpha.robustSd).toFixed(1)}–${(c.relBands.alpha.median + c.relBands.alpha.robustSd).toFixed(1)}%)` : "no baseline yet"}
           {c.alphaPeakHz ? ` · alpha peak ${c.alphaPeakHz.median.toFixed(1)} Hz` : ""} · confidence {c.confidence}. {c.uncertainty}</p>
@@ -131,11 +139,20 @@ export function CalibrationView({ onDone, call = invokeBound as Call, now = Date
   const startCheck = () => { run.current = new CalibrationRun(secs); setSaved(null); setErr(null); setState(run.current.tick(telemetry, now())); };
   const stage = state?.stage;
   return (
-    <div className="v-page" id="calibration">
-      {after
-        ? <PageHero title="After-session rest" statement="A resting recording after your session" detail="Optional. The same eyes-open and eyes-closed recording, compared with the one from before your session. It is kept apart from your baseline." />
-        : <PageHero title="Calibration" statement="A resting recording before you meditate" detail="Optional. It measures your resting EEG with eyes open and eyes closed, and builds a personal baseline over time. You can start a session without it." />}
-      <BaselineCard base={base} />
+    <div className="v-page nx-v" id="calibration">
+      {/* Round 4 mock-up 18 (decision 0081): step 1, before every session. */}
+      <header className="r3-hero">
+        <div className="r3-hero__text">
+          <span className="r3-hero__eyebrow">{after ? "Mind–Body · Neuro · after a session" : "Mind–Body · Neuro · step 1, before every session"}</span>
+          <h1 className="r3-hero__title">{after ? "After-session rest" : "Calibration"}</h1>
+          <p className="r3-hero__line">{after ? "A resting recording after your session" : "A resting recording before you meditate"}</p>
+          <p className="r3-hero__line r3-hero__line--sub">{after
+            ? "Optional. The same eyes-open and eyes-closed recording, compared with the one from before your session. It is kept apart from your baseline."
+            : "Optional. It measures your resting EEG with eyes open and eyes closed, and builds a personal baseline over time. You can start a session without it."}</p>
+        </div>
+      </header>
+      <div className="mb-grid nx-grid nx-v__grid">
+      <div data-area="cal-step" className="nx-v__step">
       {!state || (stage === "done" && (saved || err)) ? (
         <Card title={saved ? "Calibrate again" : "Before you start"}>
           <p className="pk-note">Sit comfortably with the Muse on and streaming. You&apos;ll keep your eyes open for the first part and closed for the second. Stay still; blinks and movement are left out automatically.</p>
@@ -157,9 +174,12 @@ export function CalibrationView({ onDone, call = invokeBound as Call, now = Date
           <div className="pk-actions"><Button size="small" variant="secondary" onClick={() => { run.current?.stop(); if (run.current) setState({ ...run.current.state }); }}>Stop and keep what was recorded</Button></div>
         </Card>
       ) : null}
+      </div>
+      <div data-area="cal-base"><BaselineCard base={base} />{!base && <Card className="nx-vcard" title="Your resting baseline"><p className="pk-note">No baseline yet. It builds from your calibrations, one recording at a time.</p></Card>}</div>
+      </div>
       {err && <p className="pk-note" role="alert">{err}</p>}
       {saved && state && (
-        <section aria-label="Calibration report">
+        <section aria-label="Calibration report" className="nx-v__report">
           {after && <PrePostCard prePost={saved.prePost} />}
           {state.results.map((r) => <ConditionReport key={r.condition} r={r} comparison={saved.comparison} eligible={after ? undefined : saved.baselineEligible[r.condition]} />)}
           {after && <p className="pk-note">After-session recordings are kept apart from your baseline.</p>}
