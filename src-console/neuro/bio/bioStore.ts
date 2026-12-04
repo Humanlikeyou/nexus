@@ -5,7 +5,7 @@
  * normal one (started and stopped by the page with the protocol "Recording only"); this store only adds the
  * sound, the counts and the summary.
  */
-import { useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { loadKv, saveKv } from "../../bridge";
 import { headMoved } from "../headMotion";
 import { museTelemetry, type MuseTelemetry } from "../telemetryStore";
@@ -134,6 +134,18 @@ export async function loadResonance(): Promise<ResonanceResult | null> {
     const r = raw ? JSON.parse(raw) : null;
     return r && typeof r.rate === "number" && Array.isArray(r.swings) ? r : null;
   } catch { return null; }
+}
+
+/** Saved biofeedback records by Muse session id (Neuro history shows them); reloads when a session ends. */
+export function useBioRecords(): ReadonlyMap<string, BioRecord> {
+  const { ended } = useBio();
+  const [map, setMap] = useState<ReadonlyMap<string, BioRecord>>(new Map());
+  useEffect(() => {
+    let alive = true;
+    const t = window.setTimeout(() => { void loadRecords().then((list) => { if (alive) setMap(new Map(list.filter((r) => r.sessionId).map((r) => [r.sessionId as string, r]))); }); }, ended ? 300 : 0);
+    return () => { alive = false; window.clearTimeout(t); };
+  }, [ended]);
+  return map;
 }
 
 export function useBio(): BioSnapshot {

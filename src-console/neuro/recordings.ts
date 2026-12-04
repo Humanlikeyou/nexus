@@ -25,6 +25,8 @@ export interface RecordingListItem {
   channels: EegChannel[]; aux: AuxInfo | null; hasHeart: boolean; hasMotion: boolean;
   avgFocus: number | null; avgCalm: number | null; timeInTarget: number | null; calmPct: number | null;
   raw: "available" | "recording" | "summary-only" | "missing"; sizeBytes?: number; retention: Retention;
+  /** The saved Muse session this recording belongs to (replay recordings are listed by file name). */
+  sessionId?: string | null;
 }
 export interface Lane<C extends string = EegChannel> { channel: C; contact?: Contact; values: number[] }
 export interface SignalWindow { startSecs: number; endSecs: number; sampleRate: 256; lanes: Lane[] }
@@ -58,7 +60,7 @@ export const isExpiring = (startedAt: string, now: number) => now - new Date(sta
 /** Real list from saved sessions: what the session files say, nothing more. */
 export function recordingFromSession(s: RecordedSession, now: number): RecordingListItem {
   return {
-    id: s.id, replayFile: s.file_path ?? null, startedAt: s.start, durationSecs: s.duration_secs, protocol: null,
+    id: s.id, sessionId: s.id, replayFile: s.file_path ?? null, startedAt: s.start, durationSecs: s.duration_secs, protocol: null,
     channels: [...EEG_CHANNELS], aux: null, hasHeart: false, hasMotion: false,
     avgFocus: score(s.summary.avg_focus), avgCalm: score(s.summary.avg_relaxation),
     timeInTarget: s.summary.time_in_target_pct ?? null, calmPct: s.summary.calm_pct ?? null,
@@ -76,7 +78,7 @@ const blockIndexes = (start: number, end: number): number[] => {
   const first = Math.floor(start / BLOCK_SECS + 1e-9); const last = Math.max(first, Math.ceil(end / BLOCK_SECS - 1e-9) - 1);
   return Array.from({ length: last - first + 1 }, (_, i) => first + i);
 };
-const fromIpc = ({ sessionId: _sessionId, ...item }: RecordingListItemIpc): RecordingListItem => item;
+const fromIpc = (item: RecordingListItemIpc): RecordingListItem => ({ ...item, sessionId: item.sessionId ?? null });
 
 /**
  * Live adapter over saved sessions and, when a cache is given, the read-only recording readers.

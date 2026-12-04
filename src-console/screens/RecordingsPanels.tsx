@@ -8,6 +8,8 @@ import type { Wired } from "../lib/sampleAdapters";
 import { COLOR, laneFor } from "../neuro/LiveSignal";
 import { RETENTION_DAYS, type BandName, type RecordingListItem, type RecordingsAdapter, type SessionSeries, type WindowSecs } from "../neuro/recordings";
 import { SignalLanes } from "../neuro/SignalLanes";
+import { useBioRecords } from "../neuro/bio/bioStore";
+import type { BioRecord } from "../neuro/bio/engine";
 import "../neuro/Recordings.css";
 import "./MindBodyScreen.css";
 
@@ -40,8 +42,11 @@ function rawStatus(r: RecordingListItem): [StatusKind, string] {
 
 export type Filter = "all" | "4" | "5" | "training" | "hemisync" | "recording";
 /** Mock-up 17: the rail filters by kind of session. Hemi-Sync = linked to a Hemi-Sync track (Hemi-Sync's own list), Training = a protocol ran, Recordings = neither. */
-export function kindOf(r: Pick<RecordingListItem, "id" | "protocol">, hemi: ReadonlySet<string>): "training" | "hemisync" | "recording" {
-  return hemi.has(r.id) ? "hemisync" : r.protocol ? "training" : "recording";
+export function kindOf(r: Pick<RecordingListItem, "id" | "protocol" | "sessionId">, hemi: ReadonlySet<string>, bio: ReadonlyMap<string, unknown> = new Map()): "training" | "hemisync" | "recording" {
+  // Hemi-Sync links the Muse session id; a replay recording is listed by its file name, so match either.
+  const has = (set: { has(k: string): boolean }) => set.has(r.id) || (r.sessionId != null && set.has(r.sessionId));
+  // A biofeedback session (decision 0082) is training too: Heart, Breath or Body drove the sound.
+  return has(hemi) ? "hemisync" : r.protocol || has(bio) ? "training" : "recording";
 }
 function useHemiIds(): ReadonlySet<string> {
   const [ids, setIds] = useState<ReadonlySet<string>>(new Set());
@@ -84,9 +89,10 @@ export function RecordingsList({ list, onOpen, filter: given, onFilter }: { list
 /** Round 4 mock-up 17: the recordings as a rail beside the open recording (the table stays for its own page). */
 export function RecordingsRail({ list, selectedId, onOpen, filter, onFilter }: { list: Wired<RecordingListItem[]>; selectedId: string | null; onOpen: (id: string) => void; filter: Filter; onFilter: (filter: Filter) => void }) {
   const hemi = useHemiIds();
+  const bio = useBioRecords();
   if (list.state === "unwired") return <Card title="Recordings" accessory={wiredTag(list)}><p className="rec-note">Recordings appear here once sessions are saved.</p></Card>;
   const kind = filter === "training" || filter === "hemisync" || filter === "recording" ? filter : "all";
-  const rows = list.value.filter((r) => kind === "all" || kindOf(r, hemi) === kind);
+  const rows = list.value.filter((r) => kind === "all" || kindOf(r, hemi, bio) === kind);
   return (
     <Card title="Recordings" headingLevel={2} className="rec-card nx-rail" accessory={<span className="mb-face__aside">newest first</span>}>
       <SegmentedControl label="Kind of session" size="small" value={kind} options={[{ value: "all", label: "All" }, { value: "training", label: "Training" }, { value: "hemisync", label: "Hemi-Sync" }, { value: "recording", label: "Recordings" }]} onChange={(v) => onFilter(v as Filter)} />
@@ -96,7 +102,7 @@ export function RecordingsRail({ list, selectedId, onOpen, filter, onFilter }: {
           return (
             <li key={r.id}>
               <button type="button" className="nx-rail__row" aria-pressed={r.id === selectedId} data-old={r.retention === "expiring" ? "" : undefined} onClick={() => onOpen(r.id)}>
-                <span className="nx-rail__t"><b>{dateFmt.format(new Date(r.startedAt))}</b><small>{r.protocol ?? "Muse session"} · {r.raw === "recording" ? "Recording now" : length(r.durationSecs)} · {r.channels.length} channels</small></span>
+                <span className="nx-rail__t"><b>{dateFmt.format(new Date(r.startedAt))}</b><small>{r.protocol ?? bioLabel(bio.get(r.sessionId ?? r.id)) ?? "Muse session"} · {r.raw === "recording" ? "Recording now" : length(r.durationSecs)} · {r.channels.length} channels</small></span>
                 <span className="nx-rail__v"><span className="nx-rail__chip">{r.timeInTarget != null ? `${Math.round(r.timeInTarget)}% in target` : `calm ${whole(r.avgCalm)}`}</span><StatusText kind={kind}>{text}</StatusText></span>
                 <span className="nx-rail__bar" aria-hidden="true"><span style={{ width: `${Math.max(0, Math.min(100, r.timeInTarget ?? r.avgCalm ?? 0))}%` }} data-kind={r.timeInTarget != null ? "target" : "calm"} /></span>
               </button>
@@ -223,9 +229,21 @@ export type RecordingContext = {
 const NO_CONTEXT: RecordingContext = { hemisync: null, body: null, note: null };
 const num = (v: number | null | undefined, unit = "") => (typeof v === "number" && Number.isFinite(v) ? `${Math.round(v)}${unit}` : "—");
 
+const BIO_MODE: Record<string, string> = { heart: "Heart", breath: "Breath", body: "Body" };
+const BIO_SCAPE: Record<string, string> = { rain: "Rain", forest: "Forest", ocean: "Ocean", quiet: "Quiet" };
+const bioLabel = (b: BioRecord | undefined) => (b ? `Biofeedback · ${BIO_MODE[b.mode] ?? b.mode}` : null);
+/** Decision 0082: what a biofeedback session measured, in one line. */
+export function bioLine(b: BioRecord): string {
+  const good = b.goodPct == null ? null : `${b.goodPct}% ${b.mode === "body" ? "still" : b.mode === "breath" ? "of breaths in rhythm" : "at or under the goal"}`;
+  const reward = b.scape === "ocean" ? "gull" : b.scape === "quiet" ? "bell" : "bird";
+  return [`${BIO_MODE[b.mode] ?? b.mode} · ${BIO_SCAPE[b.scape] ?? b.scape}`, b.hrStart != null && b.hrEnd != null ? `heart ${b.hrStart} → ${b.hrEnd} bpm` : null, b.goalHr != null ? `goal ${b.goalHr} bpm` : null, good, `${b.birds} ${reward}${b.birds === 1 ? "" : "s"}`].filter(Boolean).join(" · ");
+}
+
 function ContextCard({ item, context }: { item: RecordingListItem; context: RecordingContext }) {
   const { hemisync, body, note } = context;
+  const bio = useBioRecords().get(item.sessionId ?? item.id) ?? null;
   const chips = [
+    ...(bio ? [{ label: "Biofeedback", value: bioLine(bio) }, ...(bio.note ? [{ label: "What helped (biofeedback)", value: bio.note }] : [])] : []),
     { label: "Focus", value: whole(item.avgFocus) }, { label: "Calm", value: whole(item.avgCalm) }, { label: "Length", value: length(item.durationSecs) },
     ...(hemisync ? [{ label: "Hemi-Sync", value: hemisync.title }, ...(hemisync.rating != null ? [{ label: "Rating", value: `${hemisync.rating}/5` }] : [])] : []),
     ...(body?.recovery != null ? [{ label: "Recovery that day", value: `${Math.round(body.recovery)}%` }] : []),
@@ -237,6 +255,7 @@ function ContextCard({ item, context }: { item: RecordingListItem; context: Reco
       {hemisync ? (
         <p className="rec-note" data-testid="rec-hemisync">Hemi-Sync: <b>{hemisync.title}</b>{hemisync.wave ? ` · ${hemisync.wave}` : ""} · {hemisync.rating == null ? "not rated yet" : `rated ${hemisync.rating} of 5`}{hemisync.note ? `. “${hemisync.note}”` : ""}</p>
       ) : <p className="rec-note">No Hemi-Sync track was linked to this session.</p>}
+      {bio && <p className="rec-note" data-testid="rec-bio">Biofeedback: <b>{bioLine(bio)}</b>{bio.note ? `. “${bio.note}”` : ""}</p>}
       {body ? (
         <dl className="mb-also" aria-label="Body context at the start of this session">
           <div><dt>Recovery</dt><dd>{num(body.recovery, "%")}</dd></div>

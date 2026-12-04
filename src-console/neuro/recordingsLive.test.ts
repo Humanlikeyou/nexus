@@ -76,7 +76,8 @@ describe("liveRecordings over the cache", () => {
     await settle();
     const after = a().list(); if (after.state !== "live") throw new Error("live");
     expect(after.value.map((r) => r.id)).toEqual(["a", "sum"]);
-    expect("sessionId" in after.value[0]).toBe(false);
+    // Decision 0082 wiring: the Muse session id is kept, so Hemi-Sync links (by session id) match replay recordings (listed by file name).
+    expect(after.value[0]).toHaveProperty("sessionId");
   });
 
   it("body and series come through with gaps as NaN, and contact reads the loaded block", async () => {
