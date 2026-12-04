@@ -95,7 +95,7 @@ export function NxSection({ id, eyebrow, title, line, tone, plain }: { id: strin
   );
 }
 
-function Seg<T extends string | number>({ label, value, options, onChange, disabled, small }: { label: string; value: T; options: Array<{ value: T; label: string }>; onChange: (v: T) => void; disabled?: boolean; small?: boolean }) {
+export function Seg<T extends string | number>({ label, value, options, onChange, disabled, small }: { label: string; value: T; options: Array<{ value: T; label: string }>; onChange: (v: T) => void; disabled?: boolean; small?: boolean }) {
   return (
     <div className="nx-seg" data-size={small ? "small" : undefined} role="group" aria-label={label}>
       {options.map((o) => (
@@ -129,9 +129,11 @@ export function SessionPath({ trainMin, training }: { trainMin: number | null; t
   );
 }
 
-export function StartCard({ training, deviceName, connected, last, action, hint, skip, children, busy }: {
+export function StartCard({ training, deviceName, connected, last, action, hint, skip, children, busy, kindPicker }: {
   training: Training; deviceName: string; connected: boolean; last: SessionWithSamples | null;
   action: ReactNode; hint?: ReactNode; skip?: ReactNode; children?: ReactNode; busy: boolean;
+  /** Decision 0082: Neurofeedback | Biofeedback, under the title. */
+  kindPicker?: ReactNode;
 }) {
   const protocol = training.protocols.find((p) => p.id === training.protocolId) ?? null;
   const goal = protocol ? goalOf(protocol.id) : null;
@@ -144,6 +146,7 @@ export function StartCard({ training, deviceName, connected, last, action, hint,
   return (
     <section className="mb-section nx-card nx-start" data-area="start" aria-labelledby="nx-start">
       <div className="mb-section__head"><h2 id="nx-start" className="mb-section__title nx-start__title">Start a session</h2><span className="mb-face__aside">{connected ? deviceName : "No headset connected"}</span></div>
+      {kindPicker}
       <div className="nx-sensors" role="group" aria-label={`Sensor contact${source ? `, ${source.toLowerCase()}` : ""}`}>
         {SENSORS.map((s, i) => (
           <div key={s.channel} className="nx-sensor"><span className="nx-eyebrow">{s.name}</span><span className="nx-st" data-tone={reads[i].tone}><i aria-hidden="true" />{reads[i].text}</span></div>

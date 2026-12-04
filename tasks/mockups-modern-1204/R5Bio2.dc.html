@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Biofeedback, Round 5 — Breath, Body, summary, and Mind</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:#0a261f}
+a{color:#4fd6a9}a:hover{color:#86e8c4}
+.pg{min-height:2200px;display:flex;flex-direction:column;gap:21px;padding:34px 55px 89px;box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;color:#f5f5f7;background:radial-gradient(1100px 700px at 30% 0%,#16503f 0%,rgba(11,42,34,0) 60%),linear-gradient(180deg,#0c2d24 0%,#082019 100%)}
+.wrap{width:100%;max-width:1330px;margin:0 auto;display:flex;flex-direction:column;gap:21px}
+.card{display:flex;flex-direction:column;gap:13px;padding:21px;border-radius:21px;background:linear-gradient(180deg,rgba(255,255,255,.065),rgba(255,255,255,.02));border:1px solid rgba(255,255,255,.08);box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 21px 55px rgba(0,0,0,.22);min-width:0;box-sizing:border-box}
+.glow{background:linear-gradient(155deg,rgba(79,214,169,.16),rgba(255,255,255,.02) 55%);border-color:rgba(79,214,169,.28)}
+.blue{background:linear-gradient(155deg,rgba(127,183,230,.16),rgba(255,255,255,.02) 55%);border-color:rgba(127,183,230,.35)}
+.hd{display:flex;align-items:baseline;justify-content:space-between;gap:13px;flex-wrap:wrap}
+.h2{margin:0;font:600 17px/22px -apple-system,system-ui,sans-serif}
+.h2l{margin:0;font:600 21px/27px -apple-system,system-ui,sans-serif}
+.k{font:500 13px/18px -apple-system,system-ui,sans-serif;color:#b9bdbf}
+.s{font:500 11px/14px -apple-system,system-ui,sans-serif;color:#b0b5b6}
+.eyebrow{font:600 11px/14px -apple-system,system-ui,sans-serif;letter-spacing:.07em;text-transform:uppercase;color:#b0b5b6}
+.copper{color:#d6ae7e}.sky{color:#a9cff0}.mint{color:#4fd6a9}
+.num{font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:13px;align-items:stretch}
+.sec{display:flex;align-items:baseline;gap:13px;flex-wrap:wrap;margin-top:21px}
+.sec h2{margin:0;font:600 27px/34px -apple-system,"SF Pro Display",system-ui,sans-serif}
+.sec p{margin:0}
+.btn{height:44px;padding:0 21px;border-radius:13px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.07);color:#f5f5f7;font:600 13px/16px -apple-system,system-ui,sans-serif;cursor:pointer}
+.btn.pri{background:#34c79a;border-color:#34c79a;color:#04251c}
+.btn.big{height:55px;padding:0 34px;border-radius:16px;font-size:17px}
+.btn.sky{background:#7fb7e6;border-color:#7fb7e6;color:#0b1d2b}
+.lnk{font:600 13px/16px -apple-system,system-ui,sans-serif;color:#4fd6a9;background:none;border:0;padding:0;cursor:pointer}
+.seg{display:flex;flex-wrap:wrap;gap:3px;padding:3px;border-radius:13px;background:rgba(0,0,0,.2);border:1px solid rgba(255,255,255,.07)}
+.seg button{flex:1 1 auto;min-height:44px;padding:0 13px;border:0;border-radius:10px;background:transparent;color:#c8c8cd;font:500 13px/16px -apple-system,system-ui,sans-serif;cursor:pointer}
+.seg button.on{background:rgba(255,255,255,.13);color:#f5f5f7;font-weight:600}
+.pill{display:inline-flex;align-items:center;gap:5px;font:600 11px/14px -apple-system,system-ui,sans-serif;padding:4px 9px;border-radius:999px;background:rgba(255,255,255,.08);color:#c8c8cd}
+.pill i{width:8px;height:8px;border-radius:50%;background:#34c79a;display:block}
+.tile{display:flex;flex-direction:column;gap:5px;padding:13px;border-radius:13px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07)}
+.big{font:600 40px/44px -apple-system,"SF Pro Display",system-ui,sans-serif;letter-spacing:-.02em}
+.midn{font:600 27px/32px -apple-system,"SF Pro Display",system-ui,sans-serif;letter-spacing:-.02em}
+.row{display:flex;align-items:center;gap:13px;flex-wrap:wrap}
+.kind{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.kind button{display:flex;flex-direction:column;gap:5px;align-items:flex-start;padding:16px;border-radius:16px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.04);color:#f5f5f7;text-align:left;cursor:pointer;font:inherit}
+.kind button.on{border-color:rgba(127,183,230,.6);background:rgba(127,183,230,.12)}
+.modes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.modes button{display:flex;flex-direction:column;gap:5px;align-items:flex-start;padding:13px;border-radius:13px;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.035);color:#f5f5f7;text-align:left;cursor:pointer;font:inherit}
+.modes button.on{border-color:rgba(127,183,230,.55);background:rgba(127,183,230,.1)}
+.scape{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.scape button{display:flex;flex-direction:column;gap:3px;align-items:center;padding:13px 8px;border-radius:13px;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.035);color:#f5f5f7;cursor:pointer;font:inherit}
+.scape button.on{border-color:rgba(79,214,169,.55);background:rgba(79,214,169,.1)}
+.stage{position:relative;display:flex;flex-direction:column;align-items:center;gap:21px;padding:34px;border-radius:21px;overflow:hidden;background:radial-gradient(700px 420px at 50% 35%,rgba(127,183,230,.18),rgba(8,32,25,0) 70%),linear-gradient(180deg,#0f3a2f,#0a2a22);border:1px solid rgba(127,183,230,.25)}
+.note{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;padding:21px;border-radius:21px;border:1px dashed rgba(201,156,102,.45);font-size:13px;line-height:1.55;color:#c8c8cd}
+.note b{color:#d6ae7e}
+</style>
+</helmet>
+<div class="pg"><div class="wrap">
+  <header style="display: flex; flex-direction: column; gap: 5px">
+    <span class="eyebrow copper">Mind–Body › Neuro · Round 5 · Sample data</span>
+    <h1 style="margin: 0; font: 700 40px/48px -apple-system, 'SF Pro Display', system-ui, sans-serif">Neuro</h1>
+    <p class="k" style="margin: 0">Breath and Body sessions, the resonance test, the summary, and neurofeedback with sound.</p>
+  </header>
+
+  <div class="sec"><h2>Breath session</h2><p class="k">Breathe with the swell. Your heart rate should rise and fall with it.</p></div>
+  <div class="grid">
+    <section class="stage" aria-labelledby="br" style="grid-column: span 8">
+      <div class="hd" style="width: 100%"><h2 id="br" class="h2l">Breath · Forest</h2><span class="row" style="gap: 8px"><span class="pill"><i></i>In rhythm</span><span class="big num" style="font-size: 34px">06:30</span><span class="s">of 10:00</span></span></div>
+      <div role="img" aria-label="Breathing pacer: breathe in as the circle grows, out as it shrinks, 5.5 breaths a minute" style="width: 260px; height: 260px; border-radius: 50%; display: grid; place-items: center; background: radial-gradient(circle, rgba(169,207,240,.55) 0%, rgba(127,183,230,.25) 45%, rgba(127,183,230,.05) 70%); box-shadow: 0 0 89px rgba(127,183,230,.35)"><span style="font: 600 27px/32px -apple-system, system-ui">Breathe in</span></div>
+      <p class="k" style="margin: 0">5.5 breaths a minute · your resonance rate · in 4.4 s, out 6.5 s</p>
+      <svg viewBox="0 0 720 110" width="100%" height="110" role="img" aria-label="Heart rate rising with each breath in and falling with each breath out, swings of about 14 beats">
+        <path d="M0 80 C30 30 60 30 90 80 S150 130 180 80 S240 30 270 80 S330 130 360 80 S420 28 450 80 S510 132 540 80 S600 26 630 80 S690 134 720 80" fill="none" stroke="#a9cff0" stroke-width="3.5"></path>
+      </svg>
+      <div class="row" style="gap: 21px; justify-content: center">
+        <div class="tile" style="align-items: center; min-width: 130px"><span class="s">Heart swing per breath</span><b class="num">14 bpm</b><span class="s">bigger = more in rhythm</span></div>
+        <div class="tile" style="align-items: center; min-width: 120px; border-color: rgba(79,214,169,.4)"><span class="s">Birds</span><b class="mint" style="font-size: 21px">9</b><span class="s">each = 3 breaths in rhythm</span></div>
+        <div class="tile" style="align-items: center; min-width: 120px"><span class="s">Breaths in rhythm</span><b>78%</b></div>
+      </div>
+    </section>
+    <section class="card blue" aria-labelledby="rt" style="grid-column: span 4">
+      <div class="hd"><h2 id="rt" class="h2">Find your resonance rate</h2><span class="s">once · about 12 min</span></div>
+      <p class="k" style="margin: 0">Breathe with the pacer at six rates, two minutes each. The rate where your heart swings most is yours.</p>
+      <svg viewBox="0 0 300 120" width="100%" height="120" role="img" aria-label="Heart swing per breath at each rate: 4.5 is 9, 5.0 is 12, 5.5 is 14, 6.0 is 13, 6.5 is 10, 7.0 is 8 beats">
+        <g fill="#7fb7e6"><rect x="8" y="58" width="36" height="52" rx="5" opacity=".6"></rect><rect x="56" y="40" width="36" height="70" rx="5" opacity=".75"></rect><rect x="104" y="26" width="36" height="84" rx="5" fill="#4fd6a9"></rect><rect x="152" y="32" width="36" height="78" rx="5" opacity=".8"></rect><rect x="200" y="50" width="36" height="60" rx="5" opacity=".65"></rect><rect x="248" y="62" width="36" height="48" rx="5" opacity=".55"></rect></g>
+      </svg>
+      <div class="s" style="display: grid; grid-template-columns: repeat(6, 1fr); text-align: center"><span>4.5</span><span>5.0</span><span class="mint">5.5</span><span>6.0</span><span>6.5</span><span>7.0</span></div>
+      <div class="tile"><span class="s">Your resonance rate</span><b class="mint" style="font-size: 21px">5.5 breaths a minute</b><span class="s">Measured Mon · test again in a month</span></div>
+      <button type="button" class="btn">Run the test again</button>
+    </section>
+  </div>
+
+  <div class="sec"><h2>Body session</h2><p class="k">Stillness from the headband's motion sensor.</p></div>
+  <div class="grid">
+    <section class="stage" aria-labelledby="bd" style="grid-column: span 8; padding: 21px">
+      <div class="hd" style="width: 100%"><h2 id="bd" class="h2l">Body · Ocean</h2><span class="row" style="gap: 8px"><span class="pill"><i></i>Still</span><span class="big num" style="font-size: 34px">02:48</span></span></div>
+      <div style="width: 100%; display: flex; flex-direction: column; gap: 8px"><span class="s">Stillness</span>
+        <div style="height: 21px; border-radius: 8px; background: rgba(255,255,255,.08); overflow: hidden"><span style="display: block; width: 86%; height: 100%; background: linear-gradient(90deg, #7fb7e6, #a9cff0); border-radius: 8px"></span></div>
+        <span class="s">Waves calm as you settle · one gull call after each 20 s of stillness · 4 so far</span></div>
+    </section>
+    <section class="card" aria-labelledby="sm" style="grid-column: span 4">
+      <div class="hd"><h2 id="sm" class="h2">Session summary · Heart</h2><span class="s">10:00</span></div>
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px">
+        <div class="tile"><span class="s">Heart rate</span><b class="num">68 → 58 bpm</b></div>
+        <div class="tile"><span class="s">Calm time</span><b class="num">71%</b></div>
+        <div class="tile"><span class="s">Birds</span><b class="num mint">19</b></div>
+        <div class="tile"><span class="s">HRV (strap)</span><b class="num">after sync</b></div>
+      </div>
+      <label class="k" for="hl">What helped?</label><textarea id="hl" style="min-height: 55px; border-radius: 13px; border: 1px solid rgba(255,255,255,.12); background: rgba(0,0,0,.18); color: #f5f5f7; padding: 10px 13px; font: 400 13px/18px -apple-system, system-ui">Long out-breaths.</textarea>
+      <div class="row"><button type="button" class="btn sky">Save</button><button type="button" class="btn">Open recording</button></div>
+    </section>
+  </div>
+
+  <div class="sec"><h2>Mind session (neurofeedback), with sound</h2><p class="k">Same idea as Body: rain when your brainwaves are busy, birds when you settle. The goal stays fixed.</p></div>
+  <div class="grid">
+    <section class="stage" aria-labelledby="md" style="grid-column: span 8; background: radial-gradient(700px 420px at 50% 35%, rgba(79,214,169,.16), rgba(8,32,25,0) 70%), linear-gradient(180deg, #0f3a2f, #0a2a22); border-color: rgba(79,214,169,.28)">
+      <div class="hd" style="width: 100%"><h2 id="md" class="h2l">Mind · Relax (alpha) · Rain</h2><span class="row" style="gap: 8px"><span class="pill"><i></i>Settled</span><span class="big num" style="font-size: 34px">08:05</span></span></div>
+      <svg viewBox="0 0 720 120" width="100%" height="120" role="img" aria-label="Alpha against your fixed goal: above it most of the last minute">
+        <rect x="0" y="0" width="720" height="48" fill="rgba(79,214,169,.12)"></rect>
+        <line x1="0" x2="720" y1="48" y2="48" stroke="#4fd6a9" stroke-dasharray="5 6"></line>
+        <text x="716" y="42" text-anchor="end" fill="#8fe7c4" font-size="11" font-family="-apple-system, system-ui">your goal: alpha 10% above this morning's calibration</text>
+        <path d="M0 92 C60 86 110 70 170 60 S280 40 340 44 S460 30 520 36 S640 28 720 32" fill="none" stroke="#4fd6a9" stroke-width="3.5"></path>
+      </svg>
+      <div class="row" style="gap: 21px; justify-content: center">
+        <div class="tile" style="align-items: center; min-width: 130px"><span class="s">Alpha now</span><b class="num">34%</b><span class="s">calibration 31%</span></div>
+        <div class="tile" style="align-items: center; min-width: 120px; border-color: rgba(79,214,169,.4)"><span class="s">Birds</span><b class="mint" style="font-size: 21px">12</b></div>
+        <div class="tile" style="align-items: center; min-width: 130px"><span class="s">Held: blinks, jaw</span><b>22 s</b><span class="s">not counted</span></div>
+      </div>
+    </section>
+    <section class="card glow" aria-labelledby="pr" style="grid-column: span 4">
+      <h2 id="pr" class="h2">Your Relax training · session 6 of 20</h2>
+      <svg viewBox="0 0 300 100" width="100%" height="100" role="img" aria-label="Alpha during training above calibration, sessions 1 to 6: +2, +3, +5, +4, +7, +9 percent">
+        <polyline points="10,80 60,74 110,62 160,66 210,48 260,36" fill="none" stroke="#4fd6a9" stroke-width="3"></polyline>
+        <g fill="#4fd6a9"><circle cx="10" cy="80" r="4"></circle><circle cx="60" cy="74" r="4"></circle><circle cx="110" cy="62" r="4"></circle><circle cx="160" cy="66" r="4"></circle><circle cx="210" cy="48" r="4"></circle><circle cx="260" cy="36" r="5"></circle></g>
+      </svg>
+      <span class="s">Progress = how far alpha rises above your own calibration, session by session. Not "time in target".</span>
+      <div class="tile"><span class="s">What the Muse can train well</span><b>Relax (alpha, ear sensors) · Quiet forehead (tension down)</b><span class="s">Focus (SMR) and deep theta need the back-of-head electrode: shown once it's proven.</span></div>
+      <div class="tile"><span class="s">Gamma and high beta</span><b>Shown as tension / noise</b><span class="s">At the forehead they're mostly muscle, not brainwaves.</span></div>
+    </section>
+  </div>
+
+  <aside aria-label="Notes" class="note">
+    <div><b>Breath is real HRV biofeedback</b><br>A pacer at your own resonance rate (found once with the test), and the live heart swing per breath as the signal.</div>
+    <div><b>Mind uses your calibration</b><br>The goal comes from this morning's calibration and stays fixed; progress is tracked over a 20-session course.</div>
+    <div><b>Honest about the headset</b><br>Only what a forehead-and-ear headband trains well is offered; gamma and high beta read as tension.</div>
+  </aside>
+</div></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":2400}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

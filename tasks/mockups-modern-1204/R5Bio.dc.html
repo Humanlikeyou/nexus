@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Biofeedback, Round 5 — start and a Heart session</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:#0a261f}
+a{color:#4fd6a9}a:hover{color:#86e8c4}
+.pg{min-height:2200px;display:flex;flex-direction:column;gap:21px;padding:34px 55px 89px;box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;color:#f5f5f7;background:radial-gradient(1100px 700px at 30% 0%,#16503f 0%,rgba(11,42,34,0) 60%),linear-gradient(180deg,#0c2d24 0%,#082019 100%)}
+.wrap{width:100%;max-width:1330px;margin:0 auto;display:flex;flex-direction:column;gap:21px}
+.card{display:flex;flex-direction:column;gap:13px;padding:21px;border-radius:21px;background:linear-gradient(180deg,rgba(255,255,255,.065),rgba(255,255,255,.02));border:1px solid rgba(255,255,255,.08);box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 21px 55px rgba(0,0,0,.22);min-width:0;box-sizing:border-box}
+.glow{background:linear-gradient(155deg,rgba(79,214,169,.16),rgba(255,255,255,.02) 55%);border-color:rgba(79,214,169,.28)}
+.blue{background:linear-gradient(155deg,rgba(127,183,230,.16),rgba(255,255,255,.02) 55%);border-color:rgba(127,183,230,.35)}
+.hd{display:flex;align-items:baseline;justify-content:space-between;gap:13px;flex-wrap:wrap}
+.h2{margin:0;font:600 17px/22px -apple-system,system-ui,sans-serif}
+.h2l{margin:0;font:600 21px/27px -apple-system,system-ui,sans-serif}
+.k{font:500 13px/18px -apple-system,system-ui,sans-serif;color:#b9bdbf}
+.s{font:500 11px/14px -apple-system,system-ui,sans-serif;color:#b0b5b6}
+.eyebrow{font:600 11px/14px -apple-system,system-ui,sans-serif;letter-spacing:.07em;text-transform:uppercase;color:#b0b5b6}
+.copper{color:#d6ae7e}.sky{color:#a9cff0}.mint{color:#4fd6a9}
+.num{font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:13px;align-items:stretch}
+.sec{display:flex;align-items:baseline;gap:13px;flex-wrap:wrap;margin-top:21px}
+.sec h2{margin:0;font:600 27px/34px -apple-system,"SF Pro Display",system-ui,sans-serif}
+.sec p{margin:0}
+.btn{height:44px;padding:0 21px;border-radius:13px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.07);color:#f5f5f7;font:600 13px/16px -apple-system,system-ui,sans-serif;cursor:pointer}
+.btn.pri{background:#34c79a;border-color:#34c79a;color:#04251c}
+.btn.big{height:55px;padding:0 34px;border-radius:16px;font-size:17px}
+.btn.sky{background:#7fb7e6;border-color:#7fb7e6;color:#0b1d2b}
+.lnk{font:600 13px/16px -apple-system,system-ui,sans-serif;color:#4fd6a9;background:none;border:0;padding:0;cursor:pointer}
+.seg{display:flex;flex-wrap:wrap;gap:3px;padding:3px;border-radius:13px;background:rgba(0,0,0,.2);border:1px solid rgba(255,255,255,.07)}
+.seg button{flex:1 1 auto;min-height:44px;padding:0 13px;border:0;border-radius:10px;background:transparent;color:#c8c8cd;font:500 13px/16px -apple-system,system-ui,sans-serif;cursor:pointer}
+.seg button.on{background:rgba(255,255,255,.13);color:#f5f5f7;font-weight:600}
+.pill{display:inline-flex;align-items:center;gap:5px;font:600 11px/14px -apple-system,system-ui,sans-serif;padding:4px 9px;border-radius:999px;background:rgba(255,255,255,.08);color:#c8c8cd}
+.pill i{width:8px;height:8px;border-radius:50%;background:#34c79a;display:block}
+.tile{display:flex;flex-direction:column;gap:5px;padding:13px;border-radius:13px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07)}
+.big{font:600 40px/44px -apple-system,"SF Pro Display",system-ui,sans-serif;letter-spacing:-.02em}
+.midn{font:600 27px/32px -apple-system,"SF Pro Display",system-ui,sans-serif;letter-spacing:-.02em}
+.row{display:flex;align-items:center;gap:13px;flex-wrap:wrap}
+.kind{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.kind button{display:flex;flex-direction:column;gap:5px;align-items:flex-start;padding:16px;border-radius:16px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.04);color:#f5f5f7;text-align:left;cursor:pointer;font:inherit}
+.kind button.on{border-color:rgba(127,183,230,.6);background:rgba(127,183,230,.12)}
+.modes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.modes button{display:flex;flex-direction:column;gap:5px;align-items:flex-start;padding:13px;border-radius:13px;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.035);color:#f5f5f7;text-align:left;cursor:pointer;font:inherit}
+.modes button.on{border-color:rgba(127,183,230,.55);background:rgba(127,183,230,.1)}
+.scape{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.scape button{display:flex;flex-direction:column;gap:3px;align-items:center;padding:13px 8px;border-radius:13px;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.035);color:#f5f5f7;cursor:pointer;font:inherit}
+.scape button.on{border-color:rgba(79,214,169,.55);background:rgba(79,214,169,.1)}
+.stage{position:relative;display:flex;flex-direction:column;align-items:center;gap:21px;padding:34px;border-radius:21px;overflow:hidden;background:radial-gradient(700px 420px at 50% 35%,rgba(127,183,230,.18),rgba(8,32,25,0) 70%),linear-gradient(180deg,#0f3a2f,#0a2a22);border:1px solid rgba(127,183,230,.25)}
+.note{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;padding:21px;border-radius:21px;border:1px dashed rgba(201,156,102,.45);font-size:13px;line-height:1.55;color:#c8c8cd}
+.note b{color:#d6ae7e}
+</style>
+</helmet>
+<div class="pg"><div class="wrap">
+
+  <header style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 21px">
+    <div style="display: flex; flex-direction: column; gap: 5px">
+      <span class="eyebrow copper">Mind–Body › Neuro · Round 5 · Sample data</span>
+      <h1 style="margin: 0; font: 700 40px/48px -apple-system, 'SF Pro Display', system-ui, sans-serif">Neuro</h1>
+      <p class="row" style="margin: 0; gap: 8px"><span class="pill"><i></i>Muse S · Connected</span><span class="k">Recovery now 74% · resting heart rate 56 bpm</span></p>
+    </div>
+  </header>
+
+  <!-- START: choose the kind of session -->
+  <section class="card glow" aria-labelledby="st" style="gap: 21px">
+    <div class="hd"><h2 id="st" class="h2l">Start a session</h2><span class="k">Muse S · forehead heart sensor and motion sensor ready</span></div>
+    <div class="kind" role="group" aria-label="Kind of session">
+      <button type="button" aria-pressed="false"><span class="eyebrow mint">Brain</span><b style="font-size: 17px">Neurofeedback</b><span class="s">Your brainwaves drive the sound. Rain when busy, birds when you settle.</span></button>
+      <button type="button" class="on" aria-pressed="true"><span class="eyebrow sky">Body</span><b style="font-size: 17px">Biofeedback</b><span class="s">Your heart, breath and stillness drive the sound. No brainwaves needed.</span></button>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 8px"><span class="k">What should the sound follow?</span>
+      <div class="modes" role="group" aria-label="Biofeedback mode">
+        <button type="button" class="on" aria-pressed="true"><b>Heart</b><span class="s">Rain eases as your heart rate settles toward your resting rate. Birds when it stays down.</span></button>
+        <button type="button" aria-pressed="false"><b>Breath</b><span class="s">A soft swell paces you at your resonance rate. Birds when your breathing matches it.</span></button>
+        <button type="button" aria-pressed="false"><b>Body</b><span class="s">Wind softens when you're still. Birds after a stretch of stillness.</span></button>
+      </div>
+    </div>
+    <div style="display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 21px">
+      <div style="display: flex; flex-direction: column; gap: 8px"><span class="k">Soundscape</span>
+        <div class="scape" role="group" aria-label="Soundscape">
+          <button type="button" class="on" aria-pressed="true"><b>Rain</b><span class="s">rain + birds</span></button>
+          <button type="button" aria-pressed="false"><b>Forest</b><span class="s">wind + birds</span></button>
+          <button type="button" aria-pressed="false"><b>Ocean</b><span class="s">waves + gulls</span></button>
+          <button type="button" aria-pressed="false"><b>Quiet</b><span class="s">soft tone only</span></button>
+        </div>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 8px"><span class="k">How long</span>
+        <div class="seg" role="group" aria-label="Length"><button type="button">5 min</button><button type="button" class="on">10 min</button><button type="button">20 min</button></div>
+        <label class="k" for="vol">Volume · 60%</label><input id="vol" type="range" min="0" max="100" value="60" style="accent-color: #7fb7e6">
+      </div>
+    </div>
+    <div class="row"><button type="button" class="btn sky big">Start 10-minute Heart session</button><span class="k">Eyes closed is fine: the sound carries it. <button type="button" class="lnk">Preview the soundscape</button></span></div>
+  </section>
+
+  <!-- LIVE HEART SESSION -->
+  <div class="sec"><h2>Heart session, live</h2><p class="k">One big signal, the sound doing the work, nothing else to read.</p></div>
+  <div class="grid">
+    <section class="stage" aria-labelledby="live" style="grid-column: span 8">
+      <div class="hd" style="width: 100%"><h2 id="live" class="h2l">Heart · Rain</h2><span class="row" style="gap: 8px"><span class="pill"><i></i>Settling</span><span class="big num" style="font-size: 34px">04:12</span><span class="s">of 10:00</span></span></div>
+      <div style="display: flex; align-items: baseline; gap: 8px"><span class="big num" style="font-size: 89px; line-height: 89px">61</span><span class="midn" style="color: #b0b5b6">bpm</span></div>
+      <svg viewBox="0 0 720 140" width="100%" height="140" role="img" aria-label="Heart rate over the last 2 minutes, easing from 68 toward your resting 56, rising and falling with each breath">
+        <line x1="0" x2="720" y1="112" y2="112" stroke="#4fd6a9" stroke-dasharray="5 6" opacity=".7"></line>
+        <text x="716" y="106" text-anchor="end" fill="#8fe7c4" font-size="11" font-family="-apple-system, system-ui">your resting 56</text>
+        <path d="M0 30 C30 18 50 42 80 34 S130 22 160 40 S210 30 240 48 S290 40 320 58 S370 50 400 66 S450 60 480 74 S530 70 560 80 S610 76 640 84 S690 82 720 86" fill="none" stroke="#a9cff0" stroke-width="3.5" stroke-linecap="round"></path>
+        <path d="M0 30 C30 18 50 42 80 34 S130 22 160 40 S210 30 240 48 S290 40 320 58 S370 50 400 66 S450 60 480 74 S530 70 560 80 S610 76 640 84 S690 82 720 86" fill="none" stroke="#a9cff0" stroke-opacity=".18" stroke-width="14" stroke-linecap="round"></path>
+      </svg>
+      <div class="row" style="gap: 21px; justify-content: center">
+        <div class="tile" style="align-items: center; min-width: 120px"><span class="s">Rain now</span><b>Light</b><span class="s">was heavy at 01:00</span></div>
+        <div class="tile" style="align-items: center; min-width: 120px; border-color: rgba(79,214,169,.4)"><span class="s">Birds</span><b class="mint" style="font-size: 21px">7</b><span class="s">each = 10 s held calm</span></div>
+        <div class="tile" style="align-items: center; min-width: 120px"><span class="s">Calm so far</span><b>62%</b><span class="s">near your resting rate</span></div>
+      </div>
+      <div class="row"><button type="button" class="btn">Sound: Rain ▾</button><button type="button" class="btn">Pause</button><button type="button" class="btn" style="border-color: rgba(240,140,120,.5); color: #ffc7b9">End session</button></div>
+    </section>
+    <aside class="card blue" aria-labelledby="how" style="grid-column: span 4">
+      <h2 id="how" class="h2">How the sound follows you</h2>
+      <div class="tile"><b>Rain</b><span class="s">Heavier when your heart rate is well above your resting rate; lighter as it comes down. It changes slowly, over seconds, never jumpy.</span></div>
+      <div class="tile"><b>Birds</b><span class="s">One bird call each time you hold near your resting rate for 10 seconds. The goal is fixed for the whole session: it never gets harder because you did well.</span></div>
+      <div class="tile"><b>Your resting rate</b><span class="s">56 bpm, from your last 7 nights (WHOOP). Shown as the dashed line.</span></div>
+      <div class="tile"><b>Signal</b><span class="s">Forehead heart sensor · good. If it drops out, the rain holds steady and nothing is counted.</span></div>
+    </aside>
+  </div>
+
+  <aside aria-label="Notes" class="note">
+    <div><b>Its own session</b><br>Biofeedback sits beside Neurofeedback on the Start card, with three modes (Heart, Breath, Body) and its own soundscapes.</div>
+    <div><b>The sound is the feedback</b><br>Rain shows how far you are from calm; birds reward holding calm. Eyes can stay closed.</div>
+    <div><b>A fixed goal</b><br>The goal stays the same through the session, so doing well is rewarded, not made harder. It is set from your own resting rate.</div>
+  </aside>
+</div></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":2200}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

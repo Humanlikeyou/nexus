@@ -22,6 +22,9 @@ export function offScale(text: string): string[] {
 }
 /** The φ type scale (docs/design/golden-ratio.md). Every literal text size must be one of these. */
 const TYPE = new Set([11, 13, 17, 21, 27, 34]);
+/** Decision 0082 (Round 5 mock-up 19, approved): the one live heart-rate numeral in a biofeedback session is 89px, the φ step after 55.
+ *  Named here, per file and value, so no other text can grow past 34px unnoticed. */
+const TYPE_KEEP = new Map([["screens/BioCards.css", new Set(["font: 89px"])]]);
 /** Taisun 2026-11-19 (decision 0042): text sizes off the φ scale, in font-size, --text-*, and the font / --type-* shorthands. */
 export function offTypeScale(text: string): string[] {
   const bad: string[] = [];
@@ -51,7 +54,8 @@ describe("golden-ratio design system", () => {
       const text = fs.readFileSync(f, "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
       if (!CHROME_FILES.has(rel.split(path.sep).join("/"))) expect(offScale(text)).toEqual([]);
       expect(tinyText(text)).toEqual([]);
-      expect(offTypeScale(text)).toEqual([]);
+      const keep = TYPE_KEEP.get(rel.split(path.sep).join("/"));
+      expect(offTypeScale(text).filter((v) => !keep?.has(v))).toEqual([]);
     });
   }
 });

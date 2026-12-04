@@ -84,6 +84,9 @@ export function createMuseTelemetryStore() {
   let continuity: Record<string, ChannelContinuity & { lastSeq: number | null; last: number[] | null; run: number }> = {};
   let snapshot: MuseTelemetry = emptyTelemetry();
   let publishedPackets = 0;
+  /** Heart (PPG) and gyroscope packets: they also refresh the snapshot, so biofeedback never reads a stale heart or motion buffer. */
+  let bodyPackets = 0;
+  let publishedBody = 0;
   const listeners = new Set<() => void>();
   let starts = 0;
   let stopFn: (() => void) | null = null;
@@ -92,8 +95,9 @@ export function createMuseTelemetryStore() {
 
   /** Publish a new snapshot only if packets arrived since the last publish. */
   const publish = () => {
-    if (packetCount === publishedPackets) return;
+    if (packetCount === publishedPackets && bodyPackets === publishedBody) return;
     publishedPackets = packetCount;
+    publishedBody = bodyPackets;
     const channels = Object.fromEntries(CHANNELS.map((c) => [c, [...buffers[c]]]));
     const complete = CHANNELS.map((c) => channels[c].slice(-256)).filter((s) => s.length === 256);
     snapshot = {
@@ -169,11 +173,13 @@ export function createMuseTelemetryStore() {
   const ingestMotion = (payload: MotionPacket) => {
     if (payload.sensor !== "gyroscope") return;
     gyro = { samples: [...(gyro?.samples ?? []), ...payload.samples].slice(-GYRO_BUFFER), lastPacketAt: Date.now() };
+    bodyPackets += 1;
   };
 
   const ingestPpg = (payload: PpgPacket) => {
     if (payload.channel !== "infrared") return;
     ppg = { samples: [...(ppg?.samples ?? []), ...payload.samples].slice(-PPG_BUFFER), lastPacketAt: Date.now() };
+    bodyPackets += 1;
   };
 
   return {

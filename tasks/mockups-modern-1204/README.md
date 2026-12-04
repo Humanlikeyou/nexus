@@ -1,6 +1,6 @@
 # Modern UI mock-ups (2026-12-04)
 
-Live canvas (claude.ai, private to Taisun): https://claude.ai/artifact/5SPyDCrn8miUfcAw7MT5WE — pages "Round 1", "Round 2", "Round 3" and "Round 4 · Neuro".
+Live canvas (claude.ai, private to Taisun): https://claude.ai/artifact/5SPyDCrn8miUfcAw7MT5WE — pages "Round 1", "Round 2", "Round 3", "Round 4 · Neuro" and "Round 5 · Biofeedback".
 These are copies of the canvas files (Design-canvas `.dc.html` artboards; they render inside the canvas, not on their own). Sample data only.
 
 | # | File | Screen | Built? |
@@ -23,5 +23,7 @@ These are copies of the canvas files (Design-canvas `.dc.html` artboards; they r
 | 16 | R4NeuroSession.dc.html | Neuro, in a session | Built (decision 0081, phase 2) |
 | 17 | R4NeuroHistory.dc.html | Neuro history | Built (decision 0081, phase 4) |
 | 18 | R4NeuroCore.dc.html | Calibration, neurofeedback, biofeedback | Built (decision 0081, phases 1 and 3; calibration first, Skip kept) |
+| 19 | R5Bio.dc.html | Biofeedback start + live Heart session | Built (decision 0082, part A; Heart goal set from the first minute, see 0082) |
+| 20 | R5Bio2.dc.html | Breath, resonance test, Body, summary, Mind with sound | Breath, resonance test, Body, summary built (0082 part A); Mind with sound not built yet (part B) |
 
 Rules kept in every mock-up and build: Amara's take and Today's one thing unchanged; Fitness sleep card untouched; shell, sand lens, tokens, 40px headlines; no rings. Decisions 0073–0076.
