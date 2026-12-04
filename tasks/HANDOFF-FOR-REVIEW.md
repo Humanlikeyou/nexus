@@ -34,6 +34,17 @@ Gates on `c568b6d` (NEXUS_OUTBOUND_DISABLED=1): cargo test --lib 2230 passed / 1
 
 **Not run on the Mac yet:** the menu-bar bpm, the strap tests, and the heart-rate monitor card with Taisun's Body Tracker (unknown device: the Mac's Bluetooth list shows only "Taisun WHOOP"; if the tracker is the WHOOP renamed, the new card will not list it, by design). macOS's Bluetooth permission text still mentions only the Muse headband.
 
+### Modern UI pass (2026-12-04, decisions 0073 and 0074)
+
+Mock-ups first (claude.ai artifact "Amara OS — modern UI mockups", Round 1 and Round 2), then Taisun's go-aheads.
+- `e16c575` ⌘K command bar: icons, "Go to" group, "Ask Amara" copper row, ⌘Return asks.
+- `588af3b` Settings › Health data opens on "Devices": WHOOP strap and heart-rate monitor as matching cards.
+- `d40b6a5` Home composer hint "Message Amara · ⌘K to go anywhere".
+- `0b53dde` Round 2: scoped `styles/modern.css` on Home › Today, Agents › Crews, Smart home, Enterprise, Settings › General, Voice; recovery bar instead of ring on Today; Needs your call beside Your ventures; Smart home tiles (sand when on); Voice live card.
+- Kept by his locks: Amara's take and Today's one thing, the Fitness sleep card and the Today summary row, the shell and Home's six buttons, the sand lens, tokens, 40px headlines. Not done from the mock-ups for that reason: the Today bento, Home glance tiles, the weekly Charge strip (would repeat Insights).
+
+**Installed 2026-12-04 09:46 JST** at Taisun's "Go ahead rebuild and reinstall all": the `0b53dde` build, `codesign --verify --deep --strict` OK. Rollback copy `~/projects/nexus-proposals/rollback-20261204-094649/Amara OS.app`; previous app moved (not deleted) to `/Applications/Amara OS.app.old-install-20261204-094649`. Amara was not running; not launched by Claude Code. Not seen in the running app yet; Playwright not run.
+
 ---
 
 # Handoff for review — Claude Code, 2026-11-11 → 2026-11-12
