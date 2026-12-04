@@ -72,7 +72,7 @@ test("(1111a + 1111v) check-in: 5-step mood; goals, dates and the weekly review 
   await openApp(page, { theme, reduceMotion: true });
   const today = await gotoToday(page);
   await expect(today.getByRole("radiogroup", { name: "Mood" }).getByRole("radio")).toHaveCount(5);
-  await expect(today.locator("#checkin.page-section")).toHaveCount(1);
+  await expect(today.locator("#checkin")).toHaveCount(1); // Round 6: the check-in card itself carries the id
   for (const id of ["goals", "life-admin", "weekly-review"]) await expect(today.locator(`#${id}`)).toHaveCount(0);
   await sub(page, "Life", "Goals & projects");
   await expect(activeField(page, "Life").locator("#goals")).toHaveCount(1);

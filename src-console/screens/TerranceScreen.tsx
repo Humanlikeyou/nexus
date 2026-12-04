@@ -1,4 +1,4 @@
-import { Bot, Brain, ChevronRight, Library, RefreshCw } from "lucide-react";
+import { RefreshCw } from "lucide-react";
 import { HermesSubtitle } from "./agentLabels";
 import { useEffect, useState, type ReactNode } from "react";
 import { getSchedulerStatus, type SchedulerStatus } from "../legacy-core/terrance/system/scheduler";
@@ -7,16 +7,17 @@ import { kbView } from "../app/statusViews";
 import { INITIAL_SNAPSHOT } from "../bridge";
 import { dateTime, time } from "../lib/format";
 import type { ModuleId, SystemSnapshot, TerrenceAction } from "../types";
-import { Badge, Button, Card, InsetGroup, ListRow, Meter, StatTile, StatusDot, type Tone, More, PageHero } from "../ui";
+import { Badge, Button, Card, Meter, StatusDot, type Tone, PageHero } from "../ui";
 import { recoveryBand } from "./HealthScreen";
-import { personalAdapter, isTokyoSunday } from "../personal/adapters";
+import { personalAdapter, isTokyoSunday, PERSONAL_DEFAULTS } from "../personal/adapters";
 import { CheckInSection } from "../personal/TodaySections";
 import { NeedsYouToday, WeeklyReadyCard, useNeedsYou } from "../inbox/NeedsYouToday";
 import type { Route } from "../app/routes";
 import { useReadinessLine } from "../lib/useReadiness";
 import { usualRange } from "../ui/charts/chartMath";
-import { HrTake } from "../hrTake/HrTakeCard";
+import { HrTodayCard } from "../hrTake/HrTakeCard";
 import "./TerranceScreen.css";
+import "./TodayR6.css";
 
 const DASH = "—";
 const HOUR = 3_600_000;
@@ -186,6 +187,8 @@ export function statusStrip(data: SystemSnapshot, scheduler: SchedulerView, now:
 }
 
 /** Owns its own 30s tick so NOOP staleness (and "synced N ago") re-evaluates without re-rendering the screen. */
+
+/** Owns its own 30s tick so NOOP staleness (and "synced N ago") re-evaluates without re-rendering the screen. */
 function StatusStrip({ data, scheduler, fixedNow, onNavigate, onOpen }: { data: SystemSnapshot; scheduler: SchedulerView; fixedNow?: number; onNavigate?: (id: ModuleId) => void; onOpen?: (route: Route) => void }) {
   const now = useNow(fixedNow);
   const segments = statusStrip(data, scheduler, now);
@@ -238,19 +241,7 @@ function Unavailable({ label, onRetry }: { label: string; onRetry?: () => void }
 }
 
 /** Unavailable + Retry with a tone: fixed copy only, never backend error text. */
-function StatusRetry({ tone, badge, text, onRetry }: { tone: Tone; badge: string | null; text: string; onRetry?: () => void }) {
-  return (
-    <div className="home__unavailable" data-tone={tone} role="status">
-      <p>{badge && <Badge tone={tone}>{badge}</Badge>} {text}</p>
-      {onRetry && <Button variant="secondary" size="small" icon={RefreshCw} onClick={onRetry}>Retry</Button>}
-    </div>
-  );
-}
 
-function OpenLink({ to, label, onNavigate }: { to: ModuleId; label: string; onNavigate?: (id: ModuleId) => void }) {
-  if (!onNavigate) return null;
-  return <Button variant="plain" size="small" onClick={() => onNavigate(to)} aria-label={label}>Open<ChevronRight className="home__chevron" aria-hidden="true" /></Button>;
-}
 
 export function TerranceField({ data, onNavigate, onOpen, todos, onRetry, loading, now: fixedNow, scheduler: schedulerOverride }: TerranceFieldProps) {
   const now = useNow(fixedNow);
@@ -315,126 +306,93 @@ export function TerranceField({ data, onNavigate, onOpen, todos, onRetry, loadin
   };
   const sleepText = sleepMin == null ? DASH : `${Math.floor(sleepMin / 60)}h ${Math.round(sleepMin % 60)}m`;
 
-  let recoveryBody: ReactNode;
-  if (down("get_noop_health_snapshot")) recoveryBody = <Unavailable label="Health data" onRetry={onRetry} />;
-  else recoveryBody = (
-    <>
-      {/* Modern pass (decision 0074): recovery as a bar, not a ring. */}
-      <div className="body-today__bar">
-        <span className="body-today__k">Recovery
-          <span className="home__ring-value">{recovery == null ? DASH : `${Math.round(recovery)}%`}</span>
-          {band && <span className="home__ring-band" data-band={band.word.toLowerCase()}>{band.word}</span>}
-          {vs(recovery, usualOf((d) => d.recovery), "")}
-        </span>
-        <Meter value={recovery} label="Recovery" color={band?.color} valueText={band ? `${recovery}%, ${band.word}` : undefined} size="sm" />
-      </div>
-      <dl className="body-today__mini" aria-label="Last night">
-        <dt>Sleep</dt><dd>{sleepText}</dd><dd>{vs(sleepMin, usualOf((d) => d.totalSleepMin), " min")}</dd>
-        <dt>HRV</dt><dd>{hrv == null ? DASH : `${Math.round(hrv)} ms`}</dd><dd>{vs(hrv, usualOf((d) => d.avgHrv), " ms")}</dd>
-      </dl>
-      {recovery == null && <p className="home__note">No recovery yet{noop.message ? ` · ${noop.message}` : ""}</p>}
-    </>
-  );
-
+  // Round 6 (mock-up 21): one page, two columns that line up.
+  const sleepVs = vs(sleepMin, usualOf((d) => d.totalSleepMin), " min");
+  const hrvVs = vs(hrv, usualOf((d) => d.avgHrv), " ms");
+  const checkinDue = inbox.rows.some((r) => r.source === "checkin");
+  const focusCheckIn = () => { const el = document.getElementById("checkin"); el?.scrollIntoView({ behavior: "smooth", block: "start" }); el?.querySelector<HTMLButtonElement>("[role=radio]")?.focus({ preventScroll: true }); };
+  const focusAdd = () => { const el = document.getElementById("td-quick") ?? document.getElementById("lists-add"); el?.scrollIntoView({ behavior: "smooth", block: "center" }); el?.focus({ preventScroll: true }); };
+  const greet = `${greeting(now)}, Taisun`;
   return (
-    <div className="home" data-state="ready" data-modern="">
-      {header}
-
+    <div className="home td" data-state="ready" data-modern="">
+      <header className="td-head">
+        <div className="td-head__text">
+          <span className="td-eyebrow">Home › Today</span>
+          <h1 className="td-h1">{greet}</h1>
+          <p className="td-row td-head__line">
+            <span className="td-pill"><i aria-hidden="true" /><time dateTime={new Date(now).toLocaleDateString("en-CA", { timeZone: "Asia/Tokyo" })}>{homeDate(now)}</time></span>
+            {needCount != null && (onOpen && needCount > 0
+              ? <button type="button" className="td-lnk td-lnk--u" onClick={() => document.getElementById("needs-you")?.scrollIntoView({ behavior: "smooth", block: "start" })}>{needCount} thing{needCount === 1 ? "" : "s"} need{needCount === 1 ? "s" : ""} you</button>
+              : <span className="td-k">{needCount === 0 ? "nothing needs you" : `${needCount} thing${needCount === 1 ? "" : "s"} need${needCount === 1 ? "s" : ""} you`}</span>)}
+            <span className="td-k">{[recovery != null ? `recovery ${Math.round(recovery)}%` : null, checkinDue ? `check-in tonight at ${PERSONAL_DEFAULTS.checkInReminder.replace(/ JST$/, "")}` : null].filter(Boolean).map((x) => `· ${x}`).join(" ")}</span>
+          </p>
+        </div>
+        <div className="td-row td-head__acts">
+          <Button variant="secondary" onClick={focusCheckIn}>Check in now</Button>
+          <Button variant="primary" onClick={focusAdd}>Add a to-do</Button>
+        </div>
+      </header>
       {sourcesNote}
-      {/* Modern pass (decision 0076, mock-up 5): what needs you and your to-dos on the left; your body and the check-in beside them. */}
-      <div className="home__cols">
-      <div className="home__main">
-      <NeedsYouToday inbox={inbox} onOpen={onOpen} />
-      {todos}
-      </div>
-      <aside className="home__side" aria-label="Your body and check-in">
-      {/* design-1111u C (Taisun, 17:36 JST): Recovery & sleep merged with the heart-rate take; readiness keeps its own row. */}
-      <section className="home__recovery-card" aria-labelledby="home-recovery-title">
-      <div className="body-today__head">
-        <h2 id="home-recovery-title" className="home__recovery-title">Your body today</h2>
-        <span className="body-today__grow" />
-        <OpenLink to="health" label="Open Fitness" onNavigate={onNavigate} />
-      </div>
-      <div className="body-today">
-        <div className="body-today__left">{recoveryBody}</div>
-        <HrTake variant="inline" onOpenDevices={onOpen ? () => onOpen({ id: "settings", view: "health-data" }) : onNavigate ? () => onNavigate("devices") : undefined} />
-      </div>
 
-      {readinessLine && (
-        <button type="button" className="home__readiness" disabled={!onNavigate} onClick={() => onNavigate?.("mindbody")} aria-label={`Open Mind–Body. Readiness ${readinessLine.score}, ${readinessLine.label}. ${readinessLine.reason}`}>
-          <span className="home__readiness-score">{readinessLine.score}</span>
-          <span className="home__readiness-text">
-            <span>Mind–Body readiness{readinessLine.earlierDay ? `, ${readinessLine.earlierDay}` : ""} <Badge tone={readinessLine.tone}>{readinessLine.label}</Badge></span>
-            <span className="home__readiness-reason">{readinessLine.reason}</span>
-          </span>
-        </button>
-      )}
-      </section>
+      <div className="td-grid">
+        <div className="td-c7"><NeedsYouToday inbox={inbox} onOpen={onOpen} variant="today" /></div>
+        <section className="td-card td-c5 td-body" aria-labelledby="home-recovery-title">
+          <div className="td-hd"><h2 id="home-recovery-title" className="td-h2l">Your body today</h2>{onNavigate && <button type="button" className="td-lnk" aria-label="Open Fitness" onClick={() => onNavigate("health")}>Open Fitness ›</button>}</div>
+          {down("get_noop_health_snapshot") ? <Unavailable label="Health data" onRetry={onRetry} /> : <>
+            <div className="td-rec">
+              <div><span className="td-s">Recovery</span><div className="td-row"><span className="td-big">{recovery == null ? DASH : `${Math.round(recovery)}%`}</span>{band && <span className="td-pill" data-band={band.word.toLowerCase()}><i aria-hidden="true" />{band.word}</span>}</div></div>
+              {vs(recovery, usualOf((d) => d.recovery), "")}
+            </div>
+            <Meter value={recovery} label="Recovery" color={band?.color} valueText={band ? `${recovery}%, ${band.word}` : undefined} size="sm" />
+            <dl className="td-t3" aria-label="Last night">
+              <div className="td-mini"><dt className="td-s">Sleep</dt><dd className="td-b">{sleepText}</dd><dd className="td-s">{sleepVs ?? "usual after 5 nights"}</dd></div>
+              <div className="td-mini"><dt className="td-s">HRV</dt><dd className="td-b">{hrv == null ? DASH : `${Math.round(hrv)} ms`}</dd><dd className="td-s">{hrvVs ?? "usual after 5 nights"}</dd></div>
+              {readinessLine ? (
+                <div className="td-mini"><dt className="td-s">Mind–Body readiness{readinessLine.earlierDay ? `, ${readinessLine.earlierDay}` : ""}</dt>
+                  <dd className="td-b"><button type="button" className="td-ready" disabled={!onNavigate} onClick={() => onNavigate?.("mindbody")} aria-label={`Open Mind–Body. Readiness ${readinessLine.score}, ${readinessLine.label}. ${readinessLine.reason}`}>{readinessLine.score} <Badge tone={readinessLine.tone}>{readinessLine.label}</Badge></button></dd>
+                  <dd className="td-s">{readinessLine.reason}</dd></div>
+              ) : <div className="td-mini"><dt className="td-s">Mind–Body readiness</dt><dd className="td-b">{DASH}</dd><dd className="td-s">Shows once recovery and sleep are in</dd></div>}
+            </dl>
+            {recovery == null && <p className="home__note">No recovery yet{noop.message ? ` · ${noop.message}` : ""}</p>}
+          </>}
+        </section>
+      </div>
 
       {sunday && <WeeklyReadyCard onOpen={onOpen} />}
-      <CheckInSection adapter={personal} />
-      </aside>
+
+      <HrTodayCard onOpenDevices={onOpen ? () => onOpen({ id: "settings", view: "health-data" }) : onNavigate ? () => onNavigate("devices") : undefined} />
+
+      <div className="td-grid">
+        <div className="td-c7 td-todos-slot">{todos}</div>
+        <div className="td-c5"><CheckInSection adapter={personal} variant="today" onOpenPatterns={onOpen ? () => onOpen({ id: "mindbody", view: "patterns" }) : undefined} /></div>
       </div>
 
-      <More label="Agents, schedule and insights" id="home-more">
-      {!isLoading && <StatusStrip data={data} scheduler={scheduler} fixedNow={fixedNow} onNavigate={onNavigate} onOpen={onOpen} />}
-      <div className="home__top">
-        <Card title="Scheduler" accessory={scheduler.running ? <Badge tone="success">Running</Badge> : undefined /* stopped is already stated by the status strip */}>
-          <InsetGroup>
-            <ListRow title={<span title={exact(next.consolidation)}>{nextConsolidation ? `Next: Consolidation ${nextConsolidation}` : "Next: Consolidation not scheduled yet"}</span>} />
-            <ListRow title={<span title={exact(lastReasoning)}>{lastReasoning == null ? "Last: No reasoning run yet" : `Last: Reasoning ${lastRunLabel(lastReasoning, now)}`}</span>} />
-          </InsetGroup>
-          {!scheduler.running && <p className="home__note" role="note">Background jobs aren&apos;t running.</p>}
-        </Card>
-
-        <Card title="Latest insight" accessory={<OpenLink to="health" label="Open insights in Fitness" onNavigate={onNavigate} />}>
-          {down("get_noop_health_snapshot")
-            ? <Unavailable label="Health data" onRetry={onRetry} />
-            : insight
-              ? <div className="home__insight"><p className="home__insight-fact">{insight.fact}</p>{insight.context && <p className="home__note">{insight.context}</p>}</div>
-              : <p className="home__note">Insights appear after tonight&apos;s health sync.</p>}
-        </Card>
+      <div className="td-sec"><h2 className="td-h2l">Behind the scenes</h2><p className="td-k">Agents, schedule and insights · one line each, open any for detail</p>
+        <span className="td-strip"><StatusStrip data={data} scheduler={scheduler} fixedNow={fixedNow} onNavigate={onNavigate} onOpen={onOpen} /></span></div>
+      <div className="td-grid td-behind" id="home-more">
+        <section className="td-mini td-c3" aria-label="Agents">
+          <span className="td-row td-tile__k"><span className="td-s">Amara</span>{onNavigate && <button type="button" className="td-lnk td-tile__open" aria-label="Open Agents" onClick={() => onNavigate("chat")}>Open ›</button>}</span>
+          {down("get_terrence_runtime_health") ? <><b className="td-b">Amara runtime unavailable</b>{onRetry && <button type="button" className="td-lnk" onClick={onRetry}>Retry</button>}</>
+            : <span className="td-pill" data-tone={hermesOnline ? undefined : "lo"}><i aria-hidden="true" />{hermesOnline ? "Online" : hermes.status ? hermes.status.replace(/_/g, " ") : "Offline"}</span>}
+          <span className="td-s"><HermesSubtitle model={hermes.model} /> · {hermes.telegramStatus ? `Telegram ${hermes.telegramStatus}` : "Telegram not set"} · checked {clock(hermes.checkedAt)}</span>
+        </section>
+        <section className="td-mini td-c3" aria-label="Scheduler">
+          <span className="td-s">Scheduler</span>
+          <b className="td-b" title={exact(next.consolidation)}>{!scheduler.running ? "Background jobs aren't running" : nextConsolidation ? `Next consolidation ${nextConsolidation}` : "Consolidation not scheduled yet"}</b>
+          <span className="td-s" title={exact(lastReasoning)}>{lastReasoning == null ? "No reasoning run yet" : `Last reasoning ${lastRunLabel(lastReasoning, now)}`}{scheduler.running && nextReasoning ? ` · next reasoning ${nextReasoning.replace(/^in /, "in ")}` : ""}</span>
+        </section>
+        <section className="td-mini td-c3" aria-label="Latest insight">
+          <span className="td-row td-tile__k"><span className="td-s">Latest insight</span>{onNavigate && <button type="button" className="td-lnk td-tile__open" aria-label="Open insights in Fitness" onClick={() => onNavigate("health")}>Open in Fitness ›</button>}</span>
+          {down("get_noop_health_snapshot") ? <><b className="td-b">Health data unavailable</b>{onRetry && <button type="button" className="td-lnk" onClick={onRetry}>Retry</button>}</>
+            : <b className="td-b">{insight ? insight.fact : "Insights appear after tonight's health sync."}</b>}
+          <span className="td-s">{insight?.context ?? "From NOOP"}</span>
+        </section>
+        <section className="td-mini td-c3" aria-label="Neuro">
+          <span className="td-row td-tile__k"><span className="td-s">Neuro · last session</span>{onNavigate && <button type="button" className="td-lnk td-tile__open" aria-label="Open Neuro" onClick={() => onNavigate("neuro")}>Open ›</button>}</span>
+          <b className="td-b">{muse ? <>{Math.round(muse.duration_secs / 60)} min · calm {muse.summary.calm_pct == null ? DASH : `${Math.round(muse.summary.calm_pct)}%`} <Badge tone="neutral">Beta</Badge></> : "Your first completed session will appear here."}</b>
+          <span className="td-s td-kb" role="status" data-tone={kb.tone} aria-label={`Knowledge base status: ${kb.label}`}>{kb.retry ? `Knowledge base: ${kb.body}` : `Knowledge base: ${kb.title ? `${kb.title} · ` : ""}${kb.body}`}{kb.retry && onRetry && <> <button type="button" className="td-lnk" onClick={onRetry}>Retry</button></>}</span>
+        </section>
       </div>
-
-      <Card title="Agents" accessory={<OpenLink to="chat" label="Open Agents" onNavigate={onNavigate} />}>
-        {down("get_terrence_runtime_health")
-          ? <Unavailable label="Amara runtime" onRetry={onRetry} />
-          : (
-            <InsetGroup>
-              <ListRow icon={Bot} title="Amara" subtitle={<HermesSubtitle model={hermes.model} />}
-                accessory={<Badge tone={hermesOnline ? "success" : "warning"}>{hermesOnline ? "Online" : hermes.status ? hermes.status.replace(/_/g, " ") : "Offline"}</Badge>}
-                value={hermes.telegramStatus ? `Telegram ${hermes.telegramStatus}` : `Checked ${clock(hermes.checkedAt)}`} />
-            </InsetGroup>
-          )}
-      </Card>
-
-      <Card title="Knowledge base" accessory={<Badge tone={kb.tone} aria-label={`Knowledge base status: ${kb.label}`}>{kb.label}</Badge>}>
-        {kb.retry
-          ? <StatusRetry tone={kb.tone} badge={null} text={`Knowledge base: ${kb.body}`} onRetry={onRetry} />
-          : <InsetGroup><ListRow icon={Library} title={kb.title ?? "Verba"} subtitle={kb.body} /></InsetGroup>}
-      </Card>
-
-
-      <div className="home__half">
-        <Card title="Neuro" accessory={<OpenLink to="neuro" label="Open Neuro" onNavigate={onNavigate} />}>
-          {muse
-            ? (
-              <div className="home__pair">
-                <StatTile label="Last session" value={Math.round(muse.duration_secs / 60)} unit="min" />
-                {/* Decision 5: sessions saved before calm_pct existed show "—". */}
-                <StatTile label={<>Calm <Badge tone="neutral">Beta</Badge></>} value={muse.summary.calm_pct == null ? null : Math.round(muse.summary.calm_pct)} unit="%" />
-              </div>
-            )
-            : <p className="home__note"><Brain className="home__inline-icon" aria-hidden="true" /> Your first completed session will appear here.</p>}
-        </Card>
-      </div>
-
-      {scheduler.running && (nextConsolidation || nextReasoning) && (
-        <footer className="home__footer">
-          Scheduler{nextConsolidation ? ` · next consolidation ${nextConsolidation.replace(/^in /, "")}` : ""}{nextReasoning ? ` · next reasoning ${nextReasoning.replace(/^in /, "")}` : ""}
-        </footer>
-      )}
-      </More>
     </div>
   );
 }

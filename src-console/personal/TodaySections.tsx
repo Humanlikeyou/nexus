@@ -104,8 +104,19 @@ function Scale({ label, steps, value, onChange }: { label: string; steps: readon
   );
 }
 
+function TodayScale({ label, steps, value, onChange }: { label: string; steps: readonly string[]; value: number | null; onChange: (v: number) => void }) {
+  return (
+    <>
+      <span className="td-s" id={`ci-${label}`}>{label}</span>
+      <div className="td-scale" role="radiogroup" aria-labelledby={`ci-${label}`}>
+        {steps.map((s, i) => <button key={s} type="button" role="radio" aria-checked={value === i + 1} data-on={value === i + 1 || undefined} onClick={() => onChange(i + 1)}><b>{i + 1}</b><span>{s}</span></button>)}
+      </div>
+    </>
+  );
+}
+
 /** Home › Today check-in (1111a #3): 5-step mood, energy, tags and text. Voice is transcribed to text; no audio is kept. */
-export function CheckInSection({ adapter }: { adapter: PersonalAdapter }) {
+export function CheckInSection({ adapter, variant, onOpenPatterns }: { adapter: PersonalAdapter; /** Round 6 (mock-up 21): Today's one-card check-in. */ variant?: "today"; onOpenPatterns?: () => void }) {
   useStoresTick();
   const list = adapter.checkins();
   const [mood, setMood] = useState<number | null>(null);
@@ -127,6 +138,34 @@ export function CheckInSection({ adapter }: { adapter: PersonalAdapter }) {
     else setText((t) => (t ? `${t} ${r.value}` : r.value));
   };
   const entries = valueOf(list) ?? [];
+  if (variant === "today") {
+    return (
+      <section id="checkin" className="td-card td-checkin" aria-labelledby="td-checkin" data-section="checkin">
+        <div className="td-hd"><h2 id="td-checkin" className="td-h2l">How are you, Taisun?</h2><span className="td-k">evening check-in · about 10 s{!wired && <> {wiredTag(list)}</>}</span></div>
+        <form className="td-ci" onSubmit={(e) => { void save(e); }}>
+          <TodayScale label="Mood" steps={MOOD_STEPS} value={mood} onChange={setMood} />
+          <TodayScale label="Energy" steps={ENERGY_STEPS} value={energy} onChange={setEnergy} />
+          <span className="td-s" id="ci-tags">Tags</span>
+          <div className="td-tags" role="group" aria-labelledby="ci-tags">
+            {TAGS.map((t) => <button key={t} type="button" aria-pressed={tags.includes(t)} data-on={tags.includes(t) || undefined} onClick={() => setTags((x) => (x.includes(t) ? x.filter((y) => y !== t) : [...x, t]))}>{t}</button>)}
+          </div>
+          <div className="td-ci__compose">
+            <input id="ci-text" className="td-input" value={text} maxLength={2000} placeholder="Anything worth remembering about today?" aria-label="What happened today" onChange={(e) => setText(e.target.value)} />
+            <button type="button" className="td-mic" aria-label="Say it: transcribed to text, no audio kept" onClick={() => { void voice(); }}><Mic size={15} aria-hidden="true" /></button>
+            <Button type="submit" variant="primary" disabled={mood == null || energy == null} disabledReason="Pick a mood and an energy level first.">Save</Button>
+          </div>
+          <p className="td-s">The mic transcribes on this Mac; only the text is kept, never audio. Each check-in shows on the Mind–Body timeline beside that day&apos;s sleep, HRV and Neuro session.{wired ? "" : " Saving isn't available yet."}</p>
+          {note && <p className="td-s ci-status" role="status">{note}</p>}
+        </form>
+        <div className="td-hd td-ci__recent"><span className="td-h3">Recent entries</span>{onOpenPatterns && <button type="button" className="td-lnk" onClick={onOpenPatterns}>Patterns ›</button>}</div>
+        {!wired ? <p className="td-s">{WIRE_NOTE}</p> : entries.length === 0 ? <p className="td-s">No check-ins yet.</p> : (
+          <ul className="td-chips" aria-label="Recent entries">
+            {entries.slice(0, 3).map((c: CheckIn) => <li key={c.id} className="td-pill" title={c.text || undefined}><i aria-hidden="true" />{c.when} · mood {c.mood} · energy {c.energy}</li>)}
+          </ul>
+        )}
+      </section>
+    );
+  }
   return (
     <PageSection id="checkin">
       <PageHero title="Check-in" statement="How are you, Taisun?" detail={`Evening check-in · takes about 10 seconds · reminder at ${PERSONAL_DEFAULTS.checkInReminder}`} />

@@ -108,8 +108,9 @@ function InboxRow({ p, onOpen }: { p: InboxPointer; onOpen?: (route: Route) => v
 const SKELETON = <li aria-hidden="true"><span className="v-skel" style={{ width: 89 }} /><span className="v-inbox__t"><span className="v-skel" style={{ width: "61.8%" }} /><span className="v-skel" style={{ width: "38.2%", height: 8 }} /></span><span className="v-skel" style={{ width: 89 }} /></li>;
 
 /** Today › Needs you today. Rows only point; finishing an item happens at its source. */
-export function NeedsYouToday({ inbox, onOpen }: { inbox: NeedsYou; onOpen?: (route: Route) => void }) {
+export function NeedsYouToday({ inbox, onOpen, variant }: { inbox: NeedsYou; onOpen?: (route: Route) => void; /** Round 6 (mock-up 21). */ variant?: "today" }) {
   const { rows, loading, failed, unwired, done } = inbox;
+  if (variant === "today") return <NeedsYouCard inbox={inbox} onOpen={onOpen} />;
   const admin = valueOf(personalAdapter().lifeAdmin());
   const next = admin?.dates.find((d) => !d.due && d.lane !== "enterprise");
   const firstLoad = loading && rows.filter((r) => !r.quiet).length === 0;
@@ -158,5 +159,44 @@ export function WeeklyReadyCard({ onOpen }: { onOpen?: (route: Route) => void })
         <span className="v-ready__s">{v ? <>{v.title}{changesToTry > 0 && <> · {changesToTry} change to try</>} {wr.state === "sample" && <DataTag kind="sample" />}</> : <>Health, work and money from your week <DataTag kind="wire" /></>}</span>
       </span>
     </button>
+  );
+}
+
+const OPEN_SHORT: Partial<Record<InboxSource, string>> = { checkin: "Check in ↓" };
+const listWords = (xs: string[]) => (xs.length <= 1 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
+
+/** Round 6 (mock-up 21): Needs you today as one card: a row per item (where it lives, what, its status, Open),
+ *  and the sources that aren't wired yet as one dashed line instead of a row each. */
+function NeedsYouCard({ inbox, onOpen }: { inbox: NeedsYou; onOpen?: (route: Route) => void }) {
+  const { rows, loading, failed, unwired, done } = inbox;
+  const admin = valueOf(personalAdapter().lifeAdmin());
+  const next = admin?.dates.find((d) => !d.due && d.lane !== "enterprise");
+  const firstLoad = loading && rows.filter((r) => !r.quiet).length === 0;
+  const from = [...new Set(rows.map((r) => SOURCE_LABEL[r.source]))];
+  const open = (p: InboxPointer) => { if (!onOpen) return; if (p.source === "approvals") window.dispatchEvent(new CustomEvent(FOCUS_ACTION_EVENT, { detail: { id: p.id.replace(/^action-/, "") } })); onOpen(p.deepLink); };
+  return (
+    <section id="needs-you" className="td-card td-needs" aria-labelledby="td-needs" data-section="needs-you">
+      <div className="td-hd"><h2 id="td-needs" className="td-h2l">Needs you today</h2>
+        <span className="td-k">{inbox.sample && <DataTag kind="sample" />} {firstLoad ? "Loading" : inbox.count === 0 ? "Nothing right now" : `${inbox.count} item${inbox.count === 1 ? "" : "s"} · from ${listWords(from)}`}</span></div>
+      <ul className="td-needs__list" aria-label="Needs you today" aria-busy={firstLoad || undefined}>
+        {firstLoad && <>{SKELETON}{SKELETON}</>}
+        {rows.map((p) => (
+          <li key={p.id} className="td-need" data-source={p.source} data-quiet={p.quiet || undefined}>
+            <span className="td-src">{SOURCE_LABEL[p.source]}</span>
+            <span className="td-need__t"><b>{p.title}</b><span className="td-s">{p.reason}</span></span>
+            <span className="td-row">{p.badge && <span className="td-due" data-kind={p.badge.tone === "warning" ? "over" : p.badge.tone === "accent" ? "today" : "later"}>{p.badge.tone === "neutral" ? "" : "● "}{p.badge.label}</span>}
+              {onOpen ? <button type="button" className="td-lnk" onClick={() => open(p)} aria-label={`${OPEN_LABEL[p.source].replace(/ [›↓]$/, "")}: ${p.title}`}>{OPEN_SHORT[p.source] ?? "Open ›"}</button> : null}</span>
+          </li>
+        ))}
+      </ul>
+      {unwired.length > 0 && <p className="td-quiet"><span className="td-pill" data-tone="off"><i aria-hidden="true" />Not connected</span>{listWords(unwired.map((u) => SOURCE_LABEL[u]))} add their items here once they&apos;re wired.</p>}
+      {firstLoad && <WorkingLine>Checking To-dos, Dates, Check-in, Decisions and approvals…</WorkingLine>}
+      {!loading && inbox.count === 0 && failed.length === 0 && (
+        <p className="td-s"><b>Nothing needs you today.</b>{next ? <> Next: {next.title} on {next.date} · </> : " "}{onOpen && <LinkButton small onClick={() => onOpen({ id: "life", view: "dates" })}>Dates &amp; deadlines ›</LinkButton>}</p>
+      )}
+      {done.map((p) => <ResultLine key={p.id} extra={onOpen && <LinkButton small onClick={() => onOpen(p.deepLink)}>{OPEN_LABEL[p.source]}</LinkButton>}>Done in {SOURCE_LABEL[p.source]}: &ldquo;{p.title}&rdquo;. It leaves this list now.</ResultLine>)}
+      {failed.length > 0 && <ResultLine error extra={<Button size="small" onClick={inbox.retry}>Try again</Button>}>{failed.map((s) => SOURCE_LABEL[s]).join(" and ")} didn&apos;t load. The rest is current.</ResultLine>}
+      <p className="td-s">Each item lives in one place; this list only points to it. Finish it there and it leaves here.</p>
+    </section>
   );
 }

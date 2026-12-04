@@ -115,8 +115,8 @@ function ItemEditor({ edit, state, onChange, onSave, onCancel }: { edit: Edit; s
   );
 }
 
-function AddItemForm({ onAdd, onCancel }: { onAdd: (draft: ItemDraft) => Promise<string | null>; onCancel: () => void }) {
-  const [draft, setDraft] = useState<ItemDraft>({ text: "", due: "", next: "", nudge: false });
+function AddItemForm({ onAdd, onCancel, initialText = "" }: { onAdd: (draft: ItemDraft) => Promise<string | null>; onCancel: () => void; initialText?: string }) {
+  const [draft, setDraft] = useState<ItemDraft>({ text: initialText, due: "", next: "", nudge: false });
   const [errors, setErrors] = useState<FieldErrors>({});
   const [saving, setSaving] = useState(false);
   const textRef = useRef<HTMLInputElement>(null);
@@ -191,7 +191,14 @@ function mutedSubtitle(muted: MutedTopic) {
 /** Chat & Agents › Lists: Amara's follow-ups (~/.hermes/amara), which she and the app both change. */
 const FIRST_GLANCE = 4;
 
-export function ListsField({ refreshSignal }: { refreshSignal?: number }) {
+/** Round 6 (mock-up 21): a due chip for every open row: overdue, today, the day, or someday. */
+const shortDay = (iso: string) => new Date(`${iso}T12:00:00+09:00`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "Asia/Tokyo" });
+function DueChip({ due, today }: { due: string | null; today: string }) {
+  const st = dueState(due, today);
+  return <span className="td-due" data-kind={st === "overdue" ? "over" : st === "today" ? "today" : "later"}>{st === "overdue" ? "● Overdue" : st === "today" ? "● Due today" : st === "later" ? shortDay(due as string) : "Someday"}</span>;
+}
+
+export function ListsField({ refreshSignal, variant }: { refreshSignal?: number; /** Round 6: Today's one-card To-dos (mock-up 21). */ variant?: "today" }) {
   const [lists, setLists] = useState<FollowupLists | null>(null);
   const [loadError, setLoadError] = useState<FollowupErrorKind | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -356,13 +363,15 @@ export function ListsField({ refreshSignal }: { refreshSignal?: number }) {
   const isPending = (key: string) => pending.includes(key);
   const banners = [...new Set([loadError ? FOLLOWUP_ERROR_COPY[loadError] : null, actionError].filter((text): text is string => !!text))];
   const count = lists?.open.length ?? 0;
-  const header = <PageHero title="To-dos" statement={!lists ? "Keeping track" : count === 0 ? "Nothing open" : `${count} open`} detail="Your personal to-dos. Amara updates these too. Enterprise work lives in Enterprise › Tasks." />;
+  const [quick, setQuick] = useState("");
+  const today6 = variant === "today";
+  const header = today6 ? null : <PageHero title="To-dos" statement={!lists ? "Keeping track" : count === 0 ? "Nothing open" : `${count} open`} detail="Your personal to-dos. Amara updates these too. Enterprise work lives in Enterprise › Tasks." />;
   const live = <p className="ui-visually-hidden" role="status">{status}</p>;
 
   if (!lists) {
     return (
-      <div className="lists page-inset" data-modern="">
-        {header}
+      <div className={today6 ? "td-card lists" : "lists page-inset"} data-modern="" data-variant={today6 ? "today" : undefined}>
+        {today6 ? <div className="td-hd"><h2 className="td-h2l">To-dos</h2></div> : header}
         {live}
         {loadError
           ? <Card title="Lists unavailable"><div className="lists__unavailable" role="alert"><p>{FOLLOWUP_ERROR_COPY[loadError]}</p><Button size="small" loading={isPending("load")} onClick={() => { void retry(); }}>Try again</Button></div></Card>
@@ -404,29 +413,8 @@ export function ListsField({ refreshSignal }: { refreshSignal?: number }) {
     );
   };
 
-  return (
-    <div className="lists page-inset">
-      {header}
-      {live}
-      {banners.map((text) => (
-        <div key={text} className="lists__banner" role="alert">
-          <p>{text}{loadError && text === FOLLOWUP_ERROR_COPY[loadError] ? " This is the last version that loaded." : ""}</p>
-          {loadError && text === FOLLOWUP_ERROR_COPY[loadError] && <Button size="small" loading={isPending("load")} onClick={() => { void retry(); }}>Try again</Button>}
-        </div>
-      ))}
-      {note && <p className="lists__notice" role="status">{note}</p>}
-      {ack && <p className="lists__ack" role="status">{ack}</p>}
-
-      <Card title={<SectionTitle headingRef={openHeading}>Open</SectionTitle>}
-        accessory={!adding && <Button id="lists-add" size="small" variant="secondary" onClick={() => setAdding(true)}>Add item</Button>}>
-                {adding && <AddItemForm onAdd={addItem} onCancel={() => { setAdding(false); setFocusRequest({ target: { elementId: "lists-add" } }); }} />}
-        {openRows.length > 0
-          ? <InsetGroup aria-label="Open items">{openRows.slice(0, FIRST_GLANCE).map(openRow)}</InsetGroup>
-          : <p className="lists__empty">Nothing open. Amara isn't following up on anything.</p>}
-      </Card>
-
-      <More label={later.length > 0 ? `${later.length} more, done and not mentioning` : "Done and not mentioning"}>
-      {later.length > 0 && <InsetGroup title="More open" aria-label="More open items">{later.map(openRow)}</InsetGroup>}
+  const quietCards = (
+    <>
       <Card title={<SectionTitle headingRef={doneHeading}>Done recently</SectionTitle>}>
         <p className="lists__description">Finished in the last 30 days.</p>
         {doneRows.length > 0
@@ -458,14 +446,86 @@ export function ListsField({ refreshSignal }: { refreshSignal?: number }) {
           : <p className="lists__empty">No muted topics. Amara can bring up anything.</p>}
         <AddTopicForm onAdd={addTopic} />
       </Card>
-      </More>
-
+    </>
+  );
+  const dialog = (
       <Dialog open={confirm !== null} title={confirm?.kind === "muted" ? "Remove this topic?" : "Delete this item?"}
         confirmLabel={confirm?.kind === "muted" ? "Remove" : "Delete"} destructive busy={isPending("confirm")}
         onConfirm={confirmed} onCancel={() => setConfirm(null)}>
         {confirm?.kind === "item" && `“${confirm.item.text}” will be gone from Amara's list. This can't be undone.`}
         {confirm?.kind === "muted" && `Amara will be able to bring up “${confirm.topic}” again.`}
       </Dialog>
+  );
+  if (today6) {
+    const quietCount = later.length + doneRows.length + lists.muted.length;
+    const todayRow = (item: FollowupItem) => {
+      if (edits[item.id]) return openRow(item);
+      return (
+        <li key={item.id} className="td-todo">
+          <button type="button" className="td-todo__box" aria-label={`Done: ${item.text}`} disabled={isPending(`done:${item.id}`)} onClick={() => { void runAction(`done:${item.id}`, () => markFollowupDone(item.id), "Marked done.", "open"); }} />
+          <span className="td-todo__t"><b>{item.text}</b><span className="td-s"><ItemMeta item={item} /></span></span>
+          <span className="td-todo__end">
+            <span className="td-todo__acts">
+              <Button id={`lists-edit-${item.id}`} size="small" variant="plain" aria-label={`Edit: ${item.text}`} onClick={() => setEdits((all) => ({ ...all, [item.id]: { base: item, draft: draftFrom(item), errors: {}, saving: false } }))}>Edit</Button>
+              <Button size="small" variant="plain" aria-label={`Delete: ${item.text}`} onClick={() => setConfirm({ kind: "item", item, section: "open" })}>Delete</Button>
+            </span>
+            <DueChip due={item.due} today={today} />
+          </span>
+        </li>
+      );
+    };
+    return (
+      <section className="td-card lists" aria-labelledby="td-todos" data-variant="today">
+        {live}
+        <div className="td-hd"><span className="td-row"><h2 id="td-todos" className="td-h2l">To-dos</h2><span className="td-k">· {count} open</span></span><span className="td-k">Amara updates these too · Enterprise work lives in Enterprise › Tasks</span></div>
+        {banners.map((text) => <div key={text} className="lists__banner" role="alert"><p>{text}</p>{loadError && text === FOLLOWUP_ERROR_COPY[loadError] && <Button size="small" loading={isPending("load")} onClick={() => { void retry(); }}>Try again</Button>}</div>)}
+        {note && <p className="lists__notice" role="status">{note}</p>}
+        {ack && <p className="lists__ack" role="status">{ack}</p>}
+        {adding ? <AddItemForm initialText={quick} onAdd={async (d) => { const r = await addItem(d); if (!r) setQuick(""); return r; }} onCancel={() => { setAdding(false); setFocusRequest({ target: { elementId: "lists-add" } }); }} />
+          : <form className="td-add" onSubmit={(e) => { e.preventDefault(); setAdding(true); }}>
+            <input id="td-quick" className="td-input" value={quick} onChange={(e) => setQuick(e.target.value)} placeholder="Add a to-do — “call the bank Friday” works" aria-label="Add a to-do" />
+            <Button id="lists-add" type="submit" variant="primary" aria-label="Add item">Add</Button>
+          </form>}
+        <h2 className="sr-only"><SectionTitle headingRef={openHeading}>Open</SectionTitle></h2>
+        {openRows.length > 0
+          ? <ul className="td-todos" aria-label="Open items">{openRows.slice(0, FIRST_GLANCE).map(todayRow)}</ul>
+          : <p className="lists__empty">Nothing open. Amara isn&apos;t following up on anything.</p>}
+        <More label={`Done and not mentioning (${quietCount})`}>
+          {later.length > 0 && <ul className="td-todos" aria-label="More open items">{later.map(todayRow)}</ul>}
+          {quietCards}
+        </More>
+        {dialog}
+      </section>
+    );
+  }
+
+  return (
+    <div className="lists page-inset">
+      {header}
+      {live}
+      {banners.map((text) => (
+        <div key={text} className="lists__banner" role="alert">
+          <p>{text}{loadError && text === FOLLOWUP_ERROR_COPY[loadError] ? " This is the last version that loaded." : ""}</p>
+          {loadError && text === FOLLOWUP_ERROR_COPY[loadError] && <Button size="small" loading={isPending("load")} onClick={() => { void retry(); }}>Try again</Button>}
+        </div>
+      ))}
+      {note && <p className="lists__notice" role="status">{note}</p>}
+      {ack && <p className="lists__ack" role="status">{ack}</p>}
+
+      <Card title={<SectionTitle headingRef={openHeading}>Open</SectionTitle>}
+        accessory={!adding && <Button id="lists-add" size="small" variant="secondary" onClick={() => setAdding(true)}>Add item</Button>}>
+                {adding && <AddItemForm onAdd={addItem} onCancel={() => { setAdding(false); setFocusRequest({ target: { elementId: "lists-add" } }); }} />}
+        {openRows.length > 0
+          ? <InsetGroup aria-label="Open items">{openRows.slice(0, FIRST_GLANCE).map(openRow)}</InsetGroup>
+          : <p className="lists__empty">Nothing open. Amara isn't following up on anything.</p>}
+      </Card>
+
+      <More label={later.length > 0 ? `${later.length} more, done and not mentioning` : "Done and not mentioning"}>
+      {later.length > 0 && <InsetGroup title="More open" aria-label="More open items">{later.map(openRow)}</InsetGroup>}
+      {quietCards}
+      </More>
+
+      {dialog}
     </div>
   );
 }

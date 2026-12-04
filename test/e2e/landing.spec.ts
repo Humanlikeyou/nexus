@@ -98,8 +98,8 @@ test("Landing: Today opens the dashboard, Home returns to the lens, ⌘1 and ⌘
   await openApp(page, { theme, data: waiting });
   await navButton(page, "Today").click();
   const today = activeField(page, "Today");
-  await expect(today.getByRole("heading", { level: 1 })).toHaveText("Today");
-  await expect(today.locator(".home__summary")).toBeVisible();
+  await expect(today.getByRole("heading", { level: 1 })).toHaveText(/^Good (morning|afternoon|evening), Taisun$/);
+  await expect(today.locator(".td-head__line")).toBeVisible();
   await expect(page.locator(".toolbar-location")).toHaveText("Today");
   await expect(lens(page)).toHaveCount(0);
   await navButton(page, "Home").click();
@@ -111,7 +111,7 @@ test("Landing: Today opens the dashboard, Home returns to the lens, ⌘1 and ⌘
   await page.keyboard.press("Meta+k");
   await page.getByRole("combobox", { name: "Search or ask Amara" }).fill("Home › Today");
   await page.keyboard.press("Enter");
-  await expect(activeField(page, "Today").locator(".home__summary")).toBeVisible();
+  await expect(activeField(page, "Today").locator(".td-head__line")).toBeVisible();
   expect(consoleErrors).toEqual([]);
 });
 

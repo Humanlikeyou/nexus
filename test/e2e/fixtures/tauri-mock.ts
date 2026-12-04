@@ -166,7 +166,7 @@ export async function openApp(page: Page, options: MockOptions): Promise<void> {
 export async function openToday(page: Page, options: MockOptions): Promise<void> {
   await openApp(page, options);
   await navButton(page, "Today").click();
-  await expect(activeField(page, "Today").locator(".home__summary")).toBeVisible();
+  await expect(activeField(page, "Today").locator(".td-head__line")).toBeVisible();
 }
 
 /** Expected noise: loadSystemSnapshot() warns (not errors) for failing reads. */

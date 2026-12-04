@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Today, Round 6 — your day on one page</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:#0a261f}
+a{color:#4fd6a9}a:hover{color:#86e8c4}
+.pg{min-height:1700px;display:flex;flex-direction:column;gap:21px;padding:34px 55px 89px;box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;color:#f5f5f7;background:radial-gradient(1100px 700px at 30% 0%,#16503f 0%,rgba(11,42,34,0) 60%),linear-gradient(180deg,#0c2d24 0%,#082019 100%)}
+.wrap{width:100%;max-width:1330px;margin:0 auto;display:flex;flex-direction:column;gap:21px}
+.card{display:flex;flex-direction:column;gap:13px;padding:21px;border-radius:21px;background:linear-gradient(180deg,rgba(255,255,255,.065),rgba(255,255,255,.02));border:1px solid rgba(255,255,255,.08);box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 21px 55px rgba(0,0,0,.22);min-width:0;box-sizing:border-box}
+.glow{background:linear-gradient(155deg,rgba(79,214,169,.16),rgba(255,255,255,.02) 55%);border-color:rgba(79,214,169,.28)}
+.blue{background:linear-gradient(155deg,rgba(127,183,230,.16),rgba(255,255,255,.02) 55%);border-color:rgba(127,183,230,.35)}
+.hd{display:flex;align-items:baseline;justify-content:space-between;gap:13px;flex-wrap:wrap}
+.h2{margin:0;font:600 17px/22px -apple-system,system-ui,sans-serif}
+.h2l{margin:0;font:600 21px/27px -apple-system,system-ui,sans-serif}
+.k{font:500 13px/18px -apple-system,system-ui,sans-serif;color:#b9bdbf}
+.s{font:500 11px/14px -apple-system,system-ui,sans-serif;color:#b0b5b6}
+.eyebrow{font:600 11px/14px -apple-system,system-ui,sans-serif;letter-spacing:.07em;text-transform:uppercase;color:#b0b5b6}
+.copper{color:#d6ae7e}.sky{color:#a9cff0}.mint{color:#4fd6a9}
+.num{font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:13px;align-items:stretch}
+.sec{display:flex;align-items:baseline;gap:13px;flex-wrap:wrap;margin-top:21px}
+.sec h2{margin:0;font:600 27px/34px -apple-system,"SF Pro Display",system-ui,sans-serif}
+.sec p{margin:0}
+.btn{height:44px;padding:0 21px;border-radius:13px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.07);color:#f5f5f7;font:600 13px/16px -apple-system,system-ui,sans-serif;cursor:pointer}
+.btn.pri{background:#34c79a;border-color:#34c79a;color:#04251c}
+.btn.big{height:55px;padding:0 34px;border-radius:16px;font-size:17px}
+.btn.sky{background:#7fb7e6;border-color:#7fb7e6;color:#0b1d2b}
+.lnk{font:600 13px/16px -apple-system,system-ui,sans-serif;color:#4fd6a9;background:none;border:0;padding:0;cursor:pointer}
+.seg{display:flex;flex-wrap:wrap;gap:3px;padding:3px;border-radius:13px;background:rgba(0,0,0,.2);border:1px solid rgba(255,255,255,.07)}
+.seg button{flex:1 1 auto;min-height:44px;padding:0 13px;border:0;border-radius:10px;background:transparent;color:#c8c8cd;font:500 13px/16px -apple-system,system-ui,sans-serif;cursor:pointer}
+.seg button.on{background:rgba(255,255,255,.13);color:#f5f5f7;font-weight:600}
+.pill{display:inline-flex;align-items:center;gap:5px;font:600 11px/14px -apple-system,system-ui,sans-serif;padding:4px 9px;border-radius:999px;background:rgba(255,255,255,.08);color:#c8c8cd}
+.pill i{width:8px;height:8px;border-radius:50%;background:#34c79a;display:block}
+.tile{display:flex;flex-direction:column;gap:5px;padding:13px;border-radius:13px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07)}
+.big{font:600 40px/44px -apple-system,"SF Pro Display",system-ui,sans-serif;letter-spacing:-.02em}
+.midn{font:600 27px/32px -apple-system,"SF Pro Display",system-ui,sans-serif;letter-spacing:-.02em}
+.row{display:flex;align-items:center;gap:13px;flex-wrap:wrap}
+.kind{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.kind button{display:flex;flex-direction:column;gap:5px;align-items:flex-start;padding:16px;border-radius:16px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.04);color:#f5f5f7;text-align:left;cursor:pointer;font:inherit}
+.kind button.on{border-color:rgba(127,183,230,.6);background:rgba(127,183,230,.12)}
+.modes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.modes button{display:flex;flex-direction:column;gap:5px;align-items:flex-start;padding:13px;border-radius:13px;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.035);color:#f5f5f7;text-align:left;cursor:pointer;font:inherit}
+.modes button.on{border-color:rgba(127,183,230,.55);background:rgba(127,183,230,.1)}
+.scape{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.scape button{display:flex;flex-direction:column;gap:3px;align-items:center;padding:13px 8px;border-radius:13px;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.035);color:#f5f5f7;cursor:pointer;font:inherit}
+.scape button.on{border-color:rgba(79,214,169,.55);background:rgba(79,214,169,.1)}
+.stage{position:relative;display:flex;flex-direction:column;align-items:center;gap:21px;padding:34px;border-radius:21px;overflow:hidden;background:radial-gradient(700px 420px at 50% 35%,rgba(127,183,230,.18),rgba(8,32,25,0) 70%),linear-gradient(180deg,#0f3a2f,#0a2a22);border:1px solid rgba(127,183,230,.25)}
+.note{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;padding:21px;border-radius:21px;border:1px dashed rgba(201,156,102,.45);font-size:13px;line-height:1.55;color:#c8c8cd}
+.note b{color:#d6ae7e}
+
+.tone-c{color:#d6ae7e}.pill.cu i{background:#d6ae7e}.pill.off i{background:#8e9396}.pill.lo i{background:#f08c78}
+.copperbox{background:linear-gradient(155deg,rgba(201,156,102,.16),rgba(255,255,255,.02) 55%);border-color:rgba(201,156,102,.35)}
+.row{display:flex;align-items:center;gap:13px;flex-wrap:wrap}
+.need{display:grid;grid-template-columns:110px minmax(0,1fr) auto;align-items:center;gap:13px;padding:13px;border-radius:13px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07)}
+.need b{font:600 17px/22px -apple-system,system-ui,sans-serif}
+.src{font:600 11px/14px -apple-system,system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#b0b5b6}
+.due{display:inline-flex;align-items:center;gap:5px;font:600 11px/14px -apple-system,system-ui,sans-serif;padding:4px 9px;border-radius:999px}
+.due.over{background:rgba(201,156,102,.18);color:#e5c49b}.due.today{background:rgba(79,214,169,.16);color:#8fe7c4}.due.later{background:rgba(255,255,255,.07);color:#c8c8cd}
+.quiet{display:flex;align-items:center;gap:8px;padding:10px 13px;border-radius:13px;border:1px dashed rgba(255,255,255,.12);color:#b0b5b6;font:500 13px/18px -apple-system,system-ui,sans-serif}
+.bar{height:8px;border-radius:999px;background:rgba(255,255,255,.08);overflow:hidden}.bar span{display:block;height:100%;border-radius:999px;background:#34c79a}
+.big{font:600 40px/44px -apple-system,"SF Pro Display",system-ui,sans-serif;letter-spacing:-.02em}
+.t3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.up{color:#8fe7c4}.dn{color:#f3a08f}
+.todo{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:13px;align-items:center;padding:13px;border-radius:13px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07)}
+.box{width:20px;height:20px;border-radius:6px;border:1.5px solid rgba(255,255,255,.35)}
+.todo b{font:600 17px/22px -apple-system,system-ui,sans-serif}
+.add{display:flex;gap:8px}.add input{flex:1;height:44px;border-radius:13px;border:1px solid rgba(255,255,255,.12);background:rgba(0,0,0,.18);color:#f5f5f7;padding:0 13px;font:400 13px -apple-system,system-ui}
+.scale{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
+.scale button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:10px 3px;border-radius:13px;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.035);color:#f5f5f7;font:inherit;cursor:pointer}
+.scale button b{font:600 21px/27px -apple-system,system-ui}
+.scale button.on{border-color:rgba(79,214,169,.55);background:rgba(79,214,169,.12)}
+.tags{display:flex;flex-wrap:wrap;gap:5px}.tags span{font:500 13px/16px -apple-system,system-ui;padding:6px 11px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08);color:#c8c8cd}.tags span.on{background:rgba(79,214,169,.14);border-color:rgba(79,214,169,.4);color:#8fe7c4}
+.mic{width:44px;height:44px;border-radius:50%;border:1px solid rgba(214,174,126,.5);background:rgba(214,174,126,.12);color:#d6ae7e;font:600 15px -apple-system;display:grid;place-items:center}
+.take{display:flex;flex-direction:column;gap:8px;padding:13px 16px;border-radius:13px;border-left:3px solid #d6ae7e;background:rgba(214,174,126,.07)}
+.mini{display:flex;flex-direction:column;gap:5px;padding:13px;border-radius:13px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07)}
+.mini b{font:600 17px/22px -apple-system,system-ui}
+.note{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;padding:21px;border-radius:21px;border:1px dashed rgba(201,156,102,.45);font-size:13px;line-height:1.55;color:#c8c8cd}
+.note b{color:#d6ae7e}
+.tabs{display:flex;gap:3px;padding:3px;border-radius:13px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08)}
+.tabs span{padding:8px 13px;border-radius:10px;font:500 13px/16px -apple-system,system-ui;color:#c8c8cd}.tabs span.on{background:rgba(255,255,255,.12);color:#f5f5f7;font-weight:600}
+</style>
+</helmet>
+<div class="pg"><div class="wrap">
+
+  <header style="display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:21px">
+    <div style="display:flex;flex-direction:column;gap:5px">
+      <span class="eyebrow copper">Home › Today · Round 6 · Sample data</span>
+      <h1 style="margin:0;font:700 40px/48px -apple-system,'SF Pro Display',system-ui,sans-serif">Good afternoon, Taisun</h1>
+      <p class="row" style="margin:0;gap:8px"><span class="pill"><i></i>Wednesday, Oct 28</span><a class="k mint" href="#needs" style="color:#4fd6a9;font-weight:600">2 things need you</a><span class="k">· recovery 74% · check-in tonight at 22:00</span></p>
+    </div>
+    <div style="display:flex;flex-direction:column;align-items:flex-end;gap:8px">
+      <div class="tabs"><span>Home</span><span class="on">Today</span></div>
+      <div class="row" style="gap:8px"><button class="btn" type="button">Check in now</button><button class="btn pri" type="button">Add a to-do</button></div>
+    </div>
+  </header>
+
+  <!-- ROW 1: what needs you | your body today -->
+  <div class="grid">
+    <section class="card glow" style="grid-column:span 7" aria-labelledby="needs">
+      <div class="hd"><h2 id="needs" class="h2l">Needs you today</h2><span class="k">2 items · from To-dos and Check-in</span></div>
+      <div class="need"><span class="src">To-dos</span><span><b>Send the release notes draft</b><br><span class="s">Overdue since Oct 25 · next: ask for a second read first</span></span><span class="row" style="gap:8px"><span class="due over">● Overdue</span><button class="lnk" type="button">Open ›</button></span></div>
+      <div class="need"><span class="src">To-dos</span><span><b>Book the dentist appointment</b><br><span class="s">Due today</span></span><span class="row" style="gap:8px"><span class="due today">● Due today</span><button class="lnk" type="button">Open ›</button></span></div>
+      <div class="need"><span class="src">Check-in</span><span><b>Evening check-in</b><br><span class="s">Not done yet today · reminder at 22:00 JST</span></span><span class="row" style="gap:8px"><span class="due later">Tonight</span><button class="lnk" type="button">Check in ↓</button></span></div>
+      <div class="quiet"><span class="pill off"><i></i>Not connected</span>Dates &amp; deadlines, Decisions and Crew approvals add their items here once they're wired.</div>
+      <span class="s">Each item lives in one place; this list only points to it. Finish it there and it leaves here.</span>
+    </section>
+
+    <section class="card" style="grid-column:span 5" aria-labelledby="body">
+      <div class="hd"><h2 id="body" class="h2l">Your body today</h2><button class="lnk" type="button">Open Fitness ›</button></div>
+      <div style="display:flex;align-items:flex-end;justify-content:space-between;gap:13px">
+        <div><span class="s">Recovery</span><div class="row" style="gap:8px"><span class="big num">74%</span><span class="pill"><i></i>High</span></div></div>
+        <span class="k up">▲ 8 vs usual</span>
+      </div>
+      <div class="bar"><span style="width:74%"></span></div>
+      <div class="t3">
+        <div class="mini"><span class="s">Sleep</span><b class="num">7h 32m</b><span class="s">≈ usual</span></div>
+        <div class="mini"><span class="s">HRV</span><b class="num">66 ms</b><span class="s up">▲ 11 ms vs usual</span></div>
+        <div class="mini"><span class="s">Mind–Body readiness</span><b class="num">83 <span class="pill lo" style="vertical-align:middle"><i></i>Low</span></b><span class="s">Recovery is low. Favour rest or light work.</span></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ROW 2: heart right now with Amara's take | sunday card slot -->
+  <div class="grid">
+    <section class="card" style="grid-column:span 12" aria-labelledby="heart">
+      <div class="hd"><h2 id="heart" class="h2">Heart right now · Amara's take</h2><span class="row" style="gap:8px"><span class="pill"><i></i>Live · from the strap</span><span class="k">usual 62–78</span></span></div>
+      <div style="display:grid;grid-template-columns:minmax(0,1.618fr) minmax(0,1fr);gap:21px;align-items:center">
+        <svg viewBox="0 0 720 110" width="100%" height="110" role="img" aria-label="Heart rate over the last 89 seconds, 64 to 73 bpm, inside your usual range">
+          <rect x="0" y="18" width="720" height="62" fill="rgba(79,214,169,.07)"></rect>
+          <path d="M0 70 L40 66 L80 68 L120 62 L160 64 L200 58 L240 61 L280 56 L320 60 L360 54 L400 57 L440 50 L480 53 L520 46 L560 49 L600 42 L640 45 L680 38 L716 34" fill="none" stroke="#4fd6a9" stroke-width="3" stroke-linejoin="round"></path>
+          <circle cx="716" cy="34" r="5" fill="#4fd6a9"></circle>
+          <text x="0" y="104" fill="#b0b5b6" font-size="11" font-family="-apple-system">89 s ago</text><text x="720" y="104" text-anchor="end" fill="#b0b5b6" font-size="11" font-family="-apple-system">now · 73 bpm</text>
+        </svg>
+        <div class="take"><span class="eyebrow copper">Amara's take · 14:02</span><span class="k" style="color:#e9e9ec">Your heart eased back to the low 60s after the 1:30 call and has stayed inside your usual all afternoon. Nothing to act on.</span><span class="s">Written from the last 15 minutes of heart rate. A new take after you've been away 30 minutes.</span></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ROW 3: to-dos | check-in -->
+  <div class="grid">
+    <section class="card" style="grid-column:span 7" aria-labelledby="todos">
+      <div class="hd"><h2 id="todos" class="h2l">To-dos <span class="k">· 4 open</span></h2><span class="k">Amara updates these too · Enterprise work lives in Enterprise › Tasks</span></div>
+      <div class="add"><input value="" placeholder="Add a to-do — “call the bank Friday” works" aria-label="Add a to-do"><button class="btn pri" type="button">Add</button></div>
+      <div class="todo"><span class="box"></span><span><b>Send the release notes draft</b><br><span class="s">Due Oct 25 · next: ask for a second read first</span></span><span class="due over">● Overdue</span></div>
+      <div class="todo"><span class="box"></span><span><b>Book the dentist appointment</b><br><span class="s">Due Oct 28</span></span><span class="due today">● Due today</span></div>
+      <div class="todo"><span class="box"></span><span><b>Renew the library card</b><br><span class="s">Due Nov 12 · next: find the old card · Telegram reminder on · last reminded Nov 4</span></span><span class="due later">Nov 12</span></div>
+      <div class="todo"><span class="box"></span><span><b>Pick a date for the dinner</b><br><span class="s">No date</span></span><span class="due later">Someday</span></div>
+      <button class="lnk" type="button" style="align-self:flex-start">Done and not mentioning (6) ›</button>
+    </section>
+
+    <section class="card copperbox" style="grid-column:span 5" aria-labelledby="checkin">
+      <div class="hd"><h2 id="checkin" class="h2l">How are you, Taisun?</h2><span class="k">evening check-in · about 10 s</span></div>
+      <span class="s">Mood</span>
+      <div class="scale"><button type="button"><b>1</b><span class="s">Very unpleasant</span></button><button type="button"><b>2</b><span class="s">Unpleasant</span></button><button type="button"><b>3</b><span class="s">Neutral</span></button><button type="button" class="on"><b>4</b><span class="s">Pleasant</span></button><button type="button"><b>5</b><span class="s">Very pleasant</span></button></div>
+      <span class="s">Energy</span>
+      <div class="scale"><button type="button"><b>1</b><span class="s">Drained</span></button><button type="button"><b>2</b><span class="s">Low</span></button><button type="button" class="on"><b>3</b><span class="s">OK</span></button><button type="button"><b>4</b><span class="s">Good</span></button><button type="button"><b>5</b><span class="s">Charged</span></button></div>
+      <span class="s">Tags</span>
+      <div class="tags"><span class="on">deep work</span><span>coffee late</span><span class="on">training</span><span>social</span><span>travel</span><span>Taiyo Skin</span></div>
+      <div class="row" style="gap:8px;flex-wrap:nowrap"><input style="flex:1;height:44px;border-radius:13px;border:1px solid rgba(255,255,255,.12);background:rgba(0,0,0,.18);color:#f5f5f7;padding:0 13px;font:400 13px -apple-system" placeholder="Anything worth remembering about today?" aria-label="Note"><span class="mic" aria-label="Dictate">●</span><button class="btn pri" type="button">Save</button></div>
+      <span class="s">The mic transcribes on this Mac; only the text is kept, never audio. Each check-in shows on the Mind–Body timeline beside that day's sleep, HRV and Neuro session.</span>
+      <div class="hd" style="margin-top:5px"><span class="h2" style="font-size:13px">Recent entries</span><button class="lnk" type="button">Patterns ›</button></div>
+      <div class="row" style="gap:8px"><span class="pill"><i></i>Tue · mood 4 · energy 3</span><span class="pill"><i></i>Mon · mood 3 · energy 2</span><span class="pill"><i></i>Sun · mood 4 · energy 4</span></div>
+    </section>
+  </div>
+
+  <!-- ROW 4: behind the scenes, one quiet strip -->
+  <div class="sec"><h2 style="font-size:21px;line-height:27px">Behind the scenes</h2><p class="k">Agents, schedule and insights · one line each, open any for detail</p></div>
+  <div class="grid">
+    <div class="mini" style="grid-column:span 3"><span class="s">Amara</span><b><span class="pill"><i></i>Online</span></b><span class="s">Telegram connected · checked 14:00</span></div>
+    <div class="mini" style="grid-column:span 3"><span class="s">Scheduler</span><b>Next consolidation in 2 h</b><span class="s">Last reasoning 13:54</span></div>
+    <div class="mini" style="grid-column:span 3"><span class="s">Latest insight</span><b>HRV up 3 nights running</b><span class="s">From NOOP · Open in Fitness ›</span></div>
+    <div class="mini" style="grid-column:span 3"><span class="s">Neuro · last session</span><b>18 min · calm 72%</b><span class="s">Knowledge base: empty, not ingested yet</span></div>
+  </div>
+
+  <aside aria-label="Notes" class="note">
+    <div><b>Wider, and two columns that line up</b><br>The page uses the whole window: what needs you and your to-dos on the left, your body and the check-in on the right, each pair the same height.</div>
+    <div><b>Heart take gets its own row</b><br>The live 89-second trace and Amara's take sit side by side instead of overlapping the sleep and HRV numbers.</div>
+    <div><b>Quiet about what isn't wired</b><br>Dates, Decisions and Crew approvals become one dashed line instead of three empty rows. Agents and schedule shrink to four tiles.</div>
+  </aside>
+</div></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1700}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

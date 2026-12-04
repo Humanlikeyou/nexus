@@ -8,13 +8,16 @@ import { DataTag } from "../ui";
 import type { Wired } from "../lib/sampleAdapters";
 import { ageLabel, HR_MIN_COVERED, HR_WINDOW_MIN, tokyoTime, trendOf, type HrTake, type HrTakeStatus, type HrWindow } from "./adapters";
 import { useHrTake } from "./useHrTake";
+import { useLiveHeartRate, type HeartTraceView } from "../hooks/useLiveHeartRate";
+import { visibleSamples } from "../lib/heartTrace";
 import { HrTraceGL } from "../design1118/three/HrRibbon";
 import { glOk } from "../design1118/three/stage";
 import "../amaraTake/AmaraTakeCard.css";
 import "../takes/takes.css";
 import "./hrTake.css";
 
-export type HrVariant = "landing" | "inline";
+/** Round 6 (mock-up 21): "today" = the take beside the live trace on Today's heart card, so it draws no chart of its own. */
+export type HrVariant = "landing" | "inline" | "today";
 export type HrTakeCardProps = {
   w: Wired<HrTakeStatus> | null; reading: boolean; now: number; variant: HrVariant;
   /** Today's one thing (1111t), landing only. */
@@ -101,10 +104,10 @@ function TakeBody({ take, dim, variant }: { take: HrTake; dim: boolean; variant:
 
 /** Pure: every state of the heart-rate take. Landing = the compact card under the clock; inline = Today's "Your body today". */
 export function HrTakeCard({ w, reading, now, variant, block, onOpenDevices }: HrTakeCardProps) {
-  const cls = variant === "landing" ? "take take--compact hrt" : "hrt hrt--inline";
-  const small = variant === "inline";
+  const cls = variant === "landing" ? "take take--compact hrt" : variant === "today" ? "hrt hrt--today" : "hrt hrt--inline";
+  const small = variant !== "landing";
   if (w == null) {
-    return variant === "inline" ? <section className={cls} aria-label="Amara's take" aria-busy="true" data-state="checking"><Head small={small} /><p className="hrt-quiet">Checking heart rate…</p></section> : null;
+    return variant !== "landing" ? <section className={cls} aria-label="Amara's take" aria-busy="true" data-state="checking"><Head small={small} /><p className="hrt-quiet">Checking heart rate…</p></section> : null;
   }
   if (w.state === "unwired") {
     return (
@@ -180,4 +183,46 @@ export function HrTake({ variant, block, onOpenDevices, className }: { variant: 
   const now = useNow(30_000).getTime();
   const card = <HrTakeCard w={w} reading={reading} now={now} variant={variant} block={block} onOpenDevices={onOpenDevices} />;
   return variant === "landing" ? <div className={className ? `take-slot ${className}` : "take-slot"}>{card}</div> : card;
+}
+
+/** Round 6 (mock-up 21): Today's "Heart right now · Amara's take". The live trace NOOP is sending (about the last 89 s),
+ *  or, with nothing live, the 15 minutes the take read; Amara's take beside it. Nothing is drawn without readings. */
+export function HrTodayCard({ onOpenDevices, block }: { onOpenDevices?: () => void; block?: ReactNode }) {
+  const { w, reading } = useHrTake("navigate");
+  const now = useNow(30_000).getTime();
+  const live = useLiveHeartRate();
+  const status = w && w.state !== "unwired" ? w.value : null;
+  const win: HrWindow | null = status ? (status.kind === "take" ? status.take.window : status.kind === "not_enough" ? status.window : status.kind === "source_down" ? status.previous?.window ?? null : null) : null;
+  const usual = win?.usual ?? null;
+  return (
+    <section className="td-card td-heart" aria-labelledby="td-heart">
+      <div className="td-hd"><h2 id="td-heart" className="td-h2">Heart right now · Amara&apos;s take</h2>
+        <span className="td-row">{live ? <span className="td-pill"><i aria-hidden="true" />Live · from the strap</span> : <span className="td-pill" data-tone="off"><i aria-hidden="true" />No live reading</span>}{usual && <span className="td-k">usual {usual.lo}–{usual.hi}</span>}</span></div>
+      <div className="td-heart__body">
+        <div className="td-heart__trace">{live && live.samples.length > 1 ? <LiveTrace live={live} usual={usual} /> : win ? <HrTrace w={win} /> : <p className="td-quiet">The live trace shows while your strap is worn and syncing (about every 15 seconds).</p>}</div>
+        <HrTakeCard w={w} reading={reading} now={now} variant="today" block={block} onOpenDevices={onOpenDevices} />
+      </div>
+    </section>
+  );
+}
+
+function LiveTrace({ live, usual }: { live: HeartTraceView; usual: { lo: number; hi: number } | null }) {
+  // Sample times are in seconds; the same window the landing draws (about the last 89 s).
+  const vis = visibleSamples(live.samples, live.at);
+  const s = vis.length > 1 ? vis : live.samples;
+  const W = 720, H = 110, t0 = s[0].at, t1 = Math.max(t0 + 1, s[s.length - 1].at);
+  const vals = s.map((p) => p.bpm).concat(usual ? [usual.lo, usual.hi] : []);
+  const lo = Math.min(...vals) - 3, hi = Math.max(...vals) + 3;
+  const x = (t: number) => ((t - t0) / (t1 - t0)) * (W - 4) + 2, y = (v: number) => 6 + (1 - (v - lo) / (hi - lo)) * 86;
+  const d = s.map((p, i) => `${i ? "L" : "M"}${x(p.at).toFixed(1)} ${y(p.bpm).toFixed(1)}`).join(" ");
+  const last = s[s.length - 1], secs = Math.round(t1 - t0);
+  return (
+    <svg viewBox={`0 0 ${W} ${H}`} width="100%" height={H} role="img" aria-label={`Heart rate over the last ${secs} seconds, ${Math.min(...s.map((p) => p.bpm))} to ${Math.max(...s.map((p) => p.bpm))} bpm, now ${live.bpm}${usual ? `; your usual ${usual.lo}–${usual.hi}` : ""}`}>
+      {usual && <rect className="td-trace__band" x="0" width={W} y={y(usual.hi)} height={Math.max(1, y(usual.lo) - y(usual.hi))} />}
+      <path className="td-trace__line" d={d} />
+      <circle className="td-trace__dot" cx={x(last.at)} cy={y(last.bpm)} r="5" />
+      <text className="td-trace__ax" x="0" y="106">{secs} s ago</text>
+      <text className="td-trace__ax" x={W} y="106" textAnchor="end">now · {live.bpm} bpm</text>
+    </svg>
+  );
 }

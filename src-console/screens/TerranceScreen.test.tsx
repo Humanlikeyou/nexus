@@ -28,23 +28,24 @@ describe("Home (TerranceField)", () => {
     expect(document.body.textContent).not.toContain("$1,820");
   });
 
-  it("design-1111v: card C first, Needs you today second; no Goals, Life admin or Weekly review sections", () => {
+  it("Round 6 (mock-up 21): Needs you | Your body, the heart card, To-dos | Check-in, then Behind the scenes; no Goals, Life admin or Weekly review", () => {
     const { container } = render(<TerranceField data={full} now={NOW} scheduler={running} todos={<section id="lists" className="page-section">To-dos</section>} />);
-    // Modern pass (decision 0076, mock-up 5): two columns. Left: Needs you today, then To-dos. Right: card C, then the check-in.
-    const ids = (sel: string) => [...container.querySelectorAll(sel)].map((n) => n.id || n.className.split(" ")[0]);
-    expect(ids(".home__main > section, .home__main > .page-section")).toEqual(["needs-you", "lists"]);
-    expect(ids(".home__side > section, .home__side > .page-section").slice(0, 2)).toEqual(["home__recovery-card", "checkin"]);
+    const rows = [...container.querySelectorAll(".td > .td-grid")].map((g) => [...g.querySelectorAll(":scope > *")].map((n) => n.querySelector("[id]")?.id ?? n.id ?? ""));
+    expect(rows[0]).toEqual(["needs-you", "home-recovery-title"]);
+    expect(rows[1]).toEqual(["lists", "checkin"]);
+    expect(screen.getByRole("region", { name: "Heart right now · Amara's take" })).toBeInTheDocument();
+    for (const name of ["Agents", "Scheduler", "Latest insight", "Neuro"]) expect(screen.getByRole("region", { name })).toBeInTheDocument();
     for (const id of ["goals", "life-admin", "weekly-review"]) expect(container.querySelector(`#${id}`)).toBeNull();
     expect(screen.queryByText("Your weekly review is ready ›")).toBeNull();
-    expect(screen.getByText("Agents, schedule and insights")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 2, name: "Behind the scenes" })).toBeInTheDocument();
   });
 
-  it("design-1111v: Sundays show 'Your weekly review is ready ›' under card C, opening Life › Weekly review", () => {
+  it("design-1111v: Sundays show 'Your weekly review is ready ›' under the first row, opening Life › Weekly review", () => {
     const onOpen = vi.fn();
     const sunday = new Date("2026-10-25T14:00:00+09:00").getTime();
     const { container } = render(<TerranceField data={full} now={sunday} scheduler={running} onOpen={onOpen} />);
     const ready = screen.getByRole("button", { name: "Your weekly review is ready. Open Life, Weekly review" });
-    expect(container.querySelector(".home__recovery-card")?.nextElementSibling).toBe(ready);
+    expect(container.querySelector(".td > .td-grid")?.nextElementSibling).toBe(ready);
     fireEvent.click(ready);
     expect(onOpen).toHaveBeenCalledWith({ id: "life", view: "weekly-review" });
   });
@@ -59,7 +60,7 @@ describe("Home (TerranceField)", () => {
     // Every enabled control in the inbox is an "Open …" link; unwired sources are disabled with a reason.
     for (const b of within(inbox).getAllByRole("button")) {
       if ((b as HTMLButtonElement).disabled) expect(b.getAttribute("aria-describedby")).toBeTruthy();
-      else expect(b.textContent).toMatch(/^(Open|Go to)/);
+      else expect(b.textContent).toMatch(/^(Open|Check in)/);
     }
     fireEvent.click(within(inbox).getByRole("button", { name: "Open on Home: Open Notes" }));
     expect(onOpen).toHaveBeenCalledWith({ id: "terrance", view: "main" });
@@ -71,13 +72,13 @@ describe("Home (TerranceField)", () => {
     const session = { ...full.sessions[0], summary: { calm_pct: 61.6, time_in_target_pct: 40 } };
     render(<TerranceField data={{ ...full, sessions: [session] }} now={NOW} scheduler={running} />);
     const neuro = screen.getByRole("region", { name: "Neuro" });
-    expect(neuro).toHaveTextContent("Calm Beta62%");
+    expect(neuro).toHaveTextContent("calm 62% Beta");
     expect(within(neuro).getByText("Beta")).toBeInTheDocument();
   });
 
   it("loading: skeleton cards, heading, no dashes", () => {
     const { container } = render(<TerranceField data={INITIAL_SNAPSHOT} now={NOW} scheduler={running} />);
-    expect(screen.getByRole("heading", { level: 1, name: "Today" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "Today" })).toBeInTheDocument(); // the loading skeleton keeps its page title
     expect(screen.getByText("Good afternoon, Taisun")).toBeInTheDocument();
     // Loading: date only, no "All clear" before data lands.
     expect(screen.getByText("Wednesday, Oct 28")).toBeInTheDocument();
@@ -86,33 +87,21 @@ describe("Home (TerranceField)", () => {
     expect(container.textContent).not.toContain("—");
   });
 
-  it("ready: recovery ring, scheduler next/last, insight, agents, priorities, neuro last session, footer", () => {
+  it("ready: recovery bar, scheduler next/last, insight, agents, neuro last session", () => {
     const onNavigate = vi.fn();
     render(<TerranceField data={full} now={NOW} scheduler={running} onNavigate={onNavigate} />);
     expect(screen.getByRole("progressbar", { name: "Recovery" })).toHaveAttribute("aria-valuenow", "74"); // decision 0074: a bar, not a ring
-    expect(within(screen.getByRole("region", { name: "Scheduler" })).getByText("Next: Consolidation in 2h 14m")).toBeInTheDocument();
-    expect(screen.getByText("Last: Reasoning 8:12 AM")).toBeInTheDocument();
-    expect(screen.getByText("Running")).toBeInTheDocument();
+    const sched = screen.getByRole("region", { name: "Scheduler" });
+    expect(sched).toHaveTextContent("Next consolidation in 2h 14m");
+    expect(sched).toHaveTextContent("Last reasoning 8:12 AM · next reasoning in 6h 12m");
     expect(screen.getByText("HRV is up 8%")).toBeInTheDocument();
-    expect(screen.queryByText("Gateway online")).toBeNull(); // folded into the status strip's Agents segment
     const agents = screen.getByRole("region", { name: "Agents" });
     expect(within(agents).getByText("Hermes Agent")).toHaveAttribute("title", "qwen3");
-    expect(within(agents).queryByText(/Hermes Agent ·/)).toBeNull();
-    // OpenClaw isn't the active backend here: no Assistant row and no OpenClaw label.
-    expect(within(agents).queryByText("Assistant")).toBeNull();
-    expect(within(agents).queryByText(/OpenClaw|Not connected/)).toBeNull();
+    expect(within(agents).queryByText(/OpenClaw|Assistant/)).toBeNull();
     const neuro = screen.getByRole("region", { name: "Neuro" });
-    expect(neuro).toHaveTextContent("Last session20min");
-    // A session saved before calm_pct existed: Calm shows "—" + Beta (Decision 5).
-    expect(neuro).toHaveTextContent("Calm Beta—");
-    expect(within(neuro).getByText("Beta")).toBeInTheDocument();
-    // Recovery band word is colored by band; header status is sentence-case text, not a badge.
-    expect(screen.getByText("High")).toHaveAttribute("data-band", "high");
-    // Every linkable card uses the same "Open ›" header accessory; no in-body buttons.
-    for (const name of ["Open Fitness", "Open insights in Fitness", "Open Agents", "Open Neuro"]) {
-      expect(screen.getByRole("button", { name })).toHaveTextContent("Open");
-    }
-    expect(screen.getByText(/Scheduler · next consolidation 2h 14m · next reasoning 6h 12m/)).toBeInTheDocument();
+    expect(neuro).toHaveTextContent("20 min · calm — Beta"); // saved before calm_pct existed (Decision 5)
+    expect(screen.getByText("High").closest("[data-band]")).toHaveAttribute("data-band", "high");
+    for (const name of ["Open Fitness", "Open insights in Fitness", "Open Agents", "Open Neuro"]) expect(screen.getByRole("button", { name })).toHaveTextContent("Open");
     fireEvent.click(screen.getByRole("button", { name: "Open Fitness" }));
     expect(onNavigate).toHaveBeenCalledWith("health");
     expect(document.body.textContent).not.toMatch(/whoop/i);
@@ -122,17 +111,16 @@ describe("Home (TerranceField)", () => {
     render(<TerranceField data={snap({ noop: { ...INITIAL_SNAPSHOT.noop, message: "No local store yet." } })} now={NOW} scheduler={{ running: false, lastConsolidation: null, lastReasoning: null }} />);
     expect(screen.getByText("No recovery yet · No local store yet.")).toBeInTheDocument();
     expect(screen.getByText("Insights appear after tonight's health sync.")).toBeInTheDocument();
-    expect(screen.queryByText("Stopped")).toBeNull(); // no duplicate badge under the strip
-    expect(screen.getByText("Background jobs aren't running.")).toBeInTheDocument();
+    expect(screen.queryByText("Stopped")).toBeNull();
+    expect(screen.getByText("Background jobs aren't running")).toBeInTheDocument();
     expect(screen.getByText("Your first completed session will appear here.")).toBeInTheDocument();
-    expect(screen.queryByRole("contentinfo")).toBeNull();
   });
 
   it("error: per-card unavailable with Retry and a header count", () => {
     const onRetry = vi.fn();
     render(<TerranceField onRetry={onRetry} now={NOW} scheduler={running} data={snap({ unavailableSources: [{ command: "get_noop_health_snapshot", label: "Health sync" }, { command: "get_terrence_runtime_health", label: "Amara runtime" }] })} />);
     expect(screen.getByText("2 sources unavailable")).toHaveAttribute("title", "Health sync, Amara runtime");
-    expect(screen.getAllByText("Health data unavailable")).toHaveLength(2);
+    expect(screen.getAllByText("Health data unavailable")).toHaveLength(2); // Your body today, Latest insight
     expect(screen.getByText("Amara runtime unavailable")).toBeInTheDocument();
     fireEvent.click(screen.getAllByRole("button", { name: "Retry" })[0]);
     expect(onRetry).toHaveBeenCalledOnce();
@@ -176,16 +164,17 @@ describe("Home (TerranceField)", () => {
       expect(homeSummary(snap({ unavailableSources: [{ command: "list_terrence_actions", label: "Action ledger" }] }))).toBeNull();
     });
 
-    it("design-1111v: renders '<date> · N things need you'; the count opens Needs you today", async () => {
+      it("Round 6: renders '<date> · N things need you'; the count jumps to Needs you today", async () => {
       const onOpen = vi.fn();
       const { rerender, container } = render(<TerranceField data={full} now={NOW} scheduler={running} onOpen={onOpen} />);
       await act(async () => { await new Promise((r) => setTimeout(r, 0)); });
-      expect(container.querySelector(".home__summary time")).toHaveAttribute("dateTime", "2026-10-28");
-      expect(container.querySelector(".home__summary")?.textContent).toBe("Wednesday, Oct 28 · nothing needs you");
+      expect(container.querySelector(".td-head__line time")).toHaveAttribute("dateTime", "2026-10-28");
+      expect(container.querySelector(".td-head__line")?.textContent).toMatch(/^Wednesday, Oct 28nothing needs you/);
       rerender(<TerranceField data={{ ...full, actions: [action("awaiting_approval"), { ...action("awaiting_approval"), id: "b" }] }} now={NOW} scheduler={running} onOpen={onOpen} />);
-      expect(container.querySelector(".home__summary")?.textContent).toBe("Wednesday, Oct 28 · 2 things need you");
-      fireEvent.click(screen.getByRole("button", { name: "2 things need you" }));
-      expect(onOpen).toHaveBeenCalledWith({ id: "terrance", view: "needs-you" });
+      const link = screen.getByRole("button", { name: "2 things need you" });
+      const target = document.getElementById("needs-you")!; target.scrollIntoView = vi.fn();
+      fireEvent.click(link);
+      expect(target.scrollIntoView).toHaveBeenCalled();
     });
   });
 });
@@ -269,7 +258,7 @@ describe("NOOP stale tone on the strip's own 30s tick", () => {
 });
 
 describe("Home: no assistant backend (design-1111s: OpenClaw removed)", () => {
-  it("the Agents card lists Amara only and the strip never mentions an assistant backend", () => {
+  it("the Agents tile lists Amara only and the strip never mentions an assistant backend", () => {
     render(<TerranceField data={full} now={NOW} scheduler={running} onNavigate={vi.fn()} />);
     const agents = screen.getByRole("region", { name: "Agents" });
     expect(within(agents).queryByText("Assistant")).toBeNull();
@@ -279,13 +268,14 @@ describe("Home: no assistant backend (design-1111s: OpenClaw removed)", () => {
 });
 
 describe("Home: Knowledge base card", () => {
-  const kbCard = () => screen.getByRole("region", { name: "Knowledge base" });
+  // Round 6: the knowledge-base line sits in the Neuro tile under Behind the scenes.
+  const kbCard = () => screen.getByRole("region", { name: "Neuro" });
   const withKb = (kb: SystemSnapshot["kb"], extra: Partial<SystemSnapshot> = {}) =>
     render(<TerranceField data={{ ...full, kb, ...extra }} now={NOW} scheduler={running} onNavigate={vi.fn()} onRetry={vi.fn()} />);
   it("ready: document count and model", () => {
     withKb({ state: "running", model: "nomic-embed-text", docs: 8, detail: null });
     expect(within(kbCard()).getByLabelText("Knowledge base status: Ready")).toBeInTheDocument();
-    expect(kbCard()).toHaveTextContent("8 documents · nomic-embed-text");
+    expect(kbCard()).toHaveTextContent(/8 documents · nomic-embed-text/);
   });
   it("empty: 'Knowledge base is empty' + help line, no Retry", () => {
     withKb({ state: "empty", model: "nomic-embed-text", docs: 0, detail: "knowledge base is empty" });
@@ -309,9 +299,9 @@ describe("Home: Knowledge base card", () => {
     withKb({ state: "running", model: null, docs: 3, detail: null }, { unavailableSources: [{ command: "kb_status", label: "Knowledge base" }] });
     expect(within(kbCard()).getByLabelText("Knowledge base status: Unavailable")).toBeInTheDocument();
   });
-  it("loading: Home shows its skeleton, no KB card yet", () => {
+  it("loading: Home shows its skeleton, no KB line yet", () => {
     render(<TerranceField data={{ ...INITIAL_SNAPSHOT }} now={NOW} scheduler={running} onNavigate={vi.fn()} />);
-    expect(screen.queryByRole("region", { name: "Knowledge base" })).toBeNull();
+    expect(screen.queryByLabelText(/Knowledge base status/)).toBeNull();
   });
 });
 

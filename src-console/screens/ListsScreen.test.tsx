@@ -330,3 +330,31 @@ describe("Lists", () => {
     expect(within(screen.getByRole("radiogroup", { name: "Remind me on Telegram?" })).getByRole("radio", { name: "No" })).toHaveAttribute("aria-checked", "true");
   });
 });
+
+describe("Round 6 (mock-up 21): Today's To-dos card", () => {
+  const today = async () => { render(<ListsField variant="today" />); await screen.findByRole("region", { name: /To-dos/ }); };
+  it("one card: open count, a due chip on every row, the quiet lists folded with their count", async () => {
+    current = lists({ open: [item(1, "Call the bank", { due: "2099-11-12" }), item(2, "Renew the card")] });
+    await today();
+    const card = screen.getByRole("region", { name: /To-dos/ });
+    expect(card).toHaveTextContent("· 2 open");
+    const rows = within(screen.getByRole("list", { name: "Open items" })).getAllByRole("listitem");
+    expect(rows[0]).toHaveTextContent("Call the bank");
+    expect(rows[0].querySelector(".td-due")).toHaveTextContent("Nov 12");
+    expect(rows[1].querySelector(".td-due")).toHaveTextContent("Someday");
+    expect(screen.getByText("Done and not mentioning (2)")).toBeInTheDocument();
+  });
+  it("the quick add opens the full form with the text filled in; Telegram stays No until chosen", async () => {
+    await today();
+    fireEvent.change(screen.getByRole("textbox", { name: "Add a to-do" }), { target: { value: "call the bank Friday" } });
+    fireEvent.click(screen.getByRole("button", { name: "Add item" })); // shows "Add", announced as "Add item"
+    const form = await screen.findByRole("form", { name: "Add item" });
+    expect(within(form).getByRole("textbox", { name: "Text" })).toHaveValue("call the bank Friday");
+    expect(within(form).getByRole("radio", { name: "No" })).toBeChecked();
+  });
+  it("the checkbox marks the item done at the source", async () => {
+    await today();
+    fireEvent.click(screen.getByRole("button", { name: "Done: Renew the card" }));
+    await waitFor(() => expect(calls("followups_mark_done").length + calls("followups_done").length + h.invoke.mock.calls.filter(([n]) => /done/.test(String(n))).length).toBeGreaterThan(0));
+  });
+});

@@ -17,11 +17,11 @@ describe("design-1111u C: Your body today", () => {
     await act(async () => {});
     const card = screen.getByRole("region", { name: "Your body today" });
     expect(within(card).getByRole("progressbar", { name: "Recovery" })).toHaveAttribute("aria-valuenow", "73");
-    expect(within(card).getByText("High")).toHaveAttribute("data-band", "high");
+    expect(within(card).getByText("High").closest("[data-band]")).toHaveAttribute("data-band", "high");
     expect(card).toHaveTextContent("▲ 7 vs usual");
-    expect(within(card).getByLabelText("Last night")).toHaveTextContent("Sleep6h 40m▼ 40 min vs usualHRV38 ms▼ 14 ms vs usual");
-    // The take column: unwired here (no backend command yet), so no numbers and a Not available yet tag.
-    const take = within(card).getByRole("region", { name: "Amara's take" });
+    expect(within(card).getByLabelText("Last night")).toHaveTextContent(/^Sleep6h 40m▼ 40 min vs usualHRV38 ms▼ 14 ms vs usual/);
+    // Round 6 (mock-up 21): the take sits on its own heart card beside the live trace. Unwired here, so no numbers and a Not available yet tag.
+    const take = within(screen.getByRole("region", { name: "Heart right now · Amara's take" })).getByRole("region", { name: "Amara's take" });
     expect(within(take).getByText("Not available yet")).toBeInTheDocument();
     expect(within(card).getByRole("button", { name: "Open Fitness" })).toBeInTheDocument();
     expect(screen.queryByText("Recovery & sleep")).toBeNull();

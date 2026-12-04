@@ -44,9 +44,11 @@ for (const sample of [false, true]) {
     await expect(field.getByRole("heading", { name: "Recovery & sleep" })).toHaveCount(0);
     await expect(card.getByRole("meter", { name: "Recovery" })).toBeVisible();
     await expect(card.getByLabel("Last night")).toContainText("Sleep");
-    const inline = card.getByRole("region", { name: "Amara's take" });
+    // Round 6 (mock-up 21): the take sits on the heart card beside the live trace (or the take's 15-minute window when nothing is live).
+    const heart = field.getByRole("region", { name: "Heart right now · Amara's take" });
+    const inline = heart.getByRole("region", { name: "Amara's take" });
     if (sample) {
-      await expect(inline.getByRole("img", { name: /^Heart rate, last 15 minutes: \d+ to \d+, average \d+; your usual 62–74$/ })).toBeVisible();
+      await expect(heart.getByRole("img", { name: /^Heart rate (over the last \d+ seconds|, last 15 minutes: \d+ to \d+, average \d+); .*your usual 62–74$/ })).toBeVisible();
       await expect(inline.getByText("Sample data")).toBeVisible();
     } else {
       await expect(inline.getByText("Not available yet", { exact: true })).toBeVisible();
@@ -91,7 +93,7 @@ test("(1111u) one take for Home and Today: navigating within 30 minutes doesn't 
   await expect(take).toHaveAttribute("data-state", "fresh");
   const first = await take.locator(".take__body").textContent();
   const field = await gotoToday(page);
-  const inline = field.getByRole("region", { name: "Your body today" }).getByRole("region", { name: "Amara's take" });
+  const inline = field.getByRole("region", { name: "Heart right now · Amara's take" }).getByRole("region", { name: "Amara's take" });
   await expect(inline.locator(".take__body")).toHaveText(first ?? "");
   await expect(inline).not.toHaveAttribute("data-state", "regenerating");
   await page.evaluate(() => window.dispatchEvent(new Event("focus")));

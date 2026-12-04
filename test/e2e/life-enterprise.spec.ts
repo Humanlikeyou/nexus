@@ -58,10 +58,10 @@ test("old routes keep working: palette names, the stored session view and in-pag
 test("Today: card C first, Needs you today second, then check-in and To-dos; no Goals, Life admin, Weekly review", async ({ page, theme, consoleErrors }) => {
   await openApp(page, { theme, reduceMotion: true });
   const today = await gotoToday(page);
-  await expect(today.getByRole("heading", { level: 1, name: "Today" })).toBeVisible();
-  const ids = await today.locator(".home").evaluate((home) => [...home.children].map((c) => c.id || [...c.classList].find((k) => k.startsWith("home__")) || c.tagName.toLowerCase()));
-  const order = ids.filter((x) => ["home__recovery-card", "needs-you", "checkin", "lists"].includes(x));
-  expect(order).toEqual(["home__recovery-card", "needs-you", "checkin", "lists"]);
+  // Round 6 (mock-up 21, decision 0083): the greeting is the headline; Needs you | Your body, the heart card, To-dos | Check-in.
+  await expect(today.getByRole("heading", { level: 1 })).toHaveText(/^Good (morning|afternoon|evening), Taisun$/);
+  const order = await today.locator(".home").evaluate((home) => [...home.querySelectorAll("#needs-you, #home-recovery-title, #td-heart, #lists, #checkin")].map((n) => n.id));
+  expect(order).toEqual(["needs-you", "home-recovery-title", "td-heart", "lists", "checkin"]);
   for (const id of ["goals", "life-admin", "weekly-review"]) await expect(today.locator(`#${id}`)).toHaveCount(0);
   await expect(today.getByRole("region", { name: "Revenue today" })).toHaveCount(0);
   await expect(today.getByText("Your weekly review is ready ›")).toHaveCount(0);
@@ -75,10 +75,10 @@ test("Today: card C first, Needs you today second, then check-in and To-dos; no 
 test("Sunday: the weekly-review card sits under card C and opens Life › Weekly review", async ({ page, theme }) => {
   await openApp(page, { theme, reduceMotion: true, now: "2026-10-25T14:00:00+09:00" });
   const today = await gotoToday(page);
-  await expect(today.locator(".home__summary")).toContainText("Sunday, Oct 25");
+  await expect(today.locator(".td-head__line")).toContainText("Sunday, Oct 25");
   const ready = today.getByRole("button", { name: "Your weekly review is ready. Open Life, Weekly review" });
   await expect(ready).toBeVisible();
-  expect(await ready.evaluate((el) => el.previousElementSibling?.classList.contains("home__recovery-card"))).toBe(true);
+  expect(await ready.evaluate((el) => el.previousElementSibling?.classList.contains("td-grid"))).toBe(true); // under the first row (Needs you | Your body)
   await ready.click();
   await expect(tab(page, "Life", "Weekly review")).toHaveAttribute("aria-checked", "true");
 });

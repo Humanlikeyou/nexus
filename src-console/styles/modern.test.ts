@@ -18,7 +18,7 @@ import start from "../screens/EnterpriseStart.tsx?raw";
 
 describe("modern pass, round 2 (decision 0074)", () => {
   it("the six approved pages carry data-modern, and only on their root", () => {
-    expect(today as string).toContain('<div className="home" data-state="ready" data-modern="">');
+    expect(today as string).toContain('<div className="home td" data-state="ready" data-modern="">');
     expect(crews as string).toContain('className="crews page-inset" data-modern=""');
     expect(smart as string).toContain('className="smart-home page-inset d18-page" data-modern=""');
     expect(biz as string).toContain('<div className="biz page-inset cc-page" data-modern="">');
@@ -47,8 +47,8 @@ describe("modern pass, round 2 (decision 0074)", () => {
   });
 
   it("built to the mock-ups (decision 0076): Today in two columns, Enterprise calls beside ventures, Voice unfolded, Allow Claude in view, scene pills", () => {
-    expect(today as string).toContain('<div className="home__cols">');
-    expect(today as string).toMatch(/<aside className="home__side"[\s\S]*home__recovery-card[\s\S]*<CheckInSection/);
+    // Round 6 (mock-up 21, decision 0083): Needs you | Your body, then the heart card, then To-dos | Check-in.
+    expect(today as string).toMatch(/<NeedsYouToday[\s\S]*Your body today[\s\S]*<HrTodayCard[\s\S]*\{todos\}[\s\S]*<CheckInSection/);
     expect(start as string).toMatch(/<div className="v-col">[\s\S]*Needs your call[\s\S]*<LedgerHistory[\s\S]*Your ventures/);
     expect(start as string).toContain('className="v-venture" data-testid={`venture-row-${v.id}`}');
     expect(biz as string).toContain("Net · 30 days");

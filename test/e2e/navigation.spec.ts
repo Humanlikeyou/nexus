@@ -3,7 +3,7 @@ import { responses } from "./fixtures/snapshot";
 
 const SECTIONS: { label: string; h1: RegExp }[] = [
   // Order = ⌘1–7 (decision 0009). Life opens on Goals.
-  { label: "Today", h1: /^Today$/ },
+  { label: "Today", h1: /^Good (morning|afternoon|evening), Taisun$/ },
   { label: "Life", h1: /^Life$/ }, // decision 0056: Life opens on Overview ("Life at a glance", Dec 3 2026)
   { label: "Mind–Body", h1: /^Mind–Body$/ },
   { label: "Enterprise", h1: /^Enterprise$/ },
@@ -175,13 +175,17 @@ test("(d) one content edge: h1s, Chat's first column and the sub-view bar line u
     await routeSettled(page); // the box is measured at rest, not part-way through the enter animation
     return (await target.boundingBox())!.x;
   };
-  const home = await left("Today");
+  // Round 6 (decision 0083): Today takes the same wider column as Mind–Body (checked below).
+  const todayEdge = await left("Today");
+  const home = await left("Crews");
   // Life takes the wider Round 3 column on every tab (decision 0078 amendments), so Life's tabs share their own edge.
-  for (const label of ["Crews", "Enterprise", "Finances", "Decisions", "Smart home", "Agents"]) expect(await left(label), label).toBeCloseTo(home, 0);
+  for (const label of ["Enterprise", "Finances", "Decisions", "Smart home", "Agents"]) expect(await left(label), label).toBeCloseTo(home, 0);
+
   const lifeEdge = await left("Life");
   // Mind–Body takes the same wider column on all its tabs (decision 0079).
   const mbEdge = await left("Mind–Body");
   for (const label of ["Fitness", "Neuro"]) expect(await left(label), label).toBeCloseTo(mbEdge, 0);
+  expect(todayEdge, "Today").toBeCloseTo(mbEdge, 0);
   expect(await left("Dates & deadlines"), "Dates & deadlines").toBeCloseTo(lifeEdge, 0);
 
   // Sub-view bars (Mind–Body, Chat/Activity/Crews, Life, Enterprise) sit on the same edge.
