@@ -49,6 +49,8 @@ Mock-ups first (claude.ai artifact "Amara OS — modern UI mockups", Round 1 and
 
 **Rebuilt to the mock-ups (decision 0076):** Taisun: "None of this looks like the markup that you provided." `9941f47` rebuilds the six pages' structure (Enterprise columns and tiles, Today two columns, Crews run rows, Allow Claude in view, scene pills, Voice unfolded). Installed 2026-12-04 11:37 JST: rollback `~/projects/nexus-proposals/rollback-20261204-113714/Amara OS.app`, previous app at `/Applications/Amara OS.app.old-install-20261204-113714`. Amara was quit cleanly, replaced and reopened with `NEXUS_OUTBOUND_DISABLED=1`.
 
+**0045 charts back on Mind–Body (decision 0077):** Taisun, third ask, with the `tasks/mockups-0045` sheet. `c10cbdd` restores Sleep, Trends against your usual and Training load (3D + ratio dial, SVG fallback) on the Mind–Body overview; they had been removed by round 4 (`65cb904`) and deleted as dead code (`7a46392`, `24e104b`). Neuro rings, the heart-rate ribbon, Readiness and the money charts were never removed. Installed 2026-12-04 12:33 JST: rollback `~/projects/nexus-proposals/rollback-20261204-123319/Amara OS.app`, previous app at `/Applications/Amara OS.app.old-install-20261204-123319`. Reopened with `NEXUS_OUTBOUND_DISABLED=1`.
+
 ---
 
 # Handoff for review — Claude Code, 2026-11-11 → 2026-11-12
