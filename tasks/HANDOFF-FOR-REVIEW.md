@@ -47,6 +47,8 @@ Mock-ups first (claude.ai artifact "Amara OS — modern UI mockups", Round 1 and
 
 **Bolder pass and reinstall (decision 0075):** Taisun didn't see the change ("I litter don't see any change"). `d9e4267` adds stronger cards, glance tiles (Crews, General, Enterprise), New run beside Runs and the to-do add bar, and fixes the round 2 CSS test (it read an empty `?raw` import). Installed 2026-12-04 10:33 JST: rollback `~/projects/nexus-proposals/rollback-20261204-103308/Amara OS.app`, previous app at `/Applications/Amara OS.app.old-install-20261204-103308`. Opened with `NEXUS_OUTBOUND_DISABLED=1` and brought to the front.
 
+**Rebuilt to the mock-ups (decision 0076):** Taisun: "None of this looks like the markup that you provided." `9941f47` rebuilds the six pages' structure (Enterprise columns and tiles, Today two columns, Crews run rows, Allow Claude in view, scene pills, Voice unfolded). Installed 2026-12-04 11:37 JST: rollback `~/projects/nexus-proposals/rollback-20261204-113714/Amara OS.app`, previous app at `/Applications/Amara OS.app.old-install-20261204-113714`. Amara was quit cleanly, replaced and reopened with `NEXUS_OUTBOUND_DISABLED=1`.
+
 ---
 
 # Handoff for review — Claude Code, 2026-11-11 → 2026-11-12
