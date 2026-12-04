@@ -75,7 +75,7 @@ describe("HR take geometry (pure)", () => {
 describe("fallbacks without WebGL (jsdom)", () => {
   it("live ring is hidden with the small note when Muse is not connected", () => {
     render(<NeuroLiveRing bands={null} ranges={null} onFail={() => undefined} />);
-    expect(screen.getByText("Shows while Muse is connected")).toBeInTheDocument();
+    expect(screen.getByText("Live bands while Muse streams")).toBeInTheDocument();
     expect(document.querySelector("canvas")).toBeNull();
   });
   it("live ring lists live shares as text when streaming", () => {

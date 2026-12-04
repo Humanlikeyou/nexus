@@ -16,7 +16,7 @@ describe("Neuro › Calibration", () => {
     const call = vi.fn(async (cmd: string) => (cmd === "neuro_baseline_get" ? base : null));
     const onDone = vi.fn();
     render(<CalibrationView onDone={onDone} call={call as never} />);
-    expect(screen.getByText(/You can start a session without it/)).toBeTruthy();
+    expect(screen.getByText(/you can still skip it/)).toBeTruthy();
     expect(await screen.findByText(/alpha 31.0% \(usual 29.0–33.0%\)/)).toBeTruthy();
     expect(screen.getByText(/at least 3 are needed/)).toBeTruthy();
     expect(screen.getByText(/not measures of emotion, attention, stress or relaxation/)).toBeTruthy();

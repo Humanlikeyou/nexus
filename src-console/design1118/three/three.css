@@ -17,7 +17,10 @@
 
 .d18-muse__rings--gl { grid-template-columns: minmax(0, 1.618fr) minmax(0, 1fr); align-items: center; }
 .d18-live { display: grid; gap: var(--space-3); align-content: start; min-width: 0; }
-.d18-live[data-on="false"] { min-height: 89px; align-content: center; text-align: center; }
+.d18-live[data-on="false"] { min-height: 89px; align-content: center; justify-items: center; text-align: center; }
+.d18-live__flat { width: 100%; max-width: 233px; aspect-ratio: 1 / 1; }
+.d18-live__flat-k { fill: var(--label-secondary); font: 500 var(--text-subheadline) var(--font-text); }
+.d18-live__flat-v { fill: var(--label); font: 600 var(--text-body) var(--font-text); }
 .d18-live__list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-1); font-size: var(--text-callout); color: var(--label); font-variant-numeric: tabular-nums; }
 .d18-live__list small { font-size: var(--text-subheadline); color: var(--label-secondary); }
 .d18-chips { display: flex; flex-wrap: wrap; gap: var(--space-5); }

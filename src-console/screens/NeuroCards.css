@@ -193,8 +193,8 @@ button.nx-recent__row:hover { background: color-mix(in srgb, var(--label) 6%, tr
 .nx-v { display: flex; flex-direction: column; gap: var(--space-5); }
 .nx-v__grid > [data-area] { min-width: 0; }
 .nx-v__grid > [data-area] > .ui-card { height: 100%; box-sizing: border-box; }
-.nx-v__grid > [data-area="cal-step"] { grid-column: span 5; display: flex; flex-direction: column; gap: var(--space-3); }
-.nx-v__grid > [data-area="cal-base"] { grid-column: span 7; }
+.nx-v__grid:not(.nx-cal) > [data-area="cal-step"] { grid-column: span 5; display: flex; flex-direction: column; gap: var(--space-3); }
+.nx-v__grid:not(.nx-cal) > [data-area="cal-base"] { grid-column: span 7; }
 .nx-v__grid > [data-area="tr-protocol"] { grid-column: span 5; }
 .nx-v__grid > [data-area="tr-bio"] { grid-column: span 7; }
 .nx-v__grid > [data-area="tr-records"] { grid-column: span 7; }
@@ -258,3 +258,102 @@ button.nx-recent__row:hover { background: color-mix(in srgb, var(--label) 6%, tr
 @media (max-width: 1199px) { .nx-rings__body { grid-template-columns: 1fr; } .nx-hemi > *, .nx-time > * { grid-column: span 12 !important; } }
 /* No ratings yet, so no "Best tracks for you": the library card takes the row. */
 .nx-hemi:not(:has(> section[aria-labelledby="hs-best"])) > section[aria-labelledby="hs-title"] { grid-column: span 12; }
+
+/* Fix pass to mock-ups 15, 17, 18 (measured against the artboards at the same width):
+   card titles 17 px semibold (21 px for Brainwave rings and for the calibration / training cards),
+   section titles 34 px in the step views, regular buttons 44 px, small buttons and switches 34 px. */
+:root:root:root:root:root:root:root:root :is(.neuro, .sessions) :is(.mb-section__title, .ui-card__title):not(.nx-start__title) { font: 600 var(--text-title2)/var(--lh-title2) var(--font-text); color: var(--label); letter-spacing: 0; text-transform: none; }
+:root:root:root:root:root:root:root:root .neuro .nx-card[data-area="rings"] .mb-section__title,
+:root:root:root:root:root:root:root:root .neuro .nx-v :is(.mb-section__title, .ui-card__title) { font: 600 var(--text-title1)/var(--lh-title1) var(--font-text); }
+:root:root:root:root:root:root:root:root .neuro .nx-v .nx-vcard.nx-cond .ui-card__title { font: 600 var(--text-title2)/var(--lh-title2) var(--font-text); }
+:root:root:root:root .neuro .nx-v .nx-sec__title { font-size: var(--text-display); line-height: var(--lh-display); }
+:root:root:root:root :is(.neuro, .sessions) .ui-button[data-size="regular"]:not(.nx-go__btn) { min-height: 44px; padding: 0 var(--space-5); border-radius: var(--radius-lg); font: 600 var(--text-body)/1.2 var(--font-text); }
+:root:root:root:root :is(.neuro, .sessions) .ui-button[data-size="small"] { min-height: 34px; padding: 0 var(--space-3); border-radius: var(--radius-md); font: 600 var(--text-body)/1.2 var(--font-text); }
+:root:root:root:root :is(.neuro, .sessions) .ui-segmented .ui-segmented__segment { min-height: 34px; padding: 0 var(--space-3); }
+/* Mock-up 15: Focus and Calm sit beside the big number, never under it. */
+.nx-last__top { flex-wrap: nowrap; align-items: flex-start; }
+.nx-last__top > :first-child { flex: none; }
+.nx-last__chips { flex-wrap: nowrap; min-width: 0; }
+.nx-last__chips > * { min-width: 0; }
+
+/* Mock-up 18 fix pass: the five-step strip, step titles, Calibration and Training laid out as drawn. */
+.nx-steps5 { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--space-2); }
+.nx-steps5 > li > * { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; width: 100%; height: 100%; box-sizing: border-box; padding: var(--space-3); border-radius: var(--radius-lg); border: 1px solid color-mix(in srgb, var(--label) 8%, transparent); background: color-mix(in srgb, var(--label) 3.5%, transparent); color: var(--label); font: inherit; text-align: left; }
+.nx-steps5 button { cursor: pointer; }
+.nx-steps5 button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.nx-steps5 b { font: 600 var(--text-title2)/var(--lh-title2) var(--font-text); }
+.nx-steps5__n { display: grid; place-items: center; width: 24px; height: 24px; margin-bottom: 5px; border-radius: 50%; background: color-mix(in srgb, var(--label) 12%, transparent); font: 600 var(--text-body)/1 var(--font-text); }
+.nx-steps5 > li[data-tone="cal"] .nx-steps5__n { background: var(--copper); color: var(--on-accent); }
+.nx-steps5 > li[data-tone="nf"] .nx-steps5__n { background: var(--tone-accent-text); color: var(--on-accent); }
+.nx-steps5 > li[data-tone="bf"] .nx-steps5__n { background: var(--band-theta); color: var(--on-accent); }
+.nx-steps5 > li[data-tone="cal"] .nx-eyebrow { color: var(--copper-text); }
+.nx-steps5 > li[data-tone="nf"] .nx-eyebrow { color: var(--tone-accent-text); }
+.nx-steps5 > li[data-tone="bf"] .nx-eyebrow { color: var(--band-theta); }
+.nx-steps5 > li[data-lit][data-tone="cal"] > * { border-color: color-mix(in srgb, var(--copper) 45%, transparent); background: linear-gradient(155deg, color-mix(in srgb, var(--copper) 16%, transparent), transparent 70%); }
+.nx-steps5 > li[data-lit][data-tone="nf"] > * { border-color: color-mix(in srgb, var(--accent) 45%, transparent); background: linear-gradient(155deg, color-mix(in srgb, var(--accent) 16%, transparent), transparent 70%); }
+.nx-steps5 > li[data-lit][data-tone="bf"] > * { border-color: color-mix(in srgb, var(--band-theta) 45%, transparent); background: linear-gradient(155deg, color-mix(in srgb, var(--band-theta) 16%, transparent), transparent 70%); }
+.nx-steps5 > li[data-lit][data-tone="none"] > * { border-color: color-mix(in srgb, var(--label) 22%, transparent); }
+@media (max-width: 1199px) { .nx-steps5 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.nx-steptitle { display: flex; flex-direction: column; gap: 5px; margin-top: var(--space-5); }
+.nx-steptitle__k { color: var(--label-secondary); }
+.nx-steptitle[data-tone="cal"] .nx-steptitle__k { color: var(--copper-text); }
+.nx-steptitle[data-tone="nf"] .nx-steptitle__k { color: var(--tone-accent-text); }
+.nx-steptitle[data-tone="bf"] .nx-steptitle__k { color: var(--band-theta); }
+.nx-steptitle__row { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); }
+.nx-steptitle__title { margin: 0; font: 600 var(--text-display)/var(--lh-display) var(--font-text); letter-spacing: -.015em; color: var(--label); }
+.nx-steptitle__line { margin: 0; max-width: 820px; color: var(--label-secondary); font: 400 var(--text-body)/1.45 var(--font-text); }
+
+.nx-cal { grid-template-areas: "step step step step step open open open closed closed closed closed" "step step step step step base base base base base base base"; }
+.nx-cal > [data-area="cal-step"] { grid-area: step; }
+.nx-cal > [data-area="cal-open"] { grid-area: open; }
+.nx-cal > [data-area="cal-closed"] { grid-area: closed; }
+.nx-cal > [data-area="cal-base"] { grid-area: base; }
+.nx-cal > [data-area] > .ui-card { height: 100%; box-sizing: border-box; }
+@media (max-width: 1199px) { .nx-cal { grid-template-areas: "step" "open" "closed" "base"; grid-template-columns: 1fr; } }
+.nx-cal__k { margin: var(--space-2) 0 0; color: var(--label); font: 600 var(--text-body)/1.3 var(--font-text); }
+.nx-cal__fit { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 5px; }
+.nx-cal__fit li { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); background: color-mix(in srgb, var(--label) 4%, transparent); border: 1px solid color-mix(in srgb, var(--label) 7%, transparent); font: 500 var(--text-body)/1.3 var(--font-text); color: var(--label); }
+:root:root:root:root:root:root:root:root .nx-cond-live[data-live] { box-shadow: var(--card-shadow), inset 0 0 0 1px color-mix(in srgb, var(--copper) 45%, transparent); }
+:root:root:root:root:root:root:root:root .neuro .nx-v .nx-cond-live .ui-card__title, :root:root:root:root:root:root:root:root .neuro .nx-v [data-area="cal-base"] .ui-card__title { font: 600 var(--text-title2)/var(--lh-title2) var(--font-text); }
+.nx-cond__bar { height: 8px; border-radius: var(--radius-pill); background: color-mix(in srgb, var(--label) 8%, transparent); overflow: hidden; }
+.nx-cond__bar span { display: block; height: 100%; border-radius: var(--radius-pill); background: linear-gradient(90deg, var(--copper), color-mix(in srgb, var(--copper) 55%, var(--label))); }
+.nx-cal__report { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.nx-cal__report-head { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.nx-cal__report-title { margin: 0; font: 600 var(--text-title1)/var(--lh-title1) var(--font-text); color: var(--label); }
+.nx-cal__conds { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); align-items: start; }
+@media (max-width: 1199px) { .nx-cal__conds { grid-template-columns: 1fr; } }
+
+.nx-tr > [data-area="tr-protocol"] { grid-column: span 5; }
+.nx-tr > [data-area="tr-live"] { grid-column: span 7; }
+.nx-tr > [data-area="tr-bio"] { grid-column: span 5; }
+.nx-tr > [data-area="tr-body"] { grid-column: span 7; }
+.nx-tr > [data-area="tr-ba"] { grid-column: span 6; }
+.nx-tr > [data-area="tr-records"] { grid-column: span 6; }
+.nx-tr > [data-area="tr-trends"] { grid-column: span 12; }
+.nx-sensor-rows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
+.nx-sensor-rows li { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-2) var(--space-3); border-radius: var(--radius-lg); background: color-mix(in srgb, var(--label) 4%, transparent); border: 1px solid color-mix(in srgb, var(--label) 7%, transparent); }
+.nx-sensor-rows li > span:first-child { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.nx-sensor-rows b { font: 600 var(--text-title2)/var(--lh-title2) var(--font-text); color: var(--label); }
+.nx-sensor-rows .nx-st { flex: none; }
+.nx-tiles--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.nx-tiles--3 .nx-num--mid small { font: 500 var(--text-body)/1 var(--font-text); color: var(--label-secondary); }
+.nx-fb { display: grid; grid-template-columns: 144px minmax(0, 1fr); gap: var(--space-5); align-items: center; }
+.nx-fb__orb { width: 144px; height: 144px; border-radius: 50%; background: radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--copper) 55%, var(--label)) 0%, color-mix(in srgb, var(--copper) 35%, transparent) 35%, color-mix(in srgb, var(--accent) 30%, transparent) 62%, transparent 72%); opacity: .45; transition: opacity 1.2s var(--ease-standard, ease), transform 1.2s var(--ease-standard, ease); }
+.nx-fb__orb[data-on] { opacity: 1; transform: scale(1.05); }
+.nx-fb__side { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
+@media (max-width: 899px) { .nx-fb { grid-template-columns: 1fr; } .nx-tiles--3 { grid-template-columns: 1fr; } }
+:root:root:root .neuro .nx-v .pk-note { font-size: var(--text-body); line-height: 1.45; }
+/* Mock-up 17: rail rows with the score chip on the right and a bar under; the open recording's summary card. */
+.nx-rail__row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: var(--space-3); row-gap: var(--space-2); }
+.nx-rail__t b { font: 600 var(--text-title2)/var(--lh-title2) var(--font-text); }
+.nx-rail__v { flex-direction: column; align-items: flex-end; justify-content: center; gap: 3px; }
+.nx-rail__chip { padding: 5px var(--space-2); border-radius: var(--radius-pill); background: color-mix(in srgb, var(--tone-accent-text) 14%, transparent); color: var(--tone-accent-text); font: 600 var(--text-subheadline)/1.2 var(--font-text); white-space: nowrap; }
+.nx-rail__bar { grid-column: 1 / -1; height: 5px; border-radius: var(--radius-pill); background: color-mix(in srgb, var(--label) 8%, transparent); overflow: hidden; }
+.nx-rail__bar span { display: block; height: 100%; border-radius: inherit; background: var(--tone-accent-text); }
+.nx-rail__bar span[data-kind="calm"] { background: var(--copper); }
+:root:root:root:root:root:root:root:root .rec-sum { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-5); border-radius: var(--radius-xl); }
+.rec-sum__tiles { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--space-2); }
+.rec-sum__tiles b { font: 600 var(--text-title2)/var(--lh-title2) var(--font-text); }
+.rec-sum__tiles b[data-hi] { color: var(--tone-accent-text); }
+.rec-sum__contact { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+@media (max-width: 1199px) { .rec-sum__tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); } }

@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { biofeedback, NO_HRV } from "./biofeedback";
 import { PPG_RATE, PPG_WINDOW } from "./heartRate";
 import type { MuseTelemetry } from "./telemetryStore";
-import { BiofeedbackCard } from "./TrainingView";
+import { BiofeedbackCard, BodyNowCard } from "./TrainingView";
 import { nextInWave } from "../screens/useHemisyncRun";
 import type { HemisyncTrack } from "./hemisync/adapters";
 
@@ -53,9 +53,12 @@ describe("decision 0059: biofeedback never assumes a sensor", () => {
   it("the card shows each sensor's state in words", () => {
     render(createElement(BiofeedbackCard, { read: biofeedback(base, NOW) }));
     const list = screen.getByRole("list", { name: "Biofeedback sensors" });
-    expect(list).toHaveTextContent("EEG (Muse): available");
-    expect(list).toHaveTextContent("Heart rate variability: not available");
-    expect(screen.getByRole("status")).toHaveTextContent("No heart-rate reading right now.");
+    const row = (name: string) => [...list.querySelectorAll("li")].find((li) => li.querySelector("b")?.textContent === name)!;
+    expect(row("EEG (Muse)").querySelector(".nx-st")).toHaveTextContent(/^available$/);
+    expect(row("Heart rate variability").querySelector(".nx-st")).toHaveTextContent("not available");
+    // Mock-up 18: the heart rate lives in "Your body, this session"; never a number without a clear pulse.
+    render(createElement(BodyNowCard, { read: biofeedback(base, NOW), moving: null }));
+    expect(screen.getByText("Heart rate (estimate)").parentElement).toHaveTextContent("—");
   });
 });
 

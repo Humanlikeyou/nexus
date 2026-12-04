@@ -4,8 +4,11 @@ import { Button, Card, Select, Toggle } from "../ui";
 import type { NfProtocol } from "../legacy-core/lib/types";
 import { describeFeature, PROTOCOL_SET_VERSION, targetFeatures, type ProtocolSettings, type ProtocolSound } from "./protocolConfig";
 import { biofeedback, type Biofeedback, type RrStatus } from "./biofeedback";
+import { headMoved } from "./headMotion";
 import { TrendsCard } from "./TrendsCard";
 import { useMuseTelemetry } from "./useMuseTelemetry";
+import { StepStrip, StepTitle, StepsHero, type StepId } from "./NeuroSteps";
+import type { TrainingState } from "./training";
 import "../ui/PanelKit.css";
 import { friendlyError } from "../lib/friendlyError";
 
@@ -21,6 +24,8 @@ const SOUNDS: Array<{ value: ProtocolSound; label: string }> = [{ value: "sounds
 const VOLUMES = Array.from({ length: 11 }, (_, i) => ({ value: String(i / 10), label: `${i * 10}%` }));
 
 export type TrainingApi = {
+  /** The live guided-session state, when the caller has one (the Feedback, live card). */
+  state?: TrainingState;
   protocols: NfProtocol[];
   protocolId: string;
   settingsFor: (id: string) => ProtocolSettings | null;
@@ -108,15 +113,52 @@ export function TrainingRecordsCard({ protocols, load = loadRecords }: { protoco
 
 const SENSOR_ROWS: Array<[keyof Omit<Biofeedback, "heartRate">, string]> = [["eeg", "EEG (Muse)"], ["imu", "Motion (Muse gyroscope)"], ["ppg", "PPG (Muse forehead sensor)"], ["rrIntervals", "Beat-to-beat (RR) intervals"], ["hrv", "Heart rate variability"]];
 
-/** Decision 0059: biofeedback, apart from neurofeedback. Only the sensors that are really arriving now. */
+/** Decision 0059: biofeedback, apart from neurofeedback. Only the sensors that are really arriving now. Mock-up 18: one row per sensor with its status. */
 export function BiofeedbackCard({ read }: { read: Biofeedback }) {
   return (
-    <Card title="Biofeedback sensors">
-      <p className="pk-note">Biofeedback follows body signals and is kept apart from neurofeedback, which follows the EEG features above. Nothing is assumed to be connected.</p>
-      <ul className="pk-list" aria-label="Biofeedback sensors">
-        {SENSOR_ROWS.map(([k, label]) => <li key={k}><b>{label}</b>: {read[k].state === "available" ? "available" : "not available"}. {read[k].detail}</li>)}
+    <Card title="Biofeedback sensors" accessory={<span className="pk-acc"><span className="v-note">checked every second</span></span>}>
+      <ul className="nx-sensor-rows" aria-label="Biofeedback sensors">
+        {SENSOR_ROWS.map(([k, label]) => (
+          <li key={k}><span><b>{label}</b><span className="mb-face__note">{read[k].detail}</span></span>
+            <span className="nx-st" data-tone={read[k].state === "available" ? "good" : "none"}><i aria-hidden="true" />{read[k].state === "available" ? "available" : "not available"}</span></li>
+        ))}
       </ul>
-      <p className="pk-note" role="status">{read.heartRate ? `Heart rate ${read.heartRate.bpm} bpm (an estimate from the forehead PPG, not a medical reading).` : "No heart-rate reading right now."}</p>
+      <p className="pk-note">Biofeedback follows body signals and is kept apart from neurofeedback. Nothing is assumed to be connected.</p>
+    </Card>
+  );
+}
+
+/** Mock-up 18: your body this session, from the sensors that are really arriving. */
+export function BodyNowCard({ read, moving }: { read: Biofeedback; moving: boolean | null }) {
+  const live = read.eeg.state === "available";
+  return (
+    <Card title="Your body, this session" accessory={<span className="nx-st" data-tone={live ? "good" : "none"}><i aria-hidden="true" />{live ? "Live" : "Not streaming"}</span>}>
+      <div className="nx-tiles nx-tiles--3">
+        <div className="nx-tile"><span className="mb-face__note">Heart rate (estimate)</span><b className="nx-num nx-num--mid">{read.heartRate ? <>{read.heartRate.bpm} <small>bpm</small></> : "—"}</b><span className="mb-face__note">forehead PPG · not a medical reading</span></div>
+        <div className="nx-tile"><span className="mb-face__note">HRV · RMSSD</span><b className="nx-num nx-num--mid">{read.hrv.state === "available" ? "After you stop" : "—"}</b><span className="mb-face__note">{read.hrv.state === "available" ? "from the strap's beat-to-beat intervals" : "needs the strap's beat-to-beat intervals"}</span></div>
+        <div className="nx-tile"><span className="mb-face__note">Motion</span><b className="nx-num nx-num--mid">{moving == null ? "—" : moving ? "Moving" : "Still"}</b><span className="mb-face__note">{moving == null ? "no motion data" : "used to hold feedback on movement"}</span></div>
+      </div>
+      <p className="mb-face__note">Body signals never change the brain feedback. For a session where they drive the sound, use Biofeedback on the Start card.</p>
+    </Card>
+  );
+}
+
+/** Mock-up 18: feedback, live. The light and the numbers while a guided session trains; at rest, what will happen. */
+export function FeedbackLiveCard({ state, running }: { state?: TrainingState; running: boolean }) {
+  const training = running && state?.stage === "training";
+  const rewarded = training && state?.signal?.action === "reward" && !state.signal.gated;
+  return (
+    <Card title="Feedback, live" accessory={<span className="nx-st" data-tone={rewarded ? "good" : training ? "mid" : "none"}><i aria-hidden="true" />{rewarded ? "In your target" : training ? state!.label : "Starts with a session"}</span>}>
+      <div className="nx-fb">
+        <div className="nx-fb__orb" data-on={rewarded ? "" : undefined} aria-hidden="true" />
+        <div className="nx-fb__side">
+          <div className="nx-tiles nx-tiles--2">
+            <div className="nx-tile"><span className="mb-face__note">In target so far</span><b className="nx-num nx-num--mid">{training && state?.targetPercent != null ? `${Math.round(state.targetPercent)}%` : "—"}</b></div>
+            <div className="nx-tile"><span className="mb-face__note">Held</span><b className="nx-num nx-num--mid">{training && state?.hold ? state.hold : training ? "Nothing" : "—"}</b></div>
+          </div>
+          <p className="pk-note">When your protocol&apos;s target is reached, Amara&apos;s light rises and the tone rewards you. A blink, a jaw clench or movement holds the light; nothing is counted against you.</p>
+        </div>
+      </div>
     </Card>
   );
 }
@@ -132,33 +174,40 @@ export function LiveBiofeedback() {
   return <BiofeedbackCard read={biofeedback(telemetry, now, rr)} />;
 }
 
-export function TrainingView({ training, running = false, onDone, onRecordAfter }: { training: TrainingApi; running?: boolean; onDone?: () => void; onRecordAfter?: () => void }) {
+export function TrainingView({ training, running = false, onDone, onRecordAfter, onStep }: { training: TrainingApi; running?: boolean; onDone?: () => void; onRecordAfter?: () => void; onStep?: (id: StepId) => void }) {
+  const telemetry = useMuseTelemetry();
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => { const id = window.setInterval(() => setNow(Date.now()), 1000); return () => window.clearInterval(id); }, []);
+  const [rr, setRr] = useState<RrStatus | null>(null);
+  useEffect(() => { let alive = true; invokeBound<RrStatus>("noop_rr_status").then((x) => { if (alive) setRr(x); }, () => {}); return () => { alive = false; }; }, []);
+  const read = biofeedback(telemetry, now, rr);
+  const moving = telemetry.gyro && now - telemetry.gyro.lastPacketAt < 1500 ? headMoved(telemetry.gyro.samples) : null;
   return (
     <div className="nx-v">
-      {/* Round 4 mock-up 18 (decision 0081): steps 2 and 3, the brain (neurofeedback) and the body (biofeedback), then the records. */}
-      <header className="r3-hero">
-        <div className="r3-hero__text">
-          <span className="r3-hero__eyebrow">Mind–Body · Neuro · steps 2 and 3, during a session</span>
-          <h1 className="r3-hero__title">Training</h1>
-          <p className="r3-hero__line">Protocols, settings and your session records</p>
-          <p className="r3-hero__line r3-hero__line--sub">Neurofeedback follows the EEG features listed for each protocol. Biofeedback follows your body signals, kept apart. Everything here is optional.</p>
-        </div>
-      </header>
-      <div className="mb-grid nx-grid nx-v__grid">
+      {/* Round 4 mock-up 18 (decision 0081, fix pass): steps 2 and 3 during a session, then 4 and 5 after it. */}
+      <StepsHero eyebrow="Mind–Body › Neuro · every session" />
+      <StepStrip lit={["neurofeedback", "biofeedback", "record"]} onStep={onStep} />
+      <StepTitle id="tr-nf" tone="nf" eyebrow="Step 2 · during · brain" title="Neurofeedback" line="Your protocol names the EEG features to train. When they reach your target, Amara's light rises and the tone rewards you; the threshold adapts so the target stays reachable but not easy." />
+      <div className="mb-grid nx-grid nx-v__grid nx-tr">
         <div data-area="tr-protocol" data-tone="nf"><ProtocolSettingsCard training={training} disabled={running} /></div>
-        <div data-area="tr-bio" data-tone="bf"><LiveBiofeedback /></div>
+        <div data-area="tr-live"><FeedbackLiveCard state={training.state} running={running} /></div>
+      </div>
+      <StepTitle id="tr-bf" tone="bf" eyebrow="Step 3 · during · body" title="Biofeedback" line="Body signals, kept apart from neurofeedback. Only the sensors really arriving now are shown as available; nothing is assumed to be connected." />
+      <div className="mb-grid nx-grid nx-v__grid nx-tr">
+        <div data-area="tr-bio" data-tone="bf"><BiofeedbackCard read={read} /></div>
+        <div data-area="tr-body"><BodyNowCard read={read} moving={moving} /></div>
+      </div>
+      <StepTitle id="tr-after" tone="none" eyebrow="Steps 4 and 5 · after" title="Before and after, and the record" line="An optional rest recording after the session, compared with this morning's calibration. A measured change, never a verdict." />
+      <div className="mb-grid nx-grid nx-v__grid nx-tr">
+        <div data-area="tr-ba">
+          <Card title="Before and after" accessory={onRecordAfter ? <Button variant="secondary" disabled={running} onClick={onRecordAfter}>Record an after-session rest</Button> : undefined}>
+            <p className="pk-note">Optional. Make a resting recording in Calibration before a session and another after it, and the two are compared feature by feature. It shows a measured change in the signal, not an improvement.</p>
+          </Card>
+        </div>
         <div data-area="tr-records"><TrainingRecordsCard protocols={training.protocols} /></div>
         <div data-area="tr-trends"><TrendsCard protocols={training.protocols} /></div>
-        {onRecordAfter && (
-          <div data-area="tr-after">
-            <Card title="Before and after a session">
-              <p className="pk-note">Optional. Make a resting recording in Calibration before a session and another here after it, and the two are compared feature by feature. It shows a measured change in the signal, not an improvement.</p>
-              <div className="pk-actions"><Button size="small" variant="secondary" disabled={running} onClick={onRecordAfter}>Record an after-session rest</Button></div>
-            </Card>
-          </div>
-        )}
       </div>
-      {onDone && <div className="pk-actions"><Button size="small" variant="plain" onClick={onDone}>Back to Neuro</Button></div>}
+      {onDone && <div className="pk-actions"><Button variant="plain" onClick={onDone}>Back to Neuro</Button></div>}
     </div>
   );
 }

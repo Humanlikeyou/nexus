@@ -145,7 +145,7 @@ test("Calibrate, then start: Calibration opens first, and finishing it (Skip cal
   await expect(field.getByRole("heading", { level: 1 })).toHaveText("Neuro");
   await setMock(page, "get_muse_state", { connected: true, device_name: "Muse 2", streaming: true });
   await field.getByRole("button", { name: /^Calibrate, then start / }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Calibration" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 2, name: "Calibration" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Check the headset" })).toBeVisible();
   await page.getByRole("button", { name: "Skip calibration" }).click();
   await expect(field.getByRole("heading", { level: 1 })).toHaveText("Neuro");

@@ -26,3 +26,11 @@ Supersedes the folds of 0080 (Hemi-Sync, trends and the Muse journey one click u
 All four Round 4 mock-ups (15–18) are built.
 
 **Note:** `.claude/rules/design-boundary.md` keeps Claude Code out of design work; this build follows Taisun's direct request, as 0078–0080 did.
+
+**Fix pass, 2026-12-04 night (Taisun: "Then stop wasting my time ... fix it!"):** measured against mock-ups 15, 17 and 18 at the same content width (headings and buttons read from the artboards and the app):
+- Card titles 17 px semibold (21 px for Brainwave rings and the step-view cards), step titles 34 px, regular buttons 44 px, small buttons and switches 34 px, notes in the step views 13 px.
+- Brainwave rings: the Now ring always has its own column; at rest its five loops lie flat with "Live bands while Muse streams" (0045 panel 2), even when the last session has no band data.
+- Last session: Focus and Calm beside the big number.
+- Neuro history (17): the rail filters by kind (All · Training · Hemi-Sync · Recordings; Hemi-Sync from Hemi-Sync's own linked sessions); each row has its score chip and a bar; the open recording's summary is one card with Started, Length, Protocol, Time in target, Avg focus · calm, Strongest band, and sensor contact chips.
+- Calibration and Training (18): the five-step strip (each step opens its view), Step 1 with the headset check inside Before you start, Eyes open and Eyes closed cards with progress beside the baseline, the calibration report; Training as Step 2 (Protocol settings | Feedback, live), Step 3 (Biofeedback sensors as status rows | Your body, this session), Steps 4 and 5 (Before and after | Session records, then trends).
+- Not drawn from 18 because there is no such data: per-sensor contact percentages, live HRV, "Last calibrated" time.

@@ -16,7 +16,7 @@ test("Neuro last session: 3D band ring (or its flat fallback) with a text altern
   const gl = await page.evaluate(() => !!document.createElement("canvas").getContext("webgl2"));
   if (gl) await expect(page.locator(".d18-brain__canvas")).toBeVisible();
   await expect(field.getByRole("table", { name: /Brainwave bands of your last session/ })).toContainText("Alpha");
-  await expect(field.getByTestId("neuro-live-ring")).toContainText("Shows while Muse is connected");
+  await expect(field.getByTestId("neuro-live-ring")).toContainText("Live bands while Muse streams");
   await page.waitForTimeout(500);
   const r = await new AxeBuilder({ page }).analyze();
   expect(r.violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => v.id)).toEqual([]);

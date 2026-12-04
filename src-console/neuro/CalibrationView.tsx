@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { invokeBound } from "../bridge";
-import { Button, Card, Select, StatusText } from "../ui";
+import { Button, Card, Select } from "../ui";
 import { CalibrationRun, CHANNELS, DEFAULT_SECS, FEATURE_LABEL, REJECT_LABEL, type CalibrationState, type ConditionResult, type RejectReason } from "./calibration";
 import { useMuseTelemetry } from "./useMuseTelemetry";
+import { StepStrip, StepTitle, StepsHero, type StepId } from "./NeuroSteps";
 import "../ui/PanelKit.css";
 
 /** Decision 0058: Neuro › Calibration (design boundary lifted for this view only). Optional; never blocks a session. */
@@ -18,6 +19,7 @@ type Call = <T>(cmd: string, args?: Record<string, unknown>) => Promise<T>;
 const DURATIONS = [20, 30, 60, 90, 120, 180, 300].map((s) => ({ value: String(s), label: s < 60 ? `${s} seconds` : `${s / 60} minute${s === 60 ? "" : "s"}` }));
 const COND_LABEL: Record<string, string> = { eyes_open: "Eyes open", eyes_closed: "Eyes closed" };
 const FIT_TEXT: Record<string, string> = { good: "Good contact", fair: "Fair contact", poor: "Poor contact", none: "No signal" };
+const SENSOR_NAME: Record<string, string> = { TP9: "left ear", AF7: "left forehead", AF8: "right forehead", TP10: "right ear" };
 const POSITION: Record<string, string> = { within: "within your usual range", above: "above your usual range", below: "below your usual range" };
 const pct = (v: number) => `${Math.round(v * 100)}%`;
 const fmt = (feature: string, v: number) => (feature === "alpha_peak_hz" ? `${v.toFixed(1)} Hz` : feature === "variability" ? v.toFixed(3) : `${v.toFixed(1)}%`);
@@ -101,7 +103,7 @@ export function BaselineCard({ base }: { base: Baseline | null }) {
 }
 
 /** Pre-meditation calibration: check, eyes open, eyes closed, report. Separate from a protocol's own calibration. */
-export function CalibrationView({ onDone, call = invokeBound as Call, now = Date.now, after = false }: { /** true when a calibration was recorded and saved, false when skipped. */ onDone?: (calibrated: boolean) => void; call?: Call; now?: () => number; /** Decision 0059: the optional rest recording after a session. */ after?: boolean }) {
+export function CalibrationView({ onDone, call = invokeBound as Call, now = Date.now, after = false, onStep }: { /** true when a calibration was recorded and saved, false when skipped. */ onDone?: (calibrated: boolean) => void; call?: Call; now?: () => number; /** Decision 0059: the optional rest recording after a session. */ after?: boolean; /** Mock-up 18: the step strip opens each step's view. */ onStep?: (id: StepId) => void }) {
   const telemetry = useMuseTelemetry();
   const [secs, setSecs] = useState(DEFAULT_SECS);
   const run = useRef<CalibrationRun | null>(null);
@@ -138,53 +140,70 @@ export function CalibrationView({ onDone, call = invokeBound as Call, now = Date
   }, [telemetry]);
   const startCheck = () => { run.current = new CalibrationRun(secs); setSaved(null); setErr(null); setState(run.current.tick(telemetry, now())); };
   const stage = state?.stage;
+  const recording = stage === "eyes_open" || stage === "eyes_closed";
+  const idle = !state || (stage === "done" && (saved || err));
+  const fit = (c: string) => (stage === "check" || recording ? state?.channelFit[c] ?? "none" : null);
+  const condCard = (cond: "eyes_open" | "eyes_closed") => {
+    const done = state?.results.find((r) => r.condition === cond) ?? null;
+    const live = stage === cond;
+    const planned = state?.plannedSecs ?? secs;
+    const secsNow = live ? state!.secs : done ? done.recordedSecs : 0;
+    const left = done ? Object.values(done.rejected).reduce((a, b) => a + (b ?? 0), 0) : 0;
+    return (
+      <Card className="nx-vcard nx-cond-live" data-live={live ? "" : undefined} title={COND_LABEL[cond]} headingLevel={3}
+        accessory={<span className="nx-st" data-tone={live ? "mid" : done ? "good" : "none"}><i aria-hidden="true" />{live ? "Recording" : done ? "Done" : cond === "eyes_open" ? "First" : "Second"}</span>}>
+        <p className="pk-note">{cond === "eyes_open" ? "Rest your gaze on one point." : "Close your eyes and rest. No tone is played."}</p>
+        <div className="nx-cond__bar" role="meter" aria-label={`${COND_LABEL[cond]} recorded`} aria-valuemin={0} aria-valuemax={planned} aria-valuenow={Math.round(secsNow)}><span style={{ width: `${Math.min(100, (secsNow / Math.max(1, planned)) * 100)}%` }} /></div>
+        <p className="mb-face__note" role={live ? "status" : undefined}>{live ? `${Math.round(state!.secs)} of ${state!.plannedSecs} s · ${state!.accepted} kept · ${state!.rejected} left out` : done ? `${Math.round(done.recordedSecs)} of ${done.plannedSecs} s · ${done.epochsAccepted} kept · ${left} left out` : `${planned < 60 ? `${planned} seconds` : `${planned / 60} minute${planned === 60 ? "" : "s"}`}, after the headset check`}</p>
+        {live && <div className="pk-actions"><Button variant="secondary" onClick={() => { run.current?.stop(); if (run.current) setState({ ...run.current.state }); }}>Stop and keep what was recorded</Button></div>}
+      </Card>
+    );
+  };
   return (
     <div className="v-page nx-v" id="calibration">
-      {/* Round 4 mock-up 18 (decision 0081): step 1, before every session. */}
-      <header className="r3-hero">
-        <div className="r3-hero__text">
-          <span className="r3-hero__eyebrow">{after ? "Mind–Body · Neuro · after a session" : "Mind–Body · Neuro · step 1, before every session"}</span>
-          <h1 className="r3-hero__title">{after ? "After-session rest" : "Calibration"}</h1>
-          <p className="r3-hero__line">{after ? "A resting recording after your session" : "A resting recording before you meditate"}</p>
-          <p className="r3-hero__line r3-hero__line--sub">{after
-            ? "Optional. The same eyes-open and eyes-closed recording, compared with the one from before your session. It is kept apart from your baseline."
-            : "Optional. It measures your resting EEG with eyes open and eyes closed, and builds a personal baseline over time. You can start a session without it."}</p>
+      {/* Round 4 mock-up 18 (decision 0081, fix pass): the five steps, then step 1 (or 4, after a session). */}
+      <StepsHero eyebrow={after ? "Mind–Body › Neuro · after a session" : "Mind–Body › Neuro · every session"} />
+      <StepStrip lit={after ? ["after"] : ["calibration"]} onStep={onStep} />
+      <StepTitle id="cal-title" tone={after ? "none" : "cal"} eyebrow={after ? "Step 4 · after" : "Step 1 · before every session"} title={after ? "After-session rest" : "Calibration"}
+        line={after
+          ? "Optional. The same eyes-open and eyes-closed recording, compared with the one from before your session. It is kept apart from your baseline."
+          : "A resting recording before you meditate: eyes open, then eyes closed. It measures your resting EEG and builds your personal baseline over time. It runs first by default; you can still skip it."} />
+      <div className="mb-grid nx-grid nx-v__grid nx-cal">
+        <div data-area="cal-step" className="nx-v__step">
+          <Card title="Before you start" className="nx-cal__start">
+            <p className="pk-note">Sit comfortably with the Muse on and streaming. Eyes open for the first part, closed for the second. Stay still; blinks and movement are left out automatically.</p>
+            <Select label="Length of each part" options={DURATIONS} value={String(secs)} disabled={!idle} onChange={(e) => setSecs(Number(e.target.value))} />
+            <p className="nx-cal__k">Checking the headset</p>
+            <ul className="nx-cal__fit" aria-label="Channel contact">{CHANNELS.map((c) => { const f = fit(c); return (
+              <li key={c}><span>{c} · {SENSOR_NAME[c] ?? c}</span><span className="nx-st" data-tone={f === "good" ? "good" : f === "fair" ? "mid" : f ? "bad" : "none"}><i aria-hidden="true" />{f ? FIT_TEXT[f] : "Read when you check"}</span></li>
+            ); })}</ul>
+            {stage === "check" && <p className="pk-note" role="status">{state!.blocker ?? "Every sensor has contact. Keep your eyes open and look at one point."}</p>}
+            {stage === "check" && telemetry.packetCount === 0 && <div className="pk-actions"><Button variant="secondary" onClick={startStream}>Start the headset stream</Button></div>}
+            {streamErr && <p className="pk-note" role="alert">{streamErr}</p>}
+            {idle ? (
+              <div className="pk-actions"><Button variant="primary" onClick={startCheck}>{saved ? "Calibrate again" : "Check the headset"}</Button>{onDone && <Button variant="plain" onClick={() => onDone(!!saved)}>{after ? "Skip" : "Skip calibration"}</Button>}</div>
+            ) : stage === "check" ? (
+              <div className="pk-actions"><Button variant="primary" disabled={!!state!.blocker} onClick={() => { if (run.current?.begin()) setState(run.current.state); }}>Start eyes-open recording</Button>
+                <Button variant="plain" onClick={() => { run.current = null; setState(null); }}>Cancel</Button></div>
+            ) : null}
+            {idle && !state && <p className="mb-face__note">No packets yet? A &quot;Start the headset stream&quot; button appears once you check the headset.</p>}
+          </Card>
         </div>
-      </header>
-      <div className="mb-grid nx-grid nx-v__grid">
-      <div data-area="cal-step" className="nx-v__step">
-      {!state || (stage === "done" && (saved || err)) ? (
-        <Card title={saved ? "Calibrate again" : "Before you start"}>
-          <p className="pk-note">Sit comfortably with the Muse on and streaming. You&apos;ll keep your eyes open for the first part and closed for the second. Stay still; blinks and movement are left out automatically.</p>
-          <Select label="Length of each part" options={DURATIONS} value={String(secs)} onChange={(e) => setSecs(Number(e.target.value))} />
-          <div className="pk-actions"><Button size="small" variant="primary" onClick={startCheck}>Check the headset</Button>{onDone && <Button size="small" variant="plain" onClick={() => onDone(!!saved)}>{after ? "Skip" : "Skip calibration"}</Button>}</div>
-        </Card>
-      ) : stage === "check" ? (
-        <Card title="Checking the headset">
-          <ul className="pk-list" aria-label="Channel contact">{CHANNELS.map((c) => <li key={c}>{c}: <StatusText kind={state.channelFit[c] === "good" ? "ok" : state.channelFit[c] === "fair" ? "wait" : "fail"}>{FIT_TEXT[state.channelFit[c] ?? "none"]}</StatusText></li>)}</ul>
-          <p className="pk-note" role="status">{state.blocker ?? "Every sensor has contact. Keep your eyes open and look at one point."}</p>
-          {telemetry.packetCount === 0 && <div className="pk-actions"><Button size="small" variant="secondary" onClick={startStream}>Start the headset stream</Button></div>}
-          {streamErr && <p className="pk-note" role="alert">{streamErr}</p>}
-          <div className="pk-actions"><Button size="small" variant="primary" disabled={!!state.blocker} onClick={() => { if (run.current?.begin()) setState(run.current.state); }}>Start eyes-open recording</Button>
-            <Button size="small" variant="plain" onClick={() => { run.current = null; setState(null); }}>Cancel</Button></div>
-        </Card>
-      ) : stage === "eyes_open" || stage === "eyes_closed" ? (
-        <Card title={stage === "eyes_open" ? "Eyes open" : "Eyes closed"}>
-          <p className="pk-note" role="status">{stage === "eyes_open" ? "Keep your eyes open and rest your gaze on one point." : "Close your eyes and rest. A tone is not played."} {Math.round(state.secs)} of {state.plannedSecs} s · {state.accepted} kept · {state.rejected} left out</p>
-          <div className="pk-actions"><Button size="small" variant="secondary" onClick={() => { run.current?.stop(); if (run.current) setState({ ...run.current.state }); }}>Stop and keep what was recorded</Button></div>
-        </Card>
-      ) : null}
-      </div>
-      <div data-area="cal-base"><BaselineCard base={base} />{!base && <Card className="nx-vcard" title="Your resting baseline"><p className="pk-note">No baseline yet. It builds from your calibrations, one recording at a time.</p></Card>}</div>
+        <div data-area="cal-open">{condCard("eyes_open")}</div>
+        <div data-area="cal-closed">{condCard("eyes_closed")}</div>
+        <div data-area="cal-base"><BaselineCard base={base} />{!base && <Card className="nx-vcard" title="Your resting baseline"><p className="pk-note">No baseline yet. It builds from your calibrations, one recording at a time.</p></Card>}</div>
       </div>
       {err && <p className="pk-note" role="alert">{err}</p>}
       {saved && state && (
-        <section aria-label="Calibration report" className="nx-v__report">
+        <section aria-labelledby="cal-report" className="nx-v__report nx-cal__report">
+          <div className="nx-cal__report-head">
+            <h2 id="cal-report" className="nx-cal__report-title">Calibration report · {new Date(saved.report.createdAt).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}</h2>
+            {onDone && <Button variant="primary" onClick={() => onDone(true)}>{after ? "Done" : "Continue to a session"}</Button>}
+          </div>
           {after && <PrePostCard prePost={saved.prePost} />}
-          {state.results.map((r) => <ConditionReport key={r.condition} r={r} comparison={saved.comparison} eligible={after ? undefined : saved.baselineEligible[r.condition]} />)}
+          <div className="nx-cal__conds">{state.results.map((r) => <ConditionReport key={r.condition} r={r} comparison={saved.comparison} eligible={after ? undefined : saved.baselineEligible[r.condition]} />)}</div>
           {after && <p className="pk-note">After-session recordings are kept apart from your baseline.</p>}
           <p className="pk-note">{NOT_A_STATE}</p>
-          {onDone && <div className="pk-actions"><Button size="small" variant="primary" onClick={() => onDone(true)}>{after ? "Done" : "Continue to a session"}</Button></div>}
         </section>
       )}
     </div>

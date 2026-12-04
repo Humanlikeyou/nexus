@@ -322,12 +322,10 @@ export function BrainRingsCard({ session, sessions, liveBands, onOpen }: { sessi
     <section className="mb-section nx-card nx-rings" data-area="rings" aria-labelledby="nx-rings">
       <div className="mb-section__head"><h2 id="nx-rings" className="mb-section__title nx-start__title">Brainwave rings</h2><span className="mb-face__aside">Last session against your usual · Now while Muse streams</span></div>
       <div className="nx-rings__body">
-        {gl && shares ? (
-          <div className="d18-muse__rings d18-muse__rings--gl nx-rings__pair">
-            <NeuroBrainRing shares={shares} ranges={usual.ranges} usualCount={usual.count} centre={{ date: ringWhen.format(new Date(session.start)), duration: `${mins} min` }} onFail={() => setGl(false)} />
-            <NeuroLiveRing bands={liveBands} ranges={usual.ranges} onFail={() => undefined} />
-          </div>
-        ) : <p className="mb-face__note nx-rings__pair">{shares ? "The rings need 3D graphics, which this Mac isn't giving the app right now." : "No brainwave bands were saved for this session, so the rings can't draw it. Focus and calm still show."}</p>}
+        {gl && shares
+          ? <NeuroBrainRing shares={shares} ranges={usual.ranges} usualCount={usual.count} centre={{ date: ringWhen.format(new Date(session.start)), duration: `${mins} min` }} onFail={() => setGl(false)} />
+          : <p className="mb-face__note nx-rings__none">{shares ? "The rings need 3D graphics, which this Mac isn't giving the app right now." : "No brainwave bands were saved for this session, so the last-session ring can't draw it. Focus and calm still show."}</p>}
+        {gl ? <NeuroLiveRing bands={liveBands} ranges={usual.ranges} onFail={() => undefined} /> : <p className="mb-face__note nx-rings__none">The live ring needs 3D graphics, which this Mac isn't giving the app right now.</p>}
         <div className="nx-rings__wave">
           <span className="nx-eyebrow">Session visualizer</span>
           <NeuroWave session={session} focus={focus} calm={calm} />

@@ -24,6 +24,7 @@ import { biofeedback, type RrStatus } from "../neuro/biofeedback";
 import { BaselineCard, useBaseline } from "../neuro/CalibrationView";
 import { LiveBiofeedback, ProtocolSettingsCard, TrainingRecordsCard } from "../neuro/TrainingView";
 import { goalOf } from "../neuro/goals";
+import type { StepId } from "../neuro/NeuroSteps";
 import "./NeuroScreen.css";
 import { MuseJourney } from "../design1118/MuseJourney";
 import { useSessionBands } from "../neuro/useSessionBands";
@@ -89,9 +90,11 @@ export function NeuroField(props: NeuroFieldProps) {
   const calibrationDone = (calibrated?: boolean) => { props.onCloseCalibration?.(); if (startAfter) { setStartAfter(false); setCalibration(calibrated ? "done" : "skipped"); props.onStart(); } };
   const calibrateThenStart = props.onOpenCalibration ? () => { setStartAfter(true); props.onOpenCalibration?.(); } : undefined;
   // Decision 0058: Neuro › Calibration is its own view ("neuro/calibration"), reached from the header.
-  if (props.view === "neuro/calibration") return <div className="neuro page-inset"><CalibrationView onDone={calibrationDone} /></div>;
-  if (props.view === "neuro/calibration-after") return <div className="neuro page-inset"><CalibrationView after onDone={() => (props.onOpenTraining ?? props.onCloseCalibration)?.()} /></div>;
-  if (props.view === "neuro/training") return <div className="neuro page-inset"><TrainingView training={props.training} running={props.sessionStartedAt != null} onDone={props.onCloseCalibration} onRecordAfter={props.onOpenAfterRest} /></div>;
+  // Mock-up 18: the step strip opens each step's view.
+  const onStep = (id: StepId) => (id === "calibration" ? props.onOpenCalibration : id === "after" ? props.onOpenAfterRest : props.onOpenTraining)?.();
+  if (props.view === "neuro/calibration") return <div className="neuro page-inset"><CalibrationView onDone={calibrationDone} onStep={onStep} /></div>;
+  if (props.view === "neuro/calibration-after") return <div className="neuro page-inset"><CalibrationView after onDone={() => (props.onOpenTraining ?? props.onCloseCalibration)?.()} onStep={onStep} /></div>;
+  if (props.view === "neuro/training") return <div className="neuro page-inset"><TrainingView training={props.training} running={props.sessionStartedAt != null} onDone={props.onCloseCalibration} onRecordAfter={props.onOpenAfterRest} onStep={onStep} /></div>;
   return <NeuroMain {...props} onCalibrateThenStart={calibrateThenStart} onStart={() => { setCalibration("skipped"); props.onStart(); }} calibration={calibration} />;
 }
 

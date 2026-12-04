@@ -107,13 +107,15 @@ describe("Neuro history: open by id, context, ask, filter, retention (GAP 3, 9, 
     expect(seen[0].chips.map((c) => c.label)).toEqual(expect.arrayContaining(["Focus", "Hemi-Sync", "Rating"]));
   });
 
-  it("the channel filter stays while switching recordings beside the rail", () => {
+  it("the kind filter (mock-up 17) stays while switching recordings beside the rail", () => {
     render(<SessionsField data={snap({ sessions })} adapter={liveRecordings(sessions, NOW)} />);
-    fireEvent.click(screen.getByRole("radio", { name: "5 channels" }));
+    expect(screen.getByRole("radiogroup", { name: "Kind of session" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("radio", { name: "Hemi-Sync" }));
     expect(within(screen.getByRole("list", { name: "Recordings" })).queryAllByRole("button")).toHaveLength(0);
-    fireEvent.click(screen.getByRole("radio", { name: "4 channels" }));
+    expect(screen.getByText("No Hemi-Sync sessions yet.")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("radio", { name: "All" }));
     fireEvent.click(within(screen.getByRole("list", { name: "Recordings" })).getAllByRole("button")[1]);
-    expect(screen.getByRole("radio", { name: "4 channels" })).toBeChecked();
+    expect(screen.getByRole("radio", { name: "All" })).toBeChecked();
     expect(screen.getByRole("heading", { level: 2, name: /^Recording · / })).toBeInTheDocument();
   });
 

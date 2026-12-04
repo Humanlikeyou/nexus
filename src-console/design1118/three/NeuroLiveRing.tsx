@@ -74,7 +74,17 @@ export function NeuroLiveRing({ bands, ranges, onFail }: { bands: Partial<Record
   const on = shares !== null;
   const build = useCallback((ctx: StageCtx) => buildLive(ctx, liveRef, ranges, { hover: setHover }), [ranges]);
   const { canvasRef } = useStage({ enabled: on && !failed, sig: sigRanges, animated: true, build, onFail: () => { setFailed(true); onFail(); } });
-  if (!shares) return <div className="d18-live" data-testid="neuro-live-ring" data-on="false"><p className="d18-note">Shows while Muse is connected</p></div>;
+  // 0045 panel 2: when Muse is off the rings lie flat (no wave) and a note says why.
+  if (!shares) return (
+    <div className="d18-live" data-testid="neuro-live-ring" data-on="false">
+      <svg className="d18-live__flat" viewBox="0 0 200 200" aria-hidden="true">
+        {RING_BANDS.map((b, i) => <circle key={b.key} cx="100" cy="100" r={34 + i * 14} fill="none" stroke={`var(--band-${b.key})`} strokeWidth="2.5" opacity=".45" />)}
+        <text x="100" y="96" textAnchor="middle" className="d18-live__flat-k">Now</text>
+        <text x="100" y="112" textAnchor="middle" className="d18-live__flat-v">at rest</text>
+      </svg>
+      <p className="d18-note">Live bands while Muse streams</p>
+    </div>
+  );
   const rows = bandRows(shares, ranges);
   const lead = rows.reduce((a, b) => (b.share > a.share ? b : a));
   const hov = hover ? rows[hover.i] : null;
