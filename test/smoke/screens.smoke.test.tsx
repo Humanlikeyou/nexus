@@ -35,6 +35,7 @@ function installInvoke() {
       case "stop_eeg_stream": h.muse.streaming = false; return null;
       case "stop_eeg_recording": return "/tmp/qa-session.csv";
       case "save_session": return "qa-session-id";
+      case "neuro_training_records": return [];
       default: throw new Error(`not mocked: ${cmd}`); // bridge.read() falls back + console.warn
     }
   });
@@ -158,15 +159,15 @@ describe("Neuro (Live) session timer (fake timers)", () => {
     render(<App />);
     await flush(); await flush();
     await openNeuro();
-    // Mock-up 14 (decision 0080): the idle page is the Start card; the session timer appears once a session runs.
-    const start = () => screen.queryByRole("button", { name: /^Start (session|recording|\d+-minute )/ });
+    // Round 4 (decision 0081): the idle page is the Start card (calibrate first, or Skip calibration); the timer appears once a session runs.
+    const start = () => screen.queryByRole("button", { name: /^(Calibrate, then start|Start) / });
     for (let i = 0; i < 5 && !start(); i++) await flush();
     expect(start()).not.toBeNull();
   }
 
   it("ticks once per second from 00:00 without drift or double-ticks", async () => {
     await openLive();
-    await click(/^Start (session|recording|\d+-minute )/);
+    await click(/^Skip calibration$/);
     expect(readout()).toBe("00:00");
     const seen: string[] = [];
     for (let i = 0; i < 5; i++) { await flush(1000); seen.push(readout()!); }
@@ -177,7 +178,7 @@ describe("Neuro (Live) session timer (fake timers)", () => {
 
   it("keeps time across screen switches and re-renders (derived from start, no reset)", async () => {
     await openLive();
-    await click(/^Start (session|recording|\d+-minute )/);
+    await click(/^Skip calibration$/);
     await flush(15_000);
     expect(readout()).toBe("00:15");
     go("Enterprise"); await flush(); await flush();
@@ -190,7 +191,7 @@ describe("Neuro (Live) session timer (fake timers)", () => {
 
   it("stops on Stop session and resets to 00:00 on the next start", async () => {
     await openLive();
-    await click(/^Start (session|recording|\d+-minute )/);
+    await click(/^Skip calibration$/);
     await flush(7_000);
     expect(readout()).toBe("00:07");
     await click(/Stop session/);
@@ -199,7 +200,7 @@ describe("Neuro (Live) session timer (fake timers)", () => {
     await flush(5_000);
     expect(readout()).toBeUndefined();
     expect(h.invoke.mock.calls.filter(([c]) => c === "save_session")).toHaveLength(1);
-    await click(/^Start (session|recording|\d+-minute )/);
+    await click(/^Skip calibration$/);
     expect(readout()).toBe("00:00");
     await flush(3_000);
     expect(readout()).toBe("00:03");

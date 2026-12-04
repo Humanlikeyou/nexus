@@ -30,8 +30,8 @@ export type Biofeedback = {
   hrv: SensorState;
 };
 
-export const NO_RR = "NOOP holds no beat-to-beat (RR) intervals from the WHOOP strap.";
-export const NO_HRV = "HRV needs beat-to-beat intervals from the strap, and there are none in NOOP. It is never worked out from EEG or from a heart-rate estimate.";
+export const NO_RR = "No beat-to-beat (RR) intervals from the WHOOP strap have synced yet.";
+export const NO_HRV = "HRV needs beat-to-beat intervals from the strap, and none have synced yet. It is never worked out from EEG or from a heart-rate estimate.";
 /** NOOP's RR status, as `noop_rr_status` returns it. */
 export type RrStatus = { available: boolean; newestRrAt: string | null; beatsLast24h: number; source: string };
 export const PPG_MODE = "The headset is started in the p50 preset (EEG and PPG). The Muse does not report its preset back, so the mode itself is not verified.";

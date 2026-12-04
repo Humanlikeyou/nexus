@@ -46,10 +46,10 @@ async function toFit(page: Page, theme: "light" | "dark") {
   const field = activeField(page, "Mind–Body");
   await field.getByRole("radio", { name: "Neuro", exact: true }).click();
   await expect(field.getByRole("heading", { level: 1 })).toHaveText("Neuro");
-  await expect(field.getByRole("group", { name: "Session type" })).toBeVisible();
+  await expect(field.getByRole("group", { name: "Goal" })).toBeVisible();
   await shot(page, `neuro-setup-${theme}`);
   await setMock(page, "get_muse_state", { connected: true, device_name: "Muse 2", streaming: true });
-  await field.getByRole("button", { name: /^Start (session|recording|\d+-minute )/ }).click();
+  await field.getByRole("button", { name: "Skip calibration" }).click();
   await expect(field.getByRole("list", { name: "Sensor contact" })).toBeVisible();
   await startHeadset(page);
   await page.clock.runFor(4_000);
@@ -114,7 +114,7 @@ test("no headset: the page asks for one, and offers no training", async ({ page,
   await field.getByRole("radio", { name: "Neuro", exact: true }).click();
   await expect(field.getByRole("button", { name: "Find Muse" })).toBeVisible();
   // Mock-up 14 shows the session choices, but with no headset the only action is Find Muse.
-  await expect(field.getByRole("button", { name: /^Start (session|recording|\d+-minute )/ })).toHaveCount(0);
+  await expect(field.getByRole("button", { name: /^(Calibrate, then start|Start) / })).toHaveCount(0);
 });
 
 test("the electrode stays hidden while AUX is unproven, even with AUX data flowing", async ({ page, theme }) => {
@@ -135,4 +135,19 @@ test("Today shows the readiness line, and it opens Mind–Body", async ({ page, 
   await line.click();
   await expect(activeField(page, "Mind–Body").getByRole("heading", { level: 1 })).toHaveText("Mind–Body");
   await openMore(page);
+});
+
+test("Calibrate, then start: Calibration opens first, and finishing it (Skip calibration there) starts the session", async ({ page, theme }) => {
+  await openApp(page, { theme, data: { ...museData(), neuro_baseline_get: null } });
+  await navButton(page, "Mind–Body").click();
+  const field = activeField(page, "Mind–Body");
+  await field.getByRole("radio", { name: "Neuro", exact: true }).click();
+  await expect(field.getByRole("heading", { level: 1 })).toHaveText("Neuro");
+  await setMock(page, "get_muse_state", { connected: true, device_name: "Muse 2", streaming: true });
+  await field.getByRole("button", { name: /^Calibrate, then start / }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Calibration" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Check the headset" })).toBeVisible();
+  await page.getByRole("button", { name: "Skip calibration" }).click();
+  await expect(field.getByRole("heading", { level: 1 })).toHaveText("Neuro");
+  await expect(field.getByRole("list", { name: "Sensor contact" })).toBeVisible();
 });

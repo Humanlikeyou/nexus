@@ -121,7 +121,7 @@ export function BiofeedbackCard({ read }: { read: Biofeedback }) {
   );
 }
 
-function LiveBiofeedback() {
+export function LiveBiofeedback() {
   const telemetry = useMuseTelemetry();
   // A once-a-second clock, so a sensor that stops sending reads as not available without new telemetry.
   const [now, setNow] = useState(() => Date.now());

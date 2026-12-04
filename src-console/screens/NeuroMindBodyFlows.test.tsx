@@ -26,7 +26,7 @@ const session = (id: string, o: Partial<RecordedSession> = {}): RecordedSession 
 });
 const snap = (extra: Partial<SystemSnapshot> = {}): SystemSnapshot => ({ ...INITIAL_SNAPSHOT, refreshedAt: INITIAL_SNAPSHOT.refreshedAt + 1, ...extra });
 const NOW = Date.parse("2026-11-10T18:00:00+09:00");
-const training = () => ({ protocolId: "off", setProtocolId: vi.fn(), protocols: [], state: { ...INACTIVE_TRAINING }, begin: vi.fn(), summary: vi.fn(), finish: vi.fn(), advance: vi.fn(), finished: null, dismissFinished: vi.fn() }) as unknown as ReturnType<typeof useTraining>;
+const training = () => ({ protocolId: "off", setProtocolId: vi.fn(), protocols: [], state: { ...INACTIVE_TRAINING }, settingsFor: () => null, saveSettings: vi.fn(async () => undefined), begin: vi.fn(), summary: vi.fn(), finish: vi.fn(), advance: vi.fn(), finished: null, dismissFinished: vi.fn() }) as unknown as ReturnType<typeof useTraining>;
 const neuro = (props: Partial<React.ComponentProps<typeof NeuroField>> = {}) => {
   const h = { onScan: vi.fn(), onConnect: vi.fn(), onDisconnect: vi.fn(), onStart: vi.fn(), onStop: vi.fn() };
   render(<NeuroField data={snap()} devices={[]} operation={null} error={null} sessionStartedAt={null} sessionEndedAt={null} training={training()} {...h} {...props} />);
@@ -71,8 +71,9 @@ describe("Neuro: search, saved session, last session (GAP 5, 2, 14, 3)", () => {
     expect(screen.queryByRole("region", { name: "Next step" })).toBeNull();
     fireEvent.click(within(last).getByRole("button", { name: "Open recording ›" }));
     expect(onOpenRecording).toHaveBeenCalledWith("s1");
-    // The Muse journey (rings) is kept one click away.
-    expect(screen.getByText("Show your Muse journey")).toBeInTheDocument();
+    // Round 4: the journey sits in the Brainwave rings card, each day a button to its recording.
+    fireEvent.click(within(screen.getByRole("list", { name: "Session journey" })).getAllByRole("button")[0]);
+    expect(onOpenRecording).toHaveBeenLastCalledWith("s1");
   });
 });
 

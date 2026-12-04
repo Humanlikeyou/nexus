@@ -15,12 +15,69 @@
 
 /* Grid: Start 8 | Last 4, Bands 7 | Recent 5. */
 .nx-grid .nx-card { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
-.nx-card[data-area="start"] { grid-column: span 8; gap: var(--space-5); }
-.nx-card[data-area="last"] { grid-column: span 4; }
-.nx-card[data-area="bands"] { grid-column: span 7; }
-.nx-card[data-area="recent"] { grid-column: span 5; }
+/* Round 4 (decision 0081): Start 7 | Last 5, Rings 12; Live: Bands 7 | Signal 5; Recent 7 | Summary 5; Baseline | Protocol | Records 4 each, Biofeedback 12. */
+.nx-grid > [data-area] { min-width: 0; }
+.nx-card[data-area="start"] { grid-column: span 7; gap: var(--space-5); }
+.nx-card[data-area="last"] { grid-column: span 5; }
 .nx-card[data-area="rings"] { grid-column: span 12; }
-@media (max-width: 1199px) { .nx-grid .nx-card[data-area] { grid-column: span 12; } }
+.nx-card[data-area="bands"] { grid-column: span 7; }
+.nx-grid > [data-area="signal"] { grid-column: span 5; }
+.nx-card[data-area="recent"] { grid-column: span 7; }
+.nx-card[data-area="summary"] { grid-column: span 5; align-content: start; }
+.nx-train > [data-area="baseline"], .nx-train > [data-area="protocol"], .nx-train > [data-area="records"] { grid-column: span 4; }
+.nx-train > [data-area="bio"] { grid-column: span 12; }
+.nx-train > [data-area] > * { height: 100%; box-sizing: border-box; }
+@media (max-width: 1199px) { .nx-grid > [data-area] { grid-column: span 12 !important; } }
+
+/* Sections: eyebrow, 27 px title, one line; each section's cards sit right under it. */
+.nx-group { display: flex; flex-direction: column; gap: var(--space-3); margin-top: var(--space-3); }
+.nx-sec { display: flex; flex-direction: column; gap: 5px; }
+.nx-sec__title { margin: 0; font: 600 var(--text-large-title)/1.25 var(--font-text); letter-spacing: -.015em; color: var(--label); }
+.nx-sec__line { margin: 0; max-width: 820px; color: var(--label-secondary); font: var(--type-subheadline); font-size: var(--text-body); }
+.nx-sec__eyebrow { color: var(--copper-text); }
+.neuro:has(> .r3-hero) .r3-hero { align-items: flex-end; }
+.nx-hero__actions { margin-left: auto; align-self: flex-end; }
+.nx-hero__actions .neuro__actions { margin: 0; }
+
+/* The session path: calibration (sand), neurofeedback (mint), biofeedback (blue), after. */
+.nx-path { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
+.nx-path > li { display: flex; flex-direction: column; gap: 3px; padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); background: color-mix(in srgb, var(--label) 4%, transparent); border: 1px solid color-mix(in srgb, var(--label) 7%, transparent); font: 600 var(--text-badge)/1.3 var(--font-text); color: var(--label); }
+.nx-path > li small { font-weight: 500; color: var(--label-secondary); }
+.nx-path > li[data-tone="cal"] { background: color-mix(in srgb, var(--copper) 14%, transparent); border-color: color-mix(in srgb, var(--copper) 40%, transparent); }
+.nx-path > li[data-tone="nf"] { background: color-mix(in srgb, var(--accent) 12%, transparent); border-color: color-mix(in srgb, var(--accent) 35%, transparent); }
+.nx-path > li[data-tone="bf"] { background: color-mix(in srgb, var(--band-theta) 14%, transparent); border-color: color-mix(in srgb, var(--band-theta) 40%, transparent); }
+.nx-try { display: flex; gap: var(--space-3); align-items: flex-start; padding: var(--space-3); border-radius: var(--radius-md); background: color-mix(in srgb, var(--copper) 9%, transparent); border: 1px solid color-mix(in srgb, var(--copper) 25%, transparent); font: var(--type-subheadline); font-size: var(--text-body); color: var(--label); }
+.nx-try__k { color: var(--copper-text); padding-top: 3px; white-space: nowrap; }
+.nx-try__last { color: var(--label-secondary); }
+.nx-go__pair { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.nx-seg[data-size="small"] button { min-height: 34px; font-size: var(--text-badge); }
+
+/* Last session. */
+.nx-last__top { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--space-3); }
+.nx-last__chips { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.nx-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-2); }
+.nx-tiles--2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.nx-tile { display: flex; flex-direction: column; gap: 3px; padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); background: color-mix(in srgb, var(--label) 4%, transparent); border: 1px solid color-mix(in srgb, var(--label) 7%, transparent); min-width: 0; }
+.nx-num { font-variant-numeric: tabular-nums; letter-spacing: -.01em; color: var(--label); }
+.nx-num--mid { font: 600 var(--text-large-title)/1.15 var(--font-text); }
+.nx-links { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-3); }
+@media (max-width: 899px) { .nx-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } .nx-path { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* Rings, visualizer and the journey. */
+.nx-rings__body { display: grid; grid-template-columns: minmax(0, 1.618fr) minmax(0, 1fr); gap: var(--space-5); align-items: center; }
+.nx-rings__pair.d18-muse__rings { padding: 0; }
+.nx-rings__wave { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
+.nx-journey { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--space-2); }
+.nx-journey__chip { width: 100%; display: flex; flex-direction: column; gap: 3px; padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); border: 1px solid color-mix(in srgb, var(--label) 7%, transparent); background: color-mix(in srgb, var(--label) 4%, transparent); color: var(--label); font: 600 var(--text-body)/1.3 var(--font-text); text-align: left; cursor: pointer; }
+.nx-journey__chip small { font-weight: 500; font-size: var(--text-badge); color: var(--label-secondary); }
+.nx-journey__chip[data-on] { border-color: color-mix(in srgb, var(--accent) 45%, transparent); }
+.nx-journey__more { display: flex; align-items: center; padding: var(--space-2) var(--space-3); }
+@media (max-width: 1199px) { .nx-rings__body { grid-template-columns: 1fr; } .nx-journey { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* Live signal card keeps its own card; it fills its column. */
+.nx-signal > * { height: 100%; box-sizing: border-box; }
+.nx-band__spark { width: 120px; }
+
 
 :root:root:root:root:root:root:root:root .nx-start { background: linear-gradient(160deg, color-mix(in srgb, var(--accent) 14%, transparent), transparent 60%), var(--card-sheen), var(--card-bg); box-shadow: var(--card-shadow), inset 0 0 0 1px color-mix(in srgb, var(--accent) 25%, transparent); }
 :root:root:root:root:root:root:root:root .nx-start .nx-start__title { font: 600 var(--text-title1)/1.3 var(--font-text); }
@@ -61,16 +118,16 @@
 .nx-live i { width: 8px; height: 8px; border-radius: 50%; background: var(--label-tertiary); }
 .nx-live[data-live] i { background: var(--tone-success); box-shadow: 0 0 0 3px color-mix(in srgb, var(--tone-success) 25%, transparent); }
 .nx-bands { display: flex; flex-direction: column; gap: var(--space-3); }
-.nx-band { display: grid; grid-template-columns: 89px minmax(0, 1fr) 55px; gap: var(--space-3); align-items: center; }
+.nx-band { display: grid; grid-template-columns: 89px minmax(0, 1fr) 120px 55px; gap: var(--space-3); align-items: center; }
 .nx-band__name { font-weight: 500; }
 .nx-band__v { text-align: right; color: var(--label-secondary); font-variant-numeric: tabular-nums; }
 .nx-track { position: relative; height: 21px; border-radius: var(--radius-sm); background: color-mix(in srgb, var(--label) 6%, transparent); overflow: hidden; }
 .nx-track > span { position: absolute; inset: 0 auto 0 0; border-radius: var(--radius-sm); }
-.nx-band[data-band="delta"] .nx-track > span { background: var(--data-sleep-deep); }
-.nx-band[data-band="theta"] .nx-track > span { background: var(--data-sleep-light); }
-.nx-band[data-band="alpha"] .nx-track > span { background: var(--accent); }
-.nx-band[data-band="beta"] .nx-track > span { background: var(--copper); }
-.nx-band[data-band="gamma"] .nx-track > span { background: var(--data-recovery-mid); }
+.nx-band[data-band="delta"] .nx-track > span { background: var(--band-delta); }
+.nx-band[data-band="theta"] .nx-track > span { background: var(--band-theta); }
+.nx-band[data-band="alpha"] .nx-track > span { background: var(--band-alpha); }
+.nx-band[data-band="beta"] .nx-track > span { background: var(--band-beta); }
+.nx-band[data-band="gamma"] .nx-track > span { background: var(--band-gamma); }
 .nx-band[data-trained] .nx-band__name, .nx-band[data-trained] .nx-band__v { color: var(--accent); font-weight: 600; }
 .nx-band[data-trained] .nx-track { outline: 1px solid color-mix(in srgb, var(--accent) 40%, transparent); }
 
@@ -94,6 +151,8 @@ button.nx-recent__row:hover { background: color-mix(in srgb, var(--label) 6%, tr
 @media (min-width: 1600px) {
   :root main.command-surface > .active-field:has(> .neuro > .r3-hero) > .subview-bar[data-host="mindbody"] { justify-content: flex-end; position: relative; z-index: 1; margin-bottom: -55px; transform: translateY(56px); }
   .neuro > .r3-hero { min-height: 89px; }
+  /* The header's actions sit under the tab bar, never on it. */
+  .neuro > .r3-hero:has(.nx-hero__actions) { min-height: 144px; }
   .neuro > .r3-hero .r3-hero__text { max-width: calc(100% - 560px); }
 }
 

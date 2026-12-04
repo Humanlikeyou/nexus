@@ -1,0 +1,22 @@
+# 0081: Round 4 Neuro: every feature on the page, calibration first (Taisun, 2026-12-04)
+
+**Taisun's words (Claude Code chat, 2026-12-04, evening):** "Give me a new mock up of neuro with all of the features in the pages that we've been developing for weeks cause I don't see them. They look like they've been wiped away. They need to be in there and they need to look modern and premium UIUX." Then: "So where is the neural feedback the bio feedback the calibrations before every session?" Mock-ups 15–18 were added on the canvas (page "Round 4 · Neuro"). Then: "Begin".
+
+Supersedes the folds of 0080 (Hemi-Sync, trends and the Muse journey one click under the cards): nothing on Neuro is folded away now.
+
+**Phase 1 built (mock-ups 15 and 18, `NeuroCards.tsx`, `NeuroCards.css`, `NeuroScreen.tsx`):**
+- Header: Mind–Body · Neuro eyebrow, 40 px Neuro, headset chip and recovery now; Disconnect, Calibrate (optional) and Training under the tab bar.
+- Start a session: sensor contact (live fit, else the last recording's contact), "What would you like from this session?" (the real goals), Session type (the goal's protocol variants, e.g. Calm & Relax / Relaxed Flow), How long, "Try this" (the protocol's own prompt) with the last "What helped?" note, the session path (1 Calibration · 2 Neurofeedback · 3 Biofeedback · 4 After-session rest), and **"Calibrate, then start N-minute Goal"** with "Skip calibration" beside it.
+- Calibrate, then start: opens Neuro › Calibration; when it is done ("Continue to a session") or skipped there, the session starts. Calibration stays optional (decision 0058): it is the default first step, never a block. Taisun was asked whether it should be required; no answer yet, so the drawn default (with Skip) is built.
+- Last session: time in target (or calm), Focus and Calm against his usual, calm minute by minute, that morning's recovery / HRV / resting HR / sleep, Open recording, Session history.
+- Brainwave rings: the 0045 band ring and live Now ring, the session visualizer (vibrating strings), duration against usual, and the session journey (each day opens its recording).
+- Live: Band powers with 60-second sparklines and the trained band highlighted | Live signal · µV with signal diagnostics.
+- Hemi-Sync and the Muse: the full Hemi-Sync section, open.
+- Over time: Neuro trends, open.
+- Recent sessions (pick one) | Session summary (in target, calm, focus, calm averages, samples, Open recording).
+- Training and calibration: your resting baseline (or "Calibrate now"), protocol settings (protocol, target features, planned length, reward rate, sound, volume, visual feedback), session records, and the biofeedback sensors (EEG, motion, PPG, RR from the strap, HRV, heart-rate estimate).
+- Copy: the two biofeedback "not available" lines no longer name NOOP (internal name).
+
+**Still to build:** phase 2, the session screens (mock-up 16: step bar, light centre stage, biofeedback beside); phase 3, Calibration and Training restyled (mock-up 18); phase 4, Neuro history (mock-up 17).
+
+**Note:** `.claude/rules/design-boundary.md` keeps Claude Code out of design work; this build follows Taisun's direct request, as 0078–0080 did.

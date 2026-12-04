@@ -27,7 +27,7 @@ function snap(extra: Partial<SystemSnapshot> = {}): SystemSnapshot {
 function trainingWith(state: Partial<TrainingState> = {}, protocolId = "off") {
   return {
     protocolId, setProtocolId: vi.fn(), protocols: [{ id: "alpha", name: "Alpha up" }, { id: "smr", name: "SMR" }],
-    state: { ...INACTIVE_TRAINING, ...state }, begin: vi.fn(), summary: vi.fn(), finish: vi.fn(), advance: vi.fn(), finished: null, dismissFinished: vi.fn(),
+    state: { ...INACTIVE_TRAINING, ...state }, settingsFor: () => null, saveSettings: vi.fn(async () => undefined), begin: vi.fn(), summary: vi.fn(), finish: vi.fn(), advance: vi.fn(), finished: null, dismissFinished: vi.fn(),
   } as unknown as ReturnType<typeof useTraining>;
 }
 function renderNeuro(props: Partial<NeuroFieldProps> = {}) {
@@ -83,7 +83,7 @@ describe("Neuro screen", () => {
     renderNeuro({ operation: "scanning" });
     expect(screen.getByRole("button", { name: /Searching…/ })).toBeDisabled();
     expect(screen.getByText("Searching for Muse…")).toBeInTheDocument();
-    for (const b of within(screen.getByRole("group", { name: "Session type" })).getAllByRole("button")) expect(b).toBeDisabled();
+    for (const b of within(screen.getByRole("group", { name: "Goal" })).getAllByRole("button")) expect(b).toBeDisabled();
   });
 
   it("connected but idle: one Start card, Disconnect, real goals, bands show no reading until streaming", () => {
@@ -95,7 +95,7 @@ describe("Neuro screen", () => {
     expect(h.onStart).toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Disconnect" }));
     expect(h.onDisconnect).toHaveBeenCalled();
-    const types = within(screen.getByRole("group", { name: "Session type" })).getAllByRole("button");
+    const types = within(screen.getByRole("group", { name: "Goal" })).getAllByRole("button");
     expect(types.map((b) => b.textContent)).toEqual(["Settle", "Go deep", "Sharpen focus", "Open up ideas", "Just record"]);
     expect(screen.getByRole("button", { name: "Just record" })).toHaveAttribute("aria-pressed", "true");
     fireEvent.click(screen.getByRole("button", { name: "Settle" }));
@@ -174,24 +174,28 @@ describe("Neuro screen", () => {
     expect(screen.getAllByText("Beta").length).toBeGreaterThan(0);
   });
 
-  it("recent sessions (idle card): up to 4 rows with time in target or calm; a row opens its recording", () => {
+  it("recent sessions (idle card): up to 5 rows with time in target or calm; a row shows its summary, which opens the recording", () => {
     const session = (id: string, summary: SystemSnapshot["sessions"][number]["summary"] = {}) => ({ id, device_type: "muse", start: "2026-10-27T21:00:00+09:00", end: "2026-10-27T21:20:00+09:00", duration_secs: 1200, data_points: 9000, summary });
     const sessions = [session("new", { calm_pct: 61.6, time_in_target_pct: 40, avg_focus: 52, avg_relaxation: 58 }), session("old", { avg_relaxation: 44 }), ...["a", "b", "c", "d"].map((id) => session(id))];
     const onOpenRecording = vi.fn(), onOpenHistory = vi.fn();
     renderNeuro({ data: snap({ muse: connected, sessions }), onOpenRecording, onOpenHistory });
     const card = screen.getByRole("region", { name: "Recent sessions" });
     const rows = within(card).getAllByRole("listitem");
-    expect(rows).toHaveLength(4);
+    expect(rows).toHaveLength(5);
     expect(rows[0]).toHaveTextContent("Training · 20 min");
     expect(within(rows[0]).getByLabelText("40% in target")).toBeInTheDocument();
     expect(rows[1]).toHaveTextContent("Recording · 20 min");
     expect(within(rows[1]).getByLabelText("44% calm")).toBeInTheDocument();
     expect(within(rows[2]).getByLabelText("No score")).toHaveTextContent("—");
+    const summary = screen.getByRole("region", { name: "Session summary" });
+    expect(summary).toHaveTextContent("In target40%");
     fireEvent.click(within(rows[1]).getByRole("button"));
+    expect(within(rows[1]).getByRole("button")).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("region", { name: "Session summary" })).toHaveTextContent("Avg calm44");
+    fireEvent.click(within(screen.getByRole("region", { name: "Session summary" })).getByRole("button", { name: "Open recording ›" }));
     expect(onOpenRecording).toHaveBeenCalledWith("old");
     fireEvent.click(within(card).getByRole("button", { name: "Neuro history ›" }));
     expect(onOpenHistory).toHaveBeenCalled();
-    // Last session: the big number is time in target when the session trained.
     expect(within(document.querySelector("section[data-area=\"last\"]") as HTMLElement).getByText("of 20 min in target")).toBeInTheDocument();
   });
 

@@ -56,7 +56,7 @@ function SessionWave({ focus, calm }: { focus: number | null; calm: number | nul
  * swing set by how strong that band was. Every string makes whole cycles per minute, so the picture loops
  * seamlessly and only changes when a new session is saved. No band data: calm (alpha) and focus (beta) scores.
  */
-function NeuroWave({ session, focus, calm }: { session: RecordedSession; focus: number | null; calm: number | null }) {
+export function NeuroWave({ session, focus, calm }: { session: RecordedSession; focus: number | null; calm: number | null }) {
   const [gl, setGl] = useState(tangleGlAvailable);
   const keyRef = useRef<HTMLDivElement>(null);
   const s = session as SessionWithSamples;
@@ -81,7 +81,7 @@ function NeuroWave({ session, focus, calm }: { session: RecordedSession; focus: 
 }
 
 /** A headline number with where it sits against his usual (the middle half of his last sessions). Never invents a range. */
-function UsualChip({ label, value, unit, usual }: { label: string; value: number | null; unit: string; usual: Range | null }) {
+export function UsualChip({ label, value, unit, usual }: { label: string; value: number | null; unit: string; usual: Range | null }) {
   const p = value != null ? placeOf(value, usual) : null;
   return (
     <span className="d18-chip2" data-testid={`chip-${label.toLowerCase()}`}>

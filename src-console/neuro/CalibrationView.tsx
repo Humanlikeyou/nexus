@@ -71,6 +71,13 @@ export function PrePostCard({ prePost }: { prePost: PrePost | null | undefined }
   );
 }
 
+/** The saved resting baseline (neuro_baseline_get), for the Neuro page's Training and calibration section. */
+export function useBaseline(call: Call = invokeBound as Call): Baseline | null {
+  const [base, setBase] = useState<Baseline | null>(null);
+  useEffect(() => { let alive = true; call<Baseline>("neuro_baseline_get").then((b) => { if (alive) setBase(b ?? null); }, () => { if (alive) setBase(null); }); return () => { alive = false; }; }, [call]);
+  return base;
+}
+
 export function BaselineCard({ base }: { base: Baseline | null }) {
   if (!base) return null;
   return (

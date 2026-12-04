@@ -50,7 +50,7 @@ test("(1110e) live signal: stacked lanes for every channel, 10 s window, AUX lan
   await navButton(page, "Mind–Body").click();
   await field(page).getByRole("radio", { name: "Neuro", exact: true }).click();
   await setMock(page, "get_muse_state", { connected: true, device_name: "Muse 2", streaming: true });
-  await field(page).getByRole("button", { name: /^Start (session|recording|\d+-minute )/ }).click();
+  await field(page).getByRole("button", { name: "Skip calibration" }).click();
   await page.evaluate(() => {
     const w = window as unknown as { __E2E_EMIT: (e: string, p: unknown) => void; __n: number };
     w.__n = 0;
