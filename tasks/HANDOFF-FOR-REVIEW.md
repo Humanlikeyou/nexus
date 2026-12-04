@@ -45,6 +45,8 @@ Mock-ups first (claude.ai artifact "Amara OS — modern UI mockups", Round 1 and
 
 **Installed 2026-12-04 09:46 JST** at Taisun's "Go ahead rebuild and reinstall all": the `0b53dde` build, `codesign --verify --deep --strict` OK. Rollback copy `~/projects/nexus-proposals/rollback-20261204-094649/Amara OS.app`; previous app moved (not deleted) to `/Applications/Amara OS.app.old-install-20261204-094649`. Amara was not running; not launched by Claude Code. Not seen in the running app yet; Playwright not run.
 
+**Bolder pass and reinstall (decision 0075):** Taisun didn't see the change ("I litter don't see any change"). `d9e4267` adds stronger cards, glance tiles (Crews, General, Enterprise), New run beside Runs and the to-do add bar, and fixes the round 2 CSS test (it read an empty `?raw` import). Installed 2026-12-04 10:33 JST: rollback `~/projects/nexus-proposals/rollback-20261204-103308/Amara OS.app`, previous app at `/Applications/Amara OS.app.old-install-20261204-103308`. Opened with `NEXUS_OUTBOUND_DISABLED=1` and brought to the front.
+
 ---
 
 # Handoff for review — Claude Code, 2026-11-11 → 2026-11-12
