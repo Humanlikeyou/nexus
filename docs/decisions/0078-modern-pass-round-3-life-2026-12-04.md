@@ -29,3 +29,11 @@
 - **Header as in the mock-up:** "Life · Overview" eyebrow, "Life" as the 40 px headline, the summary line under it. Life's section tabs (the shell's own bar, one bar) sit to the right of the headline on windows 1600 px and wider and keep their place above it on narrower ones. Overview uses the mock-up's wider column (up to 1330 px).
 - **Card lengths as in the mock-up:** five plan rows (the rest behind "Show N more"), the priority on one line, four dates (plus "N more in Dates & deadlines"), three goal tiles filling the row (the week's focus, then goals behind, soonest deadline first; plus "N more in Goals & projects"). Habit runs read "6 days".
 - **Entrance motion:** the header, the take and every card fade in and slide up 21 px, each with its own duration (0.52–0.8 s) and a staggered start (up to 0.48 s), every time Overview opens. Off under reduced motion (system or Amara's setting).
+
+## Amendment 2 (Taisun, 2026-12-04, 14:5x)
+
+**Taisun's words:** "Line up the other pages in life with the overview" — "and ensure all those pages are wired properly and pulling the appropriate data" — "and add the animation similar to the life overview page".
+
+- **One Life column:** Goals & projects, Habits & routines, Weekly review, Briefings, Dates & deadlines and Personal money use Overview's wider column (up to 1330 px), and the Life tab bar sits on the same edge (`life/life.css`). Other hosts keep the shared column.
+- **Entrance on every Life tab:** the headline and each block fade in and slide up 21 px, 0.52–0.8 s, staggered 55 ms apart; dialogs are left alone; off under reduced motion.
+- **Wiring:** every command the Life tabs call is registered; sample mode is off in the installed app. One real gap was found and fixed in its own commit: the daily table (Patterns, the weekly review, Life › Last week) had no sleep, HRV or recovery after 2026-05-26 because NOOP Local Access's `metric_series` reads `metricSeries`, which only the WHOOP export fills. It now also reads NOOP's `dailyMetric` (the same rows Fitness reads).

@@ -131,8 +131,6 @@
 /* Header (mock-up 11): eyebrow, the 40 px "Life", the summary line, and Life's section tabs beside it. The tabs are the shell's own
    bar (one bar, same radios), moved to the right of the headline while Overview is open on a wide window. Overview also takes
    the mock-up's wider column. */
-:root .page-inset:has(> .lg-page) { max-width: min(1330px, 100%); }
-:root main.command-surface > .active-field:has(.lg-page) > .subview-bar[data-host="life"] { max-width: min(1330px, 100%); padding-inline: 0; }
 :root main.command-surface > .active-field:has(.lg-page) > .subview-bar[data-host="life"] .ui-segmented { background: color-mix(in srgb, var(--label) 6%, transparent); border-color: color-mix(in srgb, var(--label) 6%, transparent); border-radius: 13px; }
 :root main.command-surface > .active-field:has(.lg-page) > .subview-bar[data-host="life"] .ui-segmented__segment { min-height: 34px; padding: 0 var(--space-3); border-radius: 10px; }
 :root main.command-surface > .active-field:has(.lg-page) > .subview-bar[data-host="life"] .ui-segmented__segment[data-checked] { background: color-mix(in srgb, var(--label) 12%, transparent); color: var(--label); }

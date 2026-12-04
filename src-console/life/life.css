@@ -91,3 +91,26 @@
 .lf-range { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: end; margin-bottom: var(--space-3); }
 
 @media (prefers-reduced-motion: reduce) { .lf-goal, .lf-cal__day { transition: none; } }
+
+/* Life's column (Taisun, Dec 4): every Life tab and its tab bar use the wider column Overview took from mock-up 11,
+   so Life's left edge is the same on all seven tabs. Other hosts keep the shared column. */
+:root main.command-surface > .active-field:has(> .subview-bar[data-host="life"]) > .page-inset { max-width: min(1330px, 100%); }
+:root main.command-surface > .active-field > .subview-bar[data-host="life"] { max-width: min(1330px, 100%); padding-inline: 0; }
+
+/* Entrance (Taisun, Dec 4: "add the animation similar to the life overview page"): on every Life tab the headline and each
+   block fade in and slide up 21 px, each at its own pace (0.52-0.8 s) with a staggered start. Overview has its own,
+   card by card (glance.css). Dialogs are left alone. Off under reduced motion (system or Amara's setting, motion.css). */
+@keyframes lf-rise { from { opacity: 0; transform: translateY(21px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: no-preference) {
+  :root main.command-surface > .active-field:has(> .subview-bar[data-host="life"]) > .page-inset:not(.biz) > :not(.lg-page) > :not(dialog), :root main.command-surface > .active-field:has(> .subview-bar[data-host="life"]) > .page-inset.biz > :not(dialog) { animation: lf-rise 800ms var(--ease-standard) 550ms both; }
+  :root main.command-surface > .active-field:has(> .subview-bar[data-host="life"]) > .page-inset:not(.biz) > :not(.lg-page) > :nth-child(1):not(dialog), :root main.command-surface > .active-field:has(> .subview-bar[data-host="life"]) > .page-inset.biz > :nth-child(1):not(dialog) { animation-duration: 520ms; animation-delay: 0ms; }
+  :root main.command-surface > .active-field:has(> .subview-bar[data-host="life"]) > .page-inset:not(.biz) > :not(.lg-page) > :nth-child(2):not(dialog), :root main.command-surface > .active-field:has(> .subview-bar[data-host="life"]) > .page-inset.biz > :nth-child(2):not(dialog) { animation-duration: 600ms; animation-delay: 55ms; }
+  :root main.command-surface > .active-field:has(> .subview-bar[data-host="life"]) > .page-inset:not(.biz) > :not(.lg-page) > :nth-child(3):not(dialog), :root main.command-surface > .active-field:has(> .subview-bar[data-host="life"]) > .page-inset.biz > :nth-child(3):not(dialog) { animation-duration: 680ms; animation-delay: 110ms; }
+  :root main.command-surface > .active-field:has(> .subview-bar[data-host="life"]) > .page-inset:not(.biz) > :not(.lg-page) > :nth-child(4):not(dialog), :root main.command-surface > .active-field:has(> .subview-bar[data-host="life"]) > .page-inset.biz > :nth-child(4):not(dialog) { animation-duration: 620ms; animation-delay: 165ms; }
+  :root main.command-surface > .active-field:has(> .subview-bar[data-host="life"]) > .page-inset:not(.biz) > :not(.lg-page) > :nth-child(5):not(dialog), :root main.command-surface > .active-field:has(> .subview-bar[data-host="life"]) > .page-inset.biz > :nth-child(5):not(dialog) { animation-duration: 720ms; animation-delay: 220ms; }
+  :root main.command-surface > .active-field:has(> .subview-bar[data-host="life"]) > .page-inset:not(.biz) > :not(.lg-page) > :nth-child(6):not(dialog), :root main.command-surface > .active-field:has(> .subview-bar[data-host="life"]) > .page-inset.biz > :nth-child(6):not(dialog) { animation-duration: 640ms; animation-delay: 275ms; }
+  :root main.command-surface > .active-field:has(> .subview-bar[data-host="life"]) > .page-inset:not(.biz) > :not(.lg-page) > :nth-child(7):not(dialog), :root main.command-surface > .active-field:has(> .subview-bar[data-host="life"]) > .page-inset.biz > :nth-child(7):not(dialog) { animation-duration: 760ms; animation-delay: 330ms; }
+  :root main.command-surface > .active-field:has(> .subview-bar[data-host="life"]) > .page-inset:not(.biz) > :not(.lg-page) > :nth-child(8):not(dialog), :root main.command-surface > .active-field:has(> .subview-bar[data-host="life"]) > .page-inset.biz > :nth-child(8):not(dialog) { animation-duration: 700ms; animation-delay: 385ms; }
+  :root main.command-surface > .active-field:has(> .subview-bar[data-host="life"]) > .page-inset:not(.biz) > :not(.lg-page) > :nth-child(9):not(dialog), :root main.command-surface > .active-field:has(> .subview-bar[data-host="life"]) > .page-inset.biz > :nth-child(9):not(dialog) { animation-duration: 800ms; animation-delay: 440ms; }
+  :root main.command-surface > .active-field:has(> .subview-bar[data-host="life"]) > .page-inset:not(.biz) > :not(.lg-page) > :nth-child(10):not(dialog), :root main.command-surface > .active-field:has(> .subview-bar[data-host="life"]) > .page-inset.biz > :nth-child(10):not(dialog) { animation-duration: 740ms; animation-delay: 495ms; }
+}

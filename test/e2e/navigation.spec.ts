@@ -176,9 +176,10 @@ test("(d) one content edge: h1s, Chat's first column and the sub-view bar line u
     return (await target.boundingBox())!.x;
   };
   const home = await left("Today");
-  // Life › Overview takes the wider Round 3 column (decision 0078 amendment), so its edge is checked against its own tab bar below.
-  for (const label of ["Mind–Body", "Fitness", "Neuro", "Crews", "Enterprise", "Finances", "Decisions", "Dates & deadlines", "Smart home", "Agents"]) expect(await left(label), label).toBeCloseTo(home, 0);
+  // Life takes the wider Round 3 column on every tab (decision 0078 amendments), so Life's tabs share their own edge.
+  for (const label of ["Mind–Body", "Fitness", "Neuro", "Crews", "Enterprise", "Finances", "Decisions", "Smart home", "Agents"]) expect(await left(label), label).toBeCloseTo(home, 0);
   const lifeEdge = await left("Life");
+  expect(await left("Dates & deadlines"), "Dates & deadlines").toBeCloseTo(lifeEdge, 0);
 
   // Sub-view bars (Mind–Body, Chat/Activity/Crews, Life, Enterprise) sit on the same edge.
   for (const label of ["Mind–Body", "Agents", "Life", "Enterprise"]) {
