@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import { activeField, expect, navButton, openApp, openSettingsTab, test, openMore } from "./fixtures/tauri-mock";
-import { responses } from "./fixtures/snapshot";
+import { NOOP_HYPNOGRAM, responses } from "./fixtures/snapshot";
 
 const SHOTS = process.env.MIND_BODY_SHOTS; // e.g. /tmp/mind-body-shots (screenshots only when set)
 const shot = async (page: import("@playwright/test").Page, name: string) => {
@@ -34,6 +34,29 @@ test.describe("Mind–Body", () => {
     await expect(f.getByText("Personal estimates, not medical data.").last()).toBeVisible();
     expect(consoleErrors).toEqual([]);
     await shot(page, `data-${theme}`);
+  });
+
+  test("Sleep card: the night's real stages as a timeline (mock-up 12), totals only when there's no stage timing", async ({ page, theme }) => {
+    await openApp(page, { theme, reduceMotion: true, data: { ...responses(), noop_hypnogram: NOOP_HYPNOGRAM } as never });
+    await navButton(page, "Mind–Body").click();
+    const sleep = activeField(page, "Mind–Body").locator('.mb-card[data-area="sleep"]');
+    const lanes = sleep.locator(".mb-lanes[data-timeline]");
+    await expect(lanes).toBeVisible();
+    await expect(lanes.locator(".mb-lanes__lane")).toHaveCount(4);
+    // NOOP_HYPNOGRAM: 9 segments, 2 of them deep, 1 awake.
+    await expect(lanes.locator('span[data-tone="deep"]')).toHaveCount(2);
+    await expect(lanes.locator('span[data-tone="awake"]')).toHaveCount(1);
+    await expect(sleep).toContainText("Last night · 23:41 to 07:13");
+    await expect(sleep.getByRole("button", { name: /Show detailed chart/ }).or(sleep.locator(".mb-more > summary"))).toBeVisible();
+  });
+
+  test("Sleep card without stage timing: lanes show totals and say so", async ({ page, theme }) => {
+    await openApp(page, { theme, reduceMotion: true });
+    await navButton(page, "Mind–Body").click();
+    const sleep = activeField(page, "Mind–Body").locator('.mb-card[data-area="sleep"]');
+    await expect(sleep.locator(".mb-lanes")).toBeVisible();
+    await expect(sleep.locator(".mb-lanes[data-timeline]")).toHaveCount(0);
+    await expect(sleep.getByRole("img", { name: /no stage timing for this night/ })).toBeVisible();
   });
 
   test("binary_missing: setup steps in .subsystem-inactive", async ({ page, theme }) => {

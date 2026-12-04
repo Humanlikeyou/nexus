@@ -22,3 +22,10 @@
 - Grid as in mock-up 12: Sleep | Trends, Training load | Week and month, Also that day | Focus drivers.
 - Under each card, "Show detailed chart" opens the unchanged 0045 drawing (SleepNightGfx and nightly sleep, the BaselineCharts, LoadGfx with its dial, the full Week and month table; Focus drivers also holds the scatter plot and Session body context). The range control moved into the detailed charts. Once a card is open, only that card grows.
 - Header line: "{level} readiness · {sentence} · Reading for {day}". Readiness tiles: Recovery chip says Above/Below usual; stat chips "+9 ms" / "Usual"; "Respiratory rate"; usual ranges without units. The "Open Fitness ›" link and the driver sentence are gone from the face (Fitness is the next tab).
+
+## Amendment: Sleep card (Taisun, 2026-12-04, ~16:20)
+
+**Taisun's words:** "Still not right the sleep card is not exactly like mock up".
+
+- The four lanes (Awake, REM, Light, Deep) are now a timeline across the night, as in mock-up 12, from the night's real stage segments (`noop_hypnogram`, NOOP's `sleepSession.stagesJSON`, the same source Fitness › Sleep uses). A night without stage timing falls back to one total bar per lane and says so in its label.
+- Stage colours as in mock-up 12, from existing tokens: amber awake (`--tone-warning`), lavender REM (`--data-sleep` mixed with white), light blue light (`--tone-info-text`), indigo deep (`--data-sleep`). Only this card; the detailed 0045 chart keeps its emerald shades.

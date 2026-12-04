@@ -26,15 +26,19 @@ export function More({ children, label = "Show detailed chart" }: { children: Re
 }
 
 /** Sleep: last night's total, the change from usual, one lane per stage (totals; NOOP stores no stage timing) and the key. */
-export function SleepFace({ total, reading, stages, span }: {
+export function SleepFace({ total, reading, stages, span, segments }: {
   total: number | null; reading: MetricReading; span: string | null;
   stages: Array<{ label: string; minutes: number; tone: string }>;
+  /** The night's real stage segments (noop_hypnogram, epoch seconds). With them the lanes are a timeline across the night,
+   *  as in mock-up 12; without them each lane shows the stage's total only, and says so. */
+  segments?: Array<{ start: number; end: number; stage: "awake" | "light" | "deep" | "rem" }> | null;
 }) {
   const max = Math.max(1, ...stages.map((s) => s.minutes));
   const delta = finite(total) && reading.base ? total - reading.base.mean : null;
   const deltaText = delta === null ? null : Math.abs(delta) < 5 ? "At your usual" : `${delta > 0 ? "+" : "−"}${hoursMinutes(Math.abs(delta)).replace(/^0h /, "")} vs usual`;
   const order = ["awake", "rem", "light", "deep"];
   const lanes = [...stages].sort((a, b) => order.indexOf(a.tone) - order.indexOf(b.tone));
+  const timeline = sleepTimeline(segments);
   return (
     <>
       {span && <p className="mb-face__aside">{span}</p>}
@@ -44,9 +48,19 @@ export function SleepFace({ total, reading, stages, span }: {
       </div>
       {lanes.length > 0 && (
         <>
-          <div className="mb-lanes" role="img" aria-label={`Last night by stage: ${lanes.map((s) => `${s.label} ${hoursMinutes(s.minutes)}`).join(", ")}`}>
-            {lanes.map((s) => <div key={s.tone} className="mb-lanes__lane"><span data-tone={s.tone} style={{ width: `${(s.minutes / max) * 100}%` }} /></div>)}
-          </div>
+          {timeline ? (
+            <div className="mb-lanes" data-timeline="" role="img" aria-label={`Last night's stages across the night: ${lanes.map((s) => `${s.label} ${hoursMinutes(s.minutes)}`).join(", ")}`}>
+              {LANES.map((tone) => (
+                <div key={tone} className="mb-lanes__lane">
+                  {timeline.filter((seg) => seg.tone === tone).map((seg, i) => <span key={i} data-tone={tone} style={{ left: `${seg.x}%`, width: `${Math.max(seg.w, 0.4)}%` }} />)}
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="mb-lanes" role="img" aria-label={`Last night by stage (totals; no stage timing for this night): ${lanes.map((s) => `${s.label} ${hoursMinutes(s.minutes)}`).join(", ")}`}>
+              {lanes.map((s) => <div key={s.tone} className="mb-lanes__lane"><span data-tone={s.tone} style={{ width: `${(s.minutes / max) * 100}%` }} /></div>)}
+            </div>
+          )}
           <dl className="mb-key">
             {lanes.map((s) => <div key={s.tone}><dt><i data-tone={s.tone} aria-hidden="true" />{s.label}</dt><dd>{hoursMinutes(s.minutes)}</dd></div>)}
           </dl>
@@ -54,6 +68,18 @@ export function SleepFace({ total, reading, stages, span }: {
       )}
     </>
   );
+}
+
+const LANES = ["awake", "rem", "light", "deep"] as const;
+
+/** Segments → lanes as percentages of the night (first start to last end). Null when there are no usable segments. */
+export function sleepTimeline(segments?: Array<{ start: number; end: number; stage: string }> | null): Array<{ tone: string; x: number; w: number }> | null {
+  const segs = (segments ?? []).filter((s) => finite(s.start) && finite(s.end) && s.end > s.start);
+  if (segs.length === 0) return null;
+  const t0 = Math.min(...segs.map((s) => s.start)), t1 = Math.max(...segs.map((s) => s.end));
+  const span = t1 - t0;
+  if (span <= 0) return null;
+  return segs.map((s) => ({ tone: s.stage === "wake" ? "awake" : s.stage, x: ((s.start - t0) / span) * 100, w: ((s.end - s.start) / span) * 100 }));
 }
 
 /** Trends: one row per metric, the last 30 days drawn over your usual band, and which way it's going. */

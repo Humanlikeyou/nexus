@@ -12,6 +12,8 @@ import { monotonePath } from "../ui/charts/chartMath";
 import { BaselineChart, SleepSpan, StageStrip, readingDelta } from "./MindBodyCharts";
 import { ChartHeader } from "../ui/charts/TrendChart";
 import { BREATHING_DEF, ReadinessBand } from "./MindBodyTiles";
+import { loadHypnogram } from "../fitness/noopData";
+import type { Hypnogram } from "../bridge";
 import { AlsoFace, CompareFace, DriversFace, LoadFace, More, SleepFace, TrendsFace } from "./MindBodyCards";
 import { SleepNightGfx } from "./mindbody3d/SleepNightGfx";
 import { LoadGfx } from "./mindbody3d/LoadGfx";
@@ -213,10 +215,18 @@ export function MindBodyField({ sessions, load = loadMindBody, onOpen }: MindBod
   useEffect(() => { let live = true; const shown = cachedFor(load); if (shown) setState(shown); void loadAndCache(load, shown).then((s) => { if (live) setState(s); }); return () => { live = false; }; }, [load]);
 
   const [range, setRange] = useState("30");
+  // The Sleep card's timeline (mock-up 12): the reading night's real stage segments, from the same command Fitness › Sleep uses.
+  const [hypno, setHypno] = useState<Hypnogram | null>(null);
   const series = state.status === "ready" ? state.series : null;
   // Today's row is empty until the night syncs: read the latest day that has values, and say which.
   const reading = useMemo(() => series ? readinessReading({ hrv: series.hrv.points, recovery: series.recovery.points, sleep: series.sleep.points }) : null, [series]);
   const asOf = reading?.asOf ?? null;
+  useEffect(() => {
+    let live = true;
+    if (!asOf) return; // the card only uses a hypnogram whose day matches the reading day
+    void loadHypnogram(asOf).then((h) => { if (live) setHypno(h.state === "live" || h.state === "sample" ? h.value : null); });
+    return () => { live = false; };
+  }, [asOf]);
   const ready = reading?.ready ?? null;
   const earlier = reading?.earlier ?? false;
   const meta = DRIVERS.find((d) => d.key === driver)!;
@@ -312,7 +322,7 @@ export function MindBodyField({ sessions, load = loadMindBody, onOpen }: MindBod
             <>
               <section className="mb-section mb-card" data-area="sleep" aria-labelledby="mb-sleep">
                 <div className="mb-section__head"><h2 id="mb-sleep" className="mb-section__title">Sleep</h2>{span && <span className="mb-face__aside">{span}</span>}</div>
-                <SleepFace total={typeof sleepMin === "number" ? sleepMin : null} reading={readingOf("sleep")} stages={stages} span={null} />
+                <SleepFace total={typeof sleepMin === "number" ? sleepMin : null} reading={readingOf("sleep")} stages={stages} span={null} segments={hypno && hypno.day === asOf ? hypno.segments : null} />
                 <More>
                   <p className="chart-legend" aria-hidden="true"><span><i />You</span><span><i data-key="usual" />Your usual ({days} days)</span></p>
                   <div className="mb-row mb-row--stack">

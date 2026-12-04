@@ -204,18 +204,22 @@ li[data-lean="down"] .mb-delta__fill { background: var(--copper); box-shadow: 0 
 .mb-lanes { display: grid; grid-template-rows: repeat(4, 21px); gap: 3px; }
 .mb-lanes__lane { position: relative; border-radius: 5px; background: color-mix(in srgb, var(--label) 3%, transparent); }
 .mb-lanes__lane span { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; background: var(--label-tertiary); }
-.mb-lanes__lane span[data-tone="awake"] { background: var(--tone-warning); }
-.mb-lanes__lane span[data-tone="rem"] { background: var(--data-sleep-rem); }
-.mb-lanes__lane span[data-tone="light"] { background: var(--data-sleep-light); }
-.mb-lanes__lane span[data-tone="deep"] { background: var(--data-sleep-deep); }
+.mb-lanes[data-timeline] .mb-lanes__lane span { border-radius: 3px; }
+/* Mock-up 12's stage palette, from existing tokens: amber awake, lavender REM, light blue light, indigo deep (this card only;
+   the detailed 0045 chart keeps its emerald shades). */
+.mind-body { --mb-stage-awake: var(--tone-warning); --mb-stage-rem: color-mix(in srgb, var(--data-sleep) 52%, white); --mb-stage-light: var(--tone-info-text); --mb-stage-deep: var(--data-sleep); }
+.mb-lanes__lane span[data-tone="awake"] { background: var(--mb-stage-awake); }
+.mb-lanes__lane span[data-tone="rem"] { background: var(--mb-stage-rem); }
+.mb-lanes__lane span[data-tone="light"] { background: var(--mb-stage-light); }
+.mb-lanes__lane span[data-tone="deep"] { background: var(--mb-stage-deep); }
 .mb-key { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-3); margin: 0; }
 .mb-key dt { display: flex; align-items: center; gap: 5px; color: var(--label-secondary); font: var(--type-subheadline); }
 .mb-key dt i { width: 8px; height: 8px; border-radius: 2px; background: var(--label-tertiary); }
-.mb-key dt i[data-tone="awake"] { background: var(--tone-warning); }
-.mb-key dt i[data-tone="rem"] { background: var(--data-sleep-rem); }
-.mb-key dt i[data-tone="light"] { background: var(--data-sleep-light); }
-.mb-key dt i[data-tone="deep"] { background: var(--data-sleep-deep); }
-.mb-key dd { margin: 0; color: var(--label); font: 600 var(--text-title3)/var(--lh-title3) var(--font-text); font-variant-numeric: tabular-nums; }
+.mb-key dt i[data-tone="awake"] { background: var(--mb-stage-awake); }
+.mb-key dt i[data-tone="rem"] { background: var(--mb-stage-rem); }
+.mb-key dt i[data-tone="light"] { background: var(--mb-stage-light); }
+.mb-key dt i[data-tone="deep"] { background: var(--mb-stage-deep); }
+.mb-key dd { margin: 3px 0 0; color: var(--label); font: 600 var(--text-title3)/var(--lh-title3) var(--font-text); font-variant-numeric: tabular-nums; }
 .mb-trows { display: grid; gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
 .mb-trows li { display: grid; grid-template-columns: 89px minmax(0, 1fr) 89px; gap: var(--space-3); align-items: center; }
 .mb-trows .mb-chip { justify-self: end; }
