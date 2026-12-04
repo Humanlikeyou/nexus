@@ -10,6 +10,7 @@ import App from "./App";
 import "./styles.css";
 import "./ui/Field.css";
 import "./styles/glass-apply.css";
+import "./styles/modern.css";
 import "./styles/glass-motion.css";
 import "./styles/route-motion.css";
 import "./styles/calm.css";

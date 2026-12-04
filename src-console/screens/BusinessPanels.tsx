@@ -82,7 +82,7 @@ export function BusinessOverview({ data, adapter = businessAdapter(data), onOpen
   const live = hasRevenue(revenue);
   const sampleTag = ventures.state === "sample" || w.sample;
   return (
-    <div className="biz page-inset cc-page">
+    <div className="biz page-inset cc-page" data-modern="">
       <PageHero title="Enterprise" statement="What this is: the businesses you run — what each earned, what needs your call."
         detail={<>{live ? `${money(revenue.net_income)} net from trading in 30 days.` : "Add a venture, then log what it earns and costs."}{sampleTag ? <> <span className="cc-hero-tag"><DataTag kind="sample" /></span></> : null}</>} />
       <StartBody ventures={ventures.state === "unwired" ? [] : ventures.value} waiting={waiting} writes={writes} onOpenVenture={onOpenVenture} onView={onView}

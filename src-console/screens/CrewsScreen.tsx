@@ -167,7 +167,7 @@ export function CrewsField({ data, onRetry, loading, openRunId = null, adapter =
 
   if (isLoading) {
     return (
-      <div className="crews page-inset">
+      <div className="crews page-inset" data-modern="">
         <PageHero title="Crews" statement="Checking" detail={<span role="status">Loading crew service…</span>} />
       </div>
     );
@@ -193,7 +193,7 @@ export function CrewsField({ data, onRetry, loading, openRunId = null, adapter =
 
   if (selected) {
     return (
-      <div className="crews page-inset cc-page">
+      <div className="crews page-inset cc-page" data-modern="">
         <CrewRunPage run={selected} adapter={runAdapter} busy={busy} onBack={() => { setStartedNote(null); setPage({ kind: "overview" }); }}
           onStop={() => setConfirmStop(selected)}
           onRetry={health === "online" ? () => { setName(selected.name); setTask(selected.task ?? ""); setRetryOf(selected.id); setConfirmStart(true); } : undefined} />
@@ -206,7 +206,7 @@ export function CrewsField({ data, onRetry, loading, openRunId = null, adapter =
     const mine = runs.filter((r) => r.name === page.name);
     const last = mine[0];
     return (
-      <div className="crews page-inset cc-page">
+      <div className="crews page-inset cc-page" data-modern="">
         <CrewToolsPage crew={page.name} agents={[...new Set(mine.flatMap((r) => r.agents))]} adapter={toolsAdapter}
           lastRun={last ? `last run ${humanize(last.status).toLowerCase()}${last.started_at ? ` · ${dateTime(last.started_at)}` : ""}` : "no runs yet"}
           onBack={() => setPage({ kind: "overview" })} />
@@ -218,7 +218,7 @@ export function CrewsField({ data, onRetry, loading, openRunId = null, adapter =
   if (page.kind === "approvals") {
     const count = approvals.state === "unwired" ? 0 : approvals.value.length;
     return (
-      <div className="crews page-inset cc-page">
+      <div className="crews page-inset cc-page" data-modern="">
         <Button className="cc-back" variant="plain" size="small" icon={ChevronLeft} onClick={() => setPage({ kind: "overview" })}>Crews</Button>
         <PageHero title="Crews" statement={approvals.state === "unwired" ? "Crew approvals" : `${count} crew approval${count === 1 ? "" : "s"} waiting`}
           detail={<>Only crew requests are here; Terrance&apos;s approvals stay in chat and Today.{wiredTag(approvals) && <span className="cc-hero-tag">{wiredTag(approvals)}</span>}</>} />
@@ -243,7 +243,7 @@ export function CrewsField({ data, onRetry, loading, openRunId = null, adapter =
   const toolsDown = data.unavailableSources.some((s) => s.command === "crew_tools");
 
   return (
-    <div className="crews page-inset cc-page">
+    <div className="crews page-inset cc-page" data-modern="">
       <PageHero title="Crews" statement={statement} detail={detail} />
       {health === "not_configured" ? (
         <p className="crews__note">No crew token found. Run <code>scripts/sync-crew-token.sh</code>, then reopen Amara OS.</p>

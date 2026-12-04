@@ -139,7 +139,7 @@ export function VoiceField() {
 
   if (!status) {
     return (
-      <div className="voice page-inset">
+      <div className="voice page-inset" data-modern="">
         <PageHero title="Voice" statement={statusError ? "Out of reach" : "Checking"} />
         <Card>
           {statusError ? (
@@ -155,7 +155,7 @@ export function VoiceField() {
 
   if (!status.installed) {
     return (
-      <div className="voice page-inset">
+      <div className="voice page-inset" data-modern="">
         <PageHero title="Voice" statement="Amara Voice isn’t set up on this Mac"
           detail={`Talk to Amara out loud with the local voice loop. Amara OS looks for it in ${status.dir}.`} />
       </div>
@@ -167,7 +167,7 @@ export function VoiceField() {
   const needsRestart = status.running && runningVoice !== null && current !== runningVoice;
   const recent = [...turns].reverse();
   return (
-    <div className="voice page-inset">
+    <div className="voice page-inset" data-modern="">
       <PageHero title="Voice" statement={<span aria-label={`Amara Voice: ${view.label}`}>{view.label}</span>} detail={<span role="status" aria-live="polite">{view.detail}</span>} />
       <div className="voice__live" data-state={status.state}>
         <div className="voice__lens"><AmaraLens state={lens.state} size={160} showLabel />{lens.loading && <span className="voice__lens-note" role="status">Loading voice model…</span>}</div>

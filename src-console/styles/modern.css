@@ -1,0 +1,39 @@
+/*
+ * Modern pass, round 2 (Taisun: "Go ahead rebuild and reinstall all", decision 0074).
+ * Scoped to pages marked data-modern: Home › Today, Agents › Crews, Smart home, Enterprise, Settings › General, Voice.
+ * Rounder cards on the soft glass surface, larger card titles, grouped lists as cards. Tokens only.
+ * Amara's take (.take) and Today's one thing (.t-rec) have their own styles and are not touched here.
+ */
+[data-modern] .ui-card {
+  padding: var(--space-5);
+  border-radius: var(--radius-xl);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--label) 4%, var(--bg-content)), var(--bg-content));
+}
+[data-modern] .ui-card__title { font: var(--type-title2); }
+[data-modern] .ui-inset-group__title { padding-inline: var(--space-1); color: var(--label); font: var(--type-title2); }
+[data-modern] > .ui-inset-group > .ui-inset-group__list,
+[data-modern] .ui-inset-group:not(.ui-card .ui-inset-group) > .ui-inset-group__list {
+  border-radius: var(--radius-xl);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--label) 4%, var(--bg-content)), var(--bg-content));
+}
+[data-modern] .ui-list-row { min-height: 44px; }
+
+/* Home › Today: recovery as a bar. */
+.body-today__bar { display: grid; gap: var(--space-2); min-width: 0; }
+.body-today__bar .body-today__k { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2); }
+
+/* Enterprise: what needs your call beside your ventures. */
+.v-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: var(--space-3); align-items: start; }
+
+/* Smart home: devices as tiles; a device that's on gets the warm sand surface. */
+[data-modern] .smart-home__list .ui-inset-group__list { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: var(--space-3); overflow: visible; border: 0; background: none; box-shadow: none; }
+[data-modern] .smart-home__device { flex-direction: column; align-items: stretch; gap: var(--space-2); min-height: 89px; padding: var(--space-3); border: var(--hairline); border-radius: var(--radius-xl); background: linear-gradient(180deg, color-mix(in srgb, var(--label) 4%, var(--bg-content)), var(--bg-content)); box-shadow: var(--elev-1); }
+[data-modern] .smart-home__device::before { display: none; }
+[data-modern] .smart-home__device .ui-list-row__main { flex-direction: column; align-items: flex-start; padding: 0; }
+[data-modern] .smart-home__device .ui-list-row__icon { width: 34px; height: 34px; border-radius: var(--radius-pill); background: var(--fill-secondary); color: var(--label); }
+[data-modern] .smart-home__device .ui-list-row__accessory { position: absolute; top: var(--space-3); right: var(--space-3); }
+[data-modern] .smart-home__device[data-on] { background: color-mix(in srgb, var(--copper) 24%, var(--bg-content)); border-color: color-mix(in srgb, var(--copper) 40%, transparent); }
+[data-modern] .smart-home__device[data-on] .ui-list-row__icon { background: var(--copper); color: var(--bg-content); }
+
+/* Voice: the live area (lens, state, start/stop) as one card. */
+[data-modern] .voice__live { padding: var(--space-5); border: var(--hairline); border-radius: var(--radius-xl); background: linear-gradient(180deg, color-mix(in srgb, var(--label) 4%, var(--bg-content)), var(--bg-content)); box-shadow: var(--elev-1); }

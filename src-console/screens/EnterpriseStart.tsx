@@ -104,6 +104,15 @@ export function StartBody({ ventures, waiting, writes, onOpenVenture, onView, tr
       <StartActions active={panel} onAdd={() => setPanel(panel === "venture" ? null : "venture")} onLog={() => { setLogFor(undefined); setPanel(panel === "money" ? null : "money"); }} onDecide={() => onView?.("decisions")} />
       {panel === "venture" && <Card title="Add a venture"><VentureForm writes={writes} onClose={close} onSaved={() => setTick((n) => n + 1)} /></Card>}
       {panel === "money" && <Card title="Log income or a cost"><MoneyForm writes={writes} ventures={forms} defaultVentureId={logFor} onClose={close} onAddVenture={() => setPanel("venture")} /></Card>}
+      {/* Modern pass (decision 0074): what needs your call first, then your ventures, side by side. */}
+      <div className="v-pair">
+      <Card title="Needs your call">
+        {waiting.length === 0 ? <p className="cc-note">Nothing needs your call right now. When a funding vote or tax flag appears, it shows up here.</p> : (
+          <InsetGroup aria-label="Waiting for you">
+            {waiting.map((w) => <ListRow key={w.id} title={w.text} subtitle={w.ventureName} accessory={<LinkButton small onClick={onView ? () => onView(w.view) : undefined}>Decide ›</LinkButton>} />)}
+          </InsetGroup>
+        )}
+      </Card>
       <Card title="Your ventures">
         {list.length === 0 ? (
           <div className="v-composer">
@@ -124,13 +133,7 @@ export function StartBody({ ventures, waiting, writes, onOpenVenture, onView, tr
         )}
         {tradingLine}
       </Card>
-      <Card title="Needs your call">
-        {waiting.length === 0 ? <p className="cc-note">Nothing needs your call right now. When a funding vote or tax flag appears, it shows up here.</p> : (
-          <InsetGroup aria-label="Waiting for you">
-            {waiting.map((w) => <ListRow key={w.id} title={w.text} subtitle={w.ventureName} accessory={<LinkButton small onClick={onView ? () => onView(w.view) : undefined}>Decide ›</LinkButton>} />)}
-          </InsetGroup>
-        )}
-      </Card>
+      </div>
       <LedgerHistory writes={writes} tick={tick + storeTick} />
     </>
   );

@@ -7,7 +7,7 @@ import { kbView } from "../app/statusViews";
 import { INITIAL_SNAPSHOT } from "../bridge";
 import { dateTime, time } from "../lib/format";
 import type { ModuleId, SystemSnapshot, TerrenceAction } from "../types";
-import { Badge, Button, Card, InsetGroup, ListRow, Ring, StatTile, StatusDot, type Tone, More, PageHero } from "../ui";
+import { Badge, Button, Card, InsetGroup, ListRow, Meter, StatTile, StatusDot, type Tone, More, PageHero } from "../ui";
 import { recoveryBand } from "./HealthScreen";
 import { personalAdapter, isTokyoSunday } from "../personal/adapters";
 import { CheckInSection } from "../personal/TodaySections";
@@ -319,14 +319,14 @@ export function TerranceField({ data, onNavigate, onOpen, todos, onRetry, loadin
   if (down("get_noop_health_snapshot")) recoveryBody = <Unavailable label="Health data" onRetry={onRetry} />;
   else recoveryBody = (
     <>
-      <div className="body-today__ring">
-        <Ring value={recovery} label="Recovery" color={band?.color} valueText={band ? `${recovery}%, ${band.word}` : undefined} size="sm">
-          <span className="home__ring-value">{recovery == null ? DASH : `${Math.round(recovery)}%`}</span>
-        </Ring>
+      {/* Modern pass (decision 0074): recovery as a bar, not a ring. */}
+      <div className="body-today__bar">
         <span className="body-today__k">Recovery
+          <span className="home__ring-value">{recovery == null ? DASH : `${Math.round(recovery)}%`}</span>
           {band && <span className="home__ring-band" data-band={band.word.toLowerCase()}>{band.word}</span>}
           {vs(recovery, usualOf((d) => d.recovery), "")}
         </span>
+        <Meter value={recovery} label="Recovery" color={band?.color} valueText={band ? `${recovery}%, ${band.word}` : undefined} size="sm" />
       </div>
       <dl className="body-today__mini" aria-label="Last night">
         <dt>Sleep</dt><dd>{sleepText}</dd><dd>{vs(sleepMin, usualOf((d) => d.totalSleepMin), " min")}</dd>
@@ -337,7 +337,7 @@ export function TerranceField({ data, onNavigate, onOpen, todos, onRetry, loadin
   );
 
   return (
-    <div className="home" data-state="ready">
+    <div className="home" data-state="ready" data-modern="">
       {header}
 
       {sourcesNote}

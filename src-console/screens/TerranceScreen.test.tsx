@@ -87,7 +87,7 @@ describe("Home (TerranceField)", () => {
   it("ready: recovery ring, scheduler next/last, insight, agents, priorities, neuro last session, footer", () => {
     const onNavigate = vi.fn();
     render(<TerranceField data={full} now={NOW} scheduler={running} onNavigate={onNavigate} />);
-    expect(screen.getByRole("meter", { name: "Recovery" })).toHaveAttribute("aria-valuenow", "74");
+    expect(screen.getByRole("progressbar", { name: "Recovery" })).toHaveAttribute("aria-valuenow", "74"); // decision 0074: a bar, not a ring
     expect(within(screen.getByRole("region", { name: "Scheduler" })).getByText("Next: Consolidation in 2h 14m")).toBeInTheDocument();
     expect(screen.getByText("Last: Reasoning 8:12 AM")).toBeInTheDocument();
     expect(screen.getByText("Running")).toBeInTheDocument();

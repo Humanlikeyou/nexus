@@ -16,7 +16,7 @@ describe("design-1111u C: Your body today", () => {
     render(<TerranceField data={data} now={NOW} scheduler={scheduler} onNavigate={() => undefined} />);
     await act(async () => {});
     const card = screen.getByRole("region", { name: "Your body today" });
-    expect(within(card).getByRole("meter", { name: "Recovery" })).toHaveAttribute("aria-valuenow", "73");
+    expect(within(card).getByRole("progressbar", { name: "Recovery" })).toHaveAttribute("aria-valuenow", "73");
     expect(within(card).getByText("High")).toHaveAttribute("data-band", "high");
     expect(card).toHaveTextContent("▲ 7 vs usual");
     expect(within(card).getByLabelText("Last night")).toHaveTextContent("Sleep6h 40m▼ 40 min vs usualHRV38 ms▼ 14 ms vs usual");

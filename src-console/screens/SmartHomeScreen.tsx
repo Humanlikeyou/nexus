@@ -294,7 +294,7 @@ export function SmartHomeField({ load = loadDevices, onOpenSettings, liveDevices
   const household = groupDevices(rest).filter((g) => g.id !== "system");
   const system = groups.find((g) => g.id === "system")?.devices ?? [];
   const deviceRow = (d: HaEntity) => (
-                  <ListRow key={d.entityId} icon={ICONS[d.domain]} title={displayName(d)}
+                  <ListRow key={d.entityId} className="smart-home__device" data-on={d.state === "on" || undefined} icon={ICONS[d.domain]} title={displayName(d)}
                     subtitle={rowError?.entityId === d.entityId ? <span role="alert" className="smart-home__row-error">{rowError.message}</span> : domainLabel(d.domain)}
                     value={isToggleable(d) || d.domain === "climate" || d.domain === "scene" || d.domain === "script" ? undefined : stateLabel(d)}
                     accessory={d.domain === "climate" ? <ClimateControl device={d} pending={!!pending[d.entityId]} onSend={(service, data) => { void setClimate(d, service, data); }} />
@@ -303,7 +303,7 @@ export function SmartHomeField({ load = loadDevices, onOpenSettings, liveDevices
   );
 
   return (
-    <div className="smart-home page-inset d18-page">
+    <div className="smart-home page-inset d18-page" data-modern="">
       <PageHero title="Smart home" statement={state.status === "ready" && devices.length ? `${householdCount} household device${householdCount === 1 ? "" : "s"}` : "Home Assistant"}
         detail={live ? <Badge className="smart-home__live" tone={LIVE_TONE[live]} role="status" aria-label={`Live updates: ${LIVE_COPY[live]}`}>{LIVE_COPY[live]}</Badge> : undefined} />
       <PageTake surface="smarthome" />

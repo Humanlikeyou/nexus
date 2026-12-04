@@ -104,7 +104,7 @@ function GeneralTab({ data, theme, setTheme, reduceMotion, setReduceMotion, onRe
   const diag = (value: string, command?: string) => (!loaded ? "—" : command && down(command) ? "Unavailable" : value);
   const h = data.hermes;
   return (
-    <div className="settings">
+    <div className="settings" data-modern="">
       <PageHero title="Settings" statement={!loaded || data.unavailableSources.length === 0 ? "All running" : `${data.unavailableSources.length} source${data.unavailableSources.length === 1 ? "" : "s"} unavailable`} />
 
       <InsetGroup title="Appearance">
