@@ -30,8 +30,10 @@ describe("Home (TerranceField)", () => {
 
   it("design-1111v: card C first, Needs you today second; no Goals, Life admin or Weekly review sections", () => {
     const { container } = render(<TerranceField data={full} now={NOW} scheduler={running} todos={<section id="lists" className="page-section">To-dos</section>} />);
-    const order = [...container.querySelectorAll(".home > section, .home > .page-section, .home > details")].map((n) => n.id || n.className.split(" ")[0]);
-    expect(order.slice(0, 4)).toEqual(["home__recovery-card", "needs-you", "checkin", "lists"]);
+    // Modern pass (decision 0076, mock-up 5): two columns. Left: Needs you today, then To-dos. Right: card C, then the check-in.
+    const ids = (sel: string) => [...container.querySelectorAll(sel)].map((n) => n.id || n.className.split(" ")[0]);
+    expect(ids(".home__main > section, .home__main > .page-section")).toEqual(["needs-you", "lists"]);
+    expect(ids(".home__side > section, .home__side > .page-section").slice(0, 2)).toEqual(["home__recovery-card", "checkin"]);
     for (const id of ["goals", "life-admin", "weekly-review"]) expect(container.querySelector(`#${id}`)).toBeNull();
     expect(screen.queryByText("Your weekly review is ready ›")).toBeNull();
     expect(screen.getByText("Agents, schedule and insights")).toBeInTheDocument();

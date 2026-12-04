@@ -132,7 +132,9 @@ describe("Business › Overview (design-1110d D-B2–B6)", () => {
     render(<BusinessField adapter={unwiredBusiness} onView={onView} data={snap({ revenue, strategies: [strategy], risk, tasks: [{ title: "Ship", status: "active", priority: "high", tags: [] }] })} />);
     expect(screen.getByRole("heading", { level: 1, name: "Enterprise" })).toBeInTheDocument();
     expect(screen.getByText(/What this is: the businesses you run/)).toBeInTheDocument();
-    expect(screen.getByText(/\$900 net from trading in 30 days/)).toBeInTheDocument();
+    // Modern pass (decision 0076): net income leads as the first tile, "Net · 30 days".
+    const glance = screen.getByRole("list", { name: "At a glance" });
+    expect(glance.querySelector(".cc-tile")).toHaveTextContent("Net · 30 days$900on $1,200 revenue");
     expect(screen.queryByText("Sample data")).toBeNull();
     // Trading appears once, as one line; the old risk tile and venture cell are gone.
     expect(screen.getByTestId("trading-line")).toHaveTextContent("$1,200 revenue in 30 days");

@@ -26,7 +26,7 @@
 [data-modern] .cc-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
 [data-modern] .cc-tile { display: grid; gap: var(--space-1); min-width: 0; padding: var(--space-5); border: 1px solid color-mix(in srgb, var(--label) 10%, transparent); border-radius: var(--radius-xl); background: linear-gradient(180deg, color-mix(in srgb, var(--label) 8%, var(--bg-content)), color-mix(in srgb, var(--label) 2%, var(--bg-content))); box-shadow: var(--glass-specular), var(--elev-1); }
 [data-modern] .cc-tile__k { font: var(--type-headline); color: var(--label-secondary); }
-[data-modern] .cc-tile__v { font: var(--type-title1); color: var(--label); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+[data-modern] .cc-tile__v { font: var(--type-display); font-variant-numeric: tabular-nums; color: var(--label); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 [data-modern] .cc-tile__s { font: var(--type-subheadline); color: var(--label-secondary); }
 
 /* Crews: Runs with New run beside it. */
@@ -40,8 +40,17 @@
 .body-today__bar { display: grid; gap: var(--space-2); min-width: 0; }
 .body-today__bar .body-today__k { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2); }
 
-/* Enterprise: what needs your call beside your ventures. */
-.v-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: var(--space-3); align-items: start; }
+/* Enterprise (mock-up 8): what needs your call (with history under it) beside your ventures. */
+.v-pair { display: grid; grid-template-columns: minmax(0, 1.618fr) minmax(320px, 1fr); gap: var(--space-3); align-items: start; }
+@media (max-width: 1080px) { .v-pair { grid-template-columns: minmax(0, 1fr); } }
+.v-col { display: grid; gap: var(--space-3); min-width: 0; }
+[data-modern] .v-calls, [data-modern] .v-ventures { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+[data-modern] .v-call, [data-modern] .v-venture { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3); border: 1px solid color-mix(in srgb, var(--label) 8%, transparent); border-radius: var(--radius-lg); background: color-mix(in srgb, var(--label) 4%, transparent); }
+[data-modern] .v-call { border-color: color-mix(in srgb, var(--tone-warning) 35%, transparent); }
+[data-modern] .v-call__main, [data-modern] .v-venture__main { flex: 1; min-width: 0; display: grid; gap: var(--space-0_5); }
+[data-modern] .v-call__main small, [data-modern] .v-venture__main small { font: var(--type-subheadline); color: var(--label-secondary); }
+[data-modern] .v-venture__name { font: var(--type-headline); }
+[data-modern] .v-venture__badge { width: 34px; height: 34px; flex: none; display: grid; place-items: center; border-radius: var(--radius-md); background: color-mix(in srgb, var(--copper) 22%, transparent); color: var(--copper-text); font: 700 var(--text-title2)/1 var(--font-text); }
 
 /* Smart home: devices as tiles; a device that's on gets the warm sand surface. */
 [data-modern] .smart-home__list .ui-inset-group__list { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: var(--space-3); overflow: visible; border: 0; background: none; box-shadow: none; }
@@ -55,3 +64,27 @@
 
 /* Voice: the live area (lens, state, start/stop) as one card. */
 [data-modern] .voice__live { padding: var(--space-5); border: var(--hairline); border-radius: var(--radius-xl); background: linear-gradient(180deg, color-mix(in srgb, var(--label) 4%, var(--bg-content)), var(--bg-content)); box-shadow: var(--elev-1); }
+
+/* Home › Today (mock-up 5): needs you and to-dos left, your body and the check-in right. */
+.home__cols { display: grid; grid-template-columns: minmax(0, 1.618fr) minmax(300px, 1fr); gap: var(--space-5); align-items: start; }
+.home__main, .home__side { display: grid; gap: var(--space-5); min-width: 0; align-content: start; }
+@media (max-width: 1080px) { .home__cols { grid-template-columns: minmax(0, 1fr); } }
+[data-modern] .home__recovery-card { padding: var(--space-5); border: 1px solid color-mix(in srgb, var(--label) 10%, transparent); border-radius: var(--radius-xl); background: linear-gradient(180deg, color-mix(in srgb, var(--label) 8%, var(--bg-content)), color-mix(in srgb, var(--label) 2%, var(--bg-content))); box-shadow: var(--glass-specular), var(--elev-2); }
+
+/* Agents › Crews (mock-up 6): each run as its own rounded row; the table stays a table for screen readers and tests. */
+[data-modern] .cc-runs { border-collapse: separate; border-spacing: 0 var(--space-2); }
+[data-modern] .cc-runs thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+[data-modern] .cc-runs tbody td { padding: var(--space-3); border-block: 1px solid color-mix(in srgb, var(--label) 8%, transparent); background: color-mix(in srgb, var(--label) 4%, transparent); }
+[data-modern] .cc-runs tbody td:first-child { border-left: 1px solid color-mix(in srgb, var(--label) 8%, transparent); border-radius: var(--radius-lg) 0 0 var(--radius-lg); }
+[data-modern] .cc-runs tbody td:last-child { border-right: 1px solid color-mix(in srgb, var(--label) 8%, transparent); border-radius: 0 var(--radius-lg) var(--radius-lg) 0; }
+[data-modern] .cc-runs tbody tr:hover td { background: color-mix(in srgb, var(--label) 8%, transparent); }
+
+/* Smart home (mock-up 7): scenes as large pills. */
+[data-modern] .smart-home__list .ui-inset-group__list[data-group="scenes"] { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+[data-modern] [data-group="scenes"] .smart-home__device { flex-direction: row; align-items: center; min-height: 55px; padding: 0 var(--space-5); border-radius: var(--radius-pill); }
+[data-modern] [data-group="scenes"] .smart-home__device .ui-list-row__main { flex-direction: row; align-items: center; }
+[data-modern] [data-group="scenes"] .smart-home__device .ui-list-row__subtitle { display: none; }
+[data-modern] [data-group="scenes"] .smart-home__device .ui-list-row__accessory { position: static; }
+
+/* Voice (mock-up 10): her voice and recent turns side by side. */
+.voice__pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: var(--space-3); align-items: start; }

@@ -120,6 +120,9 @@ function GeneralTab({ data, theme, setTheme, reduceMotion, setReduceMotion, onRe
 
       <SandSettingsGroup />
 
+      {/* Modern pass (decision 0076, mock-up 9): Allow Claude in plain view (after Appearance and the Home lens, design-1118b), not behind "Connections and diagnostics". */}
+      <AllowClaudeGroup />
+
       <UpdatesSection adapter={adapter} />
 
       <StartupGroup onRunSetup={onRunSetup} />
@@ -135,7 +138,6 @@ function GeneralTab({ data, theme, setTheme, reduceMotion, setReduceMotion, onRe
           subtitle={scheduler.running && next != null ? `Next consolidation ${nextIn(next, now)}` : undefined} />
       </InsetGroup>
 
-      <AllowClaudeGroup />
 
       <AboutHeader />
       <InsetGroup title="About & Diagnostics" footer="For troubleshooting.">

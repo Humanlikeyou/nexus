@@ -13,6 +13,8 @@ import settings from "../screens/SettingsScreen.tsx?raw";
 import voice from "../screens/VoiceScreen.tsx?raw";
 // @ts-expect-error vite ?raw import
 import main from "../main.tsx?raw";
+// @ts-expect-error vite ?raw import
+import start from "../screens/EnterpriseStart.tsx?raw";
 
 describe("modern pass, round 2 (decision 0074)", () => {
   it("the six approved pages carry data-modern, and only on their root", () => {
@@ -42,5 +44,18 @@ describe("modern pass, round 2 (decision 0074)", () => {
     expect(today as string).not.toMatch(/<Ring\b/);
     expect(today as string).toContain('<Meter value={recovery} label="Recovery"');
     expect(smart as string).toContain('className="smart-home__device" data-on={d.state === "on" || undefined}');
+  });
+
+  it("built to the mock-ups (decision 0076): Today in two columns, Enterprise calls beside ventures, Voice unfolded, Allow Claude in view, scene pills", () => {
+    expect(today as string).toContain('<div className="home__cols">');
+    expect(today as string).toMatch(/<aside className="home__side"[\s\S]*home__recovery-card[\s\S]*<CheckInSection/);
+    expect(start as string).toMatch(/<div className="v-col">[\s\S]*Needs your call[\s\S]*<LedgerHistory[\s\S]*Your ventures/);
+    expect(start as string).toContain('className="v-venture" data-testid={`venture-row-${v.id}`}');
+    expect(biz as string).toContain("Net · 30 days");
+    expect(voice as string).toContain('<div className="voice__pair">');
+    expect(voice as string).not.toContain("Her voice, process and recent turns");
+    const s2 = settings as string;
+    expect(s2.indexOf("<AllowClaudeGroup />")).toBeLessThan(s2.indexOf('<More label="Connections and diagnostics"'));
+    expect(smart as string).toContain("data-group={g.id}");
   });
 });

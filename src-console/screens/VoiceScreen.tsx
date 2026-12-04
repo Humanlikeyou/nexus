@@ -180,13 +180,8 @@ export function VoiceField() {
         {actionError && <p className="voice__error" role="alert">{actionError}</p>}
       </div>
 
-      <More label="Her voice, process and recent turns">
-      <dl className="voice__facts">
-        <div><dt>Voice</dt><dd>{status.voice}</dd></div>
-        {status.running && <div><dt>Memory</dt><dd>{status.rss_mb != null ? `${Math.round(status.rss_mb).toLocaleString()} MB` : "--"}</dd></div>}
-        {status.running && <div><dt>Process</dt><dd>{status.pid ?? "--"}</dd></div>}
-        <div><dt>Runs as</dt><dd>{status.launchd ? "Login item (launchd)" : "App process"}</dd></div>
-      </dl>
+      {/* Modern pass (decision 0076, mock-up 10): her voice and the recent turns in plain view, side by side; process details stay folded. */}
+      <div className="voice__pair">
       {voices && voices.voices.length > 0 && (
         <Card title="Her voice">
           <div className="voice__picker">
@@ -208,6 +203,14 @@ export function VoiceField() {
       {recent.length === 0
         ? <Card title="Recent turns"><p className="voice__note"><strong>No turns yet</strong><br />Say “Amara, what time is it?” and the turn shows up here with its timings.</p></Card>
         : <InsetGroup title="Recent turns">{recent.map((t, i) => <TurnRow key={`${t.time ?? ""}-${i}`} turn={t} />)}</InsetGroup>}
+      </div>
+      <More label="Process details">
+      <dl className="voice__facts">
+        <div><dt>Voice</dt><dd>{status.voice}</dd></div>
+        {status.running && <div><dt>Memory</dt><dd>{status.rss_mb != null ? `${Math.round(status.rss_mb).toLocaleString()} MB` : "--"}</dd></div>}
+        {status.running && <div><dt>Process</dt><dd>{status.pid ?? "--"}</dd></div>}
+        <div><dt>Runs as</dt><dd>{status.launchd ? "Login item (launchd)" : "App process"}</dd></div>
+      </dl>
       </More>
     </div>
   );

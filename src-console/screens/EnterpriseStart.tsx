@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { Badge, Button, Card, InsetGroup, ListRow } from "../ui";
-import { LinkButton } from "../adds/Composer";
 import { amountText, useVentureMonth, writeError, type LedgerChange, type LedgerWrites, type VentureMonth } from "../business/ledgerWrite";
 import type { Venture } from "../business/adapters";
 import { useStoresTick } from "../lib/localStores";
@@ -104,15 +103,23 @@ export function StartBody({ ventures, waiting, writes, onOpenVenture, onView, tr
       <StartActions active={panel} onAdd={() => setPanel(panel === "venture" ? null : "venture")} onLog={() => { setLogFor(undefined); setPanel(panel === "money" ? null : "money"); }} onDecide={() => onView?.("decisions")} />
       {panel === "venture" && <Card title="Add a venture"><VentureForm writes={writes} onClose={close} onSaved={() => setTick((n) => n + 1)} /></Card>}
       {panel === "money" && <Card title="Log income or a cost"><MoneyForm writes={writes} ventures={forms} defaultVentureId={logFor} onClose={close} onAddVenture={() => setPanel("venture")} /></Card>}
-      {/* Modern pass (decision 0074): what needs your call first, then your ventures, side by side. */}
+      {/* Modern pass (decision 0076, mock-up 8): left, what needs your call with the history under it; right, your ventures. */}
       <div className="v-pair">
+      <div className="v-col">
       <Card title="Needs your call">
         {waiting.length === 0 ? <p className="cc-note">Nothing needs your call right now. When a funding vote or tax flag appears, it shows up here.</p> : (
-          <InsetGroup aria-label="Waiting for you">
-            {waiting.map((w) => <ListRow key={w.id} title={w.text} subtitle={w.ventureName} accessory={<LinkButton small onClick={onView ? () => onView(w.view) : undefined}>Decide ›</LinkButton>} />)}
-          </InsetGroup>
+          <ul className="v-calls" aria-label="Waiting for you">
+            {waiting.map((w) => (
+              <li key={w.id} className="v-call">
+                <span className="v-call__main"><b>{w.text}</b>{w.ventureName && <small>{w.ventureName}</small>}</span>
+                <Button size="small" variant="primary" onClick={onView ? () => onView(w.view) : undefined}>Decide</Button>
+              </li>
+            ))}
+          </ul>
         )}
       </Card>
+      <LedgerHistory writes={writes} tick={tick + storeTick} />
+      </div>
       <Card title="Your ventures">
         {list.length === 0 ? (
           <div className="v-composer">
@@ -120,21 +127,27 @@ export function StartBody({ ventures, waiting, writes, onOpenVenture, onView, tr
             <div className="v-actions"><Button size="small" variant="primary" onClick={() => setPanel("venture")}>Add a venture</Button></div>
           </div>
         ) : (
-          <InsetGroup aria-label="Ventures">
+          <ul className="v-ventures" aria-label="Ventures">
             {list.map((v) => {
               const w = waitingFor(v.name);
               return (
-                <ListRow key={v.id} data-testid={`venture-row-${v.id}`} title={<>{v.name} <Badge tone="neutral">{v.stage}</Badge></>}
-                  subtitle={<>{v.note ? <>{v.note}<br /></> : null}{monthLine(month, v.id)}<br />{v.nextStep ? `Next: ${v.nextStep}` : "Next step: not set. Open it to add one."}{w ? <><br />{w} decision{w === 1 ? "" : "s"} waiting</> : null}</>}
-                  accessory={<span className="v-actions"><Button size="small" variant="plain" onClick={() => { setLogFor(v.id); setPanel("money"); }}>Log money</Button><Button size="small" variant="secondary" onClick={() => onOpenVenture(v.id)} aria-label={`Open ${v.name}`}>Open</Button></span>} />
+                <li key={v.id} className="v-venture" data-testid={`venture-row-${v.id}`}>
+                  <span className="v-venture__badge" aria-hidden="true">{v.name.trim().charAt(0).toUpperCase()}</span>
+                  <span className="v-venture__main">
+                    <span className="v-venture__name">{v.name} <Badge tone="neutral">{v.stage}</Badge></span>
+                    {v.note && <small>{v.note}</small>}
+                    <small>{monthLine(month, v.id)}</small>
+                    <small>{v.nextStep ? `Next: ${v.nextStep}` : "Next step: not set. Open it to add one."}{w ? ` · ${w} decision${w === 1 ? "" : "s"} waiting` : ""}</small>
+                  </span>
+                  <span className="v-actions"><Button size="small" variant="plain" onClick={() => { setLogFor(v.id); setPanel("money"); }}>Log money</Button><Button size="small" variant="secondary" onClick={() => onOpenVenture(v.id)} aria-label={`Open ${v.name}`}>Open</Button></span>
+                </li>
               );
             })}
-          </InsetGroup>
+          </ul>
         )}
         {tradingLine}
       </Card>
       </div>
-      <LedgerHistory writes={writes} tick={tick + storeTick} />
     </>
   );
 }

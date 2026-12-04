@@ -341,6 +341,13 @@ export function TerranceField({ data, onNavigate, onOpen, todos, onRetry, loadin
       {header}
 
       {sourcesNote}
+      {/* Modern pass (decision 0076, mock-up 5): what needs you and your to-dos on the left; your body and the check-in beside them. */}
+      <div className="home__cols">
+      <div className="home__main">
+      <NeedsYouToday inbox={inbox} onOpen={onOpen} />
+      {todos}
+      </div>
+      <aside className="home__side" aria-label="Your body and check-in">
       {/* design-1111u C (Taisun, 17:36 JST): Recovery & sleep merged with the heart-rate take; readiness keeps its own row. */}
       <section className="home__recovery-card" aria-labelledby="home-recovery-title">
       <div className="body-today__head">
@@ -365,9 +372,9 @@ export function TerranceField({ data, onNavigate, onOpen, todos, onRetry, loadin
       </section>
 
       {sunday && <WeeklyReadyCard onOpen={onOpen} />}
-      <NeedsYouToday inbox={inbox} onOpen={onOpen} />
       <CheckInSection adapter={personal} />
-      {todos}
+      </aside>
+      </div>
 
       <More label="Agents, schedule and insights" id="home-more">
       {!isLoading && <StatusStrip data={data} scheduler={scheduler} fixedNow={fixedNow} onNavigate={onNavigate} onOpen={onOpen} />}

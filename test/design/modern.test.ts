@@ -21,7 +21,7 @@ describe("styles/modern.css", () => {
     const selectors = rules.split("}").map((r) => r.split("{")[0].trim()).filter(Boolean);
     expect(selectors.length).toBeGreaterThan(15);
     for (const sel of selectors) {
-      if (/^(\.body-today__bar|\.v-pair|\.crews__runrow|@media)/.test(sel)) continue;
+      if (/^(\.body-today__bar|\.v-pair|\.v-col|\.crews__runrow|\.home__cols|\.home__main|\.voice__pair|@media)/.test(sel)) continue;
       expect(sel).toMatch(/\[data-modern\]/);
     }
   });

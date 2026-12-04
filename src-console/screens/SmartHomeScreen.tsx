@@ -325,7 +325,7 @@ export function SmartHomeField({ load = loadDevices, onOpenSettings, liveDevices
               {preview ? <SampleHomeControls /> : useLivePanel && <LiveHomeDevices calls={homeCalls} refreshSignal={liveTick} onListed={onListed} />}
               {household.map((g) => (
                 <Fragment key={g.id}>
-                  <InsetGroup title={g.title}>{g.devices.slice(0, GROUP_GLANCE).map(deviceRow)}</InsetGroup>
+                  <InsetGroup title={g.title} data-group={g.id}>{g.devices.slice(0, GROUP_GLANCE).map(deviceRow)}</InsetGroup>
                   {g.devices.length > GROUP_GLANCE && <More label={`${g.devices.length - GROUP_GLANCE} more ${g.title.toLowerCase()}`}><InsetGroup title={`More ${g.title.toLowerCase()}`}>{g.devices.slice(GROUP_GLANCE).map(deviceRow)}</InsetGroup></More>}
                 </Fragment>
               ))}

@@ -83,10 +83,11 @@ export function BusinessOverview({ data, adapter = businessAdapter(data), onOpen
   const sampleTag = ventures.state === "sample" || w.sample;
   return (
     <div className="biz page-inset cc-page" data-modern="">
-      <PageHero title="Enterprise" statement="What this is: the businesses you run — what each earned, what needs your call."
-        detail={<>{live ? `${money(revenue.net_income)} net from trading in 30 days.` : "Add a venture, then log what it earns and costs."}{sampleTag ? <> <span className="cc-hero-tag"><DataTag kind="sample" /></span></> : null}</>} />
-      {/* Modern pass (decision 0075): the two counts that matter first. Trading stays one line below (decision 0045 item 8). */}
+      {/* Modern pass (decision 0076, mock-up 8): a short status headline; what this page is moves to the line under it. */}
+      <PageHero title="Enterprise" statement={w.unwired ? "Your businesses" : w.n === 0 ? "Nothing needs your call" : `${w.n} need${w.n === 1 ? "s" : ""} your call`}
+        detail={<>What this is: the businesses you run — what each earned, what needs your call.{sampleTag ? <> <span className="cc-hero-tag"><DataTag kind="sample" /></span></> : null}</>} />
       <ul className="cc-strip biz__glance" aria-label="At a glance">
+        <li className="cc-tile"><span className="cc-tile__k">Net · 30 days</span><span className="cc-tile__v">{live ? money(revenue.net_income) : "—"}</span><span className="cc-tile__s">{live ? `on ${money(revenue.month_revenue)} revenue` : "Add a venture, then log what it earns and costs."}</span></li>
         <li className="cc-tile"><span className="cc-tile__k">Needs your call</span><span className="cc-tile__v">{w.unwired ? "—" : w.n}</span><span className="cc-tile__s">{w.unwired ? "Not connected yet" : w.n === 0 ? "Nothing waiting" : `${w.open.length} vote${w.open.length === 1 ? "" : "s"} · ${w.tax.length} tax flag${w.tax.length === 1 ? "" : "s"}`}</span></li>
         <li className="cc-tile"><span className="cc-tile__k">Your ventures</span><span className="cc-tile__v">{ventures.state === "unwired" ? "—" : ventures.value.length}</span><span className="cc-tile__s">{ventures.state === "unwired" ? "Add the first one below" : "Open one to log money or set its next step"}</span></li>
       </ul>
