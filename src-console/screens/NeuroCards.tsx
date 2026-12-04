@@ -67,6 +67,16 @@ export function calmByMinute(s: SessionWithSamples): number[] {
   return out;
 }
 
+/** A small tile: the value and where it sits against his usual (middle half of his last sessions). Never invents a range. */
+function UsualTile({ label, value, usual }: { label: string; value: number | null; usual: { lo: number; hi: number } | null }) {
+  const v = value == null ? null : Math.round(value);
+  const mark = v == null || !usual ? "" : v > usual.hi ? "▲ " : v < usual.lo ? "▼ " : "";
+  return (
+    <div className="nx-tile nx-utile"><span className="mb-face__note">{label}</span>
+      <b className="nx-num">{v ?? DASH} <small className="mb-face__note">{usual ? `${mark}usual ${Math.round(usual.lo)}–${Math.round(usual.hi)}` : "usual after 3 sessions"}</small></b></div>
+  );
+}
+
 /** The newest "What helped?" note (the same list Neuro's summary step writes). */
 function useLastNote(): NfNote | null {
   const [note, setNote] = useState<NfNote | null>(null);
@@ -75,11 +85,11 @@ function useLastNote(): NfNote | null {
 }
 
 /** A section title on the page, as in mock-up 15: eyebrow, 27 px title, one short line. */
-export function NxSection({ id, eyebrow, title, line, tone }: { id: string; eyebrow?: string; title: string; line?: ReactNode; tone?: "cal" | "nf" | "bf" }) {
+export function NxSection({ id, eyebrow, title, line, tone, plain }: { id: string; eyebrow?: string; title: string; line?: ReactNode; tone?: "cal" | "nf" | "bf"; /** The section's first card already has this heading: show the title, skip the duplicate h2. */ plain?: boolean }) {
   return (
     <div className="nx-sec" data-tone={tone}>
       {eyebrow && <span className="nx-eyebrow nx-sec__eyebrow">{eyebrow}</span>}
-      <h2 id={id} className="nx-sec__title">{title}</h2>
+      {plain ? <p id={id} className="nx-sec__title">{title}</p> : <h2 id={id} className="nx-sec__title">{title}</h2>}
       {line && <p className="nx-sec__line">{line}</p>}
     </div>
   );
@@ -111,17 +121,17 @@ function sensorReads(fit: Record<string, ChannelFit> | undefined, last: SessionW
 export function SessionPath({ trainMin, training }: { trainMin: number | null; training: boolean }) {
   return (
     <ol className="nx-path" aria-label="How this session runs">
-      <li data-tone="cal"><span>1 · Calibration</span><small>eyes open + closed</small></li>
-      <li data-tone="nf"><span>2 · {training ? "Neurofeedback" : "Recording"}</span><small>{trainMin ? `${trainMin} min` : "until you stop"}</small></li>
-      <li data-tone="bf"><span>3 · Biofeedback</span><small>alongside</small></li>
-      <li><span>4 · After-session rest</span><small>optional</small></li>
+      <li data-tone="cal">1 · Calibration · eyes open + closed</li>
+      <li data-tone="nf">2 · {training ? "Neurofeedback" : "Recording"} · {trainMin ? `${trainMin} min` : "until you stop"}</li>
+      <li data-tone="bf">3 · Biofeedback alongside</li>
+      <li>4 · After-session rest</li>
     </ol>
   );
 }
 
-export function StartCard({ training, deviceName, connected, last, action, hint, children, busy }: {
+export function StartCard({ training, deviceName, connected, last, action, hint, skip, children, busy }: {
   training: Training; deviceName: string; connected: boolean; last: SessionWithSamples | null;
-  action: ReactNode; hint?: ReactNode; children?: ReactNode; busy: boolean;
+  action: ReactNode; hint?: ReactNode; skip?: ReactNode; children?: ReactNode; busy: boolean;
 }) {
   const protocol = training.protocols.find((p) => p.id === training.protocolId) ?? null;
   const goal = protocol ? goalOf(protocol.id) : null;
@@ -160,9 +170,10 @@ export function StartCard({ training, deviceName, connected, last, action, hint,
         </div>
       )}
       <SessionPath trainMin={protocol ? settings?.durationMin ?? protocol.defaultDurationMin : null} training={!!protocol} />
-      <div className="nx-go">{action}{hint && <span className="mb-face__k">{hint}</span>}</div>
+      <div className="nx-go">{action}</div>
+      {(hint || skip) && <p className="nx-go__hint">{hint}{skip && <> {skip}</>}</p>}
       {children}
-      <p className="mb-face__note">For relaxation and attention training. It isn&apos;t a medical treatment.</p>
+      <p className="mb-face__note">For relaxation and attention training. It isn&apos;t a medical treatment. · Back-of-head electrode stays hidden until it&apos;s proven.</p>
     </section>
   );
 }
@@ -197,8 +208,8 @@ export function LastSessionCard({ session, sessions, onOpen, onOpenHistory }: { 
         <div><p className="nx-big"><span className="nx-big__n">{value == null ? DASH : Math.round(value)}</span>{value != null && <span className="nx-big__u">%</span>}</p>
           <span className="mb-face__k">{kind === "target" ? `of ${mins} min in target` : `calm across ${mins} min · recording`}</span></div>
         <div className="nx-last__chips">
-          <UsualChip label="Focus" value={focus} unit="/100" usual={usualSummary(sessions, (x) => score(x.summary.avg_focus, x.summary.score_scale), session.id)} />
-          <UsualChip label="Calm" value={calm} unit="/100" usual={usualSummary(sessions, (x) => score(x.summary.avg_relaxation, x.summary.score_scale), session.id)} />
+          <UsualTile label="Focus" value={focus} usual={usualSummary(sessions, (x) => score(x.summary.avg_focus, x.summary.score_scale), session.id)} />
+          <UsualTile label="Calm" value={calm} usual={usualSummary(sessions, (x) => score(x.summary.avg_relaxation, x.summary.score_scale), session.id)} />
         </div>
       </div>
       {bars.length > 1 ? (
@@ -317,7 +328,11 @@ export function BrainRingsCard({ session, sessions, liveBands, onOpen }: { sessi
         <div className="nx-rings__wave">
           <span className="nx-eyebrow">Session visualizer</span>
           <NeuroWave session={session} focus={focus} calm={calm} />
-          <UsualChip label="Duration" value={mins} unit="min" usual={usualSummary(sessions, (x) => x.duration_secs / 60, session.id)} />
+          <div className="nx-rings__chips">
+            <UsualChip label="Focus" value={focus} unit="/100" usual={usualSummary(sessions, (x) => score(x.summary.avg_focus, x.summary.score_scale), session.id)} />
+            <UsualChip label="Calm" value={calm} unit="/100" usual={usualSummary(sessions, (x) => score(x.summary.avg_relaxation, x.summary.score_scale), session.id)} />
+            <UsualChip label="Duration" value={mins} unit="min" usual={usualSummary(sessions, (x) => x.duration_secs / 60, session.id)} />
+          </div>
         </div>
       </div>
       <ul className="nx-journey" aria-label="Session journey">

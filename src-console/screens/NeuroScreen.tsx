@@ -127,6 +127,10 @@ function NeuroMain({ onCalibrateThenStart, calibration = "skipped", data, device
       : { tone: "info", text: `${deviceName} · Connected` };
   const recovery = data.noop.today?.recovery ?? null;
   const band = recoveryBand(recovery);
+  const museSessions = data.sessions.filter((s) => s.device_type === "muse");
+  const monthKey = new Date(now).toISOString().slice(0, 7);
+  const monthCount = museSessions.filter((s) => s.start.slice(0, 7) === monthKey).length;
+  const newest = museSessions[0] ?? null;
   const idle = !running && !streaming && !pendingSave && !training.finished;
 
   // One prominent primary action; Disconnect only when connected and idle.
@@ -141,7 +145,8 @@ function NeuroMain({ onCalibrateThenStart, calibration = "skipped", data, device
     ? <Button variant="secondary" icon={Unplug} onClick={onDisconnect} loading={operation === "disconnecting"} disabled={busy}>{operation === "disconnecting" ? BUSY_LABEL.disconnecting : "Disconnect"}</Button>
     : null;
 
-  const headActions = (secondary || onOpenCalibration || onOpenTraining) ? <div className="neuro__actions">{secondary}{onOpenCalibration && <Button variant="plain" onClick={onOpenCalibration}>Calibrate (optional)</Button>}{onOpenTraining && <Button variant="plain" onClick={onOpenTraining}>Training</Button>}</div> : null;
+  // Mock-up 15: Calibrate (optional), Training, Disconnect, the same bordered buttons, under the tabs.
+  const headActions = (onOpenCalibration || onOpenTraining || secondary) ? <div className="neuro__actions">{onOpenCalibration && <Button variant="secondary" onClick={onOpenCalibration}>Calibrate (optional)</Button>}{onOpenTraining && <Button variant="secondary" onClick={onOpenTraining}>Training</Button>}{secondary}</div> : null;
   const header = (
     <>
       {/* Mock-up 14: eyebrow, 40 px headline, headset status and recovery now on one line. */}
@@ -151,7 +156,7 @@ function NeuroMain({ onCalibrateThenStart, calibration = "skipped", data, device
           <h1 className="r3-hero__title">Neuro</h1>
           <p className="r3-hero__line nx-hero__line">
             <span className="nx-st" data-tone={failed ? "bad" : !connected ? "none" : deviceBadge.tone === "danger" ? "bad" : "good"}><i aria-hidden="true" />{failed ? "Out of reach" : deviceBadge.text}</span>
-            {failed ? <span>Unavailable</span> : band ? <span>Recovery now {Math.round(recovery as number)}%</span> : null}
+            {failed ? <span>Unavailable</span> : <span>{[band ? `Recovery now ${Math.round(recovery as number)}%` : null, monthCount ? `${monthCount} session${monthCount === 1 ? "" : "s"} this month` : null, newest ? `last one ${dateTime(newest.start)}` : null].filter(Boolean).join(" · ")}</span>}
           </p>
         </div>
         {idle && headActions && <div className="nx-hero__actions">{headActions}</div>}
@@ -198,14 +203,12 @@ function NeuroMain({ onCalibrateThenStart, calibration = "skipped", data, device
   const plannedMin = idleProtocol ? training.settingsFor?.(idleProtocol.id)?.durationMin ?? idleProtocol.defaultDurationMin : null;
   const startLabel = idleGoal && plannedMin ? `${plannedMin}-minute ${idleGoal.title}` : "recording";
   const startAction = connected
-    ? <div className="nx-go__pair">
-        <Button variant="primary" className="nx-go__btn" icon={Play} onClick={onCalibrateThenStart ?? onStart} loading={operation === "starting"} disabled={busy}>{operation === "starting" ? BUSY_LABEL.starting : onCalibrateThenStart ? `Calibrate, then start ${startLabel}` : `Start ${startLabel}`}</Button>
-        {onCalibrateThenStart && <Button variant="plain" onClick={onStart} disabled={busy}>Skip calibration</Button>}
-      </div>
+    ? <Button variant="primary" className="nx-go__btn" onClick={onCalibrateThenStart ?? onStart} loading={operation === "starting"} disabled={busy}>{operation === "starting" ? BUSY_LABEL.starting : onCalibrateThenStart ? `Calibrate, then start ${startLabel}` : `Start ${startLabel}`}</Button>
     : <Button variant="primary" className="nx-go__btn" icon={Bluetooth} onClick={onScan} loading={operation === "scanning" || operation === "connecting"} disabled={busy || failed}>{operation === "scanning" || operation === "connecting" ? BUSY_LABEL[operation] : "Find Muse"}</Button>;
+  const startSkip = connected && onCalibrateThenStart ? <button type="button" className="nx-link nx-link--inline" onClick={onStart} disabled={busy}>Skip calibration</button> : null;
   const startHint = !connected
     ? (operation === "scanning" ? "Searching for Muse…" : "No Muse connected. Turn it on, then Find Muse.")
-    : idleProtocol ? (idleProtocol.eyesClosed ? "Eyes closed; soft sound guides you." : "Watch the light, or close your eyes.") : "Records your session with no feedback.";
+    : `${onCalibrateThenStart ? "Eyes open, eyes closed, then train. " : ""}${idleProtocol ? `${idleProtocol.eyesClosed ? "Eyes closed; soft sound guides you." : "Watch the light, or close your eyes."}${plannedMin ? ` A bell rings at ${plannedMin} minutes.` : ""}` : "Records your session with no feedback."}`;
   const devicesNode = (devices.length > 0 || operation === "scanning") ? (
     <InsetGroup title="Nearby headsets" className="neuro__group" aria-live="polite" footer={devices.length ? undefined : "Looking for headsets… Scanning takes about five seconds."}>
       {devices.map((device) => (
@@ -253,7 +256,7 @@ function NeuroMain({ onCalibrateThenStart, calibration = "skipped", data, device
       {idle ? (
         <div className="mb-grid nx-grid">
           <StartCard training={training} deviceName={deviceName} connected={connected} last={lastSession} busy={busy}
-            action={startAction} hint={startHint}>
+            action={startAction} hint={startHint} skip={startSkip}>
             {!connected && devicesNode}
           </StartCard>
           <LastSessionCard session={lastSession} sessions={sessions.length ? sessions : withBands} onOpen={onOpenRecording} onOpenHistory={onOpenHistory} />
@@ -359,12 +362,14 @@ function NeuroMain({ onCalibrateThenStart, calibration = "skipped", data, device
         </section>
       )}
       <section className="nx-group" aria-labelledby="nx-sec-hemi">
-        <NxSection id="nx-sec-hemi" title="Hemi-Sync and the Muse" line="Your track library, wave by wave, with what the Muse found while you listened." />
+        <NxSection id="nx-sec-hemi" plain title="Hemi-Sync" line="Your track library, wave by wave, with what the Muse found while you listened." />
+        <div className="nx-hemi">
         <HemisyncSection connected={connected} recording={running && !pendingSave} sessionId={sessionId} operation={operation} protocolId={training.protocolId} setProtocolId={training.setProtocolId} onStartMuse={onStart} onStopMuse={onStop} onFindMuse={onScan} onOpenRecording={onOpenRecording} />
+        </div>
       </section>
       <section className="nx-group" aria-labelledby="nx-sec-time">
         <NxSection id="nx-sec-time" title="Over time" line="Each point is one session's average. Not a medical measurement." />
-        <NeuroTrends recordings={recordings} />
+        <div className="nx-time"><NeuroTrends recordings={recordings} /></div>
       </section>
       {idle && (
         <div className="mb-grid nx-grid">
