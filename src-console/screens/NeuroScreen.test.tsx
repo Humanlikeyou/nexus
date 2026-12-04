@@ -139,8 +139,11 @@ describe("Neuro screen", () => {
     expect(screen.queryByRole("button", { name: "Disconnect" })).toBeNull();
     expect(document.querySelector(".neuro__session-time .ui-stat__value")).toHaveTextContent("01:05");
     expect(screen.getByText("27%")).toBeInTheDocument(); // alpha 27.4
-    expect(screen.getByRole("progressbar", { name: "Alpha relative power" })).toHaveAttribute("aria-valuenow", "27.4");
-    expect(screen.getByText("Relative power · 1–45 Hz · not a medical measurement.")).toBeInTheDocument();
+    expect(screen.getByRole("meter", { name: "Alpha relative power" })).toHaveAttribute("aria-valuenow", "27");
+    expect(screen.getByText(/Relative power, 1–45 Hz/)).toBeInTheDocument();
+    // Mock-up 16: Right now beside the step, with the strap and forehead body readings.
+    expect(screen.getByRole("region", { name: "Right now" })).toBeInTheDocument();
+    expect(screen.getByLabelText("Biofeedback, right now")).toHaveTextContent("Heart rate (estimate)");
     expect(screen.getByRole("img", { name: /TP9 raw EEG, last 10 seconds/ })).toBeInTheDocument();
     expect(screen.getByText("1s ago")).toBeInTheDocument();
     for (const seg of within(field("Protocol")).getAllByRole("radio")) expect(seg).toBeDisabled();
@@ -149,7 +152,8 @@ describe("Neuro screen", () => {
   it("streaming with fewer than 256 samples shows Acquiring…", () => {
     live.telemetry = flowing({ sampleCount: 120 });
     renderNeuro({ data: snap({ muse: streaming }), sessionStartedAt: NOW - 2_000 });
-    expect(screen.getAllByText("Acquiring…")).toHaveLength(5);
+    expect(screen.getAllByText("Acquiring signal…")).toHaveLength(1);
+    expect(screen.queryByRole("meter", { name: "Alpha relative power" })).toBeNull();
   });
 
   it("signal interrupted (>2.5 s since a packet) shows a red badge", () => {

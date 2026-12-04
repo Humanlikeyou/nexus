@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { PROTOCOLS } from "../legacy-core/lib/neurofeedback/protocols";
 import type { useTraining } from "../neuro/useTraining";
 import type { SessionWithSamples } from "../neuro/sessionSamples";
-import { calmByMinute, lengthOptions, sessionScore, trainedBands } from "./NeuroCards";
+import { render, screen } from "@testing-library/react";
+import { SessionSteps, calmByMinute, lengthOptions, sessionScore, trainedBands } from "./NeuroCards";
 
 const base = (summary: SessionWithSamples["summary"], samples?: SessionWithSamples["samples"]): SessionWithSamples =>
   ({ id: "s", device_type: "muse", start: "2026-11-19T08:01:41Z", end: "2026-11-19T08:38:10Z", duration_secs: 2189, data_points: 1, summary, samples });
@@ -34,5 +35,17 @@ describe("Neuro mock-up 14 helpers", () => {
     expect(trainedBands(training("calm"))).toEqual(["alpha"]);
     expect(trainedBands(training("focus"))).toEqual(["beta"]);
     expect(trainedBands(training("off"))).toEqual([]);
+  });
+
+  it("session steps: calibration done or skipped, the current step marked, elapsed on Neurofeedback", () => {
+    const { rerender } = render(<SessionSteps stage="training" calibration="done" elapsed="06:42" />);
+    const items = screen.getAllByRole("listitem");
+    expect(items.map((li) => li.getAttribute("data-state"))).toEqual(["done", "done", "done", "now", "next"]);
+    expect(items[3]).toHaveAttribute("aria-current", "step");
+    expect(items[3]).toHaveTextContent("06:42");
+    expect(items[0]).toHaveTextContent("Eyes open + closed · saved");
+    rerender(<SessionSteps stage="baseline-closed" calibration="skipped" elapsed="00:40" />);
+    expect(screen.getAllByRole("listitem").map((li) => li.getAttribute("data-state"))).toEqual(["skipped", "done", "now", "next", "next"]);
+    expect(screen.getAllByRole("listitem")[0]).toHaveTextContent("Skipped this time");
   });
 });

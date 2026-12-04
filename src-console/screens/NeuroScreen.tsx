@@ -2,15 +2,15 @@ import { CalibrationView } from "../neuro/CalibrationView";
 import { TrainingView } from "../neuro/TrainingView";
 import { BrainCircuit, Bluetooth, Inbox, Play, RefreshCw, Square, Unplug, X } from "lucide-react";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
-import { INITIAL_SNAPSHOT } from "../bridge";
+import { INITIAL_SNAPSHOT, invokeBound } from "../bridge";
 import { dateTime } from "../lib/format";
 import { parseBodyContext } from "../lib/noop";
-import { BAND_KEYS, MIN_SAMPLES, createBandHistory, type BandKey } from "../neuro/bandHistory";
+import { MIN_SAMPLES, createBandHistory } from "../neuro/bandHistory";
 import { useMuseTelemetry } from "../neuro/useMuseTelemetry";
 import type { useTraining } from "../neuro/useTraining";
 import { useNow } from "../shell/useNow";
 import type { RecordedSession } from "../types";
-import { Badge, Button, Card, InsetGroup, ListRow, Meter, More, Ring, Select, Sparkline, StatTile, type Tone } from "../ui";
+import { Badge, Button, Card, InsetGroup, ListRow, Meter, More, Ring, Select, StatTile, type Tone } from "../ui";
 import { AmaraTake } from "../amaraTake/AmaraTakeCard";
 import { recoveryBand } from "./HealthScreen";
 import { NeuroFlow } from "./NeuroFlow";
@@ -19,7 +19,8 @@ import { LiveSignal } from "../neuro/LiveSignal";
 import { useRecordingsAdapter } from "../neuro/useRecordingsAdapter";
 import { HemisyncSection } from "./HemisyncSection";
 import { NeuroTrends } from "./NeuroTrends";
-import { BandPowersCard, BrainRingsCard, LastSessionCard, NxSection, RecentSessionsCard, SessionSummaryCard, StartCard, trainedBands } from "./NeuroCards";
+import { BandPowersCard, BrainRingsCard, LastSessionCard, NxSection, RecentSessionsCard, SessionSteps, SessionSummaryCard, StartCard, trainedBands } from "./NeuroCards";
+import { biofeedback, type RrStatus } from "../neuro/biofeedback";
 import { BaselineCard, useBaseline } from "../neuro/CalibrationView";
 import { LiveBiofeedback, ProtocolSettingsCard, TrainingRecordsCard } from "../neuro/TrainingView";
 import { goalOf } from "../neuro/goals";
@@ -30,14 +31,6 @@ import { useSessionBands } from "../neuro/useSessionBands";
 const MUSE_COMMAND = "get_muse_state";
 const SESSIONS_COMMAND = "list_sessions";
 const DASH = "—";
-
-const BANDS: Record<BandKey, { symbol: string; name: string }> = {
-  delta: { symbol: "δ", name: "Delta" },
-  theta: { symbol: "θ", name: "Theta" },
-  alpha: { symbol: "α", name: "Alpha" },
-  beta: { symbol: "β", name: "Beta" },
-  gamma: { symbol: "γ", name: "Gamma" },
-};
 
 const BUSY_LABEL = { scanning: "Searching…", connecting: "Connecting…", starting: "Starting…", stopping: "Stopping…", disconnecting: "Disconnecting…" } as const;
 
@@ -83,16 +76,18 @@ export type NeuroFieldProps = MuseScreenProps & {
 export function NeuroField(props: NeuroFieldProps) {
   // Decision 0081 (mock-up 18): "Calibrate, then start" opens Calibration; when it is done (or skipped there) the session starts.
   const [startAfter, setStartAfter] = useState(false);
-  const calibrationDone = () => { props.onCloseCalibration?.(); if (startAfter) { setStartAfter(false); props.onStart(); } };
+  // Mock-up 16: the step bar says whether this session was calibrated first or the calibration was skipped.
+  const [calibration, setCalibration] = useState<"done" | "skipped">("skipped");
+  const calibrationDone = (calibrated?: boolean) => { props.onCloseCalibration?.(); if (startAfter) { setStartAfter(false); setCalibration(calibrated ? "done" : "skipped"); props.onStart(); } };
   const calibrateThenStart = props.onOpenCalibration ? () => { setStartAfter(true); props.onOpenCalibration?.(); } : undefined;
   // Decision 0058: Neuro › Calibration is its own view ("neuro/calibration"), reached from the header.
   if (props.view === "neuro/calibration") return <div className="neuro page-inset"><CalibrationView onDone={calibrationDone} /></div>;
-  if (props.view === "neuro/calibration-after") return <div className="neuro page-inset"><CalibrationView after onDone={props.onOpenTraining ?? props.onCloseCalibration} /></div>;
+  if (props.view === "neuro/calibration-after") return <div className="neuro page-inset"><CalibrationView after onDone={() => (props.onOpenTraining ?? props.onCloseCalibration)?.()} /></div>;
   if (props.view === "neuro/training") return <div className="neuro page-inset"><TrainingView training={props.training} running={props.sessionStartedAt != null} onDone={props.onCloseCalibration} onRecordAfter={props.onOpenAfterRest} /></div>;
-  return <NeuroMain {...props} onCalibrateThenStart={calibrateThenStart} />;
+  return <NeuroMain {...props} onCalibrateThenStart={calibrateThenStart} onStart={() => { setCalibration("skipped"); props.onStart(); }} calibration={calibration} />;
 }
 
-function NeuroMain({ onCalibrateThenStart, data, devices, operation, error, sessionId = null, sessionStartedAt, sessionEndedAt, onScan, onConnect, onDisconnect, onStart, onStop, training, onRetry, loading, onOpenHistory, scanEmpty = false, lastSavedId = null, onDismissSaved, onOpenRecording, focusPrimary = 0, onOpenCalibration, onOpenTraining }: NeuroFieldProps & { onCalibrateThenStart?: () => void }) {
+function NeuroMain({ onCalibrateThenStart, calibration = "skipped", data, devices, operation, error, sessionId = null, sessionStartedAt, sessionEndedAt, onScan, onConnect, onDisconnect, onStart, onStop, training, onRetry, loading, onOpenHistory, scanEmpty = false, lastSavedId = null, onDismissSaved, onOpenRecording, focusPrimary = 0, onOpenCalibration, onOpenTraining }: NeuroFieldProps & { onCalibrateThenStart?: () => void; calibration?: "done" | "skipped" }) {
   const telemetry = useMuseTelemetry(); // only this screen subscribes to live readings
   const history = useBandHistory();
   const now = useNow(); // 1 s tick scoped to this screen
@@ -101,6 +96,9 @@ function NeuroMain({ onCalibrateThenStart, data, devices, operation, error, sess
   const withBands = useSessionBands(data.sessions); // band series for the newest few sessions (the brain rings)
   useFocusPrimary(focusPrimary);
   const baseline = useBaseline();
+  // Decision 0061: the strap's beat-to-beat status (read once; it changes only when the strap syncs).
+  const [rr, setRr] = useState<RrStatus | null>(null);
+  useEffect(() => { let alive = true; invokeBound<RrStatus>("noop_rr_status").then((r) => { if (alive) setRr(r); }, () => undefined); return () => { alive = false; }; }, []);
 
   if (loading ?? data.refreshedAt === INITIAL_SNAPSHOT.refreshedAt) return <NeuroSkeleton />;
 
@@ -192,6 +190,7 @@ function NeuroMain({ onCalibrateThenStart, data, devices, operation, error, sess
   // Decision 0057: bands are a reading only when all four channels have a second of samples; otherwise a dash, never 0 %.
   const bandsLive = live && telemetry.bandsValid !== false;
   const liveBands = bandsLive ? telemetry.bands : null;
+  const bio = biofeedback(telemetry, now.getTime(), rr);
 
   // Mock-up 14 is the idle page; a running, saving or just-finished session keeps the guided flow.
   const idleProtocol = training.protocols.find((p) => p.id === training.protocolId) ?? null;
@@ -287,45 +286,41 @@ function NeuroMain({ onCalibrateThenStart, data, devices, operation, error, sess
               {(heroIdle || (live && !running)) && !pendingSave && lastSession && (
                 <MuseJourney hideNext liveBands={liveBands} session={lastSession} sessions={sessions.length ? sessions : data.sessions} recoveryNow={recoveryNow} onOpenHistory={onOpenHistory} onOpenSession={onOpenRecording} action={null} />
               )}
-              <NeuroFlow training={training} telemetry={telemetry} sessions={data.sessions} running={running} action={primary} savedSessionId={lastSavedId} />
-              <More label="Live readings and signal" open={(running && !training.state.stage) || streaming ? true : undefined}>
-              <Card className="neuro__strip" aria-label="Session">
-                <Select className="neuro__protocol" label="Protocol" hideLabel value={training.protocolId} options={protocolOptions}
-                  onChange={(e) => training.setProtocolId(e.target.value)} disabled={running || busy} />
-                <Badge tone={statusBadge.tone}>{statusBadge.text}</Badge>
-                {running && state.phase === "calibrating" && <Meter className="neuro__calibration" label="Calibration" value={state.calibrationPercent} valueText={`${Math.round(state.calibrationPercent)}% calibrated`} />}
-                {streaming && signal.tone === "danger" && <Badge tone="danger">Signal interrupted</Badge>}
-              </Card>
-
-              <div className="neuro__hero">
-                <StatTile className="neuro__session-time" label="Session" value={heroIdle ? "Ready" : elapsed} />
-                {showCalm && (
-                  <Card className="neuro__calm" title={<>Calm <Badge tone="neutral">Beta</Badge></>} headingLevel={3} elevation={0}>
-                    <Ring value={whole(state.calmPercent)} label="Calm" size="sm" color="var(--accent)" valueText={whole(state.calmPercent) == null ? undefined : `${whole(state.calmPercent)}% calm`}>
-                      <span className="neuro__ring-value">{whole(state.calmPercent) == null ? DASH : `${whole(state.calmPercent)}%`}</span>
-                    </Ring>
-                  </Card>
-                )}
-                <StatTile label="Focus" value={heroIdle ? "Ready" : whole(state.focus)} />
-                <StatTile label="Calm" value={heroIdle ? "Ready" : whole(state.relaxation)} />
+              {(running || training.finished) && training.protocolId !== "off" && <SessionSteps stage={training.finished && !running ? "after" : state.stage} calibration={calibration} elapsed={elapsed} />}
+              {/* Mock-up 16: the step and the light centre stage; right now and the live bands beside it. */}
+              <div className="mb-grid nx-grid nx-session">
+                <div className="mb-section nx-card nx-flow" data-area="flow">
+                  <NeuroFlow training={training} telemetry={telemetry} sessions={data.sessions} running={running} action={primary} savedSessionId={lastSavedId} />
+                </div>
+                <div className="nx-side" data-area="side">
+                  <section className="mb-section nx-card" aria-labelledby="nx-now">
+                    <div className="mb-section__head"><h2 id="nx-now" className="mb-section__title">Right now</h2><Badge tone={statusBadge.tone}>{statusBadge.text}</Badge></div>
+                    {streaming && signal.tone === "danger" && <Badge tone="danger">Signal interrupted</Badge>}
+                    <div className="neuro__hero nx-now">
+                      <StatTile className="neuro__session-time" label="Session" value={heroIdle ? "Ready" : elapsed} />
+                      <StatTile label="In target so far" value={state.targetPercent == null ? DASH : `${Math.round(state.targetPercent)}%`} />
+                      {showCalm && (
+                        <Card className="neuro__calm" title={<>Calm <Badge tone="neutral">Beta</Badge></>} headingLevel={3} elevation={0}>
+                          <Ring value={whole(state.calmPercent)} label="Calm" size="sm" color="var(--accent)" valueText={whole(state.calmPercent) == null ? undefined : `${whole(state.calmPercent)}% calm`}>
+                            <span className="neuro__ring-value">{whole(state.calmPercent) == null ? DASH : `${whole(state.calmPercent)}%`}</span>
+                          </Ring>
+                        </Card>
+                      )}
+                      <StatTile label="Focus" value={heroIdle ? "Ready" : whole(state.focus)} />
+                      <StatTile label="Calm" value={heroIdle ? "Ready" : whole(state.relaxation)} />
+                    </div>
+                    {running && state.phase === "calibrating" && <Meter className="neuro__calibration" label="Calibration" value={state.calibrationPercent} valueText={`${Math.round(state.calibrationPercent)}% calibrated`} />}
+                    <div className="nx-tiles nx-tiles--2 nx-bio" aria-label="Biofeedback, right now">
+                      <div className="nx-tile"><span className="mb-face__note">Heart rate (estimate)</span><b className="nx-num nx-num--mid">{bio.heartRate ? `${bio.heartRate.bpm} bpm` : DASH}</b><span className="mb-face__note">forehead PPG · not a medical reading</span></div>
+                      <div className="nx-tile"><span className="mb-face__note">HRV · from the strap</span><b className="nx-num">{bio.hrv.state === "available" ? "In the session record" : "Not available"}</b><span className="mb-face__note">{bio.hrv.state === "available" ? "RMSSD over this session, after you stop" : "No beat-to-beat intervals have synced"}</span></div>
+                    </div>
+                    <Select className="neuro__protocol" label="Protocol" value={training.protocolId} options={protocolOptions}
+                      onChange={(e) => training.setProtocolId(e.target.value)} disabled={running || busy} />
+                  </section>
+                  <BandPowersCard bands={liveBands} live={live} acquiring={acquiring} sincePacket={sinceLastPacket} trained={trainedBands(training)} goalTitle={idleGoal?.title ?? null} history={history} />
+                </div>
               </div>
-
-              <div className="neuro__row">
-                <Card title="Band powers" className="neuro__bands">
-                  <InsetGroup className="neuro__group">
-                    {BAND_KEYS.map((key) => {
-                      const value = bandsLive ? telemetry.bands[key] : 0;
-                      return (
-                        <ListRow key={key} className="neuro__band" title={<><span className="neuro__band-symbol" aria-hidden="true">{BANDS[key].symbol}</span>{BANDS[key].name}</>}
-                          subtitle={<Meter size="sm" label={`${BANDS[key].name} relative power`} value={value} valueText={bandsLive ? `${Math.round(value)}%` : "No reading"} />}
-                          value={<span className="neuro__num">{acquiring ? "Acquiring…" : bandsLive ? `${Math.round(value)}%` : DASH}</span>}
-                          accessory={<Sparkline className="neuro__band-trend" values={history[key]} label={`${BANDS[key].name}, last 60 s`} format={(v) => `${Math.round(v)}%`} />} />
-                      );
-                    })}
-                  </InsetGroup>
-                  <p className="neuro__footnote">Relative power · 1–45 Hz · not a medical measurement.</p>
-                </Card>
-
+              <More label="Live signal and diagnostics" open={streaming ? true : undefined}>
                 <LiveSignal trace={telemetry.trace ?? telemetry.channels} aux={liveAux} streaming={streaming}>
                   <details className="neuro__disclosure">
                     <summary>Signal diagnostics</summary>
@@ -337,7 +332,6 @@ function NeuroMain({ onCalibrateThenStart, data, devices, operation, error, sess
                     </InsetGroup>
                   </details>
                 </LiveSignal>
-              </div>
               </More>
             </>
           )}

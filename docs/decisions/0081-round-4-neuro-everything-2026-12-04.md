@@ -17,6 +17,8 @@ Supersedes the folds of 0080 (Hemi-Sync, trends and the Muse journey one click u
 - Training and calibration: your resting baseline (or "Calibrate now"), protocol settings (protocol, target features, planned length, reward rate, sound, volume, visual feedback), session records, and the biofeedback sensors (EEG, motion, PPG, RR from the strap, HRV, heart-rate estimate).
 - Copy: the two biofeedback "not available" lines no longer name NOOP (internal name).
 
-**Still to build:** phase 2, the session screens (mock-up 16: step bar, light centre stage, biofeedback beside); phase 3, Calibration and Training restyled (mock-up 18); phase 4, Neuro history (mock-up 17).
+**Phase 2 built (mock-up 16):** in a guided session, a step bar (Calibration done or skipped · Fit · Baseline · Neurofeedback with the elapsed time · After); the step and Amara's light in a large card (8 of 12); beside it Right now (status, session time, time in target so far, focus, calm, the Calm ring, calibration progress, heart rate estimate from the forehead PPG, HRV status from the strap, protocol) and the live Band powers; the live signal and diagnostics under "Live signal and diagnostics" (open while streaming). Live HRV is not computed during a session (only the strap's RMSSD in the session record afterwards), so Right now says so instead of showing a number. The Calibration view now tells Neuro whether it was recorded or skipped.
+
+**Still to build:** phase 3, Calibration and Training restyled (mock-up 18); phase 4, Neuro history (mock-up 17).
 
 **Note:** `.claude/rules/design-boundary.md` keeps Claude Code out of design work; this build follows Taisun's direct request, as 0078–0080 did.

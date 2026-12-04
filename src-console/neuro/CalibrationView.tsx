@@ -93,7 +93,7 @@ export function BaselineCard({ base }: { base: Baseline | null }) {
 }
 
 /** Pre-meditation calibration: check, eyes open, eyes closed, report. Separate from a protocol's own calibration. */
-export function CalibrationView({ onDone, call = invokeBound as Call, now = Date.now, after = false }: { onDone?: () => void; call?: Call; now?: () => number; /** Decision 0059: the optional rest recording after a session. */ after?: boolean }) {
+export function CalibrationView({ onDone, call = invokeBound as Call, now = Date.now, after = false }: { /** true when a calibration was recorded and saved, false when skipped. */ onDone?: (calibrated: boolean) => void; call?: Call; now?: () => number; /** Decision 0059: the optional rest recording after a session. */ after?: boolean }) {
   const telemetry = useMuseTelemetry();
   const [secs, setSecs] = useState(DEFAULT_SECS);
   const run = useRef<CalibrationRun | null>(null);
@@ -140,7 +140,7 @@ export function CalibrationView({ onDone, call = invokeBound as Call, now = Date
         <Card title={saved ? "Calibrate again" : "Before you start"}>
           <p className="pk-note">Sit comfortably with the Muse on and streaming. You&apos;ll keep your eyes open for the first part and closed for the second. Stay still; blinks and movement are left out automatically.</p>
           <Select label="Length of each part" options={DURATIONS} value={String(secs)} onChange={(e) => setSecs(Number(e.target.value))} />
-          <div className="pk-actions"><Button size="small" variant="primary" onClick={startCheck}>Check the headset</Button>{onDone && <Button size="small" variant="plain" onClick={onDone}>{after ? "Skip" : "Skip calibration"}</Button>}</div>
+          <div className="pk-actions"><Button size="small" variant="primary" onClick={startCheck}>Check the headset</Button>{onDone && <Button size="small" variant="plain" onClick={() => onDone(!!saved)}>{after ? "Skip" : "Skip calibration"}</Button>}</div>
         </Card>
       ) : stage === "check" ? (
         <Card title="Checking the headset">
@@ -164,7 +164,7 @@ export function CalibrationView({ onDone, call = invokeBound as Call, now = Date
           {state.results.map((r) => <ConditionReport key={r.condition} r={r} comparison={saved.comparison} eligible={after ? undefined : saved.baselineEligible[r.condition]} />)}
           {after && <p className="pk-note">After-session recordings are kept apart from your baseline.</p>}
           <p className="pk-note">{NOT_A_STATE}</p>
-          {onDone && <div className="pk-actions"><Button size="small" variant="primary" onClick={onDone}>{after ? "Done" : "Continue to a session"}</Button></div>}
+          {onDone && <div className="pk-actions"><Button size="small" variant="primary" onClick={() => onDone(true)}>{after ? "Done" : "Continue to a session"}</Button></div>}
         </section>
       )}
     </div>

@@ -36,7 +36,7 @@ const whole = (v: number | null | undefined) => (typeof v === "number" && Number
 /** Bands the chosen protocol rewards (none for "Just record"). */
 export function trainedBands(training: Training): BandKey[] {
   const p = training.protocols.find((x) => x.id === training.protocolId);
-  return p ? [...new Set(p.rewardBands.map((b) => REWARD_BAND[b.label]).filter((k): k is BandKey => !!k))] : [];
+  return p ? [...new Set((p.rewardBands ?? []).map((b) => REWARD_BAND[b.label]).filter((k): k is BandKey => !!k))] : [];
 }
 
 /** Three planned lengths around the protocol default, inside the allowed range, plus the saved one. */
@@ -328,5 +328,31 @@ export function BrainRingsCard({ session, sessions, liveBands, onOpen }: { sessi
         <li className="nx-journey__more"><span className="mb-face__note">Next sessions line up here.</span></li>
       </ul>
     </section>
+  );
+}
+
+type Stage = "fit" | "baseline-open" | "baseline-closed" | "training" | "after" | null | undefined;
+/** Mock-up 16: where this session is (Calibration · Fit · Baseline · Neurofeedback · After). */
+export function SessionSteps({ stage, calibration, elapsed }: { stage: Stage; calibration: "done" | "skipped"; elapsed: string }) {
+  const order = ["fit", "baseline", "training", "after"] as const;
+  const at = stage === "baseline-open" || stage === "baseline-closed" ? "baseline" : stage ?? "fit";
+  const idx = order.indexOf(at as (typeof order)[number]);
+  const state = (i: number) => (i < idx ? "done" : i === idx ? "now" : "next");
+  const steps: Array<[string, string, string]> = [
+    ["Calibration", calibration === "done" ? "Eyes open + closed · saved" : "Skipped this time", calibration === "done" ? "done" : "skipped"],
+    ["Fit", "Settle the headband", state(0)],
+    ["Baseline", stage === "baseline-closed" ? "Eyes closed" : "Eyes open, then closed", state(1)],
+    ["Neurofeedback", idx === 2 ? elapsed : "The light and the tone", state(2)],
+    ["After", "Summary, note, rest", state(3)],
+  ];
+  return (
+    <ol className="nx-steps" aria-label="Session steps">
+      {steps.map(([title, sub, st], i) => (
+        <li key={title} data-state={st} aria-current={st === "now" ? "step" : undefined}>
+          <b aria-hidden="true">{st === "done" ? "✓" : st === "skipped" ? "–" : i}</b>
+          <span><span className="nx-eyebrow">{st === "now" ? "Now" : st === "skipped" ? "Skipped" : title === "Calibration" ? "Before" : `Step ${i}`}</span><span className="nx-steps__t">{title}</span><small>{sub}</small></span>
+        </li>
+      ))}
+    </ol>
   );
 }
