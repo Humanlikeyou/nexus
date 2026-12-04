@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { mockDayRow, mockSeriesPayload, mockSnapshot } from "../lib/mindBody";
 import { DISCLAIMER, INVALID_PATH_STEPS, MISSING_STEPS, MindBodyField, SANDBOX_STEPS, loadMindBody, seriesFromSnapshot, type MindBodyState } from "./MindBodyScreen";
@@ -24,10 +24,9 @@ describe("Mind-Body", () => {
     expect(await screen.findByRole("heading", { name: "Readiness" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Focus drivers" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Session body context" })).toBeInTheDocument();
-    // Round 4 slim layout stays (those sections live in Fitness); Taisun t411u: the Overview take is back.
-    for (const gone of ["Sleep", "Trends against your usual", "Training load", "Week and month", "Also that day"]) expect(screen.queryByRole("heading", { name: gone })).toBeNull();
+    // Decision 0077 (Taisun: "implement the new design", the 0045 mock-ups): Sleep, Trends and Training load are back; the take stays.
+    for (const back of ["Sleep", "Trends against your usual", "Training load"]) expect(screen.getByRole("heading", { name: back })).toBeInTheDocument();
     expect(document.querySelector(".mb-take")).not.toBeNull();
-    expect(screen.getByRole("region", { name: "Amara's take" })).toBeInTheDocument();
     expect(screen.getByLabelText(/^Readiness: /)).toBeInTheDocument();
     expect(screen.getByText("Collecting data: 0/15 sessions")).toBeInTheDocument();
     expect(screen.getByText("No sessions yet.")).toBeInTheDocument();
@@ -42,9 +41,7 @@ describe("Mind-Body", () => {
     expect(await screen.findByLabelText(/^Readiness: (High|Moderate|Low)$/)).toBeInTheDocument();
     expect(screen.getByText(/^Reading for Nov 3, the latest with data/)).toBeInTheDocument();
     expect(screen.getByLabelText(/^Recovery \d+%$/)).toBeInTheDocument();
-    // Round 4 (Taisun's pick 2a): the slim overview reads HRV in the readiness drivers (the trend rows live in Fitness).
-    const hrv = within(screen.getByRole("list", { name: "What's driving today" })).getByText("HRV");
-    expect(hrv.nextSibling).toHaveTextContent(/^\d+ ms$/);
+    expect(screen.getByRole("heading", { level: 3, name: "HRV" }).nextSibling).toHaveTextContent(/^\d+ ms$/);
   });
   it("names no earlier day when today has values", async () => {
     render(<MindBodyField sessions={[]} load={() => Promise.resolve<MindBodyState>({ status: "ready", series: seriesFromSnapshot(mockSnapshot()), drivers: { sleep: [], hrv: [], recovery: [] } })} />);
