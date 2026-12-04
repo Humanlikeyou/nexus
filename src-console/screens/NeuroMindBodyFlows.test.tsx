@@ -64,13 +64,15 @@ describe("Neuro: search, saved session, last session (GAP 5, 2, 14, 3)", () => {
     expect(onDismissSaved).toHaveBeenCalled();
   });
 
-  it("connected and idle still shows the last-session hero, and its chips open that recording", () => {
+  it("connected and idle shows the last session up front (mock-up 14), and it opens that recording", () => {
     const onOpenRecording = vi.fn();
     neuro({ data: snap({ sessions: [session("s1")], muse: { ...INITIAL_SNAPSHOT.muse, connected: true, device_name: "Muse S", streaming: false } }), onOpenRecording });
-    expect(screen.getByLabelText("Last session")).toBeInTheDocument();
+    const last = document.querySelector("section[data-area=\"last\"]") as HTMLElement;
     expect(screen.queryByRole("region", { name: "Next step" })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: /Open the Oct 27 recording/ }));
+    fireEvent.click(within(last).getByRole("button", { name: "Open recording ›" }));
     expect(onOpenRecording).toHaveBeenCalledWith("s1");
+    // The Muse journey (rings) is kept one click away.
+    expect(screen.getByText("Show your Muse journey")).toBeInTheDocument();
   });
 });
 

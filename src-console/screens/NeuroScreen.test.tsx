@@ -6,7 +6,7 @@ import { INACTIVE_TRAINING, type TrainingState } from "../neuro/training";
 import type { useTraining } from "../neuro/useTraining";
 import type { SystemSnapshot } from "../types";
 import { NeuroField, mmss, rssiText, type NeuroFieldProps } from "./NeuroScreen";
-import { field, optionLabels } from "../../test/helpers/select";
+import { field } from "../../test/helpers/select";
 
 const NOW = new Date("2026-10-28T14:00:00+09:00").getTime();
 const live = vi.hoisted(() => ({ telemetry: null as unknown as MuseTelemetry }));
@@ -54,8 +54,7 @@ describe("Neuro screen", () => {
   it("empty: not connected shows Find Muse, pairing guidance and nearby headsets", () => {
     const h = renderNeuro({ devices: [{ name: "Muse-4F21", address: "aa", rssi: -60 }, { name: "Muse-77C0", address: "bb", rssi: -90 }] });
     expect(screen.getByText("Muse · Disconnected")).toBeInTheDocument();
-    expect(screen.getByText("No Muse connected")).toBeInTheDocument();
-    expect(screen.getByText("Put your headset in pairing mode")).toBeInTheDocument();
+    expect(screen.getByText("No Muse connected. Turn it on, then Find Muse.")).toBeInTheDocument();
     const nearby = screen.getByRole("list", { name: "Nearby headsets" });
     expect(within(nearby).getByText("Strong signal")).toBeInTheDocument();
     expect(within(nearby).getByText("Weak signal")).toBeInTheDocument();
@@ -63,17 +62,16 @@ describe("Neuro screen", () => {
     expect(h.onConnect).toHaveBeenCalledWith(expect.objectContaining({ address: "aa" }));
     fireEvent.click(screen.getByRole("button", { name: "Find Muse" }));
     expect(h.onScan).toHaveBeenCalled();
-    expect(screen.getByText("Your first completed session will appear here.")).toBeInTheDocument();
+    expect(screen.getAllByText("Your first completed session will appear here.")).toHaveLength(2);
   });
 
-  it("Find Muse is one compact row: status chip, short line and the primary button share a row; the device list shows only when scanning or found", () => {
+  it("Find Muse sits in the Start card (mock-up 14); the device list shows only when scanning or found", () => {
     renderNeuro({});
-    const row = document.querySelector(".d18-next__row") as HTMLElement;
-    expect(within(row).getByText("No Muse connected")).toBeInTheDocument();
-    expect(within(row).getByText("Put your headset in pairing mode")).toBeInTheDocument();
-    expect(within(row).getByRole("button", { name: "Find Muse" })).toBeInTheDocument();
+    const start = screen.getByRole("region", { name: "Start a session" });
+    expect(within(start).getByText("No headset connected")).toBeInTheDocument();
+    expect(within(start).getByRole("button", { name: "Find Muse" })).toBeInTheDocument();
+    expect(within(start).getAllByText("Read at start")).toHaveLength(4);
     expect(screen.queryByRole("list", { name: "Nearby headsets" })).toBeNull();
-    expect(screen.queryByText("Results appear here after a scan.")).toBeNull();
   });
 
   it("while scanning, the nearby list opens below the row", () => {
@@ -84,21 +82,28 @@ describe("Neuro screen", () => {
   it("loading operation: the primary button shows progress and other controls are disabled", () => {
     renderNeuro({ operation: "scanning" });
     expect(screen.getByRole("button", { name: /Searching…/ })).toBeDisabled();
-    expect(screen.getByText("Searching for Muse")).toBeInTheDocument();
+    expect(screen.getByText("Searching for Muse…")).toBeInTheDocument();
+    for (const b of within(screen.getByRole("group", { name: "Session type" })).getAllByRole("button")) expect(b).toBeDisabled();
   });
 
-  it("connected but idle: Start session + Disconnect, hero tiles Ready, bands at 0 with —", () => {
-    const h = renderNeuro({ data: snap({ muse: connected, noop: { ...INITIAL_SNAPSHOT.noop, today: { ...(INITIAL_SNAPSHOT.noop.today ?? {}), recovery: 74 } as SystemSnapshot["noop"]["today"] } }) });
+  it("connected but idle: one Start card, Disconnect, real goals, bands show no reading until streaming", () => {
+    const training = trainingWith();
+    const h = renderNeuro({ training, data: snap({ muse: connected, noop: { ...INITIAL_SNAPSHOT.noop, today: { ...(INITIAL_SNAPSHOT.noop.today ?? {}), recovery: 74 } as SystemSnapshot["noop"]["today"] } }) });
     expect(screen.getByText("Muse S · Connected")).toBeInTheDocument();
     expect(screen.getByText("Recovery now 74%")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Start session" }));
+    fireEvent.click(screen.getByRole("button", { name: "Start recording" }));
     expect(h.onStart).toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Disconnect" }));
     expect(h.onDisconnect).toHaveBeenCalled();
-    expect(screen.getAllByText("Ready")).toHaveLength(3);
-    expect(screen.getByRole("progressbar", { name: "Alpha relative power" })).toHaveAttribute("aria-valuenow", "0");
-    for (const seg of within(field("Protocol")).getAllByRole("radio")) expect(seg).toBeEnabled();
-    expect(optionLabels("Protocol")).toEqual(["Recording only", "Alpha up", "SMR"]);
+    const types = within(screen.getByRole("group", { name: "Session type" })).getAllByRole("button");
+    expect(types.map((b) => b.textContent)).toEqual(["Settle", "Go deep", "Sharpen focus", "Open up ideas", "Just record"]);
+    expect(screen.getByRole("button", { name: "Just record" })).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(screen.getByRole("button", { name: "Settle" }));
+    expect(training.setProtocolId).toHaveBeenCalledWith("calm");
+    expect(screen.getByText("Until you stop it")).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "Alpha relative power: no reading" })).toBeInTheDocument();
+    expect(screen.queryByRole("meter", { name: "Alpha relative power" })).toBeNull();
+    expect(screen.getByText("Not streaming")).toBeInTheDocument();
   });
 
   it("error: an unreadable Muse bridge is a screen-level alert with Try Again", () => {
@@ -169,10 +174,32 @@ describe("Neuro screen", () => {
     expect(screen.getAllByText("Beta").length).toBeGreaterThan(0);
   });
 
-  it("recent sessions: up to 5 rows; selecting one opens its summary, old sessions show — for Calm", () => {
+  it("recent sessions (idle card): up to 4 rows with time in target or calm; a row opens its recording", () => {
     const session = (id: string, summary: SystemSnapshot["sessions"][number]["summary"] = {}) => ({ id, device_type: "muse", start: "2026-10-27T21:00:00+09:00", end: "2026-10-27T21:20:00+09:00", duration_secs: 1200, data_points: 9000, summary });
     const sessions = [session("new", { calm_pct: 61.6, time_in_target_pct: 40, avg_focus: 52, avg_relaxation: 58 }), session("old", { avg_relaxation: 44 }), ...["a", "b", "c", "d"].map((id) => session(id))];
-    renderNeuro({ data: snap({ muse: connected, sessions }) });
+    const onOpenRecording = vi.fn(), onOpenHistory = vi.fn();
+    renderNeuro({ data: snap({ muse: connected, sessions }), onOpenRecording, onOpenHistory });
+    const card = screen.getByRole("region", { name: "Recent sessions" });
+    const rows = within(card).getAllByRole("listitem");
+    expect(rows).toHaveLength(4);
+    expect(rows[0]).toHaveTextContent("Training · 20 min");
+    expect(within(rows[0]).getByLabelText("40% in target")).toBeInTheDocument();
+    expect(rows[1]).toHaveTextContent("Recording · 20 min");
+    expect(within(rows[1]).getByLabelText("44% calm")).toBeInTheDocument();
+    expect(within(rows[2]).getByLabelText("No score")).toHaveTextContent("—");
+    fireEvent.click(within(rows[1]).getByRole("button"));
+    expect(onOpenRecording).toHaveBeenCalledWith("old");
+    fireEvent.click(within(card).getByRole("button", { name: "Neuro history ›" }));
+    expect(onOpenHistory).toHaveBeenCalled();
+    // Last session: the big number is time in target when the session trained.
+    expect(within(document.querySelector("section[data-area=\"last\"]") as HTMLElement).getByText("of 20 min in target")).toBeInTheDocument();
+  });
+
+  it("recent sessions during a session: up to 5 rows; selecting one opens its summary, old sessions show — for Calm", () => {
+    const session = (id: string, summary: SystemSnapshot["sessions"][number]["summary"] = {}) => ({ id, device_type: "muse", start: "2026-10-27T21:00:00+09:00", end: "2026-10-27T21:20:00+09:00", duration_secs: 1200, data_points: 9000, summary });
+    const sessions = [session("new", { calm_pct: 61.6, time_in_target_pct: 40, avg_focus: 52, avg_relaxation: 58 }), session("old", { avg_relaxation: 44 }), ...["a", "b", "c", "d"].map((id) => session(id))];
+    live.telemetry = flowing();
+    renderNeuro({ data: snap({ muse: streaming, sessions }) });
     const recent = screen.getByRole("list", { name: "Recent sessions" });
     expect(within(recent).getAllByRole("listitem")).toHaveLength(5);
     const rows = within(recent).getAllByRole("button");

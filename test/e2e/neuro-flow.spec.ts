@@ -46,10 +46,10 @@ async function toFit(page: Page, theme: "light" | "dark") {
   const field = activeField(page, "Mind–Body");
   await field.getByRole("radio", { name: "Neuro", exact: true }).click();
   await expect(field.getByRole("heading", { level: 1 })).toHaveText("Neuro");
-  await expect(field.getByRole("radiogroup", { name: "Goal" })).toBeVisible();
+  await expect(field.getByRole("group", { name: "Session type" })).toBeVisible();
   await shot(page, `neuro-setup-${theme}`);
   await setMock(page, "get_muse_state", { connected: true, device_name: "Muse 2", streaming: true });
-  await field.getByRole("button", { name: "Start session" }).click();
+  await field.getByRole("button", { name: /^Start (session|recording|\d+-minute )/ }).click();
   await expect(field.getByRole("list", { name: "Sensor contact" })).toBeVisible();
   await startHeadset(page);
   await page.clock.runFor(4_000);
@@ -113,7 +113,8 @@ test("no headset: the page asks for one, and offers no training", async ({ page,
   const field = activeField(page, "Mind–Body");
   await field.getByRole("radio", { name: "Neuro", exact: true }).click();
   await expect(field.getByRole("button", { name: "Find Muse" })).toBeVisible();
-  await expect(field.getByRole("radiogroup", { name: "Goal" })).toHaveCount(0);
+  // Mock-up 14 shows the session choices, but with no headset the only action is Find Muse.
+  await expect(field.getByRole("button", { name: /^Start (session|recording|\d+-minute )/ })).toHaveCount(0);
 });
 
 test("the electrode stays hidden while AUX is unproven, even with AUX data flowing", async ({ page, theme }) => {

@@ -15,9 +15,9 @@ These are copies of the canvas files (Design-canvas `.dc.html` artboards; they r
 | 8 | R2Enterprise.dc.html | Enterprise | Built: status headline, 3 tiles, calls + history left, ventures right |
 | 9 | R2General.dc.html | Settings › General | Built: status tiles, Allow Claude in view |
 | 10 | R2Voice.dc.html | Settings › Voice | Built: live card, Her voice + Recent turns side by side |
-| 11 | R3Life.dc.html | Life › Overview | Built (decision 0078): plan + coming up, goal tiles + habit rows, money / last week / training tiles. Take card not added: Life has had none since 6082d6c |
-| 12 | R3MindBody.dc.html | Mind–Body › Overview | Approved 2026-12-04, not built yet |
+| 11 | R3Life.dc.html | Life › Overview | Built (decision 0078): plan + coming up, goal tiles + habit rows, money / last week / training tiles; take card under the header (0078 amendment) |
+| 12 | R3MindBody.dc.html | Mind–Body › Overview | Built (decision 0079): readiness band, card faces, 0045 charts under "Show detailed chart" |
 | 13 | R3Agents.dc.html | Agents | Approved 2026-12-04, not built yet |
-| 14 | R3Neuro.dc.html | Mind–Body › Neuro | Approved 2026-12-04, not built yet |
+| 14 | R3Neuro.dc.html | Mind–Body › Neuro | Built (decision 0080): Start card, last session, band bars, recent sessions; rings, Hemi-Sync, trends one click under |
 
 Rules kept in every mock-up and build: Amara's take and Today's one thing unchanged; Fitness sleep card untouched; shell, sand lens, tokens, 40px headlines; no rings. Decisions 0073–0076.

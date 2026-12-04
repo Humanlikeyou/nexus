@@ -20,6 +20,9 @@ async function openNeuro(page: Page, theme: "light" | "dark", opts: { sample: bo
   const field = activeField(page, "Mind–Body");
   await field.getByRole("radio", { name: "Neuro", exact: true }).click();
   await expect(field.getByRole("heading", { level: 1 })).toHaveText("Neuro");
+  // Mock-up 14 (decision 0080): Hemi-Sync and the trends sit one click under the cards.
+  await field.getByText("Show Hemi-Sync", { exact: true }).click();
+  await field.getByText("Show Neuro trends", { exact: true }).click();
   await expect(field.getByRole("heading", { level: 2, name: "Hemi-Sync" })).toBeVisible();
   return field;
 }

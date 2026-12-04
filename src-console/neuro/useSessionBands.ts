@@ -19,7 +19,9 @@ export function samplesFromIpc(r: SessionSamplesIpc | null): SessionSamples | nu
   if (!r || !(r.stepSecs > 0)) return null;
   const bands = Object.fromEntries(BAND_KEYS.map((k) => [k, finite(r.bands?.[k])])) as Record<BandKey, number[]>;
   if (!BAND_KEYS.some((k) => bands[k].length >= 2)) return null;
-  return { stepSecs: r.stepSecs, bands, focus: finite(r.focus), calm: finite(r.calm) };
+  // Contact per sensor (0–100) is kept: the Neuro Start card shows it until a live fit reading exists.
+  const contact = r.contact && Object.keys(r.contact).length ? r.contact : undefined;
+  return { stepSecs: r.stepSecs, bands, focus: finite(r.focus), calm: finite(r.calm), ...(contact ? { contact } : {}) };
 }
 
 const got = new Map<string, SessionSamples>();

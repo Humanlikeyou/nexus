@@ -1,6 +1,6 @@
 import { CalibrationView } from "../neuro/CalibrationView";
 import { TrainingView } from "../neuro/TrainingView";
-import { BrainCircuit, Bluetooth, Inbox, Play, RefreshCw, Square, Unplug, X } from "lucide-react";
+import { BrainCircuit, Bluetooth, ChevronRight, Inbox, Play, RefreshCw, Square, Unplug, X } from "lucide-react";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { INITIAL_SNAPSHOT } from "../bridge";
 import { dateTime } from "../lib/format";
@@ -10,7 +10,7 @@ import { useMuseTelemetry } from "../neuro/useMuseTelemetry";
 import type { useTraining } from "../neuro/useTraining";
 import { useNow } from "../shell/useNow";
 import type { RecordedSession } from "../types";
-import { Badge, Button, Card, InsetGroup, ListRow, Meter, More, PageHero, Ring, Select, Sparkline, StatTile, type Tone } from "../ui";
+import { Badge, Button, Card, InsetGroup, ListRow, Meter, More, Ring, Select, Sparkline, StatTile, type Tone } from "../ui";
 import { AmaraTake } from "../amaraTake/AmaraTakeCard";
 import { recoveryBand } from "./HealthScreen";
 import { NeuroFlow } from "./NeuroFlow";
@@ -19,6 +19,8 @@ import { LiveSignal } from "../neuro/LiveSignal";
 import { useRecordingsAdapter } from "../neuro/useRecordingsAdapter";
 import { HemisyncSection } from "./HemisyncSection";
 import { NeuroTrends } from "./NeuroTrends";
+import { BandPowersCard, BrainRingsCard, LastSessionCard, RecentSessionsCard, StartCard, trainedBands } from "./NeuroCards";
+import { goalOf } from "../neuro/goals";
 import "./NeuroScreen.css";
 import { MuseJourney } from "../design1118/MuseJourney";
 import { useSessionBands } from "../neuro/useSessionBands";
@@ -119,6 +121,7 @@ function NeuroMain({ data, devices, operation, error, sessionId = null, sessionS
       : { tone: "info", text: `${deviceName} · Connected` };
   const recovery = data.noop.today?.recovery ?? null;
   const band = recoveryBand(recovery);
+  const idle = !running && !streaming && !pendingSave && !training.finished;
 
   // One prominent primary action; Disconnect only when connected and idle.
   const primary = pendingSave
@@ -134,8 +137,18 @@ function NeuroMain({ data, devices, operation, error, sessionId = null, sessionS
 
   const header = (
     <>
-      <PageHero title="Neuro" statement={failed ? "Out of reach" : deviceBadge.text} detail={failed ? <Badge tone="danger">Unavailable</Badge> : band ? <Badge tone={band.tone}>Recovery now {Math.round(recovery as number)}%</Badge> : undefined} />
-      {(secondary || (onOpenCalibration && !running && !streaming)) && <div className="neuro__actions">{secondary}{onOpenCalibration && !running && !streaming && <Button variant="plain" onClick={onOpenCalibration}>Calibrate (optional)</Button>}{onOpenTraining && !running && !streaming && <Button variant="plain" onClick={onOpenTraining}>Training</Button>}</div>}
+      {/* Mock-up 14: eyebrow, 40 px headline, headset status and recovery now on one line. */}
+      <header className="r3-hero">
+        <div className="r3-hero__text">
+          <span className="r3-hero__eyebrow">Mind–Body · Neuro</span>
+          <h1 className="r3-hero__title">Neuro</h1>
+          <p className="r3-hero__line nx-hero__line">
+            <span className="nx-st" data-tone={failed ? "bad" : !connected ? "none" : deviceBadge.tone === "danger" ? "bad" : "good"}><i aria-hidden="true" />{failed ? "Out of reach" : deviceBadge.text}</span>
+            {failed ? <span>Unavailable</span> : band ? <span>Recovery now {Math.round(recovery as number)}%</span> : null}
+          </p>
+        </div>
+      </header>
+      {!idle && (secondary || (onOpenCalibration && !running && !streaming)) && <div className="neuro__actions">{secondary}{onOpenCalibration && !running && !streaming && <Button variant="plain" onClick={onOpenCalibration}>Calibrate (optional)</Button>}{onOpenTraining && !running && !streaming && <Button variant="plain" onClick={onOpenTraining}>Training</Button>}</div>}
     </>
   );
 
@@ -170,8 +183,33 @@ function NeuroMain({ data, devices, operation, error, sessionId = null, sessionS
   const bandsLive = live && telemetry.bandsValid !== false;
   const liveBands = bandsLive ? telemetry.bands : null;
 
+  // Mock-up 14 is the idle page; a running, saving or just-finished session keeps the guided flow.
+  const idleProtocol = training.protocols.find((p) => p.id === training.protocolId) ?? null;
+  const idleGoal = idleProtocol ? goalOf(idleProtocol.id) : null;
+  const plannedMin = idleProtocol ? training.settingsFor?.(idleProtocol.id)?.durationMin ?? idleProtocol.defaultDurationMin : null;
+  const startAction = connected
+    ? <Button variant="primary" className="nx-go__btn" icon={Play} onClick={onStart} loading={operation === "starting"} disabled={busy}>{operation === "starting" ? BUSY_LABEL.starting : idleGoal && plannedMin ? `Start ${plannedMin}-minute ${idleGoal.title}` : "Start recording"}</Button>
+    : <Button variant="primary" className="nx-go__btn" icon={Bluetooth} onClick={onScan} loading={operation === "scanning" || operation === "connecting"} disabled={busy || failed}>{operation === "scanning" || operation === "connecting" ? BUSY_LABEL[operation] : "Find Muse"}</Button>;
+  const startHint = !connected
+    ? (operation === "scanning" ? "Searching for Muse…" : "No Muse connected. Turn it on, then Find Muse.")
+    : idleProtocol ? (idleProtocol.eyesClosed ? "Eyes closed; soft sound guides you." : "Watch the light, or close your eyes.") : "Records your session with no feedback.";
+  const headActions = (secondary || onOpenCalibration || onOpenTraining) ? <div className="neuro__actions">{secondary}{onOpenCalibration && <Button variant="plain" onClick={onOpenCalibration}>Calibrate (optional)</Button>}{onOpenTraining && <Button variant="plain" onClick={onOpenTraining}>Training</Button>}</div> : null;
+  const devicesNode = (devices.length > 0 || operation === "scanning") ? (
+    <InsetGroup title="Nearby headsets" className="neuro__group" aria-live="polite" footer={devices.length ? undefined : "Looking for headsets… Scanning takes about five seconds."}>
+      {devices.map((device) => (
+        <ListRow key={device.address} icon={BrainCircuit} title={device.name} subtitle={rssiText(device.rssi)}
+          accessory={<Button size="small" onClick={() => onConnect(device)} disabled={busy} loading={operation === "connecting"}>{operation === "connecting" ? BUSY_LABEL.connecting : "Connect"}</Button>} />
+      ))}
+    </InsetGroup>
+  ) : scanEmpty ? (
+    <div className="d18-note" role="status" aria-live="polite">
+      <p>No Muse found. Put it in pairing mode (hold the power button until the light pulses), then search again.</p>
+      <Button size="small" variant="secondary" icon={Bluetooth} onClick={onScan} disabled={busy || failed}>Search again</Button>
+    </div>
+  ) : null;
+
   return (
-    <div className="neuro page-inset" data-state={!connected ? "empty" : streaming ? "streaming" : "ready"}>
+    <div className="neuro page-inset" data-modern={idle ? "" : undefined} data-state={!connected ? "empty" : streaming ? "streaming" : "ready"}>
       {header}
       {!running && !streaming && <AmaraTake page="neuro" className="neuro__take" />}
 
@@ -200,101 +238,119 @@ function NeuroMain({ data, devices, operation, error, sessionId = null, sessionS
         </Card>
       )}
 
-      {!connected
-        ? (
-          <>
-          {/* design-1118a: last session is the hero; recovery that day and recovery now stay separate. */}
-          <MuseJourney session={lastSession} sessions={sessions.length ? sessions : data.sessions}
-            recoveryNow={recoveryNow} onOpenHistory={onOpenHistory} onOpenSession={onOpenRecording}
-            status={<span className="d18-chip" role="status">{operation === "scanning" ? "Searching for Muse" : "No Muse connected"}</span>} action={primary}
-            devices={(devices.length > 0 || operation === "scanning") ? (
-              <InsetGroup title="Nearby headsets" className="neuro__group" aria-live="polite" footer={devices.length ? undefined : "Looking for headsets… Scanning takes about five seconds."}>
-                {devices.map((device) => (
-                  <ListRow key={device.address} icon={BrainCircuit} title={device.name} subtitle={rssiText(device.rssi)}
-                    accessory={<Button size="small" onClick={() => onConnect(device)} disabled={busy} loading={operation === "connecting"}>{operation === "connecting" ? BUSY_LABEL.connecting : "Connect"}</Button>} />
-                ))}
-              </InsetGroup>
-            ) : scanEmpty ? (
-              <div className="d18-note" role="status" aria-live="polite">
-                <p>No Muse found. Put it in pairing mode (hold the power button until the light pulses), then search again.</p>
-                <Button size="small" variant="secondary" icon={Bluetooth} onClick={onScan} disabled={busy || failed}>Search again</Button>
-              </div>
-            ) : null} />
-          </>
-        )
-        : (
-          <>
-            {(heroIdle || (live && !running)) && !pendingSave && lastSession && (
-              <MuseJourney hideNext liveBands={liveBands} session={lastSession} sessions={sessions.length ? sessions : data.sessions} recoveryNow={recoveryNow} onOpenHistory={onOpenHistory} onOpenSession={onOpenRecording} action={null} />
-            )}
-            <NeuroFlow training={training} telemetry={telemetry} sessions={data.sessions} running={running} action={primary} savedSessionId={lastSavedId} />
-            <More label="Live readings and signal" open={(running && !training.state.stage) || streaming ? true : undefined}>
-            <Card className="neuro__strip" aria-label="Session">
-              <Select className="neuro__protocol" label="Protocol" hideLabel value={training.protocolId} options={protocolOptions}
-                onChange={(e) => training.setProtocolId(e.target.value)} disabled={running || busy} />
-              <Badge tone={statusBadge.tone}>{statusBadge.text}</Badge>
-              {running && state.phase === "calibrating" && <Meter className="neuro__calibration" label="Calibration" value={state.calibrationPercent} valueText={`${Math.round(state.calibrationPercent)}% calibrated`} />}
-              {streaming && signal.tone === "danger" && <Badge tone="danger">Signal interrupted</Badge>}
-            </Card>
-
-            <div className="neuro__hero">
-              <StatTile className="neuro__session-time" label="Session" value={heroIdle ? "Ready" : elapsed} />
-              {showCalm && (
-                <Card className="neuro__calm" title={<>Calm <Badge tone="neutral">Beta</Badge></>} headingLevel={3} elevation={0}>
-                  <Ring value={whole(state.calmPercent)} label="Calm" size="sm" color="var(--accent)" valueText={whole(state.calmPercent) == null ? undefined : `${whole(state.calmPercent)}% calm`}>
-                    <span className="neuro__ring-value">{whole(state.calmPercent) == null ? DASH : `${whole(state.calmPercent)}%`}</span>
-                  </Ring>
-                </Card>
-              )}
-              <StatTile label="Focus" value={heroIdle ? "Ready" : whole(state.focus)} />
-              <StatTile label="Calm" value={heroIdle ? "Ready" : whole(state.relaxation)} />
-            </div>
-
-            <div className="neuro__row">
-              <Card title="Band powers" className="neuro__bands">
-                <InsetGroup className="neuro__group">
-                  {BAND_KEYS.map((key) => {
-                    const value = bandsLive ? telemetry.bands[key] : 0;
-                    return (
-                      <ListRow key={key} className="neuro__band" title={<><span className="neuro__band-symbol" aria-hidden="true">{BANDS[key].symbol}</span>{BANDS[key].name}</>}
-                        subtitle={<Meter size="sm" label={`${BANDS[key].name} relative power`} value={value} valueText={bandsLive ? `${Math.round(value)}%` : "No reading"} />}
-                        value={<span className="neuro__num">{acquiring ? "Acquiring…" : bandsLive ? `${Math.round(value)}%` : DASH}</span>}
-                        accessory={<Sparkline className="neuro__band-trend" values={history[key]} label={`${BANDS[key].name}, last 60 s`} format={(v) => `${Math.round(v)}%`} />} />
-                    );
-                  })}
+      {idle ? (
+        <div className="mb-grid nx-grid">
+          <StartCard training={training} deviceName={deviceName} connected={connected} last={lastSession} busy={busy}
+            action={startAction} hint={startHint}>
+            {!connected && devicesNode}
+            {headActions}
+          </StartCard>
+          <LastSessionCard session={lastSession} onOpen={onOpenRecording} />
+          <BandPowersCard bands={liveBands} live={live} acquiring={acquiring} sincePacket={sinceLastPacket} trained={trainedBands(training)} goalTitle={idleGoal?.title ?? null} />
+          <RecentSessionsCard sessions={sessions} failed={sessionsFailed} onOpenHistory={onOpenHistory} onOpen={onOpenRecording} />
+          <BrainRingsCard session={lastSession} sessions={sessions.length ? sessions : withBands} liveBands={liveBands} />
+        </div>
+      ) : !connected
+          ? (
+            <>
+            {/* design-1118a: last session is the hero; recovery that day and recovery now stay separate. */}
+            <MuseJourney session={lastSession} sessions={sessions.length ? sessions : data.sessions}
+              recoveryNow={recoveryNow} onOpenHistory={onOpenHistory} onOpenSession={onOpenRecording}
+              status={<span className="d18-chip" role="status">{operation === "scanning" ? "Searching for Muse" : "No Muse connected"}</span>} action={primary}
+              devices={(devices.length > 0 || operation === "scanning") ? (
+                <InsetGroup title="Nearby headsets" className="neuro__group" aria-live="polite" footer={devices.length ? undefined : "Looking for headsets… Scanning takes about five seconds."}>
+                  {devices.map((device) => (
+                    <ListRow key={device.address} icon={BrainCircuit} title={device.name} subtitle={rssiText(device.rssi)}
+                      accessory={<Button size="small" onClick={() => onConnect(device)} disabled={busy} loading={operation === "connecting"}>{operation === "connecting" ? BUSY_LABEL.connecting : "Connect"}</Button>} />
+                  ))}
                 </InsetGroup>
-                <p className="neuro__footnote">Relative power · 1–45 Hz · not a medical measurement.</p>
+              ) : scanEmpty ? (
+                <div className="d18-note" role="status" aria-live="polite">
+                  <p>No Muse found. Put it in pairing mode (hold the power button until the light pulses), then search again.</p>
+                  <Button size="small" variant="secondary" icon={Bluetooth} onClick={onScan} disabled={busy || failed}>Search again</Button>
+                </div>
+              ) : null} />
+            </>
+          )
+          : (
+            <>
+              {(heroIdle || (live && !running)) && !pendingSave && lastSession && (
+                <MuseJourney hideNext liveBands={liveBands} session={lastSession} sessions={sessions.length ? sessions : data.sessions} recoveryNow={recoveryNow} onOpenHistory={onOpenHistory} onOpenSession={onOpenRecording} action={null} />
+              )}
+              <NeuroFlow training={training} telemetry={telemetry} sessions={data.sessions} running={running} action={primary} savedSessionId={lastSavedId} />
+              <More label="Live readings and signal" open={(running && !training.state.stage) || streaming ? true : undefined}>
+              <Card className="neuro__strip" aria-label="Session">
+                <Select className="neuro__protocol" label="Protocol" hideLabel value={training.protocolId} options={protocolOptions}
+                  onChange={(e) => training.setProtocolId(e.target.value)} disabled={running || busy} />
+                <Badge tone={statusBadge.tone}>{statusBadge.text}</Badge>
+                {running && state.phase === "calibrating" && <Meter className="neuro__calibration" label="Calibration" value={state.calibrationPercent} valueText={`${Math.round(state.calibrationPercent)}% calibrated`} />}
+                {streaming && signal.tone === "danger" && <Badge tone="danger">Signal interrupted</Badge>}
               </Card>
 
-              <LiveSignal trace={telemetry.trace ?? telemetry.channels} aux={liveAux} streaming={streaming}>
-                <details className="neuro__disclosure">
-                  <summary>Signal diagnostics</summary>
+              <div className="neuro__hero">
+                <StatTile className="neuro__session-time" label="Session" value={heroIdle ? "Ready" : elapsed} />
+                {showCalm && (
+                  <Card className="neuro__calm" title={<>Calm <Badge tone="neutral">Beta</Badge></>} headingLevel={3} elevation={0}>
+                    <Ring value={whole(state.calmPercent)} label="Calm" size="sm" color="var(--accent)" valueText={whole(state.calmPercent) == null ? undefined : `${whole(state.calmPercent)}% calm`}>
+                      <span className="neuro__ring-value">{whole(state.calmPercent) == null ? DASH : `${whole(state.calmPercent)}%`}</span>
+                    </Ring>
+                  </Card>
+                )}
+                <StatTile label="Focus" value={heroIdle ? "Ready" : whole(state.focus)} />
+                <StatTile label="Calm" value={heroIdle ? "Ready" : whole(state.relaxation)} />
+              </div>
+
+              <div className="neuro__row">
+                <Card title="Band powers" className="neuro__bands">
                   <InsetGroup className="neuro__group">
-                    <ListRow title="Last packet" value={<span className="neuro__num">{sinceLastPacket == null ? "None" : `${sinceLastPacket}s ago`}</span>} />
-                    {Object.entries(telemetry.channels).map(([channel, values]) => (
-                      <ListRow key={channel} title={channel} value={<span className="neuro__num">{values.length.toLocaleString()} buffered</span>} />
-                    ))}
+                    {BAND_KEYS.map((key) => {
+                      const value = bandsLive ? telemetry.bands[key] : 0;
+                      return (
+                        <ListRow key={key} className="neuro__band" title={<><span className="neuro__band-symbol" aria-hidden="true">{BANDS[key].symbol}</span>{BANDS[key].name}</>}
+                          subtitle={<Meter size="sm" label={`${BANDS[key].name} relative power`} value={value} valueText={bandsLive ? `${Math.round(value)}%` : "No reading"} />}
+                          value={<span className="neuro__num">{acquiring ? "Acquiring…" : bandsLive ? `${Math.round(value)}%` : DASH}</span>}
+                          accessory={<Sparkline className="neuro__band-trend" values={history[key]} label={`${BANDS[key].name}, last 60 s`} format={(v) => `${Math.round(v)}%`} />} />
+                      );
+                    })}
                   </InsetGroup>
-                </details>
-              </LiveSignal>
-            </div>
-            </More>
-          </>
-        )}
+                  <p className="neuro__footnote">Relative power · 1–45 Hz · not a medical measurement.</p>
+                </Card>
 
-      <HemisyncSection connected={connected} recording={running && !pendingSave} sessionId={sessionId} operation={operation} protocolId={training.protocolId} setProtocolId={training.setProtocolId} onStartMuse={onStart} onStopMuse={onStop} onFindMuse={onScan} onOpenRecording={onOpenRecording} />
-      <NeuroTrends recordings={recordings} />
+                <LiveSignal trace={telemetry.trace ?? telemetry.channels} aux={liveAux} streaming={streaming}>
+                  <details className="neuro__disclosure">
+                    <summary>Signal diagnostics</summary>
+                    <InsetGroup className="neuro__group">
+                      <ListRow title="Last packet" value={<span className="neuro__num">{sinceLastPacket == null ? "None" : `${sinceLastPacket}s ago`}</span>} />
+                      {Object.entries(telemetry.channels).map(([channel, values]) => (
+                        <ListRow key={channel} title={channel} value={<span className="neuro__num">{values.length.toLocaleString()} buffered</span>} />
+                      ))}
+                    </InsetGroup>
+                  </details>
+                </LiveSignal>
+              </div>
+              </More>
+            </>
+          )}
 
-      <div className="neuro__row neuro__row--sessions">
-        <InsetGroup title="Recent sessions" className="neuro__sessions"
-          footer={sessionsFailed ? "Saved sessions couldn't be read." : sessions.length ? undefined : "Your first completed session will appear here."}>
-          {sessions.slice(0, 5).map((s) => (
-            <ListRow key={s.id} icon={Inbox} title={dateTime(s.start)} onSelect={() => setSelectedId(s.id === selectedId ? null : s.id)} selected={s.id === selectedId}
-              subtitle={<span className="neuro__num">{Math.max(1, Math.round(s.duration_secs / 60))} min · {s.data_points.toLocaleString()} samples · calm {whole(s.summary.avg_relaxation) ?? DASH}</span>} />
-          ))}
-        </InsetGroup>
-        {selected && <SessionPanel session={selected} onClose={() => setSelectedId(null)} onOpen={onOpenRecording} />}
-      </div>
+      {/* Decision 0080: the mock-up's cards are the page; what it leaves out stays one click away. */}
+      {idle && lastSession && <LazyMore label="Show your Muse journey"><MuseJourney hideNext session={lastSession} sessions={sessions.length ? sessions : data.sessions} recoveryNow={recoveryNow} onOpenHistory={onOpenHistory} onOpenSession={onOpenRecording} action={null} /></LazyMore>}
+      <More label="Show Hemi-Sync" open={running ? true : undefined}>
+        <HemisyncSection connected={connected} recording={running && !pendingSave} sessionId={sessionId} operation={operation} protocolId={training.protocolId} setProtocolId={training.setProtocolId} onStartMuse={onStart} onStopMuse={onStop} onFindMuse={onScan} onOpenRecording={onOpenRecording} />
+      </More>
+      <More label="Show Neuro trends"><NeuroTrends recordings={recordings} /></More>
+
+      {!idle && (
+        <div className="neuro__row neuro__row--sessions">
+          <InsetGroup title="Recent sessions" className="neuro__sessions"
+            footer={sessionsFailed ? "Saved sessions couldn't be read." : sessions.length ? undefined : "Your first completed session will appear here."}>
+            {sessions.slice(0, 5).map((s) => (
+              <ListRow key={s.id} icon={Inbox} title={dateTime(s.start)} onSelect={() => setSelectedId(s.id === selectedId ? null : s.id)} selected={s.id === selectedId}
+                subtitle={<span className="neuro__num">{Math.max(1, Math.round(s.duration_secs / 60))} min · {s.data_points.toLocaleString()} samples · calm {whole(s.summary.avg_relaxation) ?? DASH}</span>} />
+            ))}
+          </InsetGroup>
+          {selected && <SessionPanel session={selected} onClose={() => setSelectedId(null)} onOpen={onOpenRecording} />}
+        </div>
+      )}
     </div>
   );
 }
@@ -318,13 +374,25 @@ function SessionPanel({ session, onClose, onOpen }: { session: RecordedSession; 
 }
 
 
+/** A Quiet "More" fold that mounts its content on first open: the Muse journey's own rings and canvases
+ *  don't run hidden behind the page's rings card. */
+function LazyMore({ label, children }: { label: string; children: React.ReactNode }) {
+  const [seen, setSeen] = useState(false);
+  return (
+    <details className="quiet-more" onToggle={(e) => { if ((e.currentTarget as HTMLDetailsElement).open) setSeen(true); }}>
+      <summary><ChevronRight className="quiet-more__chevron" aria-hidden="true" />{label}</summary>
+      <div className="quiet-more__body">{seen && children}</div>
+    </details>
+  );
+}
+
 /** Focuses the page's one primary action (Find Muse / Start session) when `signal` is raised; waits for the page to render. */
 function useFocusPrimary(signal: number) {
   useEffect(() => {
     if (!signal) return;
     let frame = 0, tries = 0;
     const go = () => {
-      const target = [...document.querySelectorAll<HTMLButtonElement>(".neuro button")].find((b) => /^(Find Muse|Start session)$/.test(b.textContent?.trim() ?? "") && !b.disabled);
+      const target = [...document.querySelectorAll<HTMLButtonElement>(".neuro button")].find((b) => /^(Find Muse|Start session|Start \d+-minute .+|Start recording)$/.test(b.textContent?.trim() ?? "") && !b.disabled);
       if (target) target.focus();
       else if (tries++ < 90) frame = requestAnimationFrame(go);
     };

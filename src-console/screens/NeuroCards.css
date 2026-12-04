@@ -1,0 +1,105 @@
+/* Mind–Body › Neuro, mock-up 14 (Round 3). Tokens only; sizes on the φ scale, spacing on Fibonacci. */
+
+.neuro:has(> .r3-hero) { gap: var(--space-5); }
+.nx-hero__line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+
+/* Status chip (header, sensors). */
+.nx-st { display: inline-flex; align-items: center; gap: 5px; padding: 3px var(--space-2); border-radius: var(--radius-pill); font: 600 var(--text-badge)/1.3 var(--font-text); background: color-mix(in srgb, var(--label) 8%, transparent); color: var(--label-secondary); }
+.nx-st i { width: 8px; height: 8px; border-radius: 50%; background: var(--label-tertiary); }
+.nx-st[data-tone="good"] { background: color-mix(in srgb, var(--tone-success) 16%, transparent); color: var(--tone-success-text); }
+.nx-st[data-tone="good"] i { background: var(--tone-success); box-shadow: 0 0 0 3px color-mix(in srgb, var(--tone-success) 25%, transparent); }
+.nx-st[data-tone="mid"] { background: color-mix(in srgb, var(--copper) 16%, transparent); color: var(--copper-text); }
+.nx-st[data-tone="mid"] i { background: var(--copper); }
+.nx-st[data-tone="bad"] { background: color-mix(in srgb, var(--tone-danger) 16%, transparent); color: var(--tone-danger-text); }
+.nx-st[data-tone="bad"] i { background: var(--tone-danger); }
+
+/* Grid: Start 8 | Last 4, Bands 7 | Recent 5. */
+.nx-grid .nx-card { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
+.nx-card[data-area="start"] { grid-column: span 8; gap: var(--space-5); }
+.nx-card[data-area="last"] { grid-column: span 4; }
+.nx-card[data-area="bands"] { grid-column: span 7; }
+.nx-card[data-area="recent"] { grid-column: span 5; }
+.nx-card[data-area="rings"] { grid-column: span 12; }
+@media (max-width: 1199px) { .nx-grid .nx-card[data-area] { grid-column: span 12; } }
+
+:root:root:root:root:root:root:root:root .nx-start { background: linear-gradient(160deg, color-mix(in srgb, var(--accent) 14%, transparent), transparent 60%), var(--card-sheen), var(--card-bg); box-shadow: var(--card-shadow), inset 0 0 0 1px color-mix(in srgb, var(--accent) 25%, transparent); }
+:root:root:root:root:root:root:root:root .nx-start .nx-start__title { font: 600 var(--text-title1)/1.3 var(--font-text); }
+.nx-eyebrow { font: 600 var(--text-badge)/1.3 var(--font-text); letter-spacing: .06em; text-transform: uppercase; color: var(--label-secondary); }
+
+.nx-sensors { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-2); }
+.nx-sensor { display: flex; flex-direction: column; align-items: center; gap: 5px; padding: var(--space-3) var(--space-2); border-radius: var(--radius-md); background: color-mix(in srgb, var(--label) 4%, transparent); border: 1px solid color-mix(in srgb, var(--label) 6%, transparent); }
+.nx-sensors__src { margin-top: calc(var(--space-3) * -1); }
+
+.nx-pick { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: var(--space-5); }
+.nx-pick__col { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
+.nx-pick__none { padding: var(--space-3) 0; }
+.nx-seg { display: flex; flex-wrap: wrap; gap: 3px; padding: 3px; border-radius: var(--radius-md); background: color-mix(in srgb, var(--label) 6%, transparent); border: 1px solid color-mix(in srgb, var(--label) 6%, transparent); }
+.nx-seg button { flex: 1 1 auto; min-height: 44px; padding: 0 var(--space-2); border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--label-secondary); font: 500 var(--text-body)/1.3 var(--font-text); cursor: pointer; white-space: nowrap; }
+.nx-seg button[data-on] { background: color-mix(in srgb, var(--label) 12%, transparent); color: var(--label); font-weight: 600; box-shadow: inset 0 1px 0 color-mix(in srgb, var(--label) 10%, transparent); }
+.nx-seg button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.nx-seg button:disabled { cursor: default; opacity: .6; }
+@media (max-width: 899px) { .nx-pick, .nx-sensors { grid-template-columns: 1fr 1fr; } }
+
+.nx-start .neuro__actions { margin: calc(var(--space-3) * -1) 0 0; }
+.nx-go { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-5); }
+:root:root .nx-go .nx-go__btn { min-height: 55px; padding: 0 var(--space-8); border-radius: var(--radius-lg); font: 700 var(--text-title2)/1.3 var(--font-text); }
+
+/* Last session. */
+.nx-big { margin: 0; display: flex; align-items: baseline; gap: 3px; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+.nx-big__n { font: 600 var(--page-statement)/1 var(--font-text); color: var(--label); }
+.nx-big__u { font: 600 var(--text-large-title)/1 var(--font-text); color: var(--label-secondary); }
+.nx-strip { display: grid; gap: 3px; align-items: end; height: 55px; }
+.nx-strip > span { display: block; border-radius: 2px; background: color-mix(in srgb, var(--accent) 45%, transparent); }
+.nx-strip > span[data-hi] { background: var(--accent); }
+.nx-strip__axis { display: flex; justify-content: space-between; gap: var(--space-2); color: var(--label-secondary); font: var(--type-subheadline); }
+
+.nx-link { align-self: flex-start; padding: var(--space-2) 0; border: 0; background: none; color: var(--accent); font: 600 var(--text-body)/1.3 var(--font-text); cursor: pointer; }
+.mb-section__head .nx-link { align-self: auto; }
+
+/* Band powers. */
+.nx-live { display: inline-flex; align-items: center; gap: 5px; }
+.nx-live i { width: 8px; height: 8px; border-radius: 50%; background: var(--label-tertiary); }
+.nx-live[data-live] i { background: var(--tone-success); box-shadow: 0 0 0 3px color-mix(in srgb, var(--tone-success) 25%, transparent); }
+.nx-bands { display: flex; flex-direction: column; gap: var(--space-3); }
+.nx-band { display: grid; grid-template-columns: 89px minmax(0, 1fr) 55px; gap: var(--space-3); align-items: center; }
+.nx-band__name { font-weight: 500; }
+.nx-band__v { text-align: right; color: var(--label-secondary); font-variant-numeric: tabular-nums; }
+.nx-track { position: relative; height: 21px; border-radius: var(--radius-sm); background: color-mix(in srgb, var(--label) 6%, transparent); overflow: hidden; }
+.nx-track > span { position: absolute; inset: 0 auto 0 0; border-radius: var(--radius-sm); }
+.nx-band[data-band="delta"] .nx-track > span { background: var(--data-sleep-deep); }
+.nx-band[data-band="theta"] .nx-track > span { background: var(--data-sleep-light); }
+.nx-band[data-band="alpha"] .nx-track > span { background: var(--accent); }
+.nx-band[data-band="beta"] .nx-track > span { background: var(--copper); }
+.nx-band[data-band="gamma"] .nx-track > span { background: var(--data-recovery-mid); }
+.nx-band[data-trained] .nx-band__name, .nx-band[data-trained] .nx-band__v { color: var(--accent); font-weight: 600; }
+.nx-band[data-trained] .nx-track { outline: 1px solid color-mix(in srgb, var(--accent) 40%, transparent); }
+
+/* Recent sessions. */
+.nx-recent { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 5px; }
+.nx-recent__row { display: grid; grid-template-columns: minmax(0, 1fr) 89px 44px; gap: var(--space-3); align-items: center; width: 100%; padding: var(--space-2) var(--space-3); border: 0; border-radius: var(--radius-md); background: color-mix(in srgb, var(--label) 3%, transparent); color: inherit; font: inherit; text-align: left; }
+button.nx-recent__row { cursor: pointer; }
+button.nx-recent__row:hover { background: color-mix(in srgb, var(--label) 6%, transparent); }
+.nx-recent__t { display: flex; flex-direction: column; min-width: 0; }
+.nx-recent__name { font-weight: 500; }
+.nx-recent__bar { height: 8px; border-radius: 8px; background: color-mix(in srgb, var(--label) 8%, transparent); overflow: hidden; }
+.nx-recent__bar > span { display: block; height: 100%; border-radius: 8px; background: var(--copper); }
+.nx-recent__bar > span[data-kind="target"] { background: var(--accent); }
+.nx-recent__v { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+/* Tabs beside the headline on a wide window, as on Overview. */
+:root main.command-surface > .active-field:has(> .neuro > .r3-hero) > .subview-bar[data-host="mindbody"] .ui-segmented { gap: 3px; padding: 3px; border: 1px solid color-mix(in srgb, var(--label) 6%, transparent); border-radius: 13px; background: color-mix(in srgb, var(--label) 6%, transparent); }
+:root main.command-surface > .active-field:has(> .neuro > .r3-hero) > .subview-bar[data-host="mindbody"] .ui-segmented__segment { min-height: 34px; padding: 0 var(--space-3); border-radius: 10px; font-size: var(--text-headline); }
+:root main.command-surface > .active-field:has(> .neuro > .r3-hero) > .subview-bar[data-host="mindbody"] .ui-segmented__segment[data-checked] { background: color-mix(in srgb, var(--label) 12%, transparent); color: var(--label); font-weight: 600; }
+:root main.command-surface > .active-field:has(> .neuro > .r3-hero) > .subview-bar[data-host="mindbody"] .ui-segmented__indicator { display: none; }
+@media (min-width: 1600px) {
+  :root main.command-surface > .active-field:has(> .neuro > .r3-hero) > .subview-bar[data-host="mindbody"] { justify-content: flex-end; position: relative; z-index: 1; margin-bottom: -55px; transform: translateY(56px); }
+  .neuro > .r3-hero { min-height: 89px; }
+  .neuro > .r3-hero .r3-hero__text { max-width: calc(100% - 560px); }
+}
+
+/* Entrance, as on Overview. */
+@media (prefers-reduced-motion: no-preference) {
+  .neuro[data-modern] > * { animation: mb-rise 560ms var(--ease-standard) both; }
+  .neuro[data-modern] > :nth-child(2) { animation-duration: 600ms; animation-delay: 50ms; }
+  .neuro[data-modern] > :nth-child(3) { animation-duration: 640ms; animation-delay: 90ms; }
+}
