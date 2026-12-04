@@ -18,17 +18,19 @@ describe("Neuro history (design-1110e recordings)", () => {
     const sessions = [session("a"), session("b", { start: "2026-11-07T11:57:00+09:00", duration_secs: 682 })];
     render(<SessionsField data={snap({ sessions })} adapter={liveRecordings(sessions, NOW)} />);
     expect(screen.getByRole("heading", { level: 1, name: "Neuro history" })).toBeInTheDocument();
-    expect(screen.getByText("2 recordings, 23 min")).toBeInTheDocument();
-    const table = screen.getByRole("table", { name: "Recordings" });
-    expect(within(table).getAllByText(badge("4 channels"))).toHaveLength(2);
+    expect(screen.getByText(/2 recordings, 23 min/)).toBeInTheDocument();
+    // Round 4 mock-up 17: the rail beside the open recording; the newest is open by default.
+    const rail = screen.getByRole("list", { name: "Recordings" });
+    expect(within(rail).getAllByText(/4 channels/)).toHaveLength(2);
     expect(screen.queryByText("Sample data")).toBeNull();
-    fireEvent.click(within(table).getAllByRole("button")[0]);
-    expect(screen.getByRole("heading", { level: 1, name: "Recording" })).toBeInTheDocument();
+    expect(within(rail).getAllByRole("button")[0]).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(within(rail).getAllByRole("button")[1]);
+    expect(within(rail).getAllByRole("button")[1]).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("heading", { level: 2, name: /^Recording · / })).toBeInTheDocument();
     expect(screen.getByText(/saved on this Mac, but Nexus can't read it back yet/)).toBeInTheDocument();
     expect(screen.getByText(/Heart \(PPG\) and motion aren.t recorded yet/)).toBeInTheDocument();
     expect(screen.queryByText(/aren.t recorded yet$/)).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "‹ Neuro history" }));
-    expect(screen.getByRole("table", { name: "Recordings" })).toBeInTheDocument();
+    expect(screen.getByRole("list", { name: "Recordings" })).toBeInTheDocument();
   });
 
   it("marks recordings older than 90 days as needing his OK, and never deletes them on its own", () => {

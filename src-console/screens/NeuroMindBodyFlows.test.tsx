@@ -87,7 +87,8 @@ describe("Neuro history: open by id, context, ask, filter, retention (GAP 3, 9, 
   it("initialOpenId opens that recording; the detail shows Hemi-Sync track and rating, body context and the session note", async () => {
     kv.store.set("neurofeedback-note:b", "Counted breaths");
     render(<SessionsField data={snap({ sessions })} adapter={liveRecordings(sessions, NOW)} initialOpenId="b" hemisync={hemisync()} />);
-    expect(screen.getByRole("heading", { level: 1, name: "Recording" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 2, name: /^Recording · / })).toBeInTheDocument();
+    expect(within(screen.getByRole("list", { name: "Recordings" })).getAllByRole("button").find((b) => b.getAttribute("aria-pressed") === "true")).toHaveTextContent("Nov 7");
     expect(screen.getByTestId("rec-hemisync")).toHaveTextContent("Advanced Focus 12");
     expect(screen.getByTestId("rec-hemisync")).toHaveTextContent("rated 4 of 5");
     expect(screen.getByLabelText("Body context at the start of this session")).toHaveTextContent("72%");
@@ -106,17 +107,14 @@ describe("Neuro history: open by id, context, ask, filter, retention (GAP 3, 9, 
     expect(seen[0].chips.map((c) => c.label)).toEqual(expect.arrayContaining(["Focus", "Hemi-Sync", "Rating"]));
   });
 
-  it("Back keeps the channel filter and reports the close", () => {
-    const onClose = vi.fn();
-    render(<SessionsField data={snap({ sessions })} adapter={liveRecordings(sessions, NOW)} onClose={onClose} />);
+  it("the channel filter stays while switching recordings beside the rail", () => {
+    render(<SessionsField data={snap({ sessions })} adapter={liveRecordings(sessions, NOW)} />);
     fireEvent.click(screen.getByRole("radio", { name: "5 channels" }));
-    const table = screen.getByRole("table", { name: "Recordings" });
-    expect(within(table).queryAllByRole("button")).toHaveLength(0);
+    expect(within(screen.getByRole("list", { name: "Recordings" })).queryAllByRole("button")).toHaveLength(0);
     fireEvent.click(screen.getByRole("radio", { name: "4 channels" }));
-    fireEvent.click(within(screen.getByRole("table", { name: "Recordings" })).getAllByRole("button")[0]);
-    fireEvent.click(screen.getByRole("button", { name: "‹ Neuro history" }));
-    expect(onClose).toHaveBeenCalled();
+    fireEvent.click(within(screen.getByRole("list", { name: "Recordings" })).getAllByRole("button")[1]);
     expect(screen.getByRole("radio", { name: "4 channels" })).toBeChecked();
+    expect(screen.getByRole("heading", { level: 2, name: /^Recording · / })).toBeInTheDocument();
   });
 
   it("Keep them is remembered: saved to kv, and the banner stays gone on the next visit", async () => {
@@ -126,7 +124,7 @@ describe("Neuro history: open by id, context, ask, filter, retention (GAP 3, 9, 
     expect(kv.saved).toEqual([["recordings-retention-kept", JSON.stringify(["old"])]]);
     first.unmount();
     render(<SessionsField data={snap({ sessions: old })} adapter={liveRecordings(old, NOW)} />);
-    await screen.findByRole("table", { name: "Recordings" });
+    await screen.findByRole("list", { name: "Recordings" });
     await vi.waitFor(() => expect(screen.queryByText(/is older than 90 days/)).toBeNull());
   });
 

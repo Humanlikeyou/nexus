@@ -10,7 +10,9 @@ import { useRecordingsAdapter } from "../neuro/useRecordingsAdapter";
 import { hemisyncAdapter } from "../neuro/hemisync/live";
 import type { HemisyncAdapter } from "../neuro/hemisync/adapters";
 import { sessionNoteKey } from "../neuro/goals";
-import { RecordingDetail, RecordingsList, RetentionCard, type Filter, type RecordingContext } from "./RecordingsPanels";
+import { RecordingDetail, RecordingsRail, RetentionCard, type Filter, type RecordingContext } from "./RecordingsPanels";
+import "./MindBodyScreen.css";
+import "./NeuroCards.css";
 import "./SessionsScreen.css";
 
 /** Sessions → Mind–Body › Neuro history. design-1110e: Muse recordings, every channel, 90-day confirm-only retention. */
@@ -43,8 +45,9 @@ export function SessionsField({ data, onRetry, onStartSession, adapter: given, i
   // A session id opens its recording: live recordings are listed by replay file name, so match through the saved session's file.
   const wanted = data.sessions.find((s) => s.id === openId);
   const open = items.find((r) => r.id === openId || (wanted && sameFile(r.replayFile, wanted.file_path))) ?? null;
-  const owner = open ? data.sessions.find((s) => s.id === open.id || sameFile(open.replayFile, s.file_path)) : null;
-  const context = useRecordingContext(open ? (owner?.id ?? open.id) : null, data, hemisync);
+  const shownItem = open ?? items[0] ?? null;
+  const shownOwner = shownItem ? data.sessions.find((s) => s.id === shownItem.id || sameFile(shownItem.replayFile, s.file_path)) : null;
+  const shownContext = useRecordingContext(shownItem ? (shownOwner?.id ?? shownItem.id) : null, data, hemisync);
 
   if (failed && items.length === 0) {
     return (
@@ -65,14 +68,24 @@ export function SessionsField({ data, onRetry, onStartSession, adapter: given, i
       </div>
     );
   }
-  if (open) return <RecordingDetail item={open} adapter={adapter} context={context} onBack={() => { setOpenId(null); onClose?.(); }} />;
-
+  // Round 4 mock-up 17 (decision 0081): the list and the open recording side by side; the newest is open by default.
+  const shown = open ?? items[0] ?? null;
   const totalMin = Math.round(items.reduce((sum, r) => sum + r.durationSecs / 60, 0));
   return (
-    <div className="sessions page-inset rec-page">
-      <PageHero title="Neuro history" statement={`${items.length} recording${items.length === 1 ? "" : "s"}, ${totalMin} min`} detail={<span className="rec-hero-line">Muse · newest first {wiredTag(list)}</span>} />
-      <RecordingsList list={list} onOpen={setOpenId} filter={filter} onFilter={setFilter} />
+    <div className="sessions page-inset rec-page nx-hist">
+      <header className="r3-hero">
+        <div className="r3-hero__text">
+          <span className="r3-hero__eyebrow">Mind–Body · Neuro history</span>
+          <h1 className="r3-hero__title">Neuro history</h1>
+          <p className="r3-hero__line rec-hero-line">{`${items.length} recording${items.length === 1 ? "" : "s"}, ${totalMin} min`} · Muse · newest first {wiredTag(list)}</p>
+        </div>
+        {onStartSession && <div className="nx-hero__actions"><Button variant="primary" onClick={onStartSession}>Start session</Button></div>}
+      </header>
       <RetentionCard adapter={adapter} />
+      <div className="mb-grid nx-grid nx-hist__grid">
+        <div data-area="list"><RecordingsRail list={list} selectedId={shown?.id ?? null} onOpen={setOpenId} filter={filter} onFilter={setFilter} /></div>
+        <div data-area="detail">{shown && <RecordingDetail key={shown.id} embedded item={shown} adapter={adapter} context={shownContext} onBack={() => { setOpenId(null); onClose?.(); }} />}</div>
+      </div>
     </div>
   );
 }

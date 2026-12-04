@@ -63,6 +63,31 @@ export function RecordingsList({ list, onOpen, filter: given, onFilter }: { list
   );
 }
 
+/** Round 4 mock-up 17: the recordings as a rail beside the open recording (the table stays for its own page). */
+export function RecordingsRail({ list, selectedId, onOpen, filter, onFilter }: { list: Wired<RecordingListItem[]>; selectedId: string | null; onOpen: (id: string) => void; filter: Filter; onFilter: (filter: Filter) => void }) {
+  if (list.state === "unwired") return <Card title="Recordings" accessory={wiredTag(list)}><p className="rec-note">Recordings appear here once sessions are saved.</p></Card>;
+  const rows = list.value.filter((r) => filter === "all" || String(r.channels.length) === filter);
+  return (
+    <Card title="Recordings" headingLevel={2} className="rec-card nx-rail" accessory={<span className="mb-face__aside">newest first</span>}>
+      <SegmentedControl label="Channels" size="small" value={filter} options={[{ value: "all", label: "All" }, { value: "4", label: "4 channels" }, { value: "5", label: "5 channels" }]} onChange={(v) => onFilter(v as Filter)} />
+      <ul className="nx-rail__list" aria-label="Recordings">
+        {rows.map((r) => {
+          const [kind, text] = rawStatus(r);
+          return (
+            <li key={r.id}>
+              <button type="button" className="nx-rail__row" aria-pressed={r.id === selectedId} data-old={r.retention === "expiring" ? "" : undefined} onClick={() => onOpen(r.id)}>
+                <span className="nx-rail__t"><b>{dateFmt.format(new Date(r.startedAt))}</b><small>{r.protocol ?? "Muse session"} · {r.raw === "recording" ? "Recording now" : length(r.durationSecs)} · {r.channels.length} channels</small></span>
+                <span className="nx-rail__v"><span>focus {whole(r.avgFocus)} · calm {whole(r.avgCalm)}</span><StatusText kind={kind}>{text}</StatusText></span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+      <p className="rec-note">5 channels means the back-of-head (occipital) electrode was detected automatically.</p>
+    </Card>
+  );
+}
+
 export const RETENTION_KEPT_KEY = "recordings-retention-kept";
 const parseKept = (raw: string | null): string[] => {
   try { const v = raw ? JSON.parse(raw) as unknown : []; return Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []; } catch { return []; }
@@ -204,7 +229,7 @@ function ContextCard({ item, context }: { item: RecordingListItem; context: Reco
 }
 
 /** E2–E6, E8, E11: one recording, every channel stacked, scrub and zoom with a shared playhead. */
-export function RecordingDetail({ item, adapter, onBack, context = NO_CONTEXT }: { item: RecordingListItem; adapter: RecordingsAdapter; onBack: () => void; context?: RecordingContext }) {
+export function RecordingDetail({ item, adapter, onBack, context = NO_CONTEXT, embedded = false }: { item: RecordingListItem; adapter: RecordingsAdapter; onBack: () => void; context?: RecordingContext; /** Round 4: beside the rail, with an h2 and no breadcrumb. */ embedded?: boolean }) {
   const total = Math.max(1, item.durationSecs);
   const [span, setSpan] = useState<WindowSecs>(5);
   const [pos, setPos] = useState(() => Math.min(Math.max(0, total * 0.37), Math.max(0, total - 5)));
@@ -230,10 +255,17 @@ export function RecordingDetail({ item, adapter, onBack, context = NO_CONTEXT }:
   const goodCount = contact.state === "unwired" ? null : Object.values(contact.value).filter((c) => c === "good").length;
   const tag = win.state === "unwired" ? null : wiredTag(win);
   return (
-    <div className="sessions page-inset rec-page">
+    <div className={embedded ? "rec-detail" : "sessions page-inset rec-page"}>
+      {embedded ? (
+        <div className="rec-detail__head">
+          <h2 className="nx-sec__title">Recording · {dateFmt.format(new Date(item.startedAt))}</h2>
+          <p className="rec-hero-line">{length(item.durationSecs)} · {item.protocol ?? "Muse session"} · {longFmt.format(new Date(item.startedAt))} · Muse · 256 Hz <ChannelBadge item={item} />{five ? <span className="rec-note">AUX detected</span> : null}{wiredTag(adapter.list())}</p>
+        </div>
+      ) : <>
       <div className="rec-crumb"><Button variant="plain" size="small" onClick={onBack}>‹ Neuro history</Button><span>› {dateFmt.format(new Date(item.startedAt))}</span></div>
       <PageHero title="Recording" statement={`${length(item.durationSecs)} · ${item.protocol ?? "Muse session"}`}
         detail={<span className="rec-hero-line">{longFmt.format(new Date(item.startedAt))} · Muse · 256 Hz <ChannelBadge item={item} />{five ? <span className="rec-note">AUX detected</span> : null}{wiredTag(adapter.list())}</span>} />
+      </>}
       <ul className="rec-strip" aria-label="Session summary">
         <li className="rec-tile"><span className="rec-tile__k">Avg focus</span><span className="rec-tile__v">{whole(item.avgFocus)}</span><span className="rec-tile__s">of 100</span></li>
         <li className="rec-tile"><span className="rec-tile__k">Avg calm</span><span className="rec-tile__v">{whole(item.avgCalm)}</span><span className="rec-tile__s">{item.calmPct == null ? "" : `calm ${Math.round(item.calmPct)}% of the time`}</span></li>

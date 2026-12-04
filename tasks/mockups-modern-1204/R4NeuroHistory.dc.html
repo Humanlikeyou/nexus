@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Neuro history, Round 4</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:#0a261f}
+a{color:#4fd6a9}a:hover{color:#86e8c4}
+.pg{min-height:2300px;display:flex;flex-direction:column;gap:21px;padding:34px 55px 89px;box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;color:#f5f5f7;background:radial-gradient(1200px 700px at 85% -5%,#16503f 0%,rgba(11,42,34,0) 60%),linear-gradient(180deg,#0c2d24 0%,#082019 100%)}
+.wrap{width:100%;max-width:1330px;margin:0 auto;display:flex;flex-direction:column;gap:21px}
+.card{display:flex;flex-direction:column;gap:13px;padding:21px;border-radius:21px;background:linear-gradient(180deg,rgba(255,255,255,.065),rgba(255,255,255,.02));border:1px solid rgba(255,255,255,.08);box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 21px 55px rgba(0,0,0,.22);min-width:0;box-sizing:border-box}
+.hd{display:flex;align-items:baseline;justify-content:space-between;gap:13px;flex-wrap:wrap}
+.h2{margin:0;font:600 17px/22px -apple-system,system-ui,sans-serif}
+.h2l{margin:0;font:600 27px/34px -apple-system,"SF Pro Display",system-ui,sans-serif;letter-spacing:-.015em}
+.k{font:500 13px/18px -apple-system,system-ui,sans-serif;color:#b9bdbf}
+.s{font:500 11px/14px -apple-system,system-ui,sans-serif;color:#b0b5b6}
+.eyebrow{font:600 11px/14px -apple-system,system-ui,sans-serif;letter-spacing:.07em;text-transform:uppercase;color:#b0b5b6}
+.copper{color:#d6ae7e}
+.num{font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:13px;align-items:start}
+.btn{height:44px;padding:0 21px;border-radius:13px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.07);color:#f5f5f7;font:600 13px/16px -apple-system,system-ui,sans-serif;cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+.btn.pri{background:#34c79a;border-color:#34c79a;color:#04251c}
+.btn.ghost{background:transparent;border-color:transparent;color:#4fd6a9;padding:0 8px}
+.tab{height:34px;padding:0 13px;border:0;border-radius:10px;background:transparent;color:#c8c8cd;font:500 13px/16px -apple-system,system-ui,sans-serif;cursor:pointer;white-space:nowrap}
+.tab.on{background:rgba(255,255,255,.13);color:#f5f5f7;font-weight:600}
+.seg{display:flex;flex-wrap:wrap;gap:3px;padding:3px;border-radius:13px;background:rgba(0,0,0,.2);border:1px solid rgba(255,255,255,.07)}
+.seg button{flex:1 1 auto;min-height:34px;padding:0 11px;border:0;border-radius:10px;background:transparent;color:#c8c8cd;font:500 11px/14px -apple-system,system-ui,sans-serif;cursor:pointer;white-space:nowrap}
+.seg button.on{background:rgba(255,255,255,.13);color:#f5f5f7;font-weight:600}
+.chip{display:inline-flex;align-items:center;gap:5px;font:600 11px/14px -apple-system,system-ui,sans-serif;padding:4px 9px;border-radius:999px;background:rgba(255,255,255,.08);color:#c8c8cd;white-space:nowrap}
+.chip i{width:8px;height:8px;border-radius:50%;background:#8d9497;display:block}
+.chip.ok{background:rgba(52,199,154,.16);color:#8fe7c4}.chip.ok i{background:#34c79a}
+.chip.mid{background:rgba(201,156,102,.17);color:#e3c49f}.chip.mid i{background:#d6ae7e}
+.chip.tag{background:transparent;color:#e3c49f;border:1px dashed rgba(201,156,102,.45)}
+.tile{display:flex;flex-direction:column;gap:5px;padding:13px;border-radius:13px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07)}
+.mid{font:600 27px/32px -apple-system,"SF Pro Display",system-ui,sans-serif;letter-spacing:-.02em}
+.row{display:flex;align-items:center;gap:13px;flex-wrap:wrap}
+.list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:5px}
+.rec{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 13px;width:100%;padding:13px;border-radius:13px;border:1px solid rgba(255,255,255,.06);background:rgba(255,255,255,.035);color:inherit;font:inherit;text-align:left;cursor:pointer}
+.rec.on{border-color:rgba(79,214,169,.45);background:rgba(79,214,169,.09)}
+.bar{height:6px;border-radius:6px;background:rgba(255,255,255,.08);overflow:hidden;grid-column:1/-1}
+.bar>span{display:block;height:100%;border-radius:6px}
+.field{display:flex;flex-direction:column;gap:8px}
+.field label{font:500 13px/16px -apple-system,system-ui,sans-serif;color:#b9bdbf}
+input[type=range]{width:100%;accent-color:#34c79a}
+input[type=search]{height:44px;border-radius:13px;border:1px solid rgba(255,255,255,.12);background:rgba(0,0,0,.18);color:#f5f5f7;padding:0 13px;font:400 13px/18px -apple-system,system-ui,sans-serif}
+select{height:34px;border-radius:10px;border:1px solid rgba(255,255,255,.12);background:rgba(0,0,0,.25);color:#f5f5f7;padding:0 10px;font:500 13px/16px -apple-system,system-ui,sans-serif}
+.lane{display:grid;grid-template-columns:55px minmax(0,1fr) 89px;gap:8px;align-items:center}
+.note{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;padding:21px;border-radius:21px;border:1px dashed rgba(201,156,102,.45);font-size:13px;line-height:1.55;color:#c8c8cd}
+.note b{color:#d6ae7e}
+</style>
+</helmet>
+<div class="pg">
+<div class="wrap">
+
+  <header style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 21px">
+    <div style="display: flex; flex-direction: column; gap: 5px">
+      <span class="eyebrow copper">Mind–Body › Neuro history · Sample data</span>
+      <h1 style="margin: 0; font: 700 40px/48px -apple-system, 'SF Pro Display', system-ui, sans-serif; letter-spacing: -.015em">Neuro history</h1>
+      <p class="k" style="margin: 0">23 recordings · 7h 41m in all · 14 with Hemi-Sync tracks · raw files kept on this Mac</p>
+    </div>
+    <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 8px">
+      <nav aria-label="Mind–Body sections" style="display: flex; gap: 3px; padding: 3px; border-radius: 13px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.07)">
+        <button type="button" class="tab">Overview</button><button type="button" class="tab">Fitness</button><button type="button" class="tab">Neuro</button><button type="button" class="tab on" aria-current="page">Neuro history</button><button type="button" class="tab">Patterns</button>
+      </nav>
+      <div class="row" style="gap: 5px"><button type="button" class="btn">Refresh</button><button type="button" class="btn pri">Start session</button></div>
+    </div>
+  </header>
+
+  <!-- Retention -->
+  <section class="card" aria-labelledby="h-keep" style="flex-direction: row; align-items: center; gap: 21px; flex-wrap: wrap; background: linear-gradient(135deg, rgba(201,156,102,.14), rgba(255,255,255,.02)); border-color: rgba(201,156,102,.35)">
+    <div style="flex: 1; min-width: 280px; display: flex; flex-direction: column; gap: 5px"><h2 id="h-keep" class="h2">Keep raw recordings</h2><span class="k">3 recordings are over 90 days old. They will be removed only after you confirm; nothing is deleted on its own.</span></div>
+    <span class="chip mid"><i></i>Over 90 days · needs your OK</span>
+    <button type="button" class="btn">Review 3</button><button type="button" class="btn">Keep them</button>
+  </section>
+
+  <div class="grid">
+    <!-- List -->
+    <section class="card" aria-labelledby="h-list" style="grid-column: span 4">
+      <div class="hd"><h2 id="h-list" class="h2">Recordings</h2><span class="s">newest first</span></div>
+      <div class="seg" role="group" aria-label="Filter"><button type="button" class="on" aria-pressed="true">All</button><button type="button" aria-pressed="false">Training</button><button type="button" aria-pressed="false">Hemi-Sync</button><button type="button" aria-pressed="false">Recordings</button></div>
+      <ul class="list" aria-label="Recordings">
+        <li><button type="button" class="rec on"><span><b>Yesterday 07:55</b><br><span class="s">Settle · Calm &amp; Relax · 18 min</span></span><span class="chip ok">72% in target</span><span class="bar"><span style="width: 72%; background: #4fd6a9"></span></span></button></li>
+        <li><button type="button" class="rec"><span><b>Tue 21:10</b><br><span class="s">Hemi-Sync · Lift Off · 34 min · ★★★★</span></span><span class="chip mid">calm 66</span><span class="bar"><span style="width: 66%; background: #c99c66"></span></span></button></li>
+        <li><button type="button" class="rec"><span><b>Mon 07:40</b><br><span class="s">Sharpen focus · 10 min</span></span><span class="chip ok">51% in target</span><span class="bar"><span style="width: 51%; background: #4fd6a9"></span></span></button></li>
+        <li><button type="button" class="rec"><span><b>Sun 22:30</b><br><span class="s">Go deep · Deep Meditation · 25 min</span></span><span class="chip ok">60% in target</span><span class="bar"><span style="width: 60%; background: #4fd6a9"></span></span></button></li>
+        <li><button type="button" class="rec"><span><b>Nov 19 08:01</b><br><span class="s">Just record · 36 min · AUX detected</span></span><span class="chip mid">calm 11</span><span class="bar"><span style="width: 11%; background: #c99c66"></span></span></button></li>
+        <li><button type="button" class="rec"><span><b>Nov 13 09:09</b><br><span class="s">Just record · 35 min · summary only</span></span><span class="chip">Raw file missing</span></button></li>
+      </ul>
+      <button type="button" class="btn ghost" style="align-self: flex-start">Show 17 more</button>
+    </section>
+
+    <!-- Detail -->
+    <div style="grid-column: span 8; display: flex; flex-direction: column; gap: 13px">
+      <section class="card" aria-labelledby="h-rec" style="background: linear-gradient(155deg, rgba(79,214,169,.14), rgba(255,255,255,.02) 55%); border-color: rgba(79,214,169,.25)">
+        <div class="hd"><h2 id="h-rec" class="h2l">Recording · yesterday 07:55</h2><button type="button" class="btn">Ask Amara ›</button></div>
+        <div style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px">
+          <div class="tile"><span class="s">Started</span><b>07:55</b></div>
+          <div class="tile"><span class="s">Length</span><b class="num">18:04</b></div>
+          <div class="tile"><span class="s">Protocol</span><b>Calm &amp; Relax</b></div>
+          <div class="tile"><span class="s">Time in target</span><b class="num" style="color: #4fd6a9">72%</b></div>
+          <div class="tile"><span class="s">Avg focus · calm</span><b class="num">61 · 68</b></div>
+          <div class="tile"><span class="s">Strongest band</span><b style="color: #4fd6a9">Alpha</b></div>
+        </div>
+        <div class="row" style="gap: 8px"><span class="s">Sensor contact</span><span class="chip ok"><i></i>TP9 94%</span><span class="chip ok"><i></i>AF7 91%</span><span class="chip ok"><i></i>AF8 88%</span><span class="chip mid"><i></i>TP10 66%</span><span class="chip">AUX not detected</span></div>
+        <div class="seg" role="group" aria-label="Session view" style="max-width: 520px"><button type="button" class="on" aria-pressed="true">This session</button><button type="button" aria-pressed="false">Focus &amp; calm</button><button type="button" aria-pressed="false">Bands</button><button type="button" aria-pressed="false">Raw signals</button></div>
+      </section>
+
+      <section class="card" aria-labelledby="h-fc">
+        <div class="hd"><h2 id="h-fc" class="h2">Focus and calm over the session</h2><span class="s">Settling in · first 90 s shaded</span></div>
+        <svg viewBox="0 0 800 160" width="100%" height="160" role="img" aria-label="Focus and calm over the session: calm rises after minute five, focus steady">
+          <rect x="0" y="0" width="66" height="160" fill="rgba(255,255,255,.05)"></rect>
+          <g stroke="rgba(255,255,255,.07)"><line x1="0" x2="800" y1="40" y2="40"></line><line x1="0" x2="800" y1="80" y2="80"></line><line x1="0" x2="800" y1="120" y2="120"></line></g>
+          <path d="M0 120 C80 112 140 100 220 78 S380 56 480 52 S680 40 800 44" fill="none" stroke="#4fd6a9" stroke-width="3"></path>
+          <path d="M0 100 C80 96 160 92 240 90 S420 84 520 86 S700 80 800 82" fill="none" stroke="#c99c66" stroke-width="3"></path>
+          <line x1="300" x2="300" y1="0" y2="160" stroke="rgba(255,255,255,.35)" stroke-dasharray="3 4"></line>
+        </svg>
+        <div class="row" style="gap: 8px"><span class="chip ok">Calm · avg 68</span><span class="chip mid">Focus · avg 61</span><span class="s" style="margin-left: auto">Hover to read one moment · 06:52 shown</span></div>
+      </section>
+
+      <section class="card" aria-labelledby="h-bands">
+        <div class="hd"><h2 id="h-bands" class="h2">Band power · whole session</h2><select aria-label="Band"><option>All bands</option><option>Alpha</option></select></div>
+        <svg viewBox="0 0 800 140" width="100%" height="140" role="img" aria-label="Relative band power over the session, stacked: alpha grows from 24 to 36 percent">
+          <path d="M0 140 L0 98 C200 100 400 96 800 100 L800 140 Z" fill="#3f6fd8" opacity=".85"></path>
+          <path d="M0 98 C200 100 400 96 800 100 L800 78 C400 76 200 78 0 76 Z" fill="#7fb7e6" opacity=".85"></path>
+          <path d="M0 76 C200 78 400 76 800 78 L800 30 C400 38 200 50 0 58 Z" fill="#4fd6a9" opacity=".9"></path>
+          <path d="M0 58 C200 50 400 38 800 30 L800 12 C400 18 200 24 0 26 Z" fill="#c99c66" opacity=".85"></path>
+          <path d="M0 26 C200 24 400 18 800 12 L800 0 L0 0 Z" fill="#f0b878" opacity=".8"></path>
+        </svg>
+        <div class="row" style="gap: 5px"><span class="chip">Delta</span><span class="chip">Theta</span><span class="chip ok">Alpha</span><span class="chip">Beta</span><span class="chip">Gamma</span><span class="s" style="margin-left: auto">Hover the rows to read every band at one moment</span></div>
+        <div class="field"><span class="s">By sensor</span>
+          <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px">
+            <div class="tile"><span class="eyebrow">TP9 · left ear</span><span class="s">Alpha 34% · Beta 21%</span></div>
+            <div class="tile"><span class="eyebrow">AF7 · left forehead</span><span class="s">Alpha 29% · Beta 26%</span></div>
+            <div class="tile"><span class="eyebrow">AF8 · right forehead</span><span class="s">Alpha 30% · Beta 25%</span></div>
+            <div class="tile"><span class="eyebrow">TP10 · right ear</span><span class="s">Alpha 33% · Beta 22%</span></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="h-raw">
+        <div class="hd"><h2 id="h-raw" class="h2">Raw EEG · µV</h2><div class="row" style="gap: 8px"><select aria-label="Channels"><option>All 4 channels</option></select><div class="seg" role="group" aria-label="Window"><button type="button" aria-pressed="false">2 s</button><button type="button" class="on" aria-pressed="true">10 s</button><button type="button" aria-pressed="false">60 s</button></div></div></div>
+        <div style="display: flex; flex-direction: column; gap: 5px">
+          <div class="lane"><b class="s" style="color: #e6e6e9">TP9</b><svg viewBox="0 0 640 30" width="100%" height="30" role="img" aria-label="TP9 at 06:52"><path d="M0 15 q8 -10 16 0 t16 0 t16 0 t16 0 t16 0 t16 0 t16 0 t16 0 t16 0 t16 0 t16 0 t16 0 t16 0 t16 0 t16 0 t16 0 t16 0 t16 0 t16 0 t16 0 t16 0 t16 0 t16 0 t16 0 t16 0 t16 0 t16 0 t16 0 t16 0 t16 0 t16 0 t16 0 t16 0 t16 0 t16 0 t16 0 t16 0 t16 0 t16 0 t16 0" fill="none" stroke="#7fb7e6" stroke-width="1.5"></path></svg><span class="chip ok">Good</span></div>
+          <div class="lane"><b class="s" style="color: #e6e6e9">AF7</b><svg viewBox="0 0 640 30" width="100%" height="30" role="img" aria-label="AF7 at 06:52"><path d="M0 15 q6 -12 12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0" fill="none" stroke="#4fd6a9" stroke-width="1.5"></path></svg><span class="chip ok">Good</span></div>
+          <div class="lane"><b class="s" style="color: #e6e6e9">AF8</b><svg viewBox="0 0 640 30" width="100%" height="30" role="img" aria-label="AF8 at 06:52"><path d="M0 15 q7 -11 14 0 t14 0 t14 0 t14 0 t14 0 t14 0 t14 0 t14 0 t14 0 t14 0 t14 0 t14 0 t14 0 t14 0 t14 0 t14 0 t14 0 t14 0 t14 0 t14 0 t14 0 t14 0 t14 0 t14 0 t14 0 t14 0 t14 0 t14 0 t14 0 t14 0 t14 0 t14 0 t14 0 t14 0 t14 0 t14 0 t14 0 t14 0 t14 0 t14 0 t14 0 t14 0 t14 0 t14 0 t14 0 t14 0" fill="none" stroke="#4fd6a9" stroke-width="1.5"></path></svg><span class="chip ok">Good</span></div>
+          <div class="lane"><b class="s" style="color: #e6e6e9">TP10</b><svg viewBox="0 0 640 30" width="100%" height="30" role="img" aria-label="TP10 at 06:52"><path d="M0 15 q5 -13 10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0" fill="none" stroke="#d6ae7e" stroke-width="1.5"></path></svg><span class="chip mid">Fair</span></div>
+        </div>
+        <div class="field"><label for="pos">Position in recording · 06:52 of 18:04</label><input id="pos" type="range" min="0" max="1084" value="412"></div>
+        <span class="s">Same ±100 µV scale on every lane. Not a medical measurement. · Occipital AUX is found automatically when the electrode is worn.</span>
+      </section>
+
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px">
+        <section class="card" aria-labelledby="h-body">
+          <div class="hd"><h2 id="h-body" class="h2">Body that morning</h2><span class="s">from WHOOP via NOOP</span></div>
+          <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+            <div class="tile"><span class="s">Recovery that day</span><span class="mid num">71%</span></div>
+            <div class="tile"><span class="s">HRV</span><span class="mid num">48 <span class="s">ms</span></span></div>
+            <div class="tile"><span class="s">Resting HR</span><span class="mid num">56 <span class="s">bpm</span></span></div>
+            <div class="tile"><span class="s">Sleep before</span><span class="mid num">7h 32m</span></div>
+          </div>
+          <div class="row" style="gap: 8px"><span class="s">Heart (PPG) and motion</span><span class="chip tag">Not recorded yet</span></div>
+        </section>
+        <section class="card" aria-labelledby="h-notes">
+          <div class="hd"><h2 id="h-notes" class="h2">Track, rating and note</h2></div>
+          <div class="tile"><span class="s">Hemi-Sync track</span><b>No Hemi-Sync track was linked to this session.</b></div>
+          <div class="tile"><span class="s">What helped?</span><b style="font-weight: 500">“Counting breaths in fours helped.”</b></div>
+          <div class="row" style="gap: 8px"><button type="button" class="btn">Edit note</button><button type="button" class="btn">Ask Amara about this session ›</button></div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <aside aria-label="Notes on this mock-up" class="note">
+    <div><b>List and recording side by side</b><br>Pick any recording on the left; its full read-back opens on the right without leaving the page. Filter by training, Hemi-Sync or plain recordings.</div>
+    <div><b>Every read-back kept</b><br>Summary tiles, sensor contact, focus and calm, stacked band power with per-sensor split, raw EEG lanes with a window and scrubber, body context, Hemi-Sync track, rating and note, Ask Amara.</div>
+    <div><b>Nothing deleted on its own</b><br>Old raw files wait for your OK in one calm strip at the top, with Review and Keep them.</div>
+  </aside>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":2300}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

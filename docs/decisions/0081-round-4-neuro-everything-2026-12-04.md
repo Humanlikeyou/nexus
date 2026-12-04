@@ -21,6 +21,8 @@ Supersedes the folds of 0080 (Hemi-Sync, trends and the Muse journey one click u
 
 **Phase 3 built (mock-up 18):** Neuro › Calibration as "step 1, before every session": r3 header, the current step (Before you start / Checking the headset / Eyes open / Eyes closed) in a sand card beside your resting baseline as big numbers (alpha eyes open and closed with usual ranges, alpha peak, alpha reactivity) with the full sentences kept under them; the report's two conditions side by side. Neuro › Training as "steps 2 and 3": protocol settings (mint) beside the biofeedback sensors (blue), then session records | trends, then before and after. Same pill tabs as the Neuro page.
 
-**Still to build:** phase 4, Neuro history (mock-up 17).
+**Phase 4 built (mock-up 17):** Neuro history with the r3 header and Start session; the keep-raw-recordings strip at the top; the recordings as a rail (channel filter; date, protocol, length, channels, focus · calm and raw-file status per row; over-90-day rows dashed) beside the open recording, which opens the newest by default. The recording beside the rail has an h2 ("Recording · date") and no breadcrumb; its read-back is unchanged (summary tiles, This session with Hemi-Sync, body context, note and Ask Amara, raw EEG with window and scrubber, heart and motion, band power over the session). Fix found on the way: switching recordings now starts the new one at its own position and window (the view is keyed by recording), instead of keeping the previous one's.
+
+All four Round 4 mock-ups (15–18) are built.
 
 **Note:** `.claude/rules/design-boundary.md` keeps Claude Code out of design work; this build follows Taisun's direct request, as 0078–0080 did.

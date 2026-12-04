@@ -1,0 +1,394 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Neuro, Round 4 — everything</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:#0a261f}
+a{color:#4fd6a9}a:hover{color:#86e8c4}
+.pg{min-height:3400px;display:flex;flex-direction:column;gap:21px;padding:34px 55px 89px;box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;color:#f5f5f7;background:radial-gradient(1200px 700px at 12% -5%,#16503f 0%,rgba(11,42,34,0) 60%),radial-gradient(900px 600px at 100% 30%,rgba(201,156,102,.10) 0%,rgba(11,42,34,0) 60%),linear-gradient(180deg,#0c2d24 0%,#082019 100%)}
+.wrap{width:100%;max-width:1330px;margin:0 auto;display:flex;flex-direction:column;gap:21px}
+.card{display:flex;flex-direction:column;gap:13px;padding:21px;border-radius:21px;background:linear-gradient(180deg,rgba(255,255,255,.065),rgba(255,255,255,.02));border:1px solid rgba(255,255,255,.08);box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 21px 55px rgba(0,0,0,.22);min-width:0;box-sizing:border-box}
+.hero-card{background:linear-gradient(155deg,rgba(79,214,169,.16),rgba(255,255,255,.02) 55%),linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.015));border-color:rgba(79,214,169,.26)}
+.hd{display:flex;align-items:baseline;justify-content:space-between;gap:13px;flex-wrap:wrap}
+.h2{margin:0;font:600 17px/22px -apple-system,system-ui,sans-serif;letter-spacing:-.01em}
+.h2l{margin:0;font:600 21px/27px -apple-system,system-ui,sans-serif;letter-spacing:-.01em}
+.h3{margin:0;font:600 13px/17px -apple-system,system-ui,sans-serif}
+.k{font:500 13px/18px -apple-system,system-ui,sans-serif;color:#b9bdbf}
+.s{font:500 11px/14px -apple-system,system-ui,sans-serif;color:#b0b5b6}
+.eyebrow{font:600 11px/14px -apple-system,system-ui,sans-serif;letter-spacing:.07em;text-transform:uppercase;color:#b0b5b6}
+.copper{color:#d6ae7e}
+.num{font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:13px;align-items:stretch}
+.sec{display:flex;align-items:baseline;gap:13px;margin-top:21px}
+.sec h2{margin:0;font:600 27px/34px -apple-system,"SF Pro Display",system-ui,sans-serif;letter-spacing:-.015em}
+.sec p{margin:0}
+.btn{height:44px;padding:0 21px;border-radius:13px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.07);color:#f5f5f7;font:600 13px/16px -apple-system,system-ui,sans-serif;cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+.btn.pri{background:#34c79a;border-color:#34c79a;color:#04251c}
+.btn.big{height:55px;padding:0 34px;border-radius:16px;font-size:17px;box-shadow:0 13px 34px rgba(52,199,154,.32)}
+.btn.ghost{background:transparent;border-color:transparent;color:#4fd6a9;padding:0 8px}
+.lnk{font:600 13px/16px -apple-system,system-ui,sans-serif;color:#4fd6a9;background:none;border:0;padding:8px 0;cursor:pointer}
+.tab{height:34px;padding:0 13px;border:0;border-radius:10px;background:transparent;color:#c8c8cd;font:500 13px/16px -apple-system,system-ui,sans-serif;cursor:pointer;white-space:nowrap}
+.tab.on{background:rgba(255,255,255,.13);color:#f5f5f7;font-weight:600;box-shadow:inset 0 1px 0 rgba(255,255,255,.1)}
+.seg{display:flex;flex-wrap:wrap;gap:3px;padding:3px;border-radius:13px;background:rgba(0,0,0,.2);border:1px solid rgba(255,255,255,.07)}
+.seg button{flex:1 1 auto;min-height:44px;padding:0 13px;border:0;border-radius:10px;background:transparent;color:#c8c8cd;font:500 13px/16px -apple-system,system-ui,sans-serif;cursor:pointer;white-space:nowrap}
+.seg button.on{background:rgba(255,255,255,.13);color:#f5f5f7;font-weight:600;box-shadow:inset 0 1px 0 rgba(255,255,255,.1)}
+.seg.sm button{min-height:34px;padding:0 11px;font-size:11px}
+.chip{display:inline-flex;align-items:center;gap:5px;font:600 11px/14px -apple-system,system-ui,sans-serif;padding:4px 9px;border-radius:999px;background:rgba(255,255,255,.08);color:#c8c8cd;white-space:nowrap}
+.chip i{width:8px;height:8px;border-radius:50%;background:#8d9497;display:block}
+.chip.ok{background:rgba(52,199,154,.16);color:#8fe7c4}.chip.ok i{background:#34c79a;box-shadow:0 0 0 3px rgba(52,199,154,.25)}
+.chip.mid{background:rgba(201,156,102,.17);color:#e3c49f}.chip.mid i{background:#d6ae7e}
+.chip.tag{background:rgba(201,156,102,.12);color:#e3c49f;border:1px dashed rgba(201,156,102,.45)}
+.tile{display:flex;flex-direction:column;gap:5px;padding:13px;border-radius:13px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07)}
+.big{font:600 40px/44px -apple-system,"SF Pro Display",system-ui,sans-serif;letter-spacing:-.02em}
+.mid{font:600 27px/32px -apple-system,"SF Pro Display",system-ui,sans-serif;letter-spacing:-.02em}
+.row{display:flex;align-items:center;gap:13px;flex-wrap:wrap}
+.list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:5px}
+.li{display:grid;align-items:center;gap:13px;padding:10px 13px;border-radius:13px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.05)}
+.bar{height:8px;border-radius:8px;background:rgba(255,255,255,.08);overflow:hidden}
+.bar>span{display:block;height:100%;border-radius:8px}
+.band{display:grid;grid-template-columns:89px minmax(0,1fr) 120px 55px;gap:13px;align-items:center}
+.track{position:relative;height:21px;border-radius:8px;background:rgba(255,255,255,.06);overflow:hidden}
+.track>span{position:absolute;left:0;top:0;bottom:0;border-radius:8px}
+.zone{position:absolute;top:0;bottom:0;background:rgba(79,214,169,.16);border-left:1px dashed rgba(79,214,169,.6);border-right:1px dashed rgba(79,214,169,.6)}
+.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:21px}
+.tbl{width:100%;border-collapse:collapse;font:500 13px/18px -apple-system,system-ui,sans-serif}
+.tbl th{text-align:left;font:600 11px/14px -apple-system,system-ui,sans-serif;letter-spacing:.05em;text-transform:uppercase;color:#b0b5b6;padding:8px 8px;border-bottom:1px solid rgba(255,255,255,.08)}
+.tbl td{padding:10px 8px;border-bottom:1px solid rgba(255,255,255,.05)}
+.field{display:flex;flex-direction:column;gap:8px}
+.field label{font:500 13px/16px -apple-system,system-ui,sans-serif;color:#b9bdbf}
+input[type=range]{width:100%;accent-color:#34c79a}
+textarea{min-height:68px;resize:vertical;border-radius:13px;border:1px solid rgba(255,255,255,.12);background:rgba(0,0,0,.18);color:#f5f5f7;padding:10px 13px;font:400 13px/18px -apple-system,system-ui,sans-serif}
+.stars{display:flex;gap:5px}
+.stars button{width:44px;height:44px;border-radius:12px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.04);color:#d6ae7e;font:600 17px/1 -apple-system,system-ui,sans-serif;cursor:pointer}
+.stars button.on{background:rgba(201,156,102,.2);border-color:rgba(201,156,102,.5)}
+.wave{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:5px}
+.wave>div{display:flex;flex-direction:column;gap:5px;padding:10px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.06)}
+.wave>div.done{background:rgba(52,199,154,.12);border-color:rgba(52,199,154,.35)}
+.wave>div.now{background:rgba(201,156,102,.14);border-color:rgba(201,156,102,.5)}
+.note{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;padding:21px;border-radius:21px;border:1px dashed rgba(201,156,102,.45);font-size:13px;line-height:1.55;color:#c8c8cd}
+.note b{color:#d6ae7e}
+.ix{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;background:#d6ae7e;color:#1a140c;font:700 11px/1 -apple-system,system-ui,sans-serif;margin-right:5px;vertical-align:1px}
+</style>
+</helmet>
+<div class="pg">
+<div class="wrap">
+
+  <!-- 1 · Header -->
+  <header style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 21px">
+    <div style="display: flex; flex-direction: column; gap: 5px">
+      <span class="eyebrow copper">Mind–Body › Neuro · Sample data</span>
+      <h1 style="margin: 0; font: 700 40px/48px -apple-system, 'SF Pro Display', system-ui, sans-serif; letter-spacing: -.015em">Neuro</h1>
+      <p class="row" style="margin: 0; gap: 8px"><span class="chip ok"><i></i>Muse S · Connected</span><span class="k">Recovery now 74% · 6 sessions this month · last one yesterday 07:55</span></p>
+    </div>
+    <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 8px">
+      <nav aria-label="Mind–Body sections" style="display: flex; gap: 3px; padding: 3px; border-radius: 13px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.07)">
+        <button type="button" class="tab">Overview</button><button type="button" class="tab">Fitness</button><button type="button" class="tab on" aria-current="page">Neuro</button><button type="button" class="tab">Neuro history</button><button type="button" class="tab">Patterns</button>
+      </nav>
+      <div class="row" style="gap: 5px"><button type="button" class="btn">Calibrate (optional)</button><button type="button" class="btn">Training</button><button type="button" class="btn">Disconnect</button></div>
+    </div>
+  </header>
+
+  <!-- 2 · Amara's take: unchanged -->
+  <section aria-label="Amara's take" style="position: relative; display: grid; gap: 8px; padding: 13px 13px 13px 21px; border-radius: 13px; border: 1px solid rgba(201,156,102,.32); background: linear-gradient(135deg, #213c2f 0%, #143e33 100%)">
+    <span aria-hidden="true" style="position: absolute; left: 0; top: 13px; bottom: 13px; width: 3px; border-radius: 3px; background: linear-gradient(180deg, #c99c66, #4fd6a9)"></span>
+    <header class="row" style="gap: 8px"><span aria-hidden="true" style="width: 21px; height: 21px; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #e3c49f 0%, #c99c66 55%, #78603f 100%); box-shadow: 0 0 0 2px rgba(79,214,169,.55), 0 0 13px rgba(201,156,102,.45)"></span><h2 style="margin: 0; font-size: 13px; font-weight: 600; color: #d6ae7e">Amara's take</h2><span class="s">Today, 7:40</span></header>
+    <p style="margin: 0; font-size: 17px; line-height: 1.5">Morning sessions run <b>14 points</b> better for you than evening ones. With recovery at 74%, an 18-minute Settle session now is a good fit.</p>
+    <div class="row" style="gap: 5px"><span class="chip">Morning vs evening +14</span><span class="chip">Recovery 74%</span><span class="chip">Last session 72% in target</span><span style="flex: 1"></span><button type="button" class="chip" style="border: 1px solid rgba(79,214,169,.45); background: none; color: #4fd6a9; cursor: pointer">Ask more ›</button></div>
+  </section>
+  <p class="s" style="margin: -13px 0 0">Amara's take stays exactly as it is, in the same place.</p>
+
+  <!-- 3 · Start + last session -->
+  <div class="grid">
+    <section class="card hero-card" aria-labelledby="n-start" style="grid-column: span 7; gap: 21px">
+      <div class="hd"><h2 id="n-start" class="h2l">Start a session</h2><span class="k">Muse S · signal strong</span></div>
+      <div role="group" aria-label="Sensor contact" style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px">
+        <div class="tile" style="align-items: center"><span class="eyebrow">Left ear</span><span class="chip ok"><i></i>94% good</span></div>
+        <div class="tile" style="align-items: center"><span class="eyebrow">Left forehead</span><span class="chip ok"><i></i>91% good</span></div>
+        <div class="tile" style="align-items: center"><span class="eyebrow">Right forehead</span><span class="chip ok"><i></i>88% good</span></div>
+        <div class="tile" style="align-items: center"><span class="eyebrow">Right ear</span><span class="chip mid"><i></i>66% · adjust</span></div>
+      </div>
+      <div class="field"><span class="k">What would you like from this session?</span>
+        <div class="seg" role="group" aria-label="Goal"><button type="button" class="on" aria-pressed="true">Settle</button><button type="button" aria-pressed="false">Go deep</button><button type="button" aria-pressed="false">Sharpen focus</button><button type="button" aria-pressed="false">Open up ideas</button><button type="button" aria-pressed="false">Just record</button></div>
+      </div>
+      <div style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 21px">
+        <div class="field"><span class="k">Session type</span><div class="seg sm" role="group" aria-label="Session type"><button type="button" class="on" aria-pressed="true">Calm &amp; Relax</button><button type="button" aria-pressed="false">Relaxed Flow</button></div></div>
+        <div class="field"><span class="k">How long</span><div class="seg sm" role="group" aria-label="Planned length"><button type="button" aria-pressed="false">5 min</button><button type="button" class="on" aria-pressed="true">10 min</button><button type="button" aria-pressed="false">20 min</button></div></div>
+      </div>
+      <div class="tile" style="flex-direction: row; gap: 13px; align-items: flex-start; background: rgba(201,156,102,.08); border-color: rgba(201,156,102,.25)">
+        <span class="eyebrow copper" style="padding-top: 2px">Try this</span>
+        <span class="k" style="color: #e6e6e9">Let your breath slow and your jaw soften; when the light rises, notice what you were doing and stay there. <span class="s">· Last time: "Counting breaths in fours helped."</span></span>
+      </div>
+      <div class="row" style="gap: 8px"><span class="chip mid">1 · Calibration · 2 min</span><span class="s">→</span><span class="chip ok">2 · Neurofeedback · 10 min</span><span class="s">→</span><span class="chip" style="color: #a9cff0">3 · Biofeedback alongside</span><span class="s">→</span><span class="chip">4 · After-session rest</span></div>
+      <div class="row" style="gap: 21px"><button type="button" class="btn pri big">Calibrate, then start 10-minute Settle</button><span class="k">Eyes open, eyes closed, then train. Watch the light, or close your eyes. A bell rings at 10 minutes. <button type="button" class="btn ghost" style="height: auto">Skip calibration</button></span></div>
+      <p class="s" style="margin: 0">For relaxation and attention training. It isn't a medical treatment. · Back-of-head electrode stays hidden until it's proven.</p>
+    </section>
+
+    <section class="card" aria-labelledby="n-last" style="grid-column: span 5">
+      <div class="hd"><h2 id="n-last" class="h2">Last session</h2><span class="k">Yesterday 07:55 · Settle · 18 min</span></div>
+      <div class="row" style="align-items: flex-end; gap: 21px">
+        <div><span class="big num">72<span style="font-size: 27px; color: #b0b5b6">%</span></span><div class="s">of 18 min in target</div></div>
+        <div style="display: flex; gap: 8px; flex-wrap: wrap">
+          <div class="tile" style="padding: 8px 13px"><span class="s">Focus</span><b class="num">61 <span class="s">▲ usual 54</span></b></div>
+          <div class="tile" style="padding: 8px 13px"><span class="s">Calm</span><b class="num">68 <span class="s">▲ usual 59</span></b></div>
+        </div>
+      </div>
+      <div role="img" aria-label="Calm minute by minute across the session" style="display: grid; grid-template-columns: repeat(18, minmax(0, 1fr)); gap: 3px; align-items: end; height: 55px">
+        <span style="height: 30%; border-radius: 2px; background: rgba(79,214,169,.4)"></span><span style="height: 40%; border-radius: 2px; background: rgba(79,214,169,.45)"></span><span style="height: 52%; border-radius: 2px; background: rgba(79,214,169,.55)"></span><span style="height: 60%; border-radius: 2px; background: rgba(79,214,169,.6)"></span><span style="height: 72%; border-radius: 2px; background: #4fd6a9"></span><span style="height: 80%; border-radius: 2px; background: #4fd6a9"></span><span style="height: 76%; border-radius: 2px; background: #4fd6a9"></span><span style="height: 50%; border-radius: 2px; background: rgba(79,214,169,.55)"></span><span style="height: 82%; border-radius: 2px; background: #4fd6a9"></span><span style="height: 90%; border-radius: 2px; background: #4fd6a9"></span><span style="height: 88%; border-radius: 2px; background: #4fd6a9"></span><span style="height: 92%; border-radius: 2px; background: #4fd6a9"></span><span style="height: 85%; border-radius: 2px; background: #4fd6a9"></span><span style="height: 78%; border-radius: 2px; background: #4fd6a9"></span><span style="height: 80%; border-radius: 2px; background: #4fd6a9"></span><span style="height: 86%; border-radius: 2px; background: #4fd6a9"></span><span style="height: 90%; border-radius: 2px; background: #4fd6a9"></span><span style="height: 70%; border-radius: 2px; background: #4fd6a9"></span>
+      </div>
+      <div class="s" style="display: flex; justify-content: space-between"><span>Start</span><span>Settled by minute 5</span><span>End</span></div>
+      <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px">
+        <div class="tile"><span class="s">Recovery that day</span><b class="num">71%</b></div>
+        <div class="tile"><span class="s">HRV</span><b class="num">48 ms</b></div>
+        <div class="tile"><span class="s">Resting HR</span><b class="num">56 bpm</b></div>
+        <div class="tile"><span class="s">Sleep before</span><b class="num">7h 32m</b></div>
+      </div>
+      <div class="row" style="justify-content: space-between"><button type="button" class="lnk">Open recording ›</button><button type="button" class="lnk">Session history ›</button></div>
+    </section>
+  </div>
+
+  <!-- 4 · Brainwave rings + session visualizer -->
+  <section class="card" aria-labelledby="n-rings" style="gap: 21px">
+    <div class="hd"><h2 id="n-rings" class="h2l">Brainwave rings</h2><span class="k">Last session against your usual (last 5 sessions) · Now while Muse streams</span></div>
+    <div style="display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr); gap: 34px; align-items: center">
+      <figure style="margin: 0; display: flex; flex-direction: column; align-items: center; gap: 8px">
+        <svg viewBox="0 0 260 260" width="300" height="300" role="img" aria-label="Last session band ring: Delta 18%, Theta 14%, Alpha 31% above usual, Beta 24%, Gamma 13% below usual">
+          <defs>
+            <radialGradient id="rg" cx="50%" cy="50%" r="50%"><stop offset="60%" stop-color="#4fd6a9" stop-opacity=".0"></stop><stop offset="100%" stop-color="#4fd6a9" stop-opacity=".12"></stop></radialGradient>
+          </defs>
+          <circle cx="130" cy="130" r="118" fill="url(#rg)"></circle>
+          <circle cx="130" cy="130" r="82" fill="none" stroke="rgba(255,255,255,.10)" stroke-width="44"></circle>
+          <circle cx="130" cy="130" r="74.4" fill="none" stroke="#3f6fd8" stroke-width="28.8" stroke-dasharray="88.3 467.5" transform="rotate(-88 130 130)"></circle>
+          <circle cx="130" cy="130" r="71.2" fill="none" stroke="#7fb7e6" stroke-width="22.4" stroke-dasharray="84.5 447.4" transform="rotate(-16 130 130)"></circle>
+          <circle cx="130" cy="130" r="84.8" fill="none" stroke="#4fd6a9" stroke-width="49.6" stroke-dasharray="100.6 532.8" transform="rotate(56 130 130)"></circle>
+          <circle cx="130" cy="130" r="79.2" fill="none" stroke="#c99c66" stroke-width="38.4" stroke-dasharray="94 497.6" transform="rotate(128 130 130)"></circle>
+          <circle cx="130" cy="130" r="70.4" fill="none" stroke="#f0b878" stroke-width="20.8" stroke-dasharray="83.6 442.3" transform="rotate(200 130 130)"></circle>
+          <circle cx="130" cy="130" r="58" fill="#0d3027" stroke="rgba(255,255,255,.08)"></circle>
+          <text x="130" y="124" text-anchor="middle" fill="#b0b5b6" font-size="11" font-family="-apple-system, system-ui">Yesterday</text>
+          <text x="130" y="146" text-anchor="middle" fill="#f5f5f7" font-size="21" font-weight="600" font-family="-apple-system, system-ui">18 min</text>
+        </svg>
+        <figcaption class="row" style="gap: 5px; justify-content: center"><span class="chip">Delta 18%</span><span class="chip">Theta 14%</span><span class="chip ok">Alpha 31% ▲</span><span class="chip">Beta 24%</span><span class="chip mid">Gamma 13% ▼</span></figcaption>
+      </figure>
+      <figure style="margin: 0; display: flex; flex-direction: column; align-items: center; gap: 8px">
+        <svg viewBox="0 0 220 220" width="230" height="230" role="img" aria-label="Now ring: live band power, alpha rising">
+          <circle cx="110" cy="110" r="98" fill="none" stroke="#f0b878" stroke-opacity=".55" stroke-width="2"></circle>
+          <circle cx="110" cy="110" r="82" fill="none" stroke="#c99c66" stroke-opacity=".7" stroke-width="3"></circle>
+          <circle cx="110" cy="110" r="66" fill="none" stroke="#4fd6a9" stroke-width="6"></circle>
+          <circle cx="110" cy="110" r="66" fill="none" stroke="#4fd6a9" stroke-opacity=".22" stroke-width="16"></circle>
+          <circle cx="110" cy="110" r="50" fill="none" stroke="#7fb7e6" stroke-opacity=".7" stroke-width="3"></circle>
+          <circle cx="110" cy="110" r="34" fill="none" stroke="#3f6fd8" stroke-opacity=".7" stroke-width="3"></circle>
+          <text x="110" y="106" text-anchor="middle" fill="#b0b5b6" font-size="11" font-family="-apple-system, system-ui">Now</text>
+          <text x="110" y="124" text-anchor="middle" fill="#f5f5f7" font-size="17" font-weight="600" font-family="-apple-system, system-ui">Alpha 33%</text>
+        </svg>
+        <figcaption class="row" style="gap: 5px"><span class="chip ok"><i></i>Live · last packet 0s ago</span></figcaption>
+      </figure>
+      <div style="display: flex; flex-direction: column; gap: 13px">
+        <span class="eyebrow">Session visualizer</span>
+        <svg viewBox="0 0 320 120" width="100%" height="120" role="img" aria-label="Session visualizer: calm in mint rising through the session, focus in copper steady">
+          <path d="M0 90 C40 84 60 70 90 66 S150 40 190 38 S260 30 320 26" fill="none" stroke="#4fd6a9" stroke-width="3" stroke-linecap="round"></path>
+          <path d="M0 90 C40 84 60 70 90 66 S150 40 190 38 S260 30 320 26" fill="none" stroke="#4fd6a9" stroke-opacity=".2" stroke-width="13" stroke-linecap="round"></path>
+          <path d="M0 64 C40 70 70 58 100 62 S170 56 210 60 S280 52 320 56" fill="none" stroke="#c99c66" stroke-width="3" stroke-linecap="round"></path>
+        </svg>
+        <span class="s">Calm in mint, focus in copper · not the raw trace</span>
+        <div class="row" style="gap: 5px"><span class="chip">Focus 61 · usual 54</span><span class="chip">Calm 68 · usual 59</span><span class="chip">18 min · usual 14</span></div>
+      </div>
+    </div>
+    <div role="list" aria-label="Session journey" style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px">
+      <button type="button" role="listitem" class="tile" style="cursor: pointer; text-align: left; color: inherit; border-color: rgba(79,214,169,.35)"><b>Yesterday</b><span class="s">18 min · recovery 71%</span></button>
+      <button type="button" role="listitem" class="tile" style="cursor: pointer; text-align: left; color: inherit"><b>Tue</b><span class="s">10 min · recovery 63%</span></button>
+      <button type="button" role="listitem" class="tile" style="cursor: pointer; text-align: left; color: inherit"><b>Mon</b><span class="s">18 min · recovery 69%</span></button>
+      <button type="button" role="listitem" class="tile" style="cursor: pointer; text-align: left; color: inherit"><b>Sun</b><span class="s">25 min · recovery 58%</span></button>
+      <div role="listitem" class="tile" style="justify-content: center"><span class="s">Next sessions line up here.</span></div>
+    </div>
+  </section>
+
+  <!-- 5 · Live: band powers + live signal -->
+  <div class="sec"><h2>Live</h2><p class="k">What the headset reads right now. Relative power, 1–45 Hz. Not a medical measurement.</p></div>
+  <div class="grid">
+    <section class="card" aria-labelledby="n-bands" style="grid-column: span 7">
+      <div class="hd"><h2 id="n-bands" class="h2">Band powers</h2><span class="chip ok"><i></i>Live · last packet 0s ago</span></div>
+      <div style="display: flex; flex-direction: column; gap: 13px">
+        <div class="band"><span style="font-weight: 500">δ Delta</span><div class="track"><span style="width: 32%; background: #3f6fd8"></span></div><svg viewBox="0 0 120 24" width="120" height="24" role="img" aria-label="Delta, last 60 seconds, steady"><polyline points="0,14 15,12 30,15 45,13 60,14 75,12 90,13 105,14 120,12" fill="none" stroke="#3f6fd8" stroke-width="2"></polyline></svg><span class="num k" style="text-align: right">32%</span></div>
+        <div class="band"><span style="font-weight: 500">θ Theta</span><div class="track"><span style="width: 18%; background: #7fb7e6"></span></div><svg viewBox="0 0 120 24" width="120" height="24" role="img" aria-label="Theta, last 60 seconds, steady"><polyline points="0,15 15,16 30,14 45,15 60,17 75,15 90,16 105,14 120,15" fill="none" stroke="#7fb7e6" stroke-width="2"></polyline></svg><span class="num k" style="text-align: right">18%</span></div>
+        <div class="band"><span style="font-weight: 600; color: #4fd6a9">α Alpha</span><div class="track" style="outline: 1px solid rgba(79,214,169,.45)"><span class="zone" style="left: 28%; width: 14%"></span><span style="width: 33%; background: linear-gradient(90deg, #34c79a, #4fd6a9)"></span></div><svg viewBox="0 0 120 24" width="120" height="24" role="img" aria-label="Alpha, last 60 seconds, rising"><polyline points="0,20 15,19 30,17 45,16 60,13 75,11 90,9 105,8 120,6" fill="none" stroke="#4fd6a9" stroke-width="2"></polyline></svg><span class="num" style="text-align: right; font-weight: 600; color: #4fd6a9">33%</span></div>
+        <div class="band"><span style="font-weight: 500">β Beta</span><div class="track"><span style="width: 12%; background: #c99c66"></span></div><svg viewBox="0 0 120 24" width="120" height="24" role="img" aria-label="Beta, last 60 seconds, easing"><polyline points="0,10 15,11 30,12 45,12 60,14 75,15 90,15 105,16 120,17" fill="none" stroke="#c99c66" stroke-width="2"></polyline></svg><span class="num k" style="text-align: right">12%</span></div>
+        <div class="band"><span style="font-weight: 500">γ Gamma</span><div class="track"><span style="width: 5%; background: #f0b878"></span></div><svg viewBox="0 0 120 24" width="120" height="24" role="img" aria-label="Gamma, last 60 seconds, low"><polyline points="0,18 15,19 30,18 45,19 60,18 75,19 90,19 105,18 120,19" fill="none" stroke="#f0b878" stroke-width="2"></polyline></svg><span class="num k" style="text-align: right">5%</span></div>
+      </div>
+      <span class="k">Settle trains Alpha: the dashed zone is your target from calibration. Alpha is in it.</span>
+    </section>
+
+    <section class="card" aria-labelledby="n-sig" style="grid-column: span 5">
+      <div class="hd"><h2 id="n-sig" class="h2">Live signal · µV</h2><div class="seg sm" role="group" aria-label="Live window"><button type="button" aria-pressed="false">5 s</button><button type="button" class="on" aria-pressed="true">10 s</button><button type="button" aria-pressed="false">30 s</button></div></div>
+      <div style="display: flex; flex-direction: column; gap: 8px">
+        <div style="display: grid; grid-template-columns: 55px minmax(0, 1fr) 55px; gap: 8px; align-items: center"><b class="s" style="color: #e6e6e9">TP9</b><svg viewBox="0 0 320 34" width="100%" height="34" role="img" aria-label="TP9 raw EEG, last 10 seconds"><path d="M0 17 q8 -11 16 0 t16 0 t16 0 t16 0 t16 0 t16 0 t16 0 t16 0 t16 0 t16 0 t16 0 t16 0 t16 0 t16 0 t16 0 t16 0 t16 0 t16 0 t16 0 t16 0" fill="none" stroke="#7fb7e6" stroke-width="1.6"></path></svg><span class="chip ok"><i></i>Good</span></div>
+        <div style="display: grid; grid-template-columns: 55px minmax(0, 1fr) 55px; gap: 8px; align-items: center"><b class="s" style="color: #e6e6e9">AF7</b><svg viewBox="0 0 320 34" width="100%" height="34" role="img" aria-label="AF7 raw EEG, last 10 seconds"><path d="M0 17 q6 -13 12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0" fill="none" stroke="#4fd6a9" stroke-width="1.6"></path></svg><span class="chip ok"><i></i>Good</span></div>
+        <div style="display: grid; grid-template-columns: 55px minmax(0, 1fr) 55px; gap: 8px; align-items: center"><b class="s" style="color: #e6e6e9">AF8</b><svg viewBox="0 0 320 34" width="100%" height="34" role="img" aria-label="AF8 raw EEG, last 10 seconds"><path d="M0 17 q7 -12 14 0 t14 0 t14 0 t14 0 t14 0 t14 0 t14 0 t14 0 t14 0 t14 0 t14 0 t14 0 t14 0 t14 0 t14 0 t14 0 t14 0 t14 0 t14 0 t14 0 t14 0 t14 0 t14 0" fill="none" stroke="#4fd6a9" stroke-width="1.6"></path></svg><span class="chip ok"><i></i>Good</span></div>
+        <div style="display: grid; grid-template-columns: 55px minmax(0, 1fr) 55px; gap: 8px; align-items: center"><b class="s" style="color: #e6e6e9">TP10</b><svg viewBox="0 0 320 34" width="100%" height="34" role="img" aria-label="TP10 raw EEG, last 10 seconds, noisier"><path d="M0 17 q5 -15 10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0" fill="none" stroke="#d6ae7e" stroke-width="1.6"></path></svg><span class="chip mid"><i></i>Fair</span></div>
+      </div>
+      <span class="s">AUX (back of head): appears on its own once the electrode makes good contact.</span>
+      <details style="border-top: 1px solid rgba(255,255,255,.08); padding-top: 8px"><summary class="lnk" style="list-style: none">Signal diagnostics ›</summary></details>
+      <div class="row" style="gap: 5px"><span class="chip">Last packet 0s ago</span><span class="chip">TP9 2,560 buffered</span><span class="chip">AF7 2,560</span><span class="chip">AF8 2,560</span><span class="chip">TP10 2,548</span></div>
+    </section>
+  </div>
+
+  <!-- 6 · Hemi-Sync -->
+  <div class="sec"><h2>Hemi-Sync</h2><p class="k">Your track library, wave by wave, with what the Muse found while you listened.</p></div>
+  <section class="card" aria-labelledby="n-wave">
+    <div class="hd"><h2 id="n-wave" class="h2">Your wave journey</h2><span class="k">Wave III of VIII · 14 of 37 tracks done</span></div>
+    <div class="wave">
+      <div class="done"><span class="eyebrow">Wave I</span><b>Discovery</b><span class="s">6 of 6 ✓</span></div>
+      <div class="done"><span class="eyebrow">Wave II</span><b>Threshold</b><span class="s">6 of 6 ✓</span></div>
+      <div class="now"><span class="eyebrow copper">Wave III</span><b>Freedom</b><span class="s">2 of 6 · now</span></div>
+      <div><span class="eyebrow">Wave IV</span><b>Adventure</b><span class="s">0 of 4</span></div>
+      <div><span class="eyebrow">Wave V</span><b>Exploring</b><span class="s">0 of 4</span></div>
+      <div><span class="eyebrow">Wave VI</span><b>Odyssey</b><span class="s">0 of 4</span></div>
+      <div><span class="eyebrow">Wave VII</span><b>Voyager</b><span class="s">0 of 4</span></div>
+      <div><span class="eyebrow">Wave VIII</span><b>Gateway</b><span class="s">0 of 3</span></div>
+    </div>
+  </section>
+  <div class="grid">
+    <section class="card hero-card" aria-labelledby="n-play" style="grid-column: span 7">
+      <div class="hd"><h2 id="n-play" class="h2">Next track to try: Lift Off</h2><span class="k">Wave III · 34 min</span></div>
+      <div role="group" aria-label="Playback" class="row" style="gap: 8px"><button type="button" class="btn" aria-label="Back 30 seconds">−30</button><button type="button" class="btn pri" style="height: 55px; width: 55px; justify-content: center; border-radius: 50%; font-size: 17px" aria-label="Play">▶</button><button type="button" class="btn" aria-label="Forward 30 seconds">+30</button><div style="flex: 1; min-width: 160px" class="field"><label for="pos">Track position</label><input id="pos" type="range" min="0" max="100" value="18"></div><span class="num k">6:08 / 34:00</span></div>
+      <div class="row" style="gap: 13px"><button type="button" class="btn pri">Start with Muse recording</button><span class="k">Hemi-Sync sessions record only, with no feedback sounds on top of the track.</span></div>
+      <div class="row" style="gap: 5px"><button type="button" class="btn">Mark done</button><button type="button" class="btn">Mark wave done</button><button type="button" class="btn ghost">Import tracks…</button><span class="s">Your collection stays on this Mac.</span></div>
+    </section>
+    <section class="card" aria-labelledby="n-best" style="grid-column: span 5">
+      <div class="hd"><h2 id="n-best" class="h2">Best tracks for you</h2><span class="k">From 11 rated sessions</span></div>
+      <ul class="list" aria-label="Best tracks so far">
+        <li class="li" style="grid-template-columns: minmax(0, 1fr) auto"><span><b>Best for calm:</b> Intro to Focus 10<br><span class="s">Calm 74 · rated 5 of 5</span></span><span class="chip ok">Calm</span></li>
+        <li class="li" style="grid-template-columns: minmax(0, 1fr) auto"><span><b>Best for focus:</b> Advanced Focus 12<br><span class="s">Focus 69 · rated 4 of 5</span></span><span class="chip mid">Focus</span></li>
+      </ul>
+      <div class="field"><span class="h3">How was Lift Off on Tuesday?</span>
+        <div class="stars" role="group" aria-label="Rating, 1 to 5"><button type="button" class="on" aria-label="1 of 5">★</button><button type="button" class="on" aria-label="2 of 5">★</button><button type="button" class="on" aria-label="3 of 5">★</button><button type="button" class="on" aria-label="4 of 5">★</button><button type="button" aria-label="5 of 5">★</button></div>
+        <label for="helped">What helped?</label><textarea id="helped">Settled fast after the countdown.</textarea>
+      </div>
+      <span class="s">2 sessions not rated yet</span>
+    </section>
+  </div>
+  <section class="card" aria-labelledby="n-bytrack">
+    <div class="hd"><h2 id="n-bytrack" class="h2">What the Muse found, track by track</h2><button type="button" class="lnk">All tracks by wave ›</button></div>
+    <table class="tbl" aria-label="Focus and calm by track">
+      <thead><tr><th>Track</th><th>Wave</th><th>Sessions</th><th>Focus</th><th>Calm</th><th>Your rating</th></tr></thead>
+      <tbody>
+        <tr><td>Intro to Focus 10</td><td>I</td><td class="num">3</td><td class="num">58</td><td class="num" style="color: #4fd6a9">74</td><td>★★★★★</td></tr>
+        <tr><td>Advanced Focus 12</td><td>II</td><td class="num">2</td><td class="num" style="color: #d6ae7e">69</td><td class="num">61</td><td>★★★★</td></tr>
+        <tr><td>Orientation</td><td>I</td><td class="num">2</td><td class="num">52</td><td class="num">63</td><td>★★★</td></tr>
+        <tr><td>Lift Off</td><td>III</td><td class="num">1</td><td class="num">55</td><td class="num">66</td><td>★★★★</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- 7 · Trends -->
+  <div class="sec"><h2>Over time</h2><p class="k">Each point is one session's average. Not a medical measurement.</p></div>
+  <div class="grid">
+    <section class="card" aria-labelledby="n-trend" style="grid-column: span 7">
+      <div class="hd"><h2 id="n-trend" class="h2">Focus and calm over time</h2><div class="seg sm" role="group" aria-label="Range"><button type="button" aria-pressed="false">2 weeks</button><button type="button" class="on" aria-pressed="true">Month</button><button type="button" aria-pressed="false">All</button></div></div>
+      <svg viewBox="0 0 600 200" width="100%" height="200" role="img" aria-label="Calm rising from 48 to 68 over the month; focus from 50 to 61">
+        <g stroke="rgba(255,255,255,.07)"><line x1="0" x2="600" y1="40" y2="40"></line><line x1="0" x2="600" y1="100" y2="100"></line><line x1="0" x2="600" y1="160" y2="160"></line></g>
+        <rect x="0" y="86" width="600" height="34" fill="rgba(255,255,255,.05)"></rect>
+        <polyline points="10,140 75,128 140,132 205,110 270,104 335,96 400,90 465,80 530,74 590,62" fill="none" stroke="#4fd6a9" stroke-width="3"></polyline>
+        <polyline points="10,132 75,130 140,122 205,124 270,114 335,112 400,104 465,100 530,98 590,90" fill="none" stroke="#c99c66" stroke-width="3"></polyline>
+        <g fill="#4fd6a9"><circle cx="10" cy="140" r="4"></circle><circle cx="140" cy="132" r="4"></circle><circle cx="270" cy="104" r="4"></circle><circle cx="400" cy="90" r="4"></circle><circle cx="590" cy="62" r="5"></circle></g>
+        <g fill="#c99c66"><circle cx="10" cy="132" r="4"></circle><circle cx="140" cy="122" r="4"></circle><circle cx="270" cy="114" r="4"></circle><circle cx="400" cy="104" r="4"></circle><circle cx="590" cy="90" r="5"></circle></g>
+      </svg>
+      <div class="row" style="gap: 13px"><span class="chip ok">Calm · you each session</span><span class="chip mid">Focus · you each session</span><span class="chip">Grey band · your usual</span></div>
+    </section>
+    <section class="card" aria-labelledby="n-latest" style="grid-column: span 5">
+      <div class="hd"><h2 id="n-latest" class="h2">Band powers · latest session</h2><span class="k">Compared with your history</span></div>
+      <div style="display: flex; flex-direction: column; gap: 10px">
+        <div style="display: grid; grid-template-columns: 70px minmax(0, 1fr) 70px; gap: 13px; align-items: center"><span>Delta</span><div class="track" style="height: 13px"><span class="zone" style="left: 14%; width: 8%"></span><span style="width: 18%; background: #3f6fd8"></span></div><span class="num s">18% · usual</span></div>
+        <div style="display: grid; grid-template-columns: 70px minmax(0, 1fr) 70px; gap: 13px; align-items: center"><span>Theta</span><div class="track" style="height: 13px"><span class="zone" style="left: 11%; width: 6%"></span><span style="width: 14%; background: #7fb7e6"></span></div><span class="num s">14% · usual</span></div>
+        <div style="display: grid; grid-template-columns: 70px minmax(0, 1fr) 70px; gap: 13px; align-items: center"><span style="color: #4fd6a9; font-weight: 600">Alpha</span><div class="track" style="height: 13px"><span class="zone" style="left: 22%; width: 8%"></span><span style="width: 31%; background: #4fd6a9"></span></div><span class="num s" style="color: #8fe7c4">31% · above</span></div>
+        <div style="display: grid; grid-template-columns: 70px minmax(0, 1fr) 70px; gap: 13px; align-items: center"><span>Beta</span><div class="track" style="height: 13px"><span class="zone" style="left: 20%; width: 9%"></span><span style="width: 24%; background: #c99c66"></span></div><span class="num s">24% · usual</span></div>
+        <div style="display: grid; grid-template-columns: 70px minmax(0, 1fr) 70px; gap: 13px; align-items: center"><span>Gamma</span><div class="track" style="height: 13px"><span class="zone" style="left: 9%; width: 6%"></span><span style="width: 8%; background: #f0b878"></span></div><span class="num s" style="color: #e3c49f">8% · below</span></div>
+      </div>
+      <p class="k" style="margin: 0">More Alpha and less Gamma than usual: a calmer, less effortful session than your average.</p>
+    </section>
+  </div>
+
+  <!-- 8 · Recent sessions -->
+  <div class="grid">
+    <section class="card" aria-labelledby="n-recent" style="grid-column: span 7">
+      <div class="hd"><h2 id="n-recent" class="h2">Recent sessions</h2><button type="button" class="lnk">Neuro history ›</button></div>
+      <ul class="list">
+        <li><button type="button" class="li" style="grid-template-columns: minmax(0, 1fr) 120px 55px; width: 100%; color: inherit; font: inherit; text-align: left; cursor: pointer; border-color: rgba(79,214,169,.4); background: rgba(79,214,169,.08)"><span><b>Settle · 18 min</b><br><span class="s">Yesterday 07:55 · Calm &amp; Relax</span></span><span class="bar"><span style="width: 72%; background: #4fd6a9"></span></span><b class="num" style="text-align: right">72%</b></button></li>
+        <li><button type="button" class="li" style="grid-template-columns: minmax(0, 1fr) 120px 55px; width: 100%; color: inherit; font: inherit; text-align: left; cursor: pointer"><span><b>Hemi-Sync · Lift Off · 34 min</b><br><span class="s">Tue 21:10 · recording</span></span><span class="bar"><span style="width: 66%; background: #c99c66"></span></span><b class="num" style="text-align: right">66%</b></button></li>
+        <li><button type="button" class="li" style="grid-template-columns: minmax(0, 1fr) 120px 55px; width: 100%; color: inherit; font: inherit; text-align: left; cursor: pointer"><span><b>Sharpen focus · 10 min</b><br><span class="s">Mon 07:40 · Focus Training</span></span><span class="bar"><span style="width: 51%; background: #4fd6a9"></span></span><b class="num" style="text-align: right">51%</b></button></li>
+        <li><button type="button" class="li" style="grid-template-columns: minmax(0, 1fr) 120px 55px; width: 100%; color: inherit; font: inherit; text-align: left; cursor: pointer"><span><b>Go deep · 25 min</b><br><span class="s">Sun 22:30 · Deep Meditation</span></span><span class="bar"><span style="width: 60%; background: #4fd6a9"></span></span><b class="num" style="text-align: right">60%</b></button></li>
+        <li><button type="button" class="li" style="grid-template-columns: minmax(0, 1fr) 120px 55px; width: 100%; color: inherit; font: inherit; text-align: left; cursor: pointer"><span><b>Just record · 36 min</b><br><span class="s">Nov 19 08:01 · recording</span></span><span class="bar"><span style="width: 11%; background: #c99c66"></span></span><b class="num" style="text-align: right">11%</b></button></li>
+      </ul>
+      <span class="s">Bars: time in target for training, calm for recordings.</span>
+    </section>
+    <aside class="card" aria-labelledby="n-sum" style="grid-column: span 5">
+      <div class="hd"><h2 id="n-sum" class="h2">Session summary</h2><button type="button" class="btn ghost" aria-label="Close session summary">✕</button></div>
+      <span class="k">Yesterday 07:55 · 18:04 · Calm &amp; Relax</span>
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+        <div class="tile"><span class="s">In target</span><span class="mid num">72%</span></div>
+        <div class="tile"><span class="s">Calm <span class="chip" style="padding: 1px 6px">Beta</span></span><span class="mid num">62%</span></div>
+        <div class="tile"><span class="s">Avg focus</span><span class="mid num">61</span></div>
+        <div class="tile"><span class="s">Avg calm</span><span class="mid num">68</span></div>
+      </div>
+      <span class="s">276,480 samples recorded on this Mac. Note: "Counting breaths in fours helped."</span>
+      <button type="button" class="btn">Open recording ›</button>
+    </aside>
+  </div>
+
+  <!-- 9 · Training & calibration -->
+  <div class="sec"><h2>Training and calibration</h2><p class="k">Settings change only when no session is running.</p></div>
+  <div class="grid">
+    <section class="card" aria-labelledby="n-cal" style="grid-column: span 4">
+      <div class="hd"><h2 id="n-cal" class="h2">Your resting baseline</h2><span class="chip ok">Measured Mon</span></div>
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+        <div class="tile"><span class="s">Eyes open · Alpha</span><b class="num">24%</b></div>
+        <div class="tile"><span class="s">Eyes closed · Alpha</span><b class="num">38% <span class="s">▲ ×1.6</span></b></div>
+      </div>
+      <div class="field"><span class="k">Length of each part</span><div class="seg sm" role="group" aria-label="Length of each part"><button type="button" aria-pressed="false">30 s</button><button type="button" class="on" aria-pressed="true">60 s</button><button type="button" aria-pressed="false">90 s</button></div></div>
+      <span class="s">Calibration report: 4 of 4 sensors clean, 22 of 24 epochs measured.</span>
+      <div class="row" style="gap: 5px"><button type="button" class="btn">Measure again</button><button type="button" class="btn ghost">Record an after-session rest</button></div>
+    </section>
+    <section class="card" aria-labelledby="n-prot" style="grid-column: span 4">
+      <div class="hd"><h2 id="n-prot" class="h2">Protocol settings · Calm &amp; Relax</h2></div>
+      <div class="field"><label for="pl">Planned length · 10 min</label><input id="pl" type="range" min="5" max="60" value="10"></div>
+      <div class="field"><label for="rr">Target reward rate · 60%</label><input id="rr" type="range" min="40" max="80" value="60"></div>
+      <div class="field"><span class="k">Sound</span><div class="seg sm" role="group" aria-label="Sound"><button type="button" aria-pressed="false">Soundscape</button><button type="button" class="on" aria-pressed="true">Tone</button><button type="button" aria-pressed="false">No sound</button></div></div>
+      <div class="field"><label for="vol">Volume · 70%</label><input id="vol" type="range" min="0" max="100" value="70"></div>
+      <label class="row k" style="gap: 8px"><input type="checkbox" checked="checked" style="width: 18px; height: 18px; accent-color: #34c79a"> Visual feedback (the light)</label>
+      <div class="row" style="gap: 5px"><button type="button" class="btn pri">Save settings</button><button type="button" class="btn ghost">Use defaults</button></div>
+    </section>
+    <section class="card" aria-labelledby="n-rec" style="grid-column: span 4">
+      <div class="hd"><h2 id="n-rec" class="h2">Session records</h2><span class="k">Time in target, last 6</span></div>
+      <svg viewBox="0 0 300 89" width="100%" height="89" role="img" aria-label="Time in target over the last six guided sessions: 41, 48, 55, 51, 64, 72 percent">
+        <g fill="#4fd6a9"><rect x="4" y="52" width="40" height="37" rx="5" opacity=".5"></rect><rect x="54" y="46" width="40" height="43" rx="5" opacity=".6"></rect><rect x="104" y="40" width="40" height="49" rx="5" opacity=".7"></rect><rect x="154" y="44" width="40" height="45" rx="5" opacity=".7"></rect><rect x="204" y="32" width="40" height="57" rx="5" opacity=".85"></rect><rect x="254" y="25" width="40" height="64" rx="5"></rect></g>
+      </svg>
+      <ul class="list" aria-label="Target features">
+        <li class="li" style="grid-template-columns: minmax(0, 1fr) auto"><span class="k">Trained</span><b>Alpha 8–13 Hz ↑</b></li>
+        <li class="li" style="grid-template-columns: minmax(0, 1fr) auto"><span class="k">Held back</span><b>High Beta 20–30 Hz ↓</b></li>
+        <li class="li" style="grid-template-columns: minmax(0, 1fr) auto"><span class="k">Threshold now</span><b class="num">×1.1 of baseline</b></li>
+      </ul>
+      <span class="s">Before and after: rest Alpha 24% → 29% after yesterday's session.</span>
+    </section>
+  </div>
+
+  <aside aria-label="What this mock-up brings back" class="note">
+    <div><b><span class="ix">1</span>Everything on one page</b><br>Start, last session, the rings, live bands and signal, Hemi-Sync, trends, sessions and training all show at once. Nothing is folded away.</div>
+    <div><b><span class="ix">2</span>Grouped, so it stays calm</b><br>Four sections: Start and your last session, Live, Hemi-Sync, Over time, then Training and calibration. Each has a 27 px title and its own short line.</div>
+    <div><b><span class="ix">3</span>Premium, still Amara</b><br>Same deep green, sand and mint. Deeper glass, light behind the start card, 3D-feeling rings, and one big primary button per page.</div>
+  </aside>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":3600}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

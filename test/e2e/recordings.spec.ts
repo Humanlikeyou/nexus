@@ -12,7 +12,7 @@ async function blocking(page: Page, scope?: string) {
 const field = (p: Page) => activeField(p, "Mind–Body");
 const STATES: Array<[string, (p: Page) => Promise<void>]> = [
   ["list", async () => {}],
-  ["detail", async (p) => { const b = field(p).getByRole("table", { name: "Recordings" }).getByRole("button"); await ((await b.count()) > 1 ? b.nth(1) : b.first()).click(); }],
+  ["detail", async (p) => { const b = field(p).getByRole("list", { name: "Recordings" }).getByRole("button"); await ((await b.count()) > 1 ? b.nth(1) : b.first()).click(); }],
   ["retention dialog", async (p) => { const b = field(p).getByRole("button", { name: /^Review \d/ }); if (await b.count()) await b.click(); }],
 ];
 

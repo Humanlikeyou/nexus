@@ -1,6 +1,6 @@
 # Modern UI mock-ups (2026-12-04)
 
-Live canvas (claude.ai, private to Taisun): https://claude.ai/artifact/5SPyDCrn8miUfcAw7MT5WE — pages "Round 1", "Round 2" and "Round 3".
+Live canvas (claude.ai, private to Taisun): https://claude.ai/artifact/5SPyDCrn8miUfcAw7MT5WE — pages "Round 1", "Round 2", "Round 3" and "Round 4 · Neuro".
 These are copies of the canvas files (Design-canvas `.dc.html` artboards; they render inside the canvas, not on their own). Sample data only.
 
 | # | File | Screen | Built? |
@@ -19,5 +19,9 @@ These are copies of the canvas files (Design-canvas `.dc.html` artboards; they r
 | 12 | R3MindBody.dc.html | Mind–Body › Overview | Built (decision 0079): readiness band, card faces, 0045 charts under "Show detailed chart" |
 | 13 | R3Agents.dc.html | Agents | Approved 2026-12-04, not built yet |
 | 14 | R3Neuro.dc.html | Mind–Body › Neuro | Built (decision 0080): Start card, last session, band bars, recent sessions; rings, Hemi-Sync, trends one click under |
+| 15 | R4Neuro.dc.html | Neuro, every feature at rest | Built (decision 0081, phase 1) |
+| 16 | R4NeuroSession.dc.html | Neuro, in a session | Built (decision 0081, phase 2) |
+| 17 | R4NeuroHistory.dc.html | Neuro history | Built (decision 0081, phase 4) |
+| 18 | R4NeuroCore.dc.html | Calibration, neurofeedback, biofeedback | Built (decision 0081, phases 1 and 3; calibration first, Skip kept) |
 
 Rules kept in every mock-up and build: Amara's take and Today's one thing unchanged; Fitness sleep card untouched; shell, sand lens, tokens, 40px headlines; no rings. Decisions 0073–0076.

@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Neuro, Round 4 — in a session</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:#0a261f}
+a{color:#4fd6a9}a:hover{color:#86e8c4}
+.pg{min-height:2300px;display:flex;flex-direction:column;gap:21px;padding:34px 55px 89px;box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;color:#f5f5f7;background:radial-gradient(1100px 700px at 50% 18%,#17523f 0%,rgba(11,42,34,0) 60%),linear-gradient(180deg,#0c2d24 0%,#082019 100%)}
+.wrap{width:100%;max-width:1330px;margin:0 auto;display:flex;flex-direction:column;gap:21px}
+.card{display:flex;flex-direction:column;gap:13px;padding:21px;border-radius:21px;background:linear-gradient(180deg,rgba(255,255,255,.065),rgba(255,255,255,.02));border:1px solid rgba(255,255,255,.08);box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 21px 55px rgba(0,0,0,.22);min-width:0;box-sizing:border-box}
+.hd{display:flex;align-items:baseline;justify-content:space-between;gap:13px;flex-wrap:wrap}
+.h2{margin:0;font:600 17px/22px -apple-system,system-ui,sans-serif}
+.h2l{margin:0;font:600 27px/34px -apple-system,"SF Pro Display",system-ui,sans-serif;letter-spacing:-.015em}
+.k{font:500 13px/18px -apple-system,system-ui,sans-serif;color:#b9bdbf}
+.s{font:500 11px/14px -apple-system,system-ui,sans-serif;color:#b0b5b6}
+.eyebrow{font:600 11px/14px -apple-system,system-ui,sans-serif;letter-spacing:.07em;text-transform:uppercase;color:#b0b5b6}
+.copper{color:#d6ae7e}
+.num{font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:13px;align-items:stretch}
+.sec{display:flex;align-items:baseline;gap:13px;margin-top:21px}
+.sec h2{margin:0;font:600 27px/34px -apple-system,"SF Pro Display",system-ui,sans-serif;letter-spacing:-.015em}
+.sec p{margin:0}
+.btn{height:44px;padding:0 21px;border-radius:13px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.07);color:#f5f5f7;font:600 13px/16px -apple-system,system-ui,sans-serif;cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+.btn.pri{background:#34c79a;border-color:#34c79a;color:#04251c}
+.btn.stop{background:rgba(240,120,100,.16);border-color:rgba(240,140,120,.5);color:#ffc7b9}
+.btn.big{height:55px;padding:0 34px;border-radius:16px;font-size:17px}
+.btn.ghost{background:transparent;border-color:transparent;color:#4fd6a9;padding:0 8px}
+.btn[disabled]{opacity:.55;cursor:default}
+.tab{height:34px;padding:0 13px;border:0;border-radius:10px;background:transparent;color:#c8c8cd;font:500 13px/16px -apple-system,system-ui,sans-serif;cursor:pointer;white-space:nowrap}
+.tab.on{background:rgba(255,255,255,.13);color:#f5f5f7;font-weight:600}
+.chip{display:inline-flex;align-items:center;gap:5px;font:600 11px/14px -apple-system,system-ui,sans-serif;padding:4px 9px;border-radius:999px;background:rgba(255,255,255,.08);color:#c8c8cd;white-space:nowrap}
+.chip i{width:8px;height:8px;border-radius:50%;background:#8d9497;display:block}
+.chip.ok{background:rgba(52,199,154,.16);color:#8fe7c4}.chip.ok i{background:#34c79a;box-shadow:0 0 0 3px rgba(52,199,154,.25)}
+.chip.mid{background:rgba(201,156,102,.17);color:#e3c49f}.chip.mid i{background:#d6ae7e}
+.chip.bad{background:rgba(240,120,100,.16);color:#ffc7b9}.chip.bad i{background:#f08a76}
+.tile{display:flex;flex-direction:column;gap:5px;padding:13px;border-radius:13px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07)}
+.mid{font:600 27px/32px -apple-system,"SF Pro Display",system-ui,sans-serif;letter-spacing:-.02em}
+.big{font:600 40px/44px -apple-system,"SF Pro Display",system-ui,sans-serif;letter-spacing:-.02em}
+.row{display:flex;align-items:center;gap:13px;flex-wrap:wrap}
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.steps>div{display:flex;align-items:center;gap:10px;padding:13px 16px;border-radius:16px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07)}
+.steps b{display:inline-flex;align-items:center;justify-content:center;width:27px;height:27px;border-radius:50%;background:rgba(255,255,255,.1);font:700 13px/1 -apple-system,system-ui,sans-serif}
+.steps .done{border-color:rgba(52,199,154,.35);background:rgba(52,199,154,.1)}
+.steps .done b{background:#34c79a;color:#04251c}
+.steps .now{border-color:rgba(201,156,102,.55);background:rgba(201,156,102,.12)}
+.steps .now b{background:#d6ae7e;color:#1a140c}
+.lens{position:relative;width:340px;height:340px;border-radius:50%;background:radial-gradient(circle at 46% 42%,#fff4e4 0%,#f1cf9f 14%,#d6ae7e 30%,rgba(79,214,169,.55) 52%,rgba(79,214,169,.12) 70%,rgba(79,214,169,0) 74%);box-shadow:0 0 89px rgba(79,214,169,.35),0 0 34px rgba(214,174,126,.45)}
+.prog{height:13px;border-radius:13px;background:rgba(255,255,255,.08);overflow:hidden}
+.prog>span{display:block;height:100%;border-radius:13px;background:linear-gradient(90deg,#34c79a,#4fd6a9)}
+.field{display:flex;flex-direction:column;gap:8px}
+.field label{font:500 13px/16px -apple-system,system-ui,sans-serif;color:#b9bdbf}
+textarea{min-height:68px;resize:vertical;border-radius:13px;border:1px solid rgba(255,255,255,.12);background:rgba(0,0,0,.18);color:#f5f5f7;padding:10px 13px;font:400 13px/18px -apple-system,system-ui,sans-serif}
+.stars{display:flex;gap:5px}
+.stars button{width:44px;height:44px;border-radius:12px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.04);color:#d6ae7e;font:600 17px/1 -apple-system,system-ui,sans-serif;cursor:pointer}
+.stars button.on{background:rgba(201,156,102,.2);border-color:rgba(201,156,102,.5)}
+.alert{display:flex;flex-direction:column;gap:8px;padding:16px 21px;border-radius:16px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.04)}
+.alert.warn{border-color:rgba(214,174,126,.45);background:rgba(201,156,102,.1)}
+.alert.bad{border-color:rgba(240,140,120,.45);background:rgba(240,120,100,.08)}
+.alert.ok{border-color:rgba(52,199,154,.45);background:rgba(52,199,154,.08)}
+.li{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:13px;padding:10px 13px;border-radius:13px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.05)}
+.note{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;padding:21px;border-radius:21px;border:1px dashed rgba(201,156,102,.45);font-size:13px;line-height:1.55;color:#c8c8cd}
+.note b{color:#d6ae7e}
+</style>
+</helmet>
+<div class="pg">
+<div class="wrap">
+
+  <header style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 21px">
+    <div style="display: flex; flex-direction: column; gap: 5px">
+      <span class="eyebrow copper">Mind–Body › Neuro · during a session · Sample data</span>
+      <h1 style="margin: 0; font: 700 40px/48px -apple-system, 'SF Pro Display', system-ui, sans-serif; letter-spacing: -.015em">Neuro</h1>
+      <p class="row" style="margin: 0; gap: 8px"><span class="chip ok"><i></i>Muse S · Streaming</span><span class="k">Settle · Calm &amp; Relax · 10-minute plan</span></p>
+    </div>
+    <nav aria-label="Mind–Body sections" style="display: flex; gap: 3px; padding: 3px; border-radius: 13px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.07)">
+      <button type="button" class="tab">Overview</button><button type="button" class="tab">Fitness</button><button type="button" class="tab on" aria-current="page">Neuro</button><button type="button" class="tab">Neuro history</button><button type="button" class="tab">Patterns</button>
+    </nav>
+  </header>
+
+  <div class="steps" role="list" aria-label="Session steps">
+    <div class="done" role="listitem"><b>✓</b><span><span class="eyebrow">Calibration</span><br>Eyes open + closed · report saved</span></div>
+    <div class="done" role="listitem"><b>✓</b><span><span class="eyebrow">Fit and baseline</span><br>Headband settled</span></div>
+    <div class="now" role="listitem"><b>3</b><span><span class="eyebrow copper">Now</span><br>Neurofeedback · 06:42</span></div>
+    <div role="listitem"><b>4</b><span><span class="eyebrow">After</span><br>Rest, rating and record</span></div>
+  </div>
+
+  <!-- Training: the hero -->
+  <div class="grid">
+    <section class="card" aria-labelledby="t-live" style="grid-column: span 8; align-items: center; gap: 21px; padding: 34px; background: radial-gradient(600px 400px at 50% 40%, rgba(79,214,169,.12), rgba(255,255,255,.02) 70%); border-color: rgba(79,214,169,.25)">
+      <div class="hd" style="width: 100%"><h2 id="t-live" class="h2l">Training</h2><span class="row" style="gap: 8px"><span class="chip ok"><i></i>In your target</span><span class="num mid">06:42</span><span class="s">of 10:00 · bell at 10</span></span></div>
+      <div class="lens" role="img" aria-label="Amara's light, bright and steady: you are in your target"></div>
+      <p style="margin: 0; font-size: 21px; line-height: 1.4; text-align: center; max-width: 560px">Stay with it. The light rises when Alpha is in your target and holds while you stay there.</p>
+      <div class="row" style="justify-content: center; gap: 8px"><span class="chip">Sound on · tone</span><button type="button" class="btn">Sound off</button><button type="button" class="btn stop big">Stop session</button></div>
+      <p class="s" style="margin: 0; text-align: center">When the light dims and says "Holding", it's waiting out a blink, a jaw clench or movement. Nothing is counted against you.</p>
+    </section>
+    <div style="grid-column: span 4; display: flex; flex-direction: column; gap: 13px">
+      <section class="card" aria-labelledby="t-now">
+        <div class="hd"><h2 id="t-now" class="h2">Right now</h2><span class="s">Protocol: Calm &amp; Relax</span></div>
+        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+          <div class="tile"><span class="s">Calm (beta)</span><span class="mid num" style="color: #4fd6a9">64%</span></div>
+          <div class="tile"><span class="s">In target so far</span><span class="mid num">58%</span></div>
+          <div class="tile"><span class="s">Focus</span><span class="mid num">57</span></div>
+          <div class="tile"><span class="s">Calm</span><span class="mid num">66</span></div>
+        </div>
+        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+          <div class="tile" style="border-color: rgba(127,183,230,.35)"><span class="s">Heart rate (estimate)</span><span class="mid num" style="color: #a9cff0">58 <span class="s">bpm</span></span></div>
+          <div class="tile" style="border-color: rgba(127,183,230,.35)"><span class="s">HRV · from the strap</span><span class="mid num" style="color: #a9cff0">48 <span class="s">ms</span></span></div>
+        </div>
+        <div class="field"><span class="s">Calibration · 100% calibrated · biofeedback: EEG, motion, PPG, RR, HRV available</span><div class="prog"><span style="width: 100%"></span></div></div>
+        <span class="s">Reward threshold raised: rewarded 71% of the last 30 s, above the 60% target.</span>
+      </section>
+      <section class="card" aria-labelledby="t-bands">
+        <div class="hd"><h2 id="t-bands" class="h2">Bands · live</h2><span class="chip ok"><i></i>0s ago</span></div>
+        <div style="display: grid; grid-template-columns: 55px minmax(0, 1fr) 34px; gap: 8px; align-items: center; font-size: 13px">
+          <span>Delta</span><div class="prog" style="height: 10px"><span style="width: 30%; background: #3f6fd8"></span></div><span class="num s">30%</span>
+          <span>Theta</span><div class="prog" style="height: 10px"><span style="width: 17%; background: #7fb7e6"></span></div><span class="num s">17%</span>
+          <span style="color: #4fd6a9; font-weight: 600">Alpha</span><div class="prog" style="height: 10px"><span style="width: 36%"></span></div><span class="num s" style="color: #8fe7c4">36%</span>
+          <span>Beta</span><div class="prog" style="height: 10px"><span style="width: 12%; background: #c99c66"></span></div><span class="num s">12%</span>
+          <span>Gamma</span><div class="prog" style="height: 10px"><span style="width: 5%; background: #f0b878"></span></div><span class="num s">5%</span>
+        </div>
+        <button type="button" class="btn ghost" style="align-self: flex-start">Live signal and diagnostics ›</button>
+      </section>
+    </div>
+  </div>
+
+  <!-- Steps 1, 2, 4 -->
+  <div class="sec"><h2>The other steps</h2><p class="k">The same card swaps through each step; the light and timer stay in place.</p></div>
+  <div class="grid">
+    <section class="card" aria-labelledby="t-fit" style="grid-column: span 4">
+      <div class="hd"><h2 id="t-fit" class="h2">1 · Settle the headband</h2></div>
+      <p class="k" style="margin: 0">Sit still and let the sensors find your skin. Moisten the forehead sensors if one stays poor.</p>
+      <ul role="list" aria-label="Sensor contact" style="list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+        <li class="tile"><span class="eyebrow">Left ear</span><span class="chip ok"><i></i>Good contact</span></li>
+        <li class="tile"><span class="eyebrow">Left forehead</span><span class="chip ok"><i></i>Good contact</span></li>
+        <li class="tile"><span class="eyebrow">Right forehead</span><span class="chip ok"><i></i>Good contact</span></li>
+        <li class="tile"><span class="eyebrow">Right ear</span><span class="chip mid"><i></i>Fair contact</span></li>
+      </ul>
+      <div class="row"><button type="button" class="btn pri">Begin baseline</button><button type="button" class="btn" disabled="disabled">Waiting for good contact</button></div>
+      <span class="s">The second button shows only while a sensor has no signal.</span>
+    </section>
+    <section class="card" aria-labelledby="t-base" style="grid-column: span 4">
+      <div class="hd"><h2 id="t-base" class="h2">2 · Your resting baseline</h2><span class="s">2 × 20 s</span></div>
+      <div class="tile" style="align-items: center; gap: 8px; padding: 21px"><span class="eyebrow copper">Part 1 of 2</span><span style="font-size: 21px; font-weight: 600; text-align: center">Eyes open, look softly at the light</span><span class="num mid">0:12</span></div>
+      <div class="field"><span class="s">Baseline · 60%</span><div class="prog"><span style="width: 60%"></span></div></div>
+      <div class="alert warn"><b style="font-size: 13px">Holding: blink detected</b><span class="s">The count pauses and resumes on its own.</span></div>
+      <span class="s">A bell marks each change, so you can keep your eyes closed for part 2.</span>
+    </section>
+    <section class="card" aria-labelledby="t-sum" style="grid-column: span 4">
+      <div class="hd"><h2 id="t-sum" class="h2">4 · How was that session?</h2><span class="s">18:04</span></div>
+      <div class="row" style="align-items: flex-end"><span class="big num">72<span style="font-size: 21px; color: #b0b5b6">%</span></span><span class="k">in target · your best this month</span></div>
+      <div class="li"><span class="k">Compared with your history</span><b style="color: #8fe7c4">+14 vs usual 58%</b></div>
+      <div class="stars" role="group" aria-label="Rating, 1 to 5"><button type="button" class="on" aria-label="1 of 5">★</button><button type="button" class="on" aria-label="2 of 5">★</button><button type="button" class="on" aria-label="3 of 5">★</button><button type="button" class="on" aria-label="4 of 5">★</button><button type="button" class="on" aria-label="5 of 5">★</button></div>
+      <div class="field"><label for="sum-note">What helped? (optional)</label><textarea id="sum-note">Counting breaths in fours.</textarea></div>
+      <div class="row"><button type="button" class="btn pri">Save note</button><button type="button" class="btn">Record an after-session rest</button></div>
+    </section>
+  </div>
+
+  <!-- Saving + connection states -->
+  <div class="sec"><h2>Saving and connection</h2><p class="k">Every state says what's happening and the one thing to do.</p></div>
+  <div class="grid">
+    <div class="alert ok" role="status" style="grid-column: span 6">
+      <div class="hd"><b style="font-size: 17px">Session saved</b><span class="s">on this Mac</span></div>
+      <span class="k">18 min · focus 61 · calm 68 · recovery that day 71% · HRV 48 ms</span>
+      <span class="s">Amara's Neuro take is updating with this session. It appears under the headline when it's ready.</span>
+      <div class="row" style="gap: 8px"><button type="button" class="btn pri">Open recording ›</button><button type="button" class="btn">Done</button></div>
+    </div>
+    <div class="alert warn" role="status" style="grid-column: span 6">
+      <div class="hd"><b style="font-size: 17px">Saving is pending</b><span class="s">keep Amara OS open</span></div>
+      <span class="k">Recording stopped at <span class="num">18:04</span>. It finishes saving in the background.</span>
+      <div class="row" style="gap: 8px"><button type="button" class="btn">Retry save</button></div>
+    </div>
+    <section class="card" aria-labelledby="c-find" style="grid-column: span 4">
+      <div class="hd"><h2 id="c-find" class="h2">Find Muse</h2><span class="chip"><i></i>No Muse connected</span></div>
+      <p class="k" style="margin: 0">Put your headset in pairing mode, then search.</p>
+      <button type="button" class="btn pri" disabled="disabled">Searching…</button>
+      <div class="li"><span><b>Muse-4F21</b><br><span class="s">Strong signal</span></span><button type="button" class="btn">Connect</button></div>
+      <div class="li"><span><b>Muse-77C0</b><br><span class="s">Weak signal</span></span><button type="button" class="btn">Connect</button></div>
+      <span class="s">Looking for headsets… Scanning takes about five seconds.</span>
+    </section>
+    <section class="card" aria-labelledby="c-none" style="grid-column: span 4">
+      <div class="hd"><h2 id="c-none" class="h2">No Muse found</h2></div>
+      <p class="k" style="margin: 0">Put it in pairing mode (hold the power button until the light pulses), then search again.</p>
+      <button type="button" class="btn">Search again</button>
+    </section>
+    <section class="card" aria-labelledby="c-sig" style="grid-column: span 4">
+      <div class="hd"><h2 id="c-sig" class="h2">Signal interrupted</h2><span class="chip bad"><i></i>No packet for 4 s</span></div>
+      <p class="k" style="margin: 0">The session keeps recording. Check the headband is on and Bluetooth is near; data resumes on its own.</p>
+      <div class="row" style="gap: 8px"><button type="button" class="btn stop">Stop and keep what was recorded</button></div>
+    </section>
+    <div class="alert bad" role="alert" style="grid-column: span 12">
+      <div class="hd"><b style="font-size: 17px">Muse status couldn't be read</b></div>
+      <span class="k">Amara OS couldn't reach the Muse bridge. Try again in a moment.</span>
+      <div class="row"><button type="button" class="btn">Try again</button></div>
+    </div>
+  </div>
+
+  <aside aria-label="Notes on this mock-up" class="note">
+    <div><b>The light is the session</b><br>Amara's light stays centre stage while you train, big enough to watch with soft eyes; the timer, sound and Stop sit right under it.</div>
+    <div><b>Live numbers beside, never in the way</b><br>Calm, time in target, focus, calibration and the live bands sit in a side column; raw signal and diagnostics are one click away.</div>
+    <div><b>Every state kept</b><br>Fit, baseline, holding, summary with rating and note, saved, pending save, scanning, no headset found, signal interrupted and bridge errors all have their place.</div>
+  </aside>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":2300}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

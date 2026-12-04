@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Neuro, Round 4 — calibration, neurofeedback, biofeedback</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:#0a261f}
+a{color:#4fd6a9}a:hover{color:#86e8c4}
+.pg{min-height:3300px;display:flex;flex-direction:column;gap:21px;padding:34px 55px 89px;box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;color:#f5f5f7;background:radial-gradient(1200px 700px at 20% -5%,#16503f 0%,rgba(11,42,34,0) 60%),radial-gradient(900px 600px at 100% 45%,rgba(201,156,102,.10) 0%,rgba(11,42,34,0) 60%),linear-gradient(180deg,#0c2d24 0%,#082019 100%)}
+.wrap{width:100%;max-width:1330px;margin:0 auto;display:flex;flex-direction:column;gap:21px}
+.card{display:flex;flex-direction:column;gap:13px;padding:21px;border-radius:21px;background:linear-gradient(180deg,rgba(255,255,255,.065),rgba(255,255,255,.02));border:1px solid rgba(255,255,255,.08);box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 21px 55px rgba(0,0,0,.22);min-width:0;box-sizing:border-box}
+.glow{background:linear-gradient(155deg,rgba(79,214,169,.16),rgba(255,255,255,.02) 55%),linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.015));border-color:rgba(79,214,169,.28)}
+.sand{background:linear-gradient(155deg,rgba(201,156,102,.16),rgba(255,255,255,.02) 55%),linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.015));border-color:rgba(201,156,102,.35)}
+.hd{display:flex;align-items:baseline;justify-content:space-between;gap:13px;flex-wrap:wrap}
+.h2{margin:0;font:600 17px/22px -apple-system,system-ui,sans-serif}
+.h2l{margin:0;font:600 21px/27px -apple-system,system-ui,sans-serif;letter-spacing:-.01em}
+.k{font:500 13px/18px -apple-system,system-ui,sans-serif;color:#b9bdbf}
+.s{font:500 11px/14px -apple-system,system-ui,sans-serif;color:#b0b5b6}
+.eyebrow{font:600 11px/14px -apple-system,system-ui,sans-serif;letter-spacing:.07em;text-transform:uppercase;color:#b0b5b6}
+.copper{color:#d6ae7e}.mint{color:#4fd6a9}
+.num{font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:13px;align-items:stretch}
+.sec{display:flex;flex-direction:column;gap:5px;margin-top:21px}
+.sec h2{margin:0;font:600 34px/40px -apple-system,"SF Pro Display",system-ui,sans-serif;letter-spacing:-.02em}
+.sec p{margin:0;max-width:820px}
+.btn{height:44px;padding:0 21px;border-radius:13px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.07);color:#f5f5f7;font:600 13px/16px -apple-system,system-ui,sans-serif;cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+.btn.pri{background:#34c79a;border-color:#34c79a;color:#04251c}
+.btn.big{height:55px;padding:0 34px;border-radius:16px;font-size:17px;box-shadow:0 13px 34px rgba(52,199,154,.32)}
+.btn.ghost{background:transparent;border-color:transparent;color:#4fd6a9;padding:0 8px}
+.btn[disabled]{opacity:.55;cursor:default}
+.tab{height:34px;padding:0 13px;border:0;border-radius:10px;background:transparent;color:#c8c8cd;font:500 13px/16px -apple-system,system-ui,sans-serif;cursor:pointer;white-space:nowrap}
+.tab.on{background:rgba(255,255,255,.13);color:#f5f5f7;font-weight:600}
+.seg{display:flex;flex-wrap:wrap;gap:3px;padding:3px;border-radius:13px;background:rgba(0,0,0,.2);border:1px solid rgba(255,255,255,.07)}
+.seg button{flex:1 1 auto;min-height:36px;padding:0 11px;border:0;border-radius:10px;background:transparent;color:#c8c8cd;font:500 13px/16px -apple-system,system-ui,sans-serif;cursor:pointer;white-space:nowrap}
+.seg button.on{background:rgba(255,255,255,.13);color:#f5f5f7;font-weight:600}
+.chip{display:inline-flex;align-items:center;gap:5px;font:600 11px/14px -apple-system,system-ui,sans-serif;padding:4px 9px;border-radius:999px;background:rgba(255,255,255,.08);color:#c8c8cd;white-space:nowrap}
+.chip i{width:8px;height:8px;border-radius:50%;background:#8d9497;display:block}
+.chip.ok{background:rgba(52,199,154,.16);color:#8fe7c4}.chip.ok i{background:#34c79a;box-shadow:0 0 0 3px rgba(52,199,154,.25)}
+.chip.mid{background:rgba(201,156,102,.17);color:#e3c49f}.chip.mid i{background:#d6ae7e}
+.chip.off{background:rgba(255,255,255,.05);color:#b0b5b6}
+.tile{display:flex;flex-direction:column;gap:5px;padding:13px;border-radius:13px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07)}
+.mid{font:600 27px/32px -apple-system,"SF Pro Display",system-ui,sans-serif;letter-spacing:-.02em}
+.big{font:600 40px/44px -apple-system,"SF Pro Display",system-ui,sans-serif;letter-spacing:-.02em}
+.row{display:flex;align-items:center;gap:13px;flex-wrap:wrap}
+.path{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.path>div{position:relative;display:flex;flex-direction:column;gap:5px;padding:16px;border-radius:16px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08)}
+.path b.n{display:inline-flex;align-items:center;justify-content:center;width:27px;height:27px;border-radius:50%;background:rgba(255,255,255,.1);font:700 13px/1 -apple-system,system-ui,sans-serif}
+.path .cal{border-color:rgba(201,156,102,.5);background:rgba(201,156,102,.12)}.path .cal b.n{background:#d6ae7e;color:#1a140c}
+.path .nf{border-color:rgba(79,214,169,.45);background:rgba(79,214,169,.1)}.path .nf b.n{background:#34c79a;color:#04251c}
+.path .bf{border-color:rgba(127,183,230,.45);background:rgba(127,183,230,.1)}.path .bf b.n{background:#7fb7e6;color:#0b1d2b}
+.prog{height:13px;border-radius:13px;background:rgba(255,255,255,.08);overflow:hidden}
+.prog>span{display:block;height:100%;border-radius:13px;background:linear-gradient(90deg,#c99c66,#e3c49f)}
+.tbl{width:100%;border-collapse:collapse;font:500 13px/18px -apple-system,system-ui,sans-serif}
+.tbl th{text-align:left;font:600 11px/14px -apple-system,system-ui,sans-serif;letter-spacing:.05em;text-transform:uppercase;color:#b0b5b6;padding:8px;border-bottom:1px solid rgba(255,255,255,.08)}
+.tbl td{padding:9px 8px;border-bottom:1px solid rgba(255,255,255,.05)}
+.field{display:flex;flex-direction:column;gap:8px}
+.field label{font:500 13px/16px -apple-system,system-ui,sans-serif;color:#b9bdbf}
+select{height:44px;border-radius:13px;border:1px solid rgba(255,255,255,.12);background:rgba(0,0,0,.25);color:#f5f5f7;padding:0 13px;font:500 13px/16px -apple-system,system-ui,sans-serif}
+.li{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:13px;padding:10px 13px;border-radius:13px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.05)}
+.list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:5px}
+.lens{width:180px;height:180px;border-radius:50%;background:radial-gradient(circle at 46% 42%,#fff4e4 0%,#f1cf9f 14%,#d6ae7e 30%,rgba(79,214,169,.55) 52%,rgba(79,214,169,.12) 70%,rgba(79,214,169,0) 74%);box-shadow:0 0 55px rgba(79,214,169,.35)}
+.note{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;padding:21px;border-radius:21px;border:1px dashed rgba(201,156,102,.45);font-size:13px;line-height:1.55;color:#c8c8cd}
+.note b{color:#d6ae7e}
+</style>
+</helmet>
+<div class="pg">
+<div class="wrap">
+
+  <header style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 21px">
+    <div style="display: flex; flex-direction: column; gap: 5px">
+      <span class="eyebrow copper">Mind–Body › Neuro · every session · Sample data</span>
+      <h1 style="margin: 0; font: 700 40px/48px -apple-system, 'SF Pro Display', system-ui, sans-serif; letter-spacing: -.015em">Neuro</h1>
+      <p class="row" style="margin: 0; gap: 8px"><span class="chip ok"><i></i>Muse S · Connected</span><span class="k">Calibrate, train, read your body, then compare. Every session, the same path.</span></p>
+    </div>
+    <nav aria-label="Mind–Body sections" style="display: flex; gap: 3px; padding: 3px; border-radius: 13px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.07)">
+      <button type="button" class="tab">Overview</button><button type="button" class="tab">Fitness</button><button type="button" class="tab on" aria-current="page">Neuro</button><button type="button" class="tab">Neuro history</button><button type="button" class="tab">Patterns</button>
+    </nav>
+  </header>
+
+  <!-- The session path -->
+  <section aria-label="The session path" class="path">
+    <div class="cal"><b class="n">1</b><span class="eyebrow copper">Before</span><b>Calibration</b><span class="s">Headset check, eyes open, eyes closed, report against your baseline</span></div>
+    <div class="nf"><b class="n">2</b><span class="eyebrow mint">During · brain</span><b>Neurofeedback</b><span class="s">Your protocol's EEG targets drive the light and the tone</span></div>
+    <div class="bf"><b class="n">3</b><span class="eyebrow" style="color: #a9cff0">During · body</span><b>Biofeedback</b><span class="s">Heart, beat-to-beat intervals, HRV and motion, alongside</span></div>
+    <div><b class="n">4</b><span class="eyebrow">After</span><b>After-session rest</b><span class="s">The same rest recording, to compare before and after</span></div>
+    <div><b class="n">5</b><span class="eyebrow">Record</span><b>Session record</b><span class="s">What was trained, how much was usable, what changed</span></div>
+  </section>
+
+  <!-- ============ 1 · CALIBRATION ============ -->
+  <div class="sec"><span class="eyebrow copper">Step 1 · before every session</span><h2>Calibration</h2><p class="k">A resting recording before you meditate: eyes open, then eyes closed. It measures your resting EEG and builds your personal baseline over time. It runs first by default; you can still skip it.</p></div>
+  <div class="grid">
+    <section class="card sand" aria-labelledby="c-start" style="grid-column: span 5; gap: 16px">
+      <div class="hd"><h2 id="c-start" class="h2l">Before you start</h2><span class="chip mid">Last calibrated today 07:41</span></div>
+      <p class="k" style="margin: 0">Sit comfortably with the Muse on and streaming. Eyes open for the first part, closed for the second. Stay still; blinks and movement are left out automatically.</p>
+      <div class="field"><label for="len">Length of each part</label><select id="len"><option>20 seconds</option><option>30 seconds</option><option selected="selected">1 minute</option><option>90 seconds</option><option>2 minutes</option><option>3 minutes</option><option>5 minutes</option></select></div>
+      <div class="field"><span class="h2" style="font-size: 13px">Checking the headset</span>
+        <ul class="list" aria-label="Channel contact">
+          <li class="li"><span>TP9 · left ear</span><span class="chip ok"><i></i>Good contact</span></li>
+          <li class="li"><span>AF7 · left forehead</span><span class="chip ok"><i></i>Good contact</span></li>
+          <li class="li"><span>AF8 · right forehead</span><span class="chip ok"><i></i>Good contact</span></li>
+          <li class="li"><span>TP10 · right ear</span><span class="chip mid"><i></i>Fair contact</span></li>
+        </ul>
+        <span class="s" role="status">Every sensor has contact. Keep your eyes open and look at one point.</span>
+      </div>
+      <div class="row" style="gap: 8px"><button type="button" class="btn pri big">Start eyes-open recording</button><button type="button" class="btn ghost">Skip calibration</button></div>
+      <span class="s">No packets yet? A "Start the headset stream" button appears here.</span>
+    </section>
+
+    <div style="grid-column: span 7; display: flex; flex-direction: column; gap: 13px">
+      <div class="grid" style="grid-template-columns: repeat(2, minmax(0, 1fr))">
+        <section class="card" aria-labelledby="c-open">
+          <div class="hd"><h2 id="c-open" class="h2">Eyes open</h2><span class="chip ok">Done</span></div>
+          <span class="k">Rest your gaze on one point.</span>
+          <div class="prog"><span style="width: 100%"></span></div>
+          <span class="s num">60 of 60 s · 54 kept · 4 blinks, 2 movement left out</span>
+        </section>
+        <section class="card" aria-labelledby="c-closed" style="border-color: rgba(201,156,102,.45)">
+          <div class="hd"><h2 id="c-closed" class="h2">Eyes closed</h2><span class="chip mid"><i></i>Recording</span></div>
+          <span class="k">Close your eyes and rest. No tone is played.</span>
+          <div class="prog"><span style="width: 62%"></span></div>
+          <span class="s num">37 of 60 s · 35 kept · 1 jaw left out</span>
+          <button type="button" class="btn" style="align-self: flex-start">Stop and keep what was recorded</button>
+        </section>
+      </div>
+      <section class="card" aria-labelledby="c-base">
+        <div class="hd"><h2 id="c-base" class="h2">Your resting baseline</h2><span class="s">baseline v2 · 12 recordings</span></div>
+        <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px">
+          <div class="tile"><span class="s">Eyes open · alpha</span><span class="mid num">24.1%</span><span class="s">usual 21.4–26.8% · confidence good</span></div>
+          <div class="tile"><span class="s">Eyes closed · alpha</span><span class="mid num">38.6%</span><span class="s">usual 34.0–43.1%</span></div>
+          <div class="tile"><span class="s">Alpha peak</span><span class="mid num">10.2 Hz</span><span class="s">eyes closed</span></div>
+          <div class="tile"><span class="s">Alpha reactivity</span><span class="mid num">1.61×</span><span class="s">closed vs open (n=12)</span></div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <section class="card" aria-labelledby="c-report">
+    <div class="hd"><h2 id="c-report" class="h2l">Calibration report · today 07:41</h2><div class="row" style="gap: 8px"><span class="chip ok">Both parts count toward your baseline</span><button type="button" class="btn pri">Continue to a session</button></div></div>
+    <div class="grid" style="grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 21px">
+      <div>
+        <p class="s" style="margin: 0 0 8px">Eyes open · 54 of 60 one-second epochs kept · contact TP9 96% · AF7 93% · AF8 91% · TP10 72%</p>
+        <table class="tbl" aria-label="Eyes open measurements"><thead><tr><th>Measure</th><th>This time</th><th>Compared with your history</th></tr></thead><tbody>
+          <tr><td>Delta</td><td class="num">21.0%</td><td>within your usual range</td></tr>
+          <tr><td>Theta</td><td class="num">15.2%</td><td>within your usual range</td></tr>
+          <tr><td>Alpha</td><td class="num mint">26.9%</td><td class="mint">above your usual range</td></tr>
+          <tr><td>Beta</td><td class="num">24.4%</td><td>within your usual range</td></tr>
+          <tr><td>Gamma</td><td class="num">12.5%</td><td>within your usual range</td></tr>
+          <tr><td>Alpha peak</td><td class="num">10.1 Hz</td><td>within your usual range</td></tr>
+          <tr><td>Variability</td><td class="num">0.142</td><td>within your usual range</td></tr>
+        </tbody></table>
+      </div>
+      <div>
+        <p class="s" style="margin: 0 0 8px">Eyes closed · 57 of 60 epochs kept · contact TP9 97% · AF7 95% · AF8 94% · TP10 75%</p>
+        <table class="tbl" aria-label="Eyes closed measurements"><thead><tr><th>Measure</th><th>This time</th><th>Compared with your history</th></tr></thead><tbody>
+          <tr><td>Delta</td><td class="num">17.8%</td><td>within your usual range</td></tr>
+          <tr><td>Theta</td><td class="num">14.0%</td><td>within your usual range</td></tr>
+          <tr><td>Alpha</td><td class="num">39.4%</td><td>within your usual range</td></tr>
+          <tr><td>Beta</td><td class="num">19.1%</td><td>within your usual range</td></tr>
+          <tr><td>Gamma</td><td class="num copper">9.7%</td><td class="copper">below your usual range</td></tr>
+          <tr><td>Alpha peak</td><td class="num">10.2 Hz</td><td>within your usual range</td></tr>
+          <tr><td>Variability</td><td class="num">0.118</td><td>within your usual range</td></tr>
+        </tbody></table>
+      </div>
+    </div>
+    <p class="s" style="margin: 0">These are measurements of the EEG signal. They are not measures of emotion, attention, stress or relaxation.</p>
+  </section>
+
+  <!-- ============ 2 · NEUROFEEDBACK ============ -->
+  <div class="sec"><span class="eyebrow mint">Step 2 · during · brain</span><h2>Neurofeedback</h2><p class="k">Your protocol names the EEG features to train. When they reach your target, Amara's light rises and the tone rewards you; the threshold adapts so the target stays reachable but not easy.</p></div>
+  <div class="grid">
+    <section class="card glow" aria-labelledby="n-prot" style="grid-column: span 5; gap: 16px">
+      <div class="hd"><h2 id="n-prot" class="h2l">Protocol</h2><span class="s">protocol set v3</span></div>
+      <div class="field"><label for="prot">Protocol</label><select id="prot"><option selected="selected">Calm &amp; Relax · Settle</option><option>Relaxed Flow · Settle</option><option>Deep Relaxation · Go deep</option><option>Deep Meditation · Go deep</option><option>Hypnagogic Imagery · Go deep</option><option>Focus Training · Sharpen focus</option><option>Peak Performance · Sharpen focus</option><option>Creative Insight · Open up ideas</option></select></div>
+      <ul class="list" aria-label="Target features">
+        <li class="li"><span><b>Reward</b> · Alpha 8–13 Hz, all four sensors</span><span class="chip ok">train up ↑</span></li>
+        <li class="li"><span><b>Hold back</b> · High Beta 20–30 Hz</span><span class="chip mid">keep down ↓</span></li>
+      </ul>
+      <div class="grid" style="grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px">
+        <div class="field"><label for="plen">Planned length</label><select id="plen"><option>5 minutes</option><option selected="selected">10 minutes</option><option>15 minutes</option><option>20 minutes</option><option>30 minutes</option><option>45 minutes</option><option>60 minutes</option></select></div>
+        <div class="field"><label for="rate">Target reward rate</label><select id="rate"><option>50% of clean time</option><option>55% of clean time</option><option selected="selected">60% of clean time</option><option>65% of clean time</option><option>70% of clean time</option></select></div>
+        <div class="field"><label for="snd">Sound</label><select id="snd"><option>Soundscape</option><option selected="selected">Tone</option><option>No sound</option></select></div>
+        <div class="field"><label for="vol">Volume</label><select id="vol"><option>50%</option><option selected="selected">70%</option><option>90%</option></select></div>
+      </div>
+      <label class="row k" style="gap: 8px"><input type="checkbox" checked="checked" style="width: 18px; height: 18px; accent-color: #34c79a"> Visual feedback (the light)</label>
+      <div class="row" style="gap: 8px"><button type="button" class="btn pri">Save settings</button><button type="button" class="btn ghost">Use defaults</button></div>
+      <span class="s">Settings can be changed when no session is running.</span>
+    </section>
+
+    <section class="card" aria-labelledby="n-live" style="grid-column: span 7; gap: 16px">
+      <div class="hd"><h2 id="n-live" class="h2l">Feedback, live</h2><span class="row" style="gap: 8px"><span class="chip ok"><i></i>In your target</span><span class="num mid">06:42</span></span></div>
+      <div style="display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 34px; align-items: center">
+        <div class="lens" role="img" aria-label="Amara's light, bright: in your target"></div>
+        <div style="display: flex; flex-direction: column; gap: 13px">
+          <div class="grid" style="grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+            <div class="tile"><span class="s">In target so far</span><span class="mid num mint">58%</span></div>
+            <div class="tile"><span class="s">Reward rate, last 30 s</span><span class="mid num">71%</span></div>
+            <div class="tile"><span class="s">Threshold</span><span class="mid num">×1.10</span></div>
+          </div>
+          <div class="tile" style="gap: 8px"><span class="s">Alpha now against your target (from calibration)</span>
+            <svg viewBox="0 0 400 60" width="100%" height="60" role="img" aria-label="Alpha over the last minute, mostly above the target line">
+              <rect x="0" y="0" width="400" height="26" fill="rgba(79,214,169,.12)"></rect>
+              <line x1="0" x2="400" y1="26" y2="26" stroke="#4fd6a9" stroke-dasharray="4 4"></line>
+              <path d="M0 44 C40 40 70 30 110 24 S180 14 220 20 S300 10 340 16 S380 12 400 14" fill="none" stroke="#4fd6a9" stroke-width="3"></path>
+            </svg>
+          </div>
+          <span class="k">Reward threshold raised: rewarded 71% of the last 30 s of clean ticks, above the 60% target.</span>
+        </div>
+      </div>
+      <div class="field"><span class="s">Holding: the light waits, nothing is counted against you</span>
+        <div class="row" style="gap: 5px"><span class="chip off">contact</span><span class="chip off">signal gaps</span><span class="chip mid"><i></i>blinks · now</span><span class="chip off">jaw</span><span class="chip off">movement</span><span class="chip off">noise</span><span class="chip off">frozen signal</span></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ============ 3 · BIOFEEDBACK ============ -->
+  <div class="sec"><span class="eyebrow" style="color: #a9cff0">Step 3 · during · body</span><h2>Biofeedback</h2><p class="k">Body signals, kept apart from neurofeedback. Only the sensors really arriving now are shown as available; nothing is assumed to be connected.</p></div>
+  <div class="grid">
+    <section class="card" aria-labelledby="b-sens" style="grid-column: span 5; background: linear-gradient(155deg, rgba(127,183,230,.14), rgba(255,255,255,.02) 55%); border-color: rgba(127,183,230,.35)">
+      <div class="hd"><h2 id="b-sens" class="h2l">Biofeedback sensors</h2><span class="s">checked every second</span></div>
+      <ul class="list" aria-label="Biofeedback sensors">
+        <li class="li"><span><b>EEG (Muse)</b><br><span class="s">4 channels · 256 Hz · last packet 0s ago</span></span><span class="chip ok"><i></i>available</span></li>
+        <li class="li"><span><b>Motion (Muse gyroscope)</b><br><span class="s">still · used to hold feedback on movement</span></span><span class="chip ok"><i></i>available</span></li>
+        <li class="li"><span><b>PPG (Muse forehead sensor)</b><br><span class="s">pulse wave · 64 Hz</span></span><span class="chip ok"><i></i>available</span></li>
+        <li class="li"><span><b>Beat-to-beat (RR) intervals</b><br><span class="s">WHOOP strap via NOOP · last sync 07:30</span></span><span class="chip ok"><i></i>available</span></li>
+        <li class="li"><span><b>Heart rate variability</b><br><span class="s">from the RR intervals, not the EEG</span></span><span class="chip ok"><i></i>available</span></li>
+      </ul>
+    </section>
+    <section class="card" aria-labelledby="b-heart" style="grid-column: span 7">
+      <div class="hd"><h2 id="b-heart" class="h2l">Your body, this session</h2><span class="chip ok"><i></i>Live</span></div>
+      <div class="grid" style="grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+        <div class="tile"><span class="s">Heart rate (estimate)</span><span class="big num">58 <span class="s">bpm</span></span><span class="s">forehead PPG · not a medical reading</span></div>
+        <div class="tile"><span class="s">HRV · RMSSD</span><span class="big num">48 <span class="s">ms</span></span><span class="s">812 clean beat pairs · 92% covered</span></div>
+        <div class="tile"><span class="s">Motion</span><span class="big num" style="font-size: 27px">Still</span><span class="s">2 small movements held</span></div>
+      </div>
+      <svg viewBox="0 0 800 120" width="100%" height="120" role="img" aria-label="Heart rate over the session easing from 66 to 58 bpm while HRV rises">
+        <g stroke="rgba(255,255,255,.07)"><line x1="0" x2="800" y1="30" y2="30"></line><line x1="0" x2="800" y1="60" y2="60"></line><line x1="0" x2="800" y1="90" y2="90"></line></g>
+        <path d="M0 30 C100 34 180 44 260 52 S420 64 520 70 S700 76 800 78" fill="none" stroke="#f08a76" stroke-width="3"></path>
+        <path d="M0 96 C120 92 220 80 320 70 S520 52 620 46 S740 40 800 38" fill="none" stroke="#7fb7e6" stroke-width="3"></path>
+      </svg>
+      <div class="row" style="gap: 8px"><span class="chip" style="color: #ffc7b9">Heart rate · 66 → 58 bpm</span><span class="chip" style="color: #a9cff0">HRV · 39 → 48 ms</span><span class="s" style="margin-left: auto">Body signals never change the brain feedback.</span></div>
+    </section>
+  </div>
+
+  <!-- ============ 4/5 · AFTER ============ -->
+  <div class="sec"><span class="eyebrow">Steps 4 and 5 · after</span><h2>Before and after, and the record</h2><p class="k">An optional rest recording after the session, compared with this morning's calibration. A measured change, never a verdict.</p></div>
+  <div class="grid">
+    <section class="card" aria-labelledby="a-pp" style="grid-column: span 6">
+      <div class="hd"><h2 id="a-pp" class="h2l">Before and after</h2><button type="button" class="btn">Record an after-session rest</button></div>
+      <span class="k">Compared with your resting recording from 24 minutes earlier.</span>
+      <table class="tbl" aria-label="Eyes closed before and after"><thead><tr><th>Eyes closed</th><th>Before</th><th>After</th><th>Change</th></tr></thead><tbody>
+        <tr><td>Alpha</td><td class="num">39.4%</td><td class="num">44.0%</td><td class="mint">+4.6% · larger than your usual variation</td></tr>
+        <tr><td>Beta</td><td class="num">19.1%</td><td class="num">17.6%</td><td>−1.5% · within your usual variation</td></tr>
+        <tr><td>Alpha peak</td><td class="num">10.2 Hz</td><td class="num">10.0 Hz</td><td>−0.2 Hz · within your usual variation</td></tr>
+      </tbody></table>
+      <span class="s">After-session recordings are kept apart from your baseline.</span>
+    </section>
+    <section class="card" aria-labelledby="a-rec" style="grid-column: span 6">
+      <div class="hd"><h2 id="a-rec" class="h2l">Session record</h2><span class="chip ok">Counts toward your trends</span></div>
+      <ul class="list" aria-label="Session records">
+        <li class="li"><span><b>Today 07:55 · Calm &amp; Relax</b> <span class="s">(live)</span><br><span class="s">Usable 93% of training · 10 min trained · in target 58% (aim 60%)</span><br><span class="s">Resting level before: alpha 26.9% open, 39.4% closed · 20 threshold checks, ending at ×1.10</span><br><span class="s">Held: blinks 14 s, movement 6 s · HRV (from the strap): RMSSD 48 ms, 92% covered</span></span><span></span></li>
+        <li class="li"><span><b>Yesterday 07:55 · Calm &amp; Relax</b><br><span class="s">Usable 89% · 18 min trained · in target 72% (aim 60%)</span></span><span class="chip ok">72%</span></li>
+        <li class="li"><span><b>Mon 07:40 · Focus Training</b><br><span class="s">Usable 81% · 10 min trained · in target 51% (aim 60%)</span></span><span class="chip mid">51%</span></li>
+      </ul>
+    </section>
+  </div>
+
+  <aside aria-label="Notes on this mock-up" class="note">
+    <div><b>Calibration first, every time</b><br>The Start button opens Calibration as step 1 (about two minutes); the report and your baseline sit right there. "Skip calibration" stays, quietly.</div>
+    <div><b>Brain and body, side by side but separate</b><br>Neurofeedback (EEG targets, the light, the tone, the adaptive threshold, holding rules) and biofeedback (PPG heart rate, WHOOP RR and HRV, motion) each get their own section and colour: mint for brain, blue for body.</div>
+    <div><b>Then the proof</b><br>After-session rest compares with this morning's calibration, and the session record keeps what was trained, how much was usable and what was held.</div>
+  </aside>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":3300}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>
