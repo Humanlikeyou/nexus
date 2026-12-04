@@ -1071,6 +1071,11 @@ impl Backoff {
 }
 
 fn fetch_noop_series_uncached(days: i64) -> Result<NoopSeries, String> {
+    merge_series(helper_series(days), super::noop::daily_series_live(days))
+}
+
+/// NOOP Local Access's `metric_series` (the WHOOP export's `metricSeries` rows).
+fn helper_series(days: i64) -> Result<NoopSeries, String> {
     use super::noop_query::{load_settings, run_query, with_resolved_db, Roots, DEFAULT_TIMEOUT};
     let settings = with_resolved_db(load_settings());
     let roots = Roots::current()?;
@@ -1087,6 +1092,32 @@ fn fetch_noop_series_uncached(days: i64) -> Result<NoopSeries, String> {
         series.push((key, series_points(&v)));
     }
     Ok(series)
+}
+
+/// The helper's points win on days they have; NOOP's `dailyMetric` fills every other day (the nights
+/// NOOP computed after the WHOOP export, which `metricSeries` never gets). Either source alone is enough;
+/// only both failing is "noop unavailable".
+pub(crate) fn merge_series(
+    helper: Result<NoopSeries, String>,
+    daily: Result<NoopSeries, String>,
+) -> Result<NoopSeries, String> {
+    let (helper, daily) = match (helper, daily) {
+        (Err(_), Err(_)) => return Err("noop unavailable".to_string()),
+        (h, d) => (h.unwrap_or_default(), d.unwrap_or_default()),
+    };
+    let mut out: NoopSeries = Vec::new();
+    for key in ["sleep_total_min", "hrv", "strain", "recovery"] {
+        let mut by_day: BTreeMap<String, f64> = BTreeMap::new();
+        for (k, pts) in daily.iter().chain(helper.iter()) {
+            if *k == key {
+                for (day, v) in pts {
+                    by_day.insert(day.clone(), *v); // helper comes second, so it wins
+                }
+            }
+        }
+        out.push((key, by_day.into_iter().collect()));
+    }
+    Ok(out)
 }
 
 pub(crate) fn session_rows(list: &[super::sessions::RecordedSession]) -> Vec<SessionRow> {
@@ -2018,5 +2049,57 @@ pub(crate) mod tests {
         for d in [dir, cache, cache2] {
             let _ = std::fs::remove_dir_all(d);
         }
+    }
+}
+
+#[cfg(test)]
+mod merge_series_tests {
+    use super::*;
+
+    fn s(pts: &[(&str, &str, f64)]) -> NoopSeries {
+        ["sleep_total_min", "hrv", "strain", "recovery"]
+            .into_iter()
+            .map(|k| {
+                (
+                    k,
+                    pts.iter()
+                        .filter(|(key, _, _)| *key == k)
+                        .map(|(_, d, v)| (d.to_string(), *v))
+                        .collect(),
+                )
+            })
+            .collect()
+    }
+
+    #[test]
+    fn the_helper_wins_where_it_has_a_day_and_daily_metric_fills_the_rest() {
+        let helper = s(&[
+            ("sleep_total_min", "2026-05-26", 417.0),
+            ("hrv", "2026-05-26", 63.0),
+        ]);
+        let daily = s(&[
+            ("sleep_total_min", "2026-05-26", 400.0),
+            ("sleep_total_min", "2026-12-04", 506.8),
+            ("recovery", "2026-12-04", 27.5),
+        ]);
+        let m = merge_series(Ok(helper), Ok(daily)).unwrap();
+        let sleep = &m.iter().find(|(k, _)| *k == "sleep_total_min").unwrap().1;
+        assert_eq!(
+            sleep,
+            &vec![
+                ("2026-05-26".to_string(), 417.0),
+                ("2026-12-04".to_string(), 506.8)
+            ]
+        );
+        let rec = &m.iter().find(|(k, _)| *k == "recovery").unwrap().1;
+        assert_eq!(rec, &vec![("2026-12-04".to_string(), 27.5)]);
+    }
+
+    #[test]
+    fn one_source_is_enough_and_both_failing_is_unavailable() {
+        let daily = s(&[("hrv", "2026-12-04", 25.4)]);
+        let m = merge_series(Err("noop unavailable".into()), Ok(daily)).unwrap();
+        assert_eq!(m.iter().find(|(k, _)| *k == "hrv").unwrap().1.len(), 1);
+        assert!(merge_series(Err("x".into()), Err("y".into())).is_err());
     }
 }

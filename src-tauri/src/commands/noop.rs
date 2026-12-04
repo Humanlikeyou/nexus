@@ -378,6 +378,64 @@ pub(crate) fn has_column(conn: &Connection, table: &str, column: &str) -> Result
 }
 
 fn read_daily_metrics(conn: &Connection, device_id: &str) -> Result<Vec<NoopDailyMetric>, String> {
+    read_daily_metrics_limit(conn, device_id, 45)
+}
+
+/// One `(metric key, [(day, value)])` list per metric, the shape Patterns uses (`patterns::NoopSeries`).
+pub(crate) type DaySeries = Vec<(&'static str, Vec<(String, f64)>)>;
+
+/// Day series (sleep minutes, HRV, recovery, strain) from `dailyMetric`, last `days` days, with the
+/// same imported-over-computed merge Fitness uses. The daily table and Patterns read NOOP through
+/// NOOP Local Access's `metric_series`, which reads `metricSeries`: only the WHOOP export fills that
+/// table, so every night NOOP computed after the import (`<device>-noop` rows) was missing there.
+pub(crate) fn daily_series_live(days: i64) -> Result<DaySeries, String> {
+    let path = resolve_store_path()?;
+    let conn =
+        open_store(&path).map_err(|error| format!("NOOP health store is unavailable: {error}"))?;
+    daily_series_from(
+        &conn,
+        &device_id_from_environment(),
+        days,
+        Local::now().date_naive(),
+    )
+}
+
+fn daily_series_from(
+    conn: &Connection,
+    device_id: &str,
+    days: i64,
+    today: NaiveDate,
+) -> Result<DaySeries, String> {
+    if !table_names(conn)?.contains("dailyMetric") {
+        return Ok(Vec::new());
+    }
+    let from = (today - chrono::Duration::days(days.max(0)))
+        .format("%Y-%m-%d")
+        .to_string();
+    let limit = usize::try_from(days.max(0)).unwrap_or(0).saturating_add(2);
+    let rows: Vec<NoopDailyMetric> = read_daily_metrics_limit(conn, device_id, limit)?
+        .into_iter()
+        .filter(|m| m.day.as_str() >= from.as_str())
+        .collect();
+    let pick = |f: fn(&NoopDailyMetric) -> Option<f64>| -> Vec<(String, f64)> {
+        rows.iter()
+            .filter_map(|m| f(m).filter(|v| v.is_finite()).map(|v| (m.day.clone(), v)))
+            .collect()
+    };
+    Ok(vec![
+        ("sleep_total_min", pick(|m| m.total_sleep_min)),
+        ("hrv", pick(|m| m.avg_hrv)),
+        ("strain", pick(|m| m.strain)),
+        ("recovery", pick(|m| m.recovery)),
+    ])
+}
+
+fn read_daily_metrics_limit(
+    conn: &Connection,
+    device_id: &str,
+    limit: usize,
+) -> Result<Vec<NoopDailyMetric>, String> {
+    let limit = i64::try_from(limit).unwrap_or(i64::MAX);
     let sources = [format!("{device_id}-noop"), device_id.to_string()];
     let mut merged = BTreeMap::new();
     for source in sources {
@@ -388,11 +446,11 @@ fn read_daily_metrics(conn: &Connection, device_id: &str) -> Result<Vec<NoopDail
                  FROM dailyMetric
                  WHERE deviceId = ?1
                  ORDER BY day DESC
-                 LIMIT 45",
+                 LIMIT ?2",
             )
             .map_err(|error| format!("NOOP daily metrics could not be read: {error}"))?;
         let rows = statement
-            .query_map(params![source.clone()], |row| {
+            .query_map(params![source.clone(), limit], |row| {
                 Ok(NoopDailyMetric {
                     day: row.get(0)?,
                     source: source.clone(),
@@ -1026,7 +1084,9 @@ pub(crate) fn resolve_noop_source() -> Result<PathBuf, String> {
 /// Amara's own health store (`<data>/health/whoop.sqlite`, NOOP's schema): filled by the one-time
 /// NOOP import and, once Amara owns the strap, by Amara's own WHOOP sync.
 pub(crate) fn amara_store_path() -> PathBuf {
-    crate::app_paths::data_dir().join("health").join("whoop.sqlite")
+    crate::app_paths::data_dir()
+        .join("health")
+        .join("whoop.sqlite")
 }
 
 /// Which store to read, given what exists. `NOOP_DB_PATH` (explicit) always wins. Amara's own store is
@@ -1056,7 +1116,12 @@ fn resolve_env(device_id: &str) -> Result<(NoopStoreKind, PathBuf), String> {
     let amara_owns = std::fs::read_to_string(data.join("whoop-owner"))
         .map(|s| s.trim() == "amara")
         .unwrap_or(false);
-    pick_store(paths.resolve(device_id), explicit, Some(amara_store_path()), amara_owns)
+    pick_store(
+        paths.resolve(device_id),
+        explicit,
+        Some(amara_store_path()),
+        amara_owns,
+    )
 }
 
 pub fn health_snapshot() -> NoopHealthSnapshot {
@@ -1677,5 +1742,75 @@ mod repro_tests {
             Some(62.0),
             "imported NULL blanked the NOOP-computed recovery"
         );
+    }
+}
+
+/// The daily table and Patterns lost every night NOOP computed after the WHOOP export (Taisun, Dec 4 2026:
+/// "ensure all those pages are wired properly and pulling the appropriate data"): `metricSeries` stops at
+/// the import, `dailyMetric` has the `<device>-noop` nights.
+#[cfg(test)]
+mod daily_series_tests {
+    use super::*;
+
+    fn store() -> Connection {
+        let conn = Connection::open_in_memory().unwrap();
+        conn.execute_batch(
+            "CREATE TABLE dailyMetric (
+                deviceId TEXT NOT NULL, day TEXT NOT NULL, totalSleepMin REAL, efficiency REAL,
+                deepMin REAL, remMin REAL, lightMin REAL, restingHr INTEGER, avgHrv REAL,
+                recovery REAL, strain REAL, spo2Pct REAL, skinTempDevC REAL, respRateBpm REAL);
+             INSERT INTO dailyMetric VALUES
+               ('my-whoop',      '2026-05-26',417,.9,80,95,235,56,63,70,37.6,97,.1,14.2),
+               ('my-whoop-noop', '2026-11-29',546.7,.9,91,120,335,64,32.4,59.2,52.75,NULL,.68,12.6),
+               ('my-whoop-noop', '2026-12-03',436.25,.95,93,119,223,69,29.0,37.2,39.43,NULL,1.06,12.6),
+               ('my-whoop-noop', '2026-12-04',506.8,.95,90,178,238,69,25.4,27.5,44.3,NULL,1.26,13.3);",
+        )
+        .unwrap();
+        conn
+    }
+    fn day(today: &str) -> NaiveDate {
+        NaiveDate::parse_from_str(today, "%Y-%m-%d").unwrap()
+    }
+    fn get<'a>(s: &'a [(&'static str, Vec<(String, f64)>)], key: &str) -> &'a Vec<(String, f64)> {
+        &s.iter().find(|(k, _)| *k == key).unwrap().1
+    }
+
+    #[test]
+    fn noop_computed_nights_after_the_export_are_in_the_series() {
+        let s = daily_series_from(&store(), "my-whoop", 14, day("2026-12-04")).unwrap();
+        assert_eq!(
+            get(&s, "sleep_total_min")
+                .iter()
+                .map(|(d, _)| d.as_str())
+                .collect::<Vec<_>>(),
+            ["2026-11-29", "2026-12-03", "2026-12-04"]
+        );
+        assert_eq!(
+            get(&s, "hrv").last().unwrap(),
+            &("2026-12-04".to_string(), 25.4)
+        );
+        assert_eq!(
+            get(&s, "recovery").first().unwrap(),
+            &("2026-11-29".to_string(), 59.2)
+        );
+        assert_eq!(get(&s, "strain").len(), 3);
+    }
+
+    #[test]
+    fn the_window_is_respected_and_a_store_without_daily_metrics_is_empty() {
+        let s = daily_series_from(&store(), "my-whoop", 2, day("2026-12-04")).unwrap();
+        assert_eq!(get(&s, "sleep_total_min").len(), 2);
+        let wide = daily_series_from(&store(), "my-whoop", 400, day("2026-12-04")).unwrap();
+        assert_eq!(
+            get(&wide, "sleep_total_min").first().unwrap().0,
+            "2026-05-26"
+        );
+        let empty = Connection::open_in_memory().unwrap();
+        empty
+            .execute_batch("CREATE TABLE other (x INTEGER);")
+            .unwrap();
+        assert!(daily_series_from(&empty, "my-whoop", 14, day("2026-12-04"))
+            .unwrap()
+            .is_empty());
     }
 }
