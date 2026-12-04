@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Home Today, modern</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:#0b2a22}
+a{color:#4fd6a9}a:hover{color:#86e8c4}
+.card{display:flex;flex-direction:column;gap:13px;padding:21px;border-radius:21px;background:linear-gradient(180deg,rgba(255,255,255,.055),rgba(255,255,255,.02));border:1px solid rgba(255,255,255,.08);min-width:0}
+.h2{margin:0;font:600 17px/22px -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif}
+.k{font:500 13px/16px -apple-system,system-ui,sans-serif;color:#aeaeb3}
+.btn{height:32px;padding:0 13px;border-radius:10px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.05);color:#f5f5f7;font:600 13px/16px -apple-system,system-ui,sans-serif;cursor:pointer;white-space:nowrap}
+.row{display:flex;align-items:center;gap:13px;padding:13px;border-radius:13px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06)}
+.ico{width:34px;height:34px;flex:none;border-radius:10px;display:grid;place-items:center;background:rgba(255,255,255,.07);color:#e8dcc4}
+.pill{flex:none;padding:3px 8px;border-radius:999px;font:600 11px/14px -apple-system,system-ui,sans-serif;background:rgba(255,255,255,.08);color:#d9d9de}
+.chk{width:22px;height:22px;flex:none;border-radius:50%;border:1.5px solid rgba(255,255,255,.35);background:transparent;cursor:pointer}
+.seg{display:flex;gap:3px;padding:3px;border-radius:11px;background:rgba(255,255,255,.06)}
+.seg button{flex:1;height:30px;border:0;border-radius:8px;background:transparent;color:#c8c8cd;font:500 13px/16px -apple-system,system-ui,sans-serif;cursor:pointer}
+.tchip{display:inline-flex;align-items:baseline;gap:5px;font-size:11px;padding:3px 8px;border-radius:999px;border:1px solid rgba(255,255,255,.09);background:rgba(16,51,42,.7)}
+.tchip span{color:#aeaeb3}
+</style>
+</helmet>
+<div style="min-height: 1100px; display: flex; flex-direction: column; gap: 21px; padding: 34px 55px 55px; box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif; color: #f5f5f7; background: radial-gradient(1000px 600px at 20% 0%, #134537 0%, #0b2a22 60%, #082019 100%)">
+
+  <header style="display: flex; flex-direction: column; gap: 5px">
+    <span style="font: 600 11px/14px -apple-system, system-ui, sans-serif; letter-spacing: .06em; text-transform: uppercase; color: #c99c66">Home › Today · Sample data</span>
+    <h1 style="margin: 0; font: 700 40px/48px -apple-system, 'SF Pro Display', system-ui, sans-serif; letter-spacing: -.01em">Today</h1>
+    <p style="margin: 0; font: 400 15px/21px -apple-system, system-ui, sans-serif; color: #c8c8cd">Good morning, Taisun · Thu 4 Dec · <a href="#needs">3 things need you</a></p>
+  </header>
+
+  <section aria-label="Amara's take" style="position: relative; display: grid; gap: 8px; padding: 13px 13px 13px 21px; border-radius: 13px; border: 1px solid rgba(201,156,102,.32); background: linear-gradient(135deg, #213c2f 0%, #143e33 100%)">
+    <span aria-hidden="true" style="position: absolute; left: 0; top: 13px; bottom: 13px; width: 3px; border-radius: 3px; background: linear-gradient(180deg, #c99c66, #4fd6a9)"></span>
+    <header style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap">
+      <span aria-hidden="true" style="width: 21px; height: 21px; border-radius: 50%; display: grid; place-items: center; background: radial-gradient(circle at 40% 35%, #e3c49f 0%, #c99c66 55%, #78603f 100%); box-shadow: 0 0 0 2px rgba(79,214,169,.55), 0 0 13px rgba(201,156,102,.45)"><svg viewBox="0 0 24 24" width="11" height="11" fill="#fff7ee"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.1 0 3.7 1.2 5.3 3.1 1.6-1.9 3.2-3.1 5.3-3.1 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z"/></svg></span>
+      <h2 style="margin: 0; font-size: 13px; font-weight: 600; color: #c99c66">Amara's take</h2>
+      <span style="font-size: 11px; color: #aeaeb3">Today, 7:40</span>
+    </header>
+    <p style="margin: 0; font-size: 17px; line-height: 1.5">Recovery <b>74%</b> after <b>7h 32m</b> asleep: a good day for real work. <b>2</b> business decisions are waiting.</p>
+    <ul aria-label="Numbers Amara used" style="display: flex; flex-wrap: wrap; gap: 5px; margin: 0; padding: 0; list-style: none"><li class="tchip"><span>Recovery</span>74%</li><li class="tchip"><span>Sleep</span>7h 32m</li><li class="tchip"><span>Decisions</span>2</li></ul>
+    <div style="display: flex; align-items: center; gap: 8px; font-size: 11px; color: #aeaeb3"><span>From Fitness and Business · refreshes once if something new lands</span><span style="flex: 1"></span><button type="button" style="font: inherit; font-size: 11px; color: #4fd6a9; background: none; border: 1px solid rgba(79,214,169,.45); border-radius: 999px; padding: 3px 13px; cursor: pointer">Ask more ›</button></div>
+  </section>
+  <p style="margin: -8px 0 0; font-size: 11px; color: #aeaeb3">Amara's take: unchanged, same place under the headline.</p>
+
+  <div style="display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 13px; align-items: start">
+    <div style="grid-column: span 8; display: flex; flex-direction: column; gap: 13px; min-width: 0">
+      <section class="card" id="needs" aria-labelledby="ny">
+        <div style="display: flex; align-items: baseline; justify-content: space-between"><h2 id="ny" class="h2">Needs you today</h2><span class="k">3 open</span></div>
+        <div class="row"><span class="ico" aria-hidden="true"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 3v18M5 8h14M7 8l-3 7h6zM17 8l-3 7h6z"/></svg></span><div style="flex: 1; min-width: 0"><div style="font-weight: 600">Taiyo Skin funding vote</div><div class="k">Enterprise › Decisions · due today</div></div><span class="pill" style="background: rgba(240,184,120,.16); color: #f0b878">Due 18:00</span><button type="button" class="btn" style="background: #34c79a; color: #04251c; border-color: transparent">Decide</button></div>
+        <div class="row"><span class="ico" aria-hidden="true"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/></svg></span><div style="flex: 1; min-width: 0"><div style="font-weight: 600">Supplier invoice has no tax line</div><div class="k">Enterprise › Finances</div></div><button type="button" class="btn">Open</button></div>
+        <div class="row"><span class="ico" aria-hidden="true"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><div style="flex: 1; min-width: 0"><div style="font-weight: 600">Lease notice</div><div class="k">Life › Dates & deadlines</div></div><span class="pill">Mar 1</span><button type="button" class="btn">Open</button></div>
+      </section>
+
+      <section class="card" aria-labelledby="td">
+        <div style="display: flex; align-items: baseline; justify-content: space-between"><h2 id="td" class="h2">To-dos</h2><span class="k">5 open · 2 done today</span></div>
+        <form style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 8px 8px 8px 13px; border-radius: 13px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.08)">
+          <label for="add" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Add a to-do</label>
+          <input id="add" type="text" placeholder="Add a to-do…" style="flex: 1 1 240px; min-width: 0; height: 34px; border: 0; outline: 0; background: transparent; color: #f5f5f7; font: 400 15px/20px -apple-system, system-ui, sans-serif">
+          <button type="button" class="btn">Due date</button>
+          <button type="button" class="btn">Remind me on Telegram</button>
+          <button type="submit" class="btn" style="background: #34c79a; color: #04251c; border-color: transparent">Add</button>
+        </form>
+        <div role="tablist" aria-label="Topic" class="seg" style="max-width: 420px"><button role="tab" aria-selected="true" type="button" style="background: rgba(255,255,255,.12); color: #f5f5f7">All</button><button role="tab" aria-selected="false" type="button">Work</button><button role="tab" aria-selected="false" type="button">Home</button><button role="tab" aria-selected="false" type="button">Health</button></div>
+        <ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column">
+          <li style="display: flex; align-items: center; gap: 13px; padding: 13px 0; border-bottom: 1px solid rgba(255,255,255,.06)"><button type="button" class="chk" aria-label="Mark done: Order 50 sample jars"></button><span style="flex: 1">Order 50 sample jars for Taiyo Skin</span><span class="pill">Fri</span><svg role="img" aria-label="Telegram reminder on" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#aeaeb3" stroke-width="1.8" stroke-linecap="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4"/></svg></li>
+          <li style="display: flex; align-items: center; gap: 13px; padding: 13px 0; border-bottom: 1px solid rgba(255,255,255,.06)"><button type="button" class="chk" aria-label="Mark done: Book the akiya viewing"></button><span style="flex: 1">Book the akiya viewing in Utsunomiya</span><span class="pill" style="background: rgba(240,184,120,.16); color: #f0b878">Today</span></li>
+          <li style="display: flex; align-items: center; gap: 13px; padding: 13px 0"><button type="button" class="chk" aria-label="Mark done: Renew the gym pass"></button><span style="flex: 1">Renew the gym pass</span><span class="k">No date</span></li>
+        </ul>
+        <button type="button" style="align-self: flex-start; font: 500 13px/16px -apple-system, system-ui, sans-serif; color: #4fd6a9; background: none; border: 0; padding: 0; cursor: pointer">Done recently (2) ›</button>
+      </section>
+    </div>
+
+    <div style="grid-column: span 4; display: flex; flex-direction: column; gap: 13px; min-width: 0">
+      <section class="card" aria-labelledby="bt">
+        <h2 id="bt" class="h2">Your body today</h2>
+        <div><div style="display: flex; justify-content: space-between"><span class="k">Recovery</span><b style="font-variant-numeric: tabular-nums">74% · Ready</b></div><span aria-hidden="true" style="display: block; margin-top: 5px; height: 6px; border-radius: 999px; background: rgba(255,255,255,.08)"><span style="display: block; width: 74%; height: 100%; border-radius: 999px; background: #30a46c"></span></span></div>
+        <div style="display: flex; justify-content: space-between"><span class="k">Sleep</span><b>7h 32m <span class="k" style="font-weight: 500">▲ 18m vs usual</span></b></div>
+        <div style="display: flex; justify-content: space-between"><span class="k">HRV</span><b>56 ms <span class="k" style="font-weight: 500">▼ 4 vs usual</span></b></div>
+        <a href="#" style="font: 600 13px/16px -apple-system, system-ui, sans-serif; text-decoration: none">Open Fitness →</a>
+      </section>
+      <section class="card" aria-labelledby="ci">
+        <div style="display: flex; align-items: baseline; justify-content: space-between"><h2 id="ci" class="h2">Check-in</h2><span class="k">about 10 seconds</span></div>
+        <span class="k">Mood</span>
+        <div class="seg" role="group" aria-label="Mood"><button type="button">Low</button><button type="button">Meh</button><button type="button">OK</button><button type="button" aria-pressed="true" style="background: rgba(52,199,154,.2); color: #f5f5f7">Good</button><button type="button">Great</button></div>
+        <span class="k">Energy</span>
+        <div class="seg" role="group" aria-label="Energy"><button type="button">Low</button><button type="button">Meh</button><button type="button" aria-pressed="true" style="background: rgba(52,199,154,.2); color: #f5f5f7">OK</button><button type="button">Good</button><button type="button">High</button></div>
+        <label for="note" class="k">What happened today</label>
+        <div style="display: flex; gap: 8px"><input id="note" type="text" placeholder="Anything worth remembering?" style="flex: 1; min-width: 0; height: 34px; padding: 0 13px; border-radius: 8px; border: 1px solid rgba(255,255,255,.09); background: rgba(255,255,255,.06); color: #f5f5f7; font: 400 13px/16px -apple-system, system-ui, sans-serif"><button type="button" class="btn" aria-label="Say it"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button></div>
+        <button type="button" class="btn" style="background: #34c79a; color: #04251c; border-color: transparent; height: 36px">Save check-in</button>
+      </section>
+      <section class="card" aria-label="Amara status" style="flex-direction: row; align-items: center; gap: 8px; padding: 13px 21px">
+        <span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 50%; background: #34c79a"></span><span style="font-size: 13px">Amara online · next reasoning in 2 h</span>
+      </section>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1100}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

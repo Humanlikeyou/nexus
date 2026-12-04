@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Settings Health data, device cards</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:#0b2a22}
+a{color:#4fd6a9}a:hover{color:#86e8c4}
+.side{display:flex;align-items:center;gap:10px;height:34px;padding:0 13px;border:0;border-radius:10px;background:transparent;color:#c8c8cd;font:500 13px/16px -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;text-align:left;cursor:pointer;width:100%}
+.side:hover{background:rgba(255,255,255,.06)}
+.card{display:flex;flex-direction:column;gap:13px;padding:21px;border-radius:21px;background:linear-gradient(180deg,rgba(255,255,255,.055),rgba(255,255,255,.02));border:1px solid rgba(255,255,255,.08);min-width:0}
+.k{font:500 13px/16px -apple-system,system-ui,sans-serif;color:#aeaeb3}
+.v{font:600 15px/20px -apple-system,system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.btn{height:36px;padding:0 16px;border-radius:10px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.05);color:#f5f5f7;font:600 13px/16px -apple-system,system-ui,sans-serif;cursor:pointer}
+.row{display:flex;align-items:center;justify-content:space-between;gap:13px;padding:13px 0;border-top:1px solid rgba(255,255,255,.07)}
+</style>
+</helmet>
+<div style="min-height: 960px; display: flex; flex-wrap: wrap; font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif; color: #f5f5f7; background: radial-gradient(1000px 600px at 70% 0%, #134537 0%, #0b2a22 60%, #082019 100%)">
+
+  <nav aria-label="Settings" style="flex: 1 1 220px; max-width: 260px; display: flex; flex-direction: column; gap: 3px; padding: 34px 13px; border-right: 1px solid rgba(255,255,255,.06); background: rgba(8,32,25,.5)">
+    <span style="font: 600 11px/14px -apple-system, system-ui, sans-serif; letter-spacing: .06em; text-transform: uppercase; color: #c99c66; padding: 0 13px 13px">Settings</span>
+    <button class="side" type="button">General</button>
+    <button class="side" type="button">Voice</button>
+    <button class="side" type="button">Devices</button>
+    <button class="side" type="button" aria-current="page" style="background: rgba(52,199,154,.14); color: #4fd6a9">Health data</button>
+    <button class="side" type="button">Notifications</button>
+    <button class="side" type="button">Backup</button>
+    <button class="side" type="button">Home lens</button>
+  </nav>
+
+  <main style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 21px; padding: 34px 55px 55px">
+    <header style="display: flex; flex-direction: column; gap: 5px">
+      <span style="font: 600 11px/14px -apple-system, system-ui, sans-serif; letter-spacing: .06em; text-transform: uppercase; color: #8d8d92">Sample data</span>
+      <h1 style="margin: 0; font: 700 40px/48px -apple-system, 'SF Pro Display', system-ui, sans-serif; letter-spacing: -.01em">Health data</h1>
+      <p style="margin: 0; font: 400 15px/21px -apple-system, system-ui, sans-serif; color: #c8c8cd">Your devices, where your history lives, and what came in from elsewhere.</p>
+    </header>
+
+    <h2 style="margin: 8px 0 0; font: 600 17px/22px -apple-system, system-ui, sans-serif">Devices</h2>
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 13px">
+
+      <section class="card" aria-labelledby="whoop">
+        <div style="display: flex; align-items: center; gap: 13px">
+          <span aria-hidden="true" style="width: 44px; height: 44px; border-radius: 13px; background: rgba(52,199,154,.14); display: grid; place-items: center; color: #4fd6a9">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="4"/><path d="M10 12h4"/></svg></span>
+          <div style="flex: 1 1 auto; min-width: 0">
+            <h3 id="whoop" style="margin: 0; font: 600 17px/22px -apple-system, system-ui, sans-serif">Taisun WHOOP</h3>
+            <span class="k">WHOOP 4.0 · firmware from NOOP's settings</span>
+          </div>
+          <span style="display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border-radius: 999px; background: rgba(240,184,120,.14); color: #f0b878; font: 600 12px/16px -apple-system, system-ui, sans-serif">NOOP owns it</span>
+        </div>
+        <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 13px">
+          <div><div class="k">Battery</div><div class="v">64%</div></div>
+          <div><div class="k">Last sync</div><div class="v">4 min ago</div></div>
+          <div><div class="k">Live heart rate</div><div class="v">62 bpm</div></div>
+        </div>
+        <div style="display: flex; flex-wrap: wrap; gap: 8px">
+          <button type="button" class="btn" style="background: #34c79a; color: #04251c; border-color: transparent">Let Amara own the strap</button>
+          <button type="button" class="btn">Strap details</button>
+        </div>
+        <span class="k">Quit NOOP first. You'll be asked to approve before anything changes.</span>
+      </section>
+
+      <section class="card" aria-labelledby="tracker">
+        <div style="display: flex; align-items: center; gap: 13px">
+          <span aria-hidden="true" style="width: 44px; height: 44px; border-radius: 13px; background: rgba(255,255,255,.07); display: grid; place-items: center; color: #e8dcc4">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></span>
+          <div style="flex: 1 1 auto; min-width: 0">
+            <h3 id="tracker" style="margin: 0; font: 600 17px/22px -apple-system, system-ui, sans-serif">Taisun's Body Tracker</h3>
+            <span class="k">Heart-rate monitor · read only</span>
+          </div>
+          <span style="display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border-radius: 999px; background: rgba(255,255,255,.08); color: #c8c8cd; font: 600 12px/16px -apple-system, system-ui, sans-serif">Not connected</span>
+        </div>
+        <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 13px">
+          <div><div class="k">Battery</div><div class="v" style="color: #8d8d92">—</div></div>
+          <div><div class="k">Contact</div><div class="v" style="color: #8d8d92">—</div></div>
+          <div><div class="k">Kept separately</div><div class="v">Yes</div></div>
+        </div>
+        <div style="display: flex; flex-wrap: wrap; gap: 8px">
+          <button type="button" class="btn" style="background: #34c79a; color: #04251c; border-color: transparent">Connect</button>
+          <button type="button" class="btn">Find another</button>
+        </div>
+        <span class="k">Wear it or press its button so it wakes, then Connect.</span>
+      </section>
+    </div>
+
+    <h2 style="margin: 13px 0 0; font: 600 17px/22px -apple-system, system-ui, sans-serif">Your history</h2>
+    <section class="card" aria-label="Health store">
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 21px">
+        <div><div class="k">Store size</div><div style="font: 600 27px/34px -apple-system, system-ui, sans-serif">2.4 GB</div></div>
+        <div><div class="k">Rows imported from NOOP</div><div style="font: 600 27px/34px -apple-system, system-ui, sans-serif">~40 M</div></div>
+        <div><div class="k">Tables</div><div style="font: 600 27px/34px -apple-system, system-ui, sans-serif">36</div></div>
+        <div><div class="k">Read from</div><div style="font: 600 17px/34px -apple-system, system-ui, sans-serif">NOOP's store</div></div>
+      </div>
+      <div class="row"><span>Apple Health</span><span style="display: flex; gap: 8px; align-items: center"><span class="k">Not imported</span><button type="button" class="btn">Import file…</button></span></div>
+      <div class="row"><span>WHOOP data export</span><span style="display: flex; gap: 8px; align-items: center"><span class="k">Not imported</span><button type="button" class="btn">Import folder…</button></span></div>
+      <div class="row"><span>Export every daily number</span><button type="button" class="btn">Export CSV</button></div>
+    </section>
+
+    <details style="border-radius: 21px; border: 1px solid rgba(255,255,255,.08); background: rgba(255,255,255,.025)">
+      <summary style="display: flex; align-items: center; justify-content: space-between; padding: 17px 21px; cursor: pointer; font: 600 15px/20px -apple-system, system-ui, sans-serif">Checks and strap-only controls <span class="k">Test Centre, raw data, limits, scoring guide</span></summary>
+    </details>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":960}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

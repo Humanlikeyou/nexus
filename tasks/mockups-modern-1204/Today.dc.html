@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Fitness Today, bento</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:#0b2a22}
+a{color:#4fd6a9}a:hover{color:#86e8c4}
+.card{display:flex;flex-direction:column;gap:13px;padding:21px;border-radius:21px;background:linear-gradient(180deg,rgba(255,255,255,.055),rgba(255,255,255,.02));border:1px solid rgba(255,255,255,.08);min-width:0}
+.k{font:500 13px/16px -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;color:#aeaeb3}
+.seg{height:30px;padding:0 13px;border:0;border-radius:8px;background:transparent;color:#c8c8cd;font:500 13px/16px -apple-system,system-ui,sans-serif;cursor:pointer}
+.btn{height:36px;padding:0 16px;border-radius:10px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.05);color:#f5f5f7;font:600 13px/16px -apple-system,system-ui,sans-serif;cursor:pointer}
+.drv{display:grid;grid-template-columns:150px minmax(0,1fr) 80px;align-items:center;gap:13px}
+</style>
+</helmet>
+<div style="min-height: 1500px; display: flex; flex-direction: column; gap: 21px; padding: 34px 55px 55px; box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif; color: #f5f5f7; background: radial-gradient(1000px 600px at 20% 0%, #134537 0%, #0b2a22 60%, #082019 100%)">
+
+  <header style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 21px">
+    <div style="display: flex; flex-direction: column; gap: 5px">
+      <span style="font: 600 11px/14px -apple-system, system-ui, sans-serif; letter-spacing: .06em; text-transform: uppercase; color: #c99c66">Mind–Body › Fitness · Sample data</span>
+      <h1 style="margin: 0; font: 700 40px/48px -apple-system, 'SF Pro Display', system-ui, sans-serif; letter-spacing: -.01em">Today</h1>
+      <p style="margin: 0; font: 400 15px/21px -apple-system, system-ui, sans-serif; color: #c8c8cd">Ready for a hard day. Your heart and sleep are both above your usual.</p>
+    </div>
+    <div role="tablist" aria-label="Fitness" style="display: flex; gap: 3px; padding: 3px; border-radius: 11px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.07)">
+      <button class="seg" role="tab" aria-selected="true" type="button" style="background: rgba(255,255,255,.12); color: #f5f5f7">Today</button>
+      <button class="seg" role="tab" aria-selected="false" type="button">Sleep</button>
+      <button class="seg" role="tab" aria-selected="false" type="button">Training</button>
+      <button class="seg" role="tab" aria-selected="false" type="button">Body</button>
+      <button class="seg" role="tab" aria-selected="false" type="button">Insights</button>
+    </div>
+  </header>
+
+  <section aria-label="Amara's take" style="position: relative; display: grid; gap: 8px; padding: 13px 13px 13px 21px; border-radius: 13px; border: 1px solid rgba(201,156,102,.32); background: linear-gradient(135deg, #213c2f 0%, #143e33 100%); box-shadow: 0 1px 2px rgba(0,0,0,.4); color: #f5f5f7">
+    <span aria-hidden="true" style="position: absolute; left: 0; top: 13px; bottom: 13px; width: 3px; border-radius: 3px; background: linear-gradient(180deg, #c99c66, #4fd6a9)"></span>
+    <header style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap">
+      <span aria-hidden="true" style="width: 21px; height: 21px; border-radius: 50%; display: grid; place-items: center; flex: none; background: radial-gradient(circle at 40% 35%, #e3c49f 0%, #c99c66 55%, #78603f 100%); box-shadow: 0 0 0 2px rgba(79,214,169,.55), 0 0 13px rgba(201,156,102,.45)"><svg viewBox="0 0 24 24" width="11" height="11" fill="#fff7ee"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.1 0 3.7 1.2 5.3 3.1 1.6-1.9 3.2-3.1 5.3-3.1 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z"/></svg></span>
+      <h2 style="margin: 0; font-size: 13px; font-weight: 600; color: #c99c66; letter-spacing: .01em">Amara's take</h2>
+      <span style="font-size: 11px; color: #aeaeb3"><time>Today, 7:40</time></span>
+      <span style="font-size: 11px; color: #aeaeb3; border: 1px solid rgba(255,255,255,.18); border-radius: 999px; padding: 1px 8px">Sample data</span>
+    </header>
+    <p style="margin: 0; font-size: 17px; line-height: 1.5">Recovery is high at <b style="font-weight: 600">74%</b> after <b style="font-weight: 600">7h 32m</b> asleep at <b style="font-weight: 600">91%</b> efficiency. Effort so far is <b style="font-weight: 600">35 of 100</b>, so there's room for a harder session today.</p>
+    <ul aria-label="Numbers Amara used" style="display: flex; flex-wrap: wrap; gap: 5px; margin: 0; padding: 0; list-style: none">
+      <li style="display: inline-flex; align-items: baseline; gap: 5px; font-size: 11px; padding: 3px 8px; border-radius: 999px; border: 1px solid rgba(79,214,169,.4); background: rgba(16,51,42,.7)"><span style="color: #aeaeb3">Recovery</span>74%</li>
+      <li style="display: inline-flex; align-items: baseline; gap: 5px; font-size: 11px; padding: 3px 8px; border-radius: 999px; border: 1px solid rgba(79,214,169,.4); background: rgba(16,51,42,.7)"><span style="color: #aeaeb3">Sleep</span>7h 32m</li>
+      <li style="display: inline-flex; align-items: baseline; gap: 5px; font-size: 11px; padding: 3px 8px; border-radius: 999px; border: 1px solid rgba(79,214,169,.4); background: rgba(16,51,42,.7)"><span style="color: #aeaeb3">Efficiency</span>91%</li>
+      <li style="display: inline-flex; align-items: baseline; gap: 5px; font-size: 11px; padding: 3px 8px; border-radius: 999px; border: 1px solid rgba(79,214,169,.4); background: rgba(16,51,42,.7)"><span style="color: #aeaeb3">Effort</span>35 / 100</li>
+    </ul>
+
+    <section aria-label="Today's one thing · Fitness" style="display: grid; gap: 8px; padding: 13px; border-radius: 13px; border: 1px solid rgba(79,214,169,.35); background: rgba(16,51,42,.62)">
+      <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap">
+        <span style="font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: #4fd6a9">Today's one thing · Fitness</span>
+        <span style="font-size: 11px; padding: 1px 8px; border-radius: 999px; border: 1px solid rgba(255,255,255,.09)">New today</span>
+        <span style="font-size: 11px; padding: 1px 8px; border-radius: 999px; border: 1px solid rgba(255,255,255,.09); color: #aeaeb3">Suggested on 9 days since Oct 20</span>
+        <span style="flex: 1"></span>
+        <span style="font-size: 11px; color: #aeaeb3">Strong evidence</span>
+      </div>
+      <h3 style="margin: 0; font-size: 17px; font-weight: 500; line-height: 1.3">Take a 25-minute brisk walk outside before 5 PM.</h3>
+      <p style="margin: 0; font-size: 13px; line-height: 1.5; color: #aeaeb3">Brisk means you can talk but not sing. Outside beats a treadmill: you get the daylight too.</p>
+      <div style="display: grid; grid-template-columns: minmax(0, 1.618fr) minmax(0, 1fr); gap: 13px; align-items: start">
+        <div style="display: grid; gap: 5px">
+          <span style="font-size: 11px; font-weight: 600; color: #aeaeb3; letter-spacing: .02em; text-transform: uppercase">Why this, from your data</span>
+          <p style="margin: 0; font-size: 13px; line-height: 1.5; color: #aeaeb3">You fell asleep in <b style="color: #f5f5f7; font-weight: 600">24 min</b> on average this week, against your usual <b style="color: #f5f5f7; font-weight: 600">14</b>. Days with an afternoon walk had shorter sleep starts last month.</p>
+          <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; font-size: 11px; color: #aeaeb3">
+            <div>Falling asleep · this week<br><b style="font-size: 15px; color: #f5f5f7">24 min</b><br>usual 14 · 28 days</div>
+            <div>Steps by 5 PM<br><b style="font-size: 15px; color: #f5f5f7">3,840</b><br>usual 6,100</div>
+            <div>Recovery<br><b style="font-size: 15px; color: #f5f5f7">74%</b><br>room for effort</div>
+          </div>
+        </div>
+        <div style="display: grid; gap: 5px; padding: 8px 13px; border-radius: 8px; border: 1px solid rgba(255,255,255,.09); font-size: 11px; line-height: 1.45; color: #aeaeb3">
+          <span style="font-weight: 600; letter-spacing: .02em; text-transform: uppercase">Evidence · strong</span>
+          <p style="margin: 0">Regular moderate activity improves sleep quality and how fast people fall asleep in large reviews.</p>
+          <p style="margin: 0">2018 US Physical Activity Guidelines Advisory Committee report</p>
+          <p style="margin: 0"><b style="color: #f5f5f7; font-weight: 600">Also considered:</b> a late gym session (can delay sleep when it ends near bedtime).</p>
+        </div>
+      </div>
+      <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding-top: 8px; border-top: 1px solid rgba(255,255,255,.09)">
+        <div role="group" aria-label="Your answer: Take a 25-minute brisk walk outside before 5 PM." style="display: inline-flex; border: 1px solid rgba(255,255,255,.18); border-radius: 8px; overflow: hidden">
+          <button type="button" aria-pressed="false" style="font: inherit; font-size: 13px; padding: 5px 13px; color: #f5f5f7; background: none; border: 0; border-right: 1px solid rgba(255,255,255,.09); cursor: pointer">Done</button>
+          <button type="button" aria-pressed="false" style="font: inherit; font-size: 13px; padding: 5px 13px; color: #f5f5f7; background: none; border: 0; border-right: 1px solid rgba(255,255,255,.09); cursor: pointer">Skipped</button>
+          <button type="button" aria-pressed="false" style="font: inherit; font-size: 13px; padding: 5px 13px; color: #f5f5f7; background: none; border: 0; cursor: pointer">Not today</button>
+        </div>
+        <span style="margin-left: auto; max-width: 377px; font-size: 11px; line-height: 1.45; color: #aeaeb3">Counts by itself from WHOOP: a walk of 20+ min, or 2,500+ steps within 30 min, before 5 PM.</span>
+      </div>
+    </section>
+
+    <div style="display: flex; align-items: center; gap: 8px; font-size: 11px; color: #aeaeb3">
+      <span>From last night's sleep and today's effort · refreshes once if new health data lands</span>
+      <span style="flex: 1"></span>
+      <button type="button" style="font: inherit; font-size: 11px; font-weight: 500; color: #4fd6a9; background: none; border: 1px solid rgba(79,214,169,.45); border-radius: 999px; padding: 3px 13px; cursor: pointer">Ask more ›</button>
+    </div>
+  </section>
+  <p style="margin: -8px 0 0; font: 400 11px/14px -apple-system, system-ui, sans-serif; color: #aeaeb3">Amara's take and Today's one thing: unchanged from today's app, same place under the headline.</p>
+
+  <div style="display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); grid-auto-flow: dense; gap: 13px">
+
+    <section class="card" aria-labelledby="ch" style="grid-column: span 7">
+      <div style="display: flex; justify-content: space-between; align-items: baseline">
+        <h2 id="ch" class="k" style="margin: 0">Charge</h2>
+        <span class="k">usual 64 to 76</span>
+      </div>
+      <div style="display: flex; align-items: baseline; gap: 13px">
+        <span style="font: 600 89px/89px -apple-system, 'SF Pro Display', system-ui, sans-serif; font-variant-numeric: tabular-nums; letter-spacing: -.03em">74</span>
+        <span style="display: inline-flex; align-items: center; gap: 8px; height: 28px; padding: 0 13px; border-radius: 999px; background: rgba(48,164,108,.18); color: #86e39a; font: 600 13px/16px -apple-system, system-ui, sans-serif">Ready · above usual</span>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 13px; margin-top: 8px">
+        <div class="drv"><span style="font: 400 13px/16px -apple-system, system-ui, sans-serif">Heart-rate variability</span>
+          <span aria-hidden="true" style="position: relative; height: 8px; border-radius: 999px; background: rgba(255,255,255,.07)"><span style="position: absolute; left: 38%; width: 30%; top: 0; bottom: 0; border-radius: 999px; background: rgba(255,255,255,.12)"></span><span style="position: absolute; left: 72%; top: -3px; width: 14px; height: 14px; border-radius: 50%; background: #34c79a; border: 2px solid #10332a"></span></span>
+          <span style="font: 600 13px/16px -apple-system, system-ui, sans-serif; text-align: right; font-variant-numeric: tabular-nums">68 ms</span></div>
+        <div class="drv"><span style="font: 400 13px/16px -apple-system, system-ui, sans-serif">Resting heart rate</span>
+          <span aria-hidden="true" style="position: relative; height: 8px; border-radius: 999px; background: rgba(255,255,255,.07)"><span style="position: absolute; left: 35%; width: 28%; top: 0; bottom: 0; border-radius: 999px; background: rgba(255,255,255,.12)"></span><span style="position: absolute; left: 66%; top: -3px; width: 14px; height: 14px; border-radius: 50%; background: #34c79a; border: 2px solid #10332a"></span></span>
+          <span style="font: 600 13px/16px -apple-system, system-ui, sans-serif; text-align: right; font-variant-numeric: tabular-nums">52 bpm</span></div>
+        <div class="drv"><span style="font: 400 13px/16px -apple-system, system-ui, sans-serif">Sleep</span>
+          <span aria-hidden="true" style="position: relative; height: 8px; border-radius: 999px; background: rgba(255,255,255,.07)"><span style="position: absolute; left: 40%; width: 26%; top: 0; bottom: 0; border-radius: 999px; background: rgba(255,255,255,.12)"></span><span style="position: absolute; left: 63%; top: -3px; width: 14px; height: 14px; border-radius: 50%; background: #34c79a; border: 2px solid #10332a"></span></span>
+          <span style="font: 600 13px/16px -apple-system, system-ui, sans-serif; text-align: right; font-variant-numeric: tabular-nums">7 h 11</span></div>
+        <div class="drv"><span style="font: 400 13px/16px -apple-system, system-ui, sans-serif">Yesterday's effort</span>
+          <span aria-hidden="true" style="position: relative; height: 8px; border-radius: 999px; background: rgba(255,255,255,.07)"><span style="position: absolute; left: 30%; width: 32%; top: 0; bottom: 0; border-radius: 999px; background: rgba(255,255,255,.12)"></span><span style="position: absolute; left: 76%; top: -3px; width: 14px; height: 14px; border-radius: 50%; background: #b4864e; border: 2px solid #10332a"></span></span>
+          <span style="font: 600 13px/16px -apple-system, system-ui, sans-serif; text-align: right; font-variant-numeric: tabular-nums">71</span></div>
+      </div>
+      <span class="k">Grey band = your usual (28 days). Emerald = better than usual, copper = harder than usual.</span>
+    </section>
+
+    <section class="card" aria-labelledby="hr" style="grid-column: span 7">
+      <div style="display: flex; justify-content: space-between; align-items: baseline">
+        <h2 id="hr" class="k" style="margin: 0">Heart rate today</h2>
+        <span style="display: inline-flex; align-items: center; gap: 8px; font: 600 13px/16px -apple-system, system-ui, sans-serif"><span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 50%; background: #34c79a"></span>62 bpm now</span>
+      </div>
+      <svg viewBox="0 0 760 150" width="100%" height="150" role="img" aria-label="Heart rate since midnight, inside the usual band most of the day" style="display: block">
+        <rect x="0" y="62" width="760" height="40" rx="6" fill="rgba(255,255,255,.06)"/>
+        <path d="M0 110 L40 112 L80 108 L120 113 L160 109 L200 111 L240 104 L280 82 L300 60 L320 40 L340 52 L360 78 L400 86 L440 80 L480 90 L520 84 L560 76 L600 88 L640 82 L680 86 L720 80 L740 84" fill="none" stroke="#34c79a" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+        <path d="M280 82 L300 60 L320 40 L340 52 L360 78" fill="none" stroke="#b4864e" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+        <circle cx="740" cy="84" r="4.5" fill="#34c79a" stroke="#10332a" stroke-width="2"/>
+        <text x="0" y="146" fill="#8d8d92" font-size="11" font-family="-apple-system, system-ui, sans-serif">00:00</text>
+        <text x="300" y="146" fill="#8d8d92" font-size="11" font-family="-apple-system, system-ui, sans-serif">07:10 run</text>
+        <text x="716" y="146" fill="#8d8d92" font-size="11" font-family="-apple-system, system-ui, sans-serif">now</text>
+      </svg>
+    </section>
+
+    <section class="card" aria-labelledby="ef" style="grid-column: span 5">
+      <h2 id="ef" class="k" style="margin: 0">Effort so far</h2>
+      <div style="display: flex; align-items: baseline; gap: 8px"><span style="font: 600 55px/55px -apple-system, 'SF Pro Display', system-ui, sans-serif; font-variant-numeric: tabular-nums">35</span><span class="k">of 100</span></div>
+      <div aria-hidden="true" style="position: relative; height: 10px; border-radius: 999px; background: rgba(255,255,255,.07)">
+        <span style="position: absolute; left: 55%; width: 15%; top: 0; bottom: 0; border-radius: 999px; background: rgba(180,134,78,.35)"></span>
+        <span style="position: absolute; left: 0; width: 35%; top: 0; bottom: 0; border-radius: 999px; background: #b4864e"></span>
+      </div>
+      <span class="k">Today's target 55 to 70, shaded.</span>
+    </section>
+
+    <section class="card" aria-labelledby="wk" style="grid-column: span 12">
+      <h2 id="wk" class="k" style="margin: 0">This week</h2>
+      <div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; align-items: end; height: 110px">
+        <div style="display: flex; flex-direction: column; align-items: center; gap: 5px"><span aria-hidden="true" style="width: 100%; max-width: 34px; height: 58px; border-radius: 8px; background: #f5b800; opacity: .85"></span><span class="k">Fri</span></div>
+        <div style="display: flex; flex-direction: column; align-items: center; gap: 5px"><span aria-hidden="true" style="width: 100%; max-width: 34px; height: 70px; border-radius: 8px; background: #30a46c"></span><span class="k">Sat</span></div>
+        <div style="display: flex; flex-direction: column; align-items: center; gap: 5px"><span aria-hidden="true" style="width: 100%; max-width: 34px; height: 40px; border-radius: 8px; background: #f5b800; opacity: .85"></span><span class="k">Sun</span></div>
+        <div style="display: flex; flex-direction: column; align-items: center; gap: 5px"><span aria-hidden="true" style="width: 100%; max-width: 34px; height: 64px; border-radius: 8px; background: #30a46c"></span><span class="k">Mon</span></div>
+        <div style="display: flex; flex-direction: column; align-items: center; gap: 5px"><span aria-hidden="true" style="width: 100%; max-width: 34px; height: 76px; border-radius: 8px; background: #30a46c"></span><span class="k">Tue</span></div>
+        <div style="display: flex; flex-direction: column; align-items: center; gap: 5px"><span aria-hidden="true" style="width: 100%; max-width: 34px; height: 72px; border-radius: 8px; background: #30a46c"></span><span class="k">Wed</span></div>
+        <div style="display: flex; flex-direction: column; align-items: center; gap: 5px"><span aria-hidden="true" style="width: 100%; max-width: 34px; height: 86px; border-radius: 8px; background: #30a46c; box-shadow: 0 0 0 2px #0b2a22, 0 0 0 4px #4fd6a9"></span><span style="font: 600 13px/16px -apple-system, system-ui, sans-serif">Thu</span></div>
+      </div>
+      <span class="k">Daily Charge. Green 67 to 100, yellow 34 to 66.</span>
+    </section>
+
+    <a class="card" href="#" style="grid-column: span 5; text-decoration: none; color: #f5f5f7; justify-content: space-between">
+      <span class="k">Sleep</span>
+      <span style="font: 600 21px/27px -apple-system, 'SF Pro Display', system-ui, sans-serif">7h 32m asleep, 91% efficiency</span>
+      <span style="font: 400 13px/18px -apple-system, system-ui, sans-serif; color: #c8c8cd">Your locked Sleep stages card stays exactly as it is. This tile only links to it.</span>
+      <span style="font: 600 13px/16px -apple-system, system-ui, sans-serif; color: #4fd6a9">Open Sleep →</span>
+    </a>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1500}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

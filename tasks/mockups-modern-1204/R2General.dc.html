@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Settings General, modern</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:#0b2a22}
+a{color:#4fd6a9}a:hover{color:#86e8c4}
+.side{display:flex;align-items:center;gap:10px;height:34px;padding:0 13px;border:0;border-radius:10px;background:transparent;color:#c8c8cd;font:500 13px/16px -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;text-align:left;cursor:pointer;width:100%}
+.grp{border-radius:21px;background:linear-gradient(180deg,rgba(255,255,255,.055),rgba(255,255,255,.02));border:1px solid rgba(255,255,255,.08);overflow:hidden}
+.grp h2{margin:0;padding:17px 21px 8px;font:600 17px/22px -apple-system,system-ui,sans-serif}
+.r{display:flex;align-items:center;gap:13px;min-height:52px;padding:8px 21px;border-top:1px solid rgba(255,255,255,.06)}
+.r .m{flex:1;min-width:0;display:grid;gap:2px}
+.k{font:500 13px/16px -apple-system,system-ui,sans-serif;color:#aeaeb3}
+.sw{width:44px;height:26px;border-radius:999px;border:0;padding:3px;background:rgba(255,255,255,.18);cursor:pointer;display:flex;flex:none}
+.sw span{width:20px;height:20px;border-radius:50%;background:#f5f5f7}
+.sw[aria-checked="true"]{background:#34c79a;justify-content:flex-end}
+.seg{display:flex;gap:3px;padding:3px;border-radius:11px;background:rgba(255,255,255,.06)}
+.seg button{height:28px;padding:0 13px;border:0;border-radius:8px;background:transparent;color:#c8c8cd;font:500 13px/16px -apple-system,system-ui,sans-serif;cursor:pointer}
+.btn{height:30px;padding:0 13px;border-radius:10px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.05);color:#f5f5f7;font:600 13px/16px -apple-system,system-ui,sans-serif;cursor:pointer;white-space:nowrap}
+.st{display:inline-flex;align-items:center;gap:6px;font:500 13px/16px -apple-system,system-ui,sans-serif}
+.st i{width:8px;height:8px;border-radius:50%}
+</style>
+</helmet>
+<div style="min-height: 960px; display: flex; flex-wrap: wrap; font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif; color: #f5f5f7; background: radial-gradient(1000px 600px at 70% 0%, #134537 0%, #0b2a22 60%, #082019 100%)">
+  <nav aria-label="Settings" style="flex: 1 1 220px; max-width: 260px; display: flex; flex-direction: column; gap: 3px; padding: 34px 13px; border-right: 1px solid rgba(255,255,255,.06); background: rgba(8,32,25,.5)">
+    <span style="font: 600 11px/14px -apple-system, system-ui, sans-serif; letter-spacing: .06em; text-transform: uppercase; color: #c99c66; padding: 0 13px 13px">Settings</span>
+    <button class="side" type="button" aria-current="page" style="background: rgba(52,199,154,.14); color: #4fd6a9">General</button>
+    <button class="side" type="button">Voice</button><button class="side" type="button">Devices</button><button class="side" type="button">Health data</button><button class="side" type="button">Notifications</button><button class="side" type="button">Backup</button><button class="side" type="button">Memory</button><button class="side" type="button">Actions & skills</button><button class="side" type="button">Services</button>
+  </nav>
+
+  <main style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 21px; padding: 34px 55px 55px; max-width: 900px">
+    <header style="display: flex; flex-direction: column; gap: 5px">
+      <span style="font: 600 11px/14px -apple-system, system-ui, sans-serif; letter-spacing: .06em; text-transform: uppercase; color: #8d8d92">Sample data</span>
+      <h1 style="margin: 0; font: 700 40px/48px -apple-system, 'SF Pro Display', system-ui, sans-serif; letter-spacing: -.01em">General</h1>
+      <p style="margin: 0; font: 400 15px/21px -apple-system, system-ui, sans-serif; color: #c8c8cd">How Amara looks, what it may reach, and what runs in the background.</p>
+    </header>
+
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 13px">
+      <div class="grp" style="padding: 17px 21px; display: grid; gap: 5px"><span class="k">Amara</span><span class="st"><i style="background: #34c79a"></i>Online</span></div>
+      <div class="grp" style="padding: 17px 21px; display: grid; gap: 5px"><span class="k">Sending off this Mac</span><span class="st"><i style="background: #8d8d92"></i>Off for this session</span></div>
+      <div class="grp" style="padding: 17px 21px; display: grid; gap: 5px"><span class="k">Background jobs</span><span class="st"><i style="background: #34c79a"></i>All on time</span></div>
+    </div>
+
+    <section class="grp" aria-labelledby="ap">
+      <h2 id="ap">Appearance</h2>
+      <div class="r"><div class="m"><span>Theme</span><span class="k">Home always stays dark</span></div><div class="seg" role="group" aria-label="Theme"><button type="button">Light</button><button type="button" aria-pressed="true" style="background: rgba(255,255,255,.12); color: #f5f5f7">Dark</button><button type="button">System</button></div></div>
+      <div class="r"><div class="m"><span>Reduce motion</span><span class="k">Still sand, no page slides</span></div><button type="button" class="sw" role="switch" aria-checked="false" aria-label="Reduce motion"><span></span></button></div>
+    </section>
+
+    <section class="grp" aria-labelledby="cn">
+      <h2 id="cn">Connections and diagnostics</h2>
+      <div class="r"><div class="m"><span>Allow Claude</span><span class="k" style="color: #f0b878">This sends data off the Mac. Off by default.</span></div><button type="button" class="sw" role="switch" aria-checked="false" aria-label="Allow Claude"><span></span></button></div>
+      <div class="r"><div class="m"><span>Amara Router</span><span class="k">On this Mac · fast and deep models</span></div><span class="st"><i style="background: #34c79a"></i>Running</span></div>
+      <div class="r"><div class="m"><span>Diagnostics</span><span class="k">Checks every service and says what's wrong in plain words</span></div><button type="button" class="btn">Run checks</button></div>
+    </section>
+
+    <section class="grp" aria-labelledby="bg">
+      <h2 id="bg">Background jobs</h2>
+      <div class="r"><div class="m"><span>Daily summary</span><span class="k">Last ran 07:40 · next tomorrow 07:40</span></div><span class="st"><i style="background: #34c79a"></i>On time</span></div>
+      <div class="r"><div class="m"><span>Weekly tidy-up</span><span class="k">Archives old activity · next Sun</span></div><span class="st"><i style="background: #34c79a"></i>On time</span></div>
+    </section>
+
+    <section class="grp" aria-labelledby="ab">
+      <h2 id="ab">About</h2>
+      <div class="r"><div class="m"><span>Amara OS 0.1.0</span><span class="k">Built Dec 4</span></div><button type="button" class="btn">Check for updates</button></div>
+    </section>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":960}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

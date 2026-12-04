@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Settings Voice, modern</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:#0b2a22}
+a{color:#4fd6a9}a:hover{color:#86e8c4}
+.card{display:flex;flex-direction:column;gap:13px;padding:21px;border-radius:21px;background:linear-gradient(180deg,rgba(255,255,255,.055),rgba(255,255,255,.02));border:1px solid rgba(255,255,255,.08);min-width:0}
+.h2{margin:0;font:600 17px/22px -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif}
+.k{font:500 13px/16px -apple-system,system-ui,sans-serif;color:#aeaeb3}
+.btn{height:34px;padding:0 16px;border-radius:10px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.05);color:#f5f5f7;font:600 13px/16px -apple-system,system-ui,sans-serif;cursor:pointer;white-space:nowrap}
+.pill{flex:none;padding:3px 8px;border-radius:999px;font:600 11px/14px -apple-system,system-ui,sans-serif;background:rgba(255,255,255,.08);color:#d9d9de}
+.vo{display:flex;align-items:center;gap:13px;width:100%;padding:13px;border-radius:13px;border:1px solid rgba(255,255,255,.07);background:rgba(255,255,255,.03);color:#f5f5f7;font:500 15px/20px -apple-system,system-ui,sans-serif;text-align:left;cursor:pointer}
+.turn{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:13px;align-items:center;padding:13px 0;border-top:1px solid rgba(255,255,255,.06)}
+</style>
+</helmet>
+<div style="min-height: 900px; display: flex; flex-direction: column; gap: 21px; padding: 34px 55px 55px; box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif; color: #f5f5f7; background: radial-gradient(1000px 600px at 30% 0%, #134537 0%, #0b2a22 60%, #082019 100%)">
+  <header style="display: flex; flex-direction: column; gap: 5px">
+    <span style="font: 600 11px/14px -apple-system, system-ui, sans-serif; letter-spacing: .06em; text-transform: uppercase; color: #c99c66">Settings › Voice · Sample data</span>
+    <h1 style="margin: 0; font: 700 40px/48px -apple-system, 'SF Pro Display', system-ui, sans-serif; letter-spacing: -.01em">Voice</h1>
+    <p style="margin: 0; font: 400 15px/21px -apple-system, system-ui, sans-serif; color: #c8c8cd">Talk to Amara out loud. Everything stays on this Mac.</p>
+  </header>
+
+  <section class="card" aria-label="Voice state" style="flex-direction: row; flex-wrap: wrap; align-items: center; gap: 21px; padding: 21px 34px">
+    <div style="display: flex; align-items: flex-end; gap: 4px; height: 55px" aria-hidden="true">
+      <span style="width: 5px; height: 14px; border-radius: 3px; background: #e8dcc4"></span><span style="width: 5px; height: 30px; border-radius: 3px; background: #e8dcc4"></span><span style="width: 5px; height: 48px; border-radius: 3px; background: #e8dcc4"></span><span style="width: 5px; height: 26px; border-radius: 3px; background: #e8dcc4"></span><span style="width: 5px; height: 40px; border-radius: 3px; background: #e8dcc4"></span><span style="width: 5px; height: 18px; border-radius: 3px; background: #e8dcc4"></span><span style="width: 5px; height: 34px; border-radius: 3px; background: #e8dcc4"></span><span style="width: 5px; height: 12px; border-radius: 3px; background: #e8dcc4"></span>
+    </div>
+    <div style="flex: 1; min-width: 220px"><div style="font: 600 27px/34px -apple-system, 'SF Pro Display', system-ui, sans-serif">Listening</div><span class="k">Say "Amara" and ask. Last heard 2 min ago.</span></div>
+    <button type="button" class="btn">Stop voice</button>
+  </section>
+
+  <div style="display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 13px; align-items: start">
+    <section class="card" aria-labelledby="hv" style="grid-column: span 5">
+      <h2 id="hv" class="h2">Her voice</h2>
+      <button type="button" class="vo" aria-pressed="true" style="border-color: rgba(79,214,169,.5); background: rgba(52,199,154,.1)"><span aria-hidden="true" style="width: 10px; height: 10px; border-radius: 50%; background: #34c79a"></span><span style="flex: 1">Warm<br><span class="k">Calm, lower pitch · current</span></span><span class="k">Play</span></button>
+      <button type="button" class="vo"><span aria-hidden="true" style="width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid rgba(255,255,255,.35)"></span><span style="flex: 1">Bright<br><span class="k">Quicker, clearer</span></span><span class="k">Play</span></button>
+      <button type="button" class="vo"><span aria-hidden="true" style="width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid rgba(255,255,255,.35)"></span><span style="flex: 1">Soft<br><span class="k">Quiet, for late evenings</span></span><span class="k">Play</span></button>
+    </section>
+    <section class="card" aria-labelledby="rt" style="grid-column: span 7">
+      <div style="display: flex; align-items: baseline; justify-content: space-between"><h2 id="rt" class="h2">Recent turns</h2><span class="k">today</span></div>
+      <div class="turn"><span>"Turn on the desk lamp"</span><span class="pill" style="background: rgba(52,199,154,.16); color: #4fd6a9">Fast</span><span class="k" style="font-variant-numeric: tabular-nums">0.8 s</span></div>
+      <div class="turn"><span>"How did I sleep last night?"</span><span class="pill" style="background: rgba(52,199,154,.16); color: #4fd6a9">Fast</span><span class="k" style="font-variant-numeric: tabular-nums">1.4 s</span></div>
+      <div class="turn"><span>"Think through the funding vote with me"</span><span class="pill" style="background: rgba(201,156,102,.18); color: #c99c66">Deep</span><span class="k" style="font-variant-numeric: tabular-nums">9.2 s</span></div>
+      <span class="k">Words only. No audio is kept.</span>
+    </section>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>
