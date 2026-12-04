@@ -361,7 +361,7 @@ export function ListsField({ refreshSignal }: { refreshSignal?: number }) {
 
   if (!lists) {
     return (
-      <div className="lists page-inset">
+      <div className="lists page-inset" data-modern="">
         {header}
         {live}
         {loadError

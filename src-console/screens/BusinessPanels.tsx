@@ -85,6 +85,11 @@ export function BusinessOverview({ data, adapter = businessAdapter(data), onOpen
     <div className="biz page-inset cc-page" data-modern="">
       <PageHero title="Enterprise" statement="What this is: the businesses you run — what each earned, what needs your call."
         detail={<>{live ? `${money(revenue.net_income)} net from trading in 30 days.` : "Add a venture, then log what it earns and costs."}{sampleTag ? <> <span className="cc-hero-tag"><DataTag kind="sample" /></span></> : null}</>} />
+      {/* Modern pass (decision 0075): the two counts that matter first. Trading stays one line below (decision 0045 item 8). */}
+      <ul className="cc-strip biz__glance" aria-label="At a glance">
+        <li className="cc-tile"><span className="cc-tile__k">Needs your call</span><span className="cc-tile__v">{w.unwired ? "—" : w.n}</span><span className="cc-tile__s">{w.unwired ? "Not connected yet" : w.n === 0 ? "Nothing waiting" : `${w.open.length} vote${w.open.length === 1 ? "" : "s"} · ${w.tax.length} tax flag${w.tax.length === 1 ? "" : "s"}`}</span></li>
+        <li className="cc-tile"><span className="cc-tile__k">Your ventures</span><span className="cc-tile__v">{ventures.state === "unwired" ? "—" : ventures.value.length}</span><span className="cc-tile__s">{ventures.state === "unwired" ? "Add the first one below" : "Open one to log money or set its next step"}</span></li>
+      </ul>
       <StartBody ventures={ventures.state === "unwired" ? [] : ventures.value} waiting={waiting} writes={writes} onOpenVenture={onOpenVenture} onView={onView}
         tradingLine={<p className="cc-note" data-testid="trading-line">Trading: {live ? `${money(revenue.month_revenue)} revenue in 30 days${target.state === "unwired" ? "" : `, target ${money(target.value)}`}. ` : "no revenue reported yet. "}<LinkButton small onClick={onView ? () => onView("ventures") : undefined}>Open Trading in Ventures ›</LinkButton></p>} />
       <AmaraTake page="business" className="biz__take" />

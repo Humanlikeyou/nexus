@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { INITIAL_SNAPSHOT, decideCrewApproval, getCrewStatus, startCrew, stopCrew } from "../bridge";
 import { dateTime, humanize, plainText, sentenceStart } from "../lib/format";
 import type { CrewInfo, CrewServiceHealth, SystemSnapshot } from "../types";
-import { Button, Card, DataTag, Dialog, More, PageHero, StatusText, TextField, wiredTag, type StatusKind, type Tone } from "../ui";
+import { Button, Card, DataTag, Dialog, PageHero, StatusText, TextField, wiredTag, type StatusKind, type Tone } from "../ui";
 import { crewsAdapter, type CrewsAdapter } from "../crews/adapters";
 import { loadApprovals, useLiveApprovals } from "../crews/approvals";
 import { mapMetrics, useLiveRunAdapter } from "../crews/runDetail";
@@ -79,7 +79,6 @@ export function CrewsField({ data, onRetry, loading, openRunId = null, adapter =
   const runAdapter = useLiveRunAdapter(adapter, selected);
   const approvalAdapter = useLiveN8n(useLiveApprovals(runAdapter, data.crew.health === "online"), data.crew.health === "online");
   const toolsAdapter = useLiveCrewTools(tools, data.crew.health === "online");
-  const [formOpen, setFormOpen] = useState(false);
 
   const [name, setName] = useState("");
   const [task, setTask] = useState("");
@@ -262,8 +261,10 @@ export function CrewsField({ data, onRetry, loading, openRunId = null, adapter =
 
       <CrewApprovalsCard approvals={approvals} onViewAll={() => setPage({ kind: "approvals" })} onDecide={decide} onOpenRun={openRun} runKnown={runKnown} />
 
+      {/* Modern pass (decision 0075): Runs with New run beside it, instead of folded away at the bottom. */}
       {health === "online" && (
-        <Card title="Runs" accessory={<span className="cc-card__acc"><Button variant="secondary" size="small" icon={Plus} onClick={() => { setFormOpen(true); requestAnimationFrame(() => document.getElementById("crews-new-run")?.scrollIntoView({ block: "nearest" })); }}>New run</Button></span>}>
+        <div className="crews__runrow">
+        <Card title="Runs" accessory={<span className="cc-card__acc"><Button variant="secondary" size="small" icon={Plus} onClick={() => { document.querySelector<HTMLInputElement>("#crews-new-run input")?.focus(); }}>New run</Button></span>}>
           {listDown && runs.length === 0 ? <Unavailable label="Crew runs" onRetry={onRetry} />
             : runs.length === 0 ? <p className="crews__note"><strong>No runs yet</strong><br />Start one with New run; it appears here while it runs.</p>
               : (
@@ -284,6 +285,17 @@ export function CrewsField({ data, onRetry, loading, openRunId = null, adapter =
               )}
           <p className="cc-note">Duration, tokens and cost per run{runs.some((r) => !mapMetrics(r)) && <> <DataTag kind="wire" /></>} · Open a run for its timeline.</p>
         </Card>
+          <Card title="New Run" id="crews-new-run" className="crews__new">
+            <form className="crews__form" onSubmit={onSubmit}>
+              <TextField label="Name" value={name} maxLength={64} autoComplete="off" error={nameError} onChange={(e) => setName(e.target.value)} />
+              <TextField label="Task" value={task} maxLength={CREW_MAX_TASK_CHARS} autoComplete="off"
+                description={`${task.length}/${CREW_MAX_TASK_CHARS}`} onChange={(e) => setTask(e.target.value)} />
+              <div className="crews__actions">
+                <Button type="submit" icon={Play} disabled={!canStart} disabledReason={health !== "online" ? "Crews are offline right now." : busy ? "A run is already starting." : !CREW_NAME_RE.test(name) ? "Choose a crew first." : task.trim().length === 0 ? "Write what the crew should do first." : "That task is too long."}>Start run</Button>
+              </div>
+            </form>
+          </Card>
+        </div>
       )}
 
       <div className="cc-grid2">
@@ -326,20 +338,6 @@ export function CrewsField({ data, onRetry, loading, openRunId = null, adapter =
         <p className="cc-note">{n8n.state === "unwired" ? "Workflows, last execution, failures and run time appear here once n8n is connected." : `${n8n.value.workflows} workflows · ${n8n.value.failures7d} failures in 7 days`}</p>
       </Card>
 
-      {health === "online" && (
-        <More label="New run" id="crews-new-run" open={formOpen || undefined}>
-          <Card title="New Run">
-            <form className="crews__form" onSubmit={onSubmit}>
-              <TextField label="Name" value={name} maxLength={64} autoComplete="off" error={nameError} onChange={(e) => setName(e.target.value)} />
-              <TextField label="Task" value={task} maxLength={CREW_MAX_TASK_CHARS} autoComplete="off"
-                description={`${task.length}/${CREW_MAX_TASK_CHARS}`} onChange={(e) => setTask(e.target.value)} />
-              <div className="crews__actions">
-                <Button type="submit" icon={Play} disabled={!canStart} disabledReason={health !== "online" ? "Crews are offline right now." : busy ? "A run is already starting." : !CREW_NAME_RE.test(name) ? "Choose a crew first." : task.trim().length === 0 ? "Write what the crew should do first." : "That task is too long."}>Start run</Button>
-              </div>
-            </form>
-          </Card>
-        </More>
-      )}
       {dialogs}
     </div>
   );

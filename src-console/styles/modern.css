@@ -7,16 +7,34 @@
 [data-modern] .ui-card {
   padding: var(--space-5);
   border-radius: var(--radius-xl);
-  background: linear-gradient(180deg, color-mix(in srgb, var(--label) 4%, var(--bg-content)), var(--bg-content));
+  border: 1px solid color-mix(in srgb, var(--label) 10%, transparent);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--label) 8%, var(--bg-content)), color-mix(in srgb, var(--label) 2%, var(--bg-content)));
+  box-shadow: var(--glass-specular), var(--elev-2);
 }
 [data-modern] .ui-card__title { font: var(--type-title2); }
 [data-modern] .ui-inset-group__title { padding-inline: var(--space-1); color: var(--label); font: var(--type-title2); }
 [data-modern] > .ui-inset-group > .ui-inset-group__list,
 [data-modern] .ui-inset-group:not(.ui-card .ui-inset-group) > .ui-inset-group__list {
   border-radius: var(--radius-xl);
-  background: linear-gradient(180deg, color-mix(in srgb, var(--label) 4%, var(--bg-content)), var(--bg-content));
+  border: 1px solid color-mix(in srgb, var(--label) 10%, transparent);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--label) 8%, var(--bg-content)), color-mix(in srgb, var(--label) 2%, var(--bg-content)));
+  box-shadow: var(--glass-specular), var(--elev-2);
 }
 [data-modern] .ui-list-row { min-height: 44px; }
+
+/* At-a-glance tiles (Crews health, Settings › General, Enterprise): big value, small label, as cards. */
+[data-modern] .cc-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
+[data-modern] .cc-tile { display: grid; gap: var(--space-1); min-width: 0; padding: var(--space-5); border: 1px solid color-mix(in srgb, var(--label) 10%, transparent); border-radius: var(--radius-xl); background: linear-gradient(180deg, color-mix(in srgb, var(--label) 8%, var(--bg-content)), color-mix(in srgb, var(--label) 2%, var(--bg-content))); box-shadow: var(--glass-specular), var(--elev-1); }
+[data-modern] .cc-tile__k { font: var(--type-headline); color: var(--label-secondary); }
+[data-modern] .cc-tile__v { font: var(--type-title1); color: var(--label); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+[data-modern] .cc-tile__s { font: var(--type-subheadline); color: var(--label-secondary); }
+
+/* Crews: Runs with New run beside it. */
+.crews__runrow { display: grid; grid-template-columns: minmax(0, 1.618fr) minmax(280px, 1fr); gap: var(--space-3); align-items: start; }
+@media (max-width: 1080px) { .crews__runrow { grid-template-columns: minmax(0, 1fr); } }
+
+/* Today › To-dos: the add form as one filled bar. */
+[data-modern] .lists__add { padding: var(--space-3); border: 1px solid color-mix(in srgb, var(--label) 10%, transparent); border-radius: var(--radius-xl); background: color-mix(in srgb, var(--label) 6%, var(--bg-content)); }
 
 /* Home › Today: recovery as a bar. */
 .body-today__bar { display: grid; gap: var(--space-2); min-width: 0; }

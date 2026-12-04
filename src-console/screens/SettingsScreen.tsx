@@ -106,6 +106,12 @@ function GeneralTab({ data, theme, setTheme, reduceMotion, setReduceMotion, onRe
   return (
     <div className="settings" data-modern="">
       <PageHero title="Settings" statement={!loaded || data.unavailableSources.length === 0 ? "All running" : `${data.unavailableSources.length} source${data.unavailableSources.length === 1 ? "" : "s"} unavailable`} />
+      {/* Modern pass (decision 0075): the three things worth knowing at a glance, as tiles. */}
+      <ul className="cc-strip settings__glance" aria-label="Status at a glance">
+        <li className="cc-tile"><span className="cc-tile__k">Amara</span><span className="cc-tile__v">{diag(h.status === "online" ? "Online" : humanize(h.status), "get_terrence_runtime_health")}</span><span className="cc-tile__s">{loaded ? h.runtime : "Checking…"}</span></li>
+        <li className="cc-tile"><span className="cc-tile__k">Background jobs</span><span className="cc-tile__v">{scheduler.running ? "Running" : "Stopped"}</span><span className="cc-tile__s">{scheduler.running && next != null ? `Next consolidation ${nextIn(next, now)}` : "Daily summary, tidy-up, rituals"}</span></li>
+        <li className="cc-tile"><span className="cc-tile__k">Sources</span><span className="cc-tile__v">{!loaded ? "—" : data.unavailableSources.length === 0 ? "All connected" : `${data.unavailableSources.length} unavailable`}</span><span className="cc-tile__s">Health, Muse, gateway and the rest</span></li>
+      </ul>
 
       <InsetGroup title="Appearance">
         <ListRow title="Theme" accessory={<SegmentedControl label="Appearance" size="small" value={theme} onChange={setTheme} options={[{ value: "system", label: "System" }, { value: "light", label: "Light" }, { value: "dark", label: "Dark" }]} />} />

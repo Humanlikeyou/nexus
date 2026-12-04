@@ -1,7 +1,5 @@
 import { describe, expect, it } from "vitest";
 // @ts-expect-error vite ?raw import (no ambient type in this project; same as helpCopy.test.tsx)
-import css from "./modern.css?raw";
-// @ts-expect-error vite ?raw import
 import today from "../screens/TerranceScreen.tsx?raw";
 // @ts-expect-error vite ?raw import
 import crews from "../screens/CrewsScreen.tsx?raw";
@@ -27,16 +25,17 @@ describe("modern pass, round 2 (decision 0074)", () => {
     expect(voice as string).toContain('className="voice page-inset" data-modern=""');
   });
 
-  it("is loaded after the glass layer, scoped to data-modern, and leaves Amara's take and Today's one thing alone", () => {
+  it("is loaded after the glass layer (its rules are checked in test/design/modern.test.ts)", () => {
     const m = main as string;
     expect(m.indexOf('import "./styles/modern.css"')).toBeGreaterThan(m.indexOf('import "./styles/glass-apply.css"'));
-    const rules = (css as string).replace(/\/\*[\s\S]*?\*\//g, "");
-    expect(rules).not.toMatch(/\.take\b|\.t-rec\b|\.t-block\b/);
-    expect(rules).not.toMatch(/#[0-9a-f]{3,8}\b/i);
-    for (const sel of rules.split("}").map((r) => r.split("{")[0].trim()).filter(Boolean)) {
-      if (sel.startsWith(".body-today__bar") || sel.startsWith(".v-pair")) continue;
-      expect(sel).toMatch(/\[data-modern\]/);
-    }
+  });
+
+  it("bolder pass (decision 0075): New run beside Runs, glance tiles on General and Enterprise, the to-do add bar", () => {
+    expect(crews as string).toContain('<div className="crews__runrow">');
+    expect(crews as string).not.toMatch(/<More label="New run"/);
+    expect(settings as string).toContain('aria-label="Status at a glance"');
+    expect(biz as string).toContain('<ul className="cc-strip biz__glance" aria-label="At a glance">');
+    expect(today as string).toContain('data-modern=""');
   });
 
   it("Today shows recovery as a bar (Meter), not a ring; a Smart home device that's on is marked for the sand tile", () => {
