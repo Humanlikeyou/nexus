@@ -7,6 +7,7 @@
 .lg-tile { display: flex; flex-direction: column; }
 .lg-tile > :last-child { margin-top: auto; }
 .lg-foot { display: flex; justify-content: flex-end; padding-top: var(--space-3); }
+.lg-foot--start { justify-content: flex-start; padding-top: 0; }
 
 /* Big numbers */
 .lg-big { display: inline-flex; align-items: baseline; gap: 3px; font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -32,7 +33,7 @@
 .lg-legend i[data-s="not_done"] { background: color-mix(in srgb, var(--label-tertiary) 55%, transparent); }
 .lg-legend i[data-s="no_record"] { background: transparent; outline: 1px dashed var(--separator-strong); outline-offset: -1px; }
 .lg-habits { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-3); }
-.lg-habit { display: grid; grid-template-columns: minmax(0, 1fr) 95px 34px 68px; gap: var(--space-2); align-items: center; }
+.lg-habit { display: grid; grid-template-columns: minmax(0, 1fr) 95px 68px 68px; gap: var(--space-2); align-items: center; }
 .lg-habit--head { color: var(--label-secondary); font-size: var(--text-badge); margin-bottom: calc(-1 * var(--space-2)); }
 .lg-days { display: grid; grid-template-columns: repeat(7, 11px); gap: 3px; }
 .lg-days i { font-style: normal; text-align: center; }
@@ -43,12 +44,11 @@
 .lg-streak { display: inline-flex; align-items: baseline; gap: 3px; white-space: nowrap; }
 .lg-streak b { font-size: var(--text-title3); font-variant-numeric: tabular-nums; color: var(--accent); }
 .lg-streak small { color: var(--label-secondary); font-size: var(--text-badge); }
-.lg-habit .lg-streak small { display: none; }
 .lg-streak[data-zero] b { color: var(--label-tertiary); }
 .lg-mark { display: inline-flex; gap: var(--space-1); align-items: center; justify-content: flex-end; }
 
 /* Goals (mock-up 11): one tile per goal, three across. */
-.lg-goals { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: var(--space-3); }
+.lg-goals { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: var(--space-3); }
 .lg-goals > li { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; padding: var(--space-3); border-radius: var(--radius-lg); border: 1px solid color-mix(in srgb, var(--label) 6%, transparent); background: color-mix(in srgb, var(--label) 4%, transparent); }
 .lg-goals > li[data-focus] { border-color: color-mix(in srgb, var(--accent) 45%, transparent); }
 .lg-goal__area { font-size: var(--text-badge); font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--label-secondary); }
@@ -64,8 +64,8 @@
 .lg-acc { display: inline-flex; align-items: center; gap: var(--space-3); }
 .lg-count { color: var(--label-secondary); font-size: var(--text-subheadline); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .lg-planbar .ui-meter { --ui-meter-height: 8px; }
-.lg-priority { margin: 0; display: grid; gap: 3px; justify-items: start; font-size: var(--text-title3); line-height: var(--lh-title3); font-weight: 600; color: var(--label); }
-.lg-priority small { font-size: var(--text-subheadline); font-weight: 400; color: var(--label-secondary); text-transform: uppercase; letter-spacing: .04em; }
+.lg-priority { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2); font-weight: 600; color: var(--label); }
+.lg-priority small { font-size: var(--text-badge); font-weight: 600; color: var(--copper-text); text-transform: uppercase; letter-spacing: .06em; }
 .lg-todo { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-1); }
 .lg-todo > li { display: flex; gap: var(--space-3); align-items: center; padding: var(--space-2) var(--space-3); border-radius: var(--radius-lg); border: 1px solid color-mix(in srgb, var(--label) 6%, transparent); background: color-mix(in srgb, var(--label) 5%, transparent); }
 .lg-todo > li[data-done] { border-color: transparent; background: color-mix(in srgb, var(--label) 3%, transparent); }
@@ -128,6 +128,27 @@
 .lg-empty__b { margin: 0; color: var(--label-secondary); font-size: var(--text-subheadline); line-height: var(--lh-subheadline); max-width: 55ch; }
 .lg-empty__a { padding-top: var(--space-2); }
 
+/* Header (mock-up 11): eyebrow, the 40 px "Life", the summary line, and Life's section tabs beside it. The tabs are the shell's own
+   bar (one bar, same radios), moved to the right of the headline while Overview is open on a wide window. Overview also takes
+   the mock-up's wider column. */
+:root .page-inset:has(> .lg-page) { max-width: min(1330px, 100%); }
+:root main.command-surface > .active-field:has(.lg-page) > .subview-bar[data-host="life"] { max-width: min(1330px, 100%); padding-inline: 0; }
+:root main.command-surface > .active-field:has(.lg-page) > .subview-bar[data-host="life"] .ui-segmented { background: color-mix(in srgb, var(--label) 6%, transparent); border-color: color-mix(in srgb, var(--label) 6%, transparent); border-radius: 13px; }
+:root main.command-surface > .active-field:has(.lg-page) > .subview-bar[data-host="life"] .ui-segmented__segment { min-height: 34px; padding: 0 var(--space-3); border-radius: 10px; }
+:root main.command-surface > .active-field:has(.lg-page) > .subview-bar[data-host="life"] .ui-segmented__segment[data-checked] { background: color-mix(in srgb, var(--label) 12%, transparent); color: var(--label); }
+@media (min-width: 1600px) {
+  :root main.command-surface > .active-field:has(.lg-page) > .subview-bar[data-host="life"] { justify-content: flex-end; position: relative; z-index: 1; margin-bottom: -55px; transform: translateY(56px); }
+  .lg-hero { min-height: 89px; }
+  .lg-hero__text { max-width: calc(100% - 840px); }
+}
+.lg-hero { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--space-5); }
+.lg-hero__text { display: grid; gap: var(--space-1); min-width: 0; }
+.lg-hero__eyebrow { font-size: var(--text-badge); font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--copper-text); }
+.lg-hero__title { margin: 0; font: 700 var(--page-statement)/1.2 var(--font-text); letter-spacing: -.01em; color: var(--label); }
+.lg-hero__line { margin: 0; color: var(--label-secondary); font-size: var(--text-body); line-height: var(--lh-body); }
+.lg-money__state { font-weight: 600; color: var(--tone-warning); }
+.lg-money__state[data-under] { color: var(--tone-success); }
+
 /* Dashboard grid (mock-up 11): plan | coming up, goals | habits, money | last week | training, insight. */
 .lg-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--space-3); align-items: stretch; }
 .lg-grid > * { min-width: 0; }
@@ -142,4 +163,20 @@
 @container (max-width: 560px) {
   .lg-habit { grid-template-columns: minmax(0, 1fr) auto; }
   .lg-habit--head { display: none; }
+}
+
+/* Entrance (Taisun, Dec 4): opening Overview, the header, the take and each card fade in and slide up, each at its own pace.
+   Off under reduced motion (system setting or Amara's own, motion.css collapses every animation). */
+@keyframes lg-rise { from { opacity: 0; transform: translateY(21px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: no-preference) {
+  .lg-page > .lg-hero, .lg-page > .take-slot, .lg-grid > * { animation: lg-rise 520ms var(--ease-standard) both; }
+  .lg-page > .take-slot { animation-duration: 560ms; animation-delay: 60ms; }
+  .lg-grid > :nth-child(1) { animation-duration: 600ms; animation-delay: 120ms; }
+  .lg-grid > :nth-child(2) { animation-duration: 680ms; animation-delay: 170ms; }
+  .lg-grid > :nth-child(3) { animation-duration: 620ms; animation-delay: 230ms; }
+  .lg-grid > :nth-child(4) { animation-duration: 720ms; animation-delay: 280ms; }
+  .lg-grid > :nth-child(5) { animation-duration: 640ms; animation-delay: 340ms; }
+  .lg-grid > :nth-child(6) { animation-duration: 760ms; animation-delay: 380ms; }
+  .lg-grid > :nth-child(7) { animation-duration: 700ms; animation-delay: 430ms; }
+  .lg-grid > :nth-child(8) { animation-duration: 800ms; animation-delay: 480ms; }
 }

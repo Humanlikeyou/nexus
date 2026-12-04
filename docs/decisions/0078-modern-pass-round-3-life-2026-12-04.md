@@ -20,3 +20,12 @@
 - Removed from the tile: the 28-day habit strip, the 12-week habit sparkline and the monthly spending sparkline (the mock-up shows 7 days and no sparklines).
 
 **Tests updated on purpose (design changed):** Overview tile name "This week's plan", 7-day habit strip, sleep "7h 18m", money sentence; new unit test for the add bar.
+
+## Amendment (Taisun, 2026-12-04, after the 13:36 install)
+
+**Taisun's words:** "It good but not exactly like the mockup. And it's missing the Amara take section from the mock up" — then: "And the length of the cards compared to the mockup are not the same. Fix that. Also when I go on the page I want some animation like the cards fade in and slide up at slightly different speeds when I click on the overview tab".
+
+- **Amara's take is back on Life › Overview**, under the header (`PageTake surface="goals"`, the Life take generator), as the mock-up shows. This reverses the Dec 3 removal for Overview only; the other Life tabs still carry no take. The card itself is unchanged.
+- **Header as in the mock-up:** "Life · Overview" eyebrow, "Life" as the 40 px headline, the summary line under it. Life's section tabs (the shell's own bar, one bar) sit to the right of the headline on windows 1600 px and wider and keep their place above it on narrower ones. Overview uses the mock-up's wider column (up to 1330 px).
+- **Card lengths as in the mock-up:** five plan rows (the rest behind "Show N more"), the priority on one line, four dates (plus "N more in Dates & deadlines"), three goal tiles filling the row (the week's focus, then goals behind, soonest deadline first; plus "N more in Goals & projects"). Habit runs read "6 days".
+- **Entrance motion:** the header, the take and every card fade in and slide up 21 px, each with its own duration (0.52–0.8 s) and a staggered start (up to 0.48 s), every time Overview opens. Off under reduced motion (system or Amara's setting).

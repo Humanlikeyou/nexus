@@ -45,8 +45,9 @@ export const HabitSpark = ({ row }: { row: HabitRow }) => (
   <Sparkline values={weekRatios(row.weeks)} label={`${row.habit.title}, share of the weekly target met, last 12 weeks`} format={(v) => `${Math.round(v)}%`} size="sm" />
 );
 
-export function Streak({ n, capped }: { n: number; capped: boolean }) {
-  return <span className="lg-streak" data-zero={n === 0 || undefined}><b>{n}{capped ? "+" : ""}</b><small>{n === 1 ? "day" : "days"} in a row</small></span>;
+/** `short` (Overview's habit rows, mock-up 11): "6 days"; otherwise "6 days in a row". */
+export function Streak({ n, capped, short = false }: { n: number; capped: boolean; short?: boolean }) {
+  return <span className="lg-streak" data-zero={n === 0 || undefined} title={short ? `${n} ${n === 1 ? "day" : "days"} in a row` : undefined}><b>{n}{capped ? "+" : ""}</b><small>{n === 1 ? "day" : "days"}{short ? "" : " in a row"}</small></span>;
 }
 
 /** Done / Not today for today's record (`habit_mark`), as two small icon buttons so a habit fits on one row (mock-up 11).

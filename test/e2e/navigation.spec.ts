@@ -176,13 +176,15 @@ test("(d) one content edge: h1s, Chat's first column and the sub-view bar line u
     return (await target.boundingBox())!.x;
   };
   const home = await left("Today");
-  for (const label of ["Mind–Body", "Fitness", "Neuro", "Crews", "Enterprise", "Finances", "Decisions", "Life", "Dates & deadlines", "Smart home", "Agents"]) expect(await left(label), label).toBeCloseTo(home, 0);
+  // Life › Overview takes the wider Round 3 column (decision 0078 amendment), so its edge is checked against its own tab bar below.
+  for (const label of ["Mind–Body", "Fitness", "Neuro", "Crews", "Enterprise", "Finances", "Decisions", "Dates & deadlines", "Smart home", "Agents"]) expect(await left(label), label).toBeCloseTo(home, 0);
+  const lifeEdge = await left("Life");
 
   // Sub-view bars (Mind–Body, Chat/Activity/Crews, Life, Enterprise) sit on the same edge.
   for (const label of ["Mind–Body", "Agents", "Life", "Enterprise"]) {
     await navButton(page, label).click();
     const bar = activeField(page, label).locator(".subview-bar [role=radiogroup]").first();
-    if (await bar.count()) expect((await bar.boundingBox())!.x, `${label} bar`).toBeCloseTo(home, 0);
+    if (await bar.count()) expect((await bar.boundingBox())!.x, `${label} bar`).toBeCloseTo(label === "Life" ? lifeEdge : home, 0);
   }
   const history = await openView(page, "Neuro history");
   await expect(history.getByRole("heading", { level: 1 })).toHaveText("Neuro history");

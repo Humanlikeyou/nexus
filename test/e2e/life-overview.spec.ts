@@ -28,13 +28,17 @@ test("rich data: summary line, goals with pace, habits with streaks, a de-duplic
   await expect(today).toContainText("Finish the pricing section and get the long run in");
   // "Run 10 km on Saturday" is a plan action and g1's next action: once.
   await expect(today.getByRole("list", { name: "To do" }).locator("li", { hasText: "Run 10 km on Saturday" })).toHaveCount(1);
+  // Five rows (mock-up 11 card length): the rest, done ones included, are one click away.
+  await expect(today.getByRole("list", { name: "To do" }).locator(":scope > li:not(.lg-more)")).toHaveCount(5);
+  await today.getByRole("button", { name: /^Show \d+ more$/ }).click();
   await expect(today.getByRole("checkbox", { name: "Untick: Pay rent" })).toBeChecked();
 
   const goals = tile(field, "Goals").getByRole("list", { name: "Goal progress" });
-  await expect(goals.locator("li")).toHaveCount(5);
+  // Three tiles (mock-up 11): the week's focus goal first, then goals behind, soonest deadline first.
+  await expect(goals.locator(":scope > li")).toHaveCount(3);
+  await expect(goals.locator(":scope > li").first()).toContainText("Launch the TaiyoSkin landing page");
   await expect(goals).toContainText("Behind");
-  await expect(goals).toContainText("Ahead");
-  await expect(goals).toContainText("On pace");
+  await expect(tile(field, "Goals")).toContainText("2 more in Goals & projects");
   // The roadmap is empty in the mock, so the dated project milestone shows as the goal's next milestone.
   await expect(goals).toContainText("Next: Long run 30 km · Nov 8");
   await expect(goals).toContainText("Next: Pricing section · Nov 4");
@@ -42,7 +46,7 @@ test("rich data: summary line, goals with pace, habits with streaks, a de-duplic
   const habits = tile(field, "Habits");
   await expect(habits.getByRole("list", { name: "Habits" }).locator(":scope > li")).toHaveCount(5);
   await expect(habits.getByRole("list", { name: /Meditate, last 7 days/ }).locator("li")).toHaveCount(7);
-  await expect(habits).toContainText("days in a row");
+  await expect(habits).toContainText("6days"); // the run, "6 days" (mock-up 11)
   await expect(habits).toContainText("day with no record ends a streak");
 
   const dates = tile(field, "Coming up").getByRole("list", { name: "Coming up" });
@@ -58,13 +62,34 @@ test("rich data: summary line, goals with pace, habits with streaks, a de-duplic
   await expect(tile(field, "Last week")).toContainText("7h 18m"); // 7.3 h, written as hours and minutes (mock-up 11)
   await expect(tile(field, "Training and neuro")).toContainText("58");
   await expect(tile(field, "Amara's insight")).toContainText("hasn't moved in 12 days");
-  await expect(field.getByRole("region", { name: /^Amara's take$/ })).toHaveCount(0);
   await expect(field).not.toContainText("couldn't be read");
 
   await page.waitForTimeout(300);
   const r = await new AxeBuilder({ page }).include(".lg-page").analyze();
   expect(r.violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => v.id)).toEqual([]);
   expect(consoleErrors).toEqual([]);
+});
+
+test("mock-up 11 header: eyebrow, the 40 px Life, one tab bar beside it on a wide window, and Amara's take under it", async ({ page, theme }) => {
+  await page.setViewportSize({ width: 1728, height: 1100 });
+  await page.addInitScript(() => localStorage.setItem("nexus.sampleAdapters", "1"));
+  await openApp(page, { theme, reduceMotion: true, data: richLife() as never });
+  const field = await overview(page);
+  const hero = field.locator(".lg-hero");
+  await expect(hero).toContainText("Life · Overview");
+  await expect(field.getByRole("radiogroup", { name: "Life view" })).toHaveCount(1);
+  await expect(field.getByRole("radio", { name: "Overview", exact: true })).toHaveAttribute("aria-checked", "true");
+  const heroBox = (await hero.boundingBox())!, barBox = (await field.getByRole("radiogroup", { name: "Life view" }).boundingBox())!;
+  expect(barBox.y).toBeGreaterThanOrEqual(heroBox.y);
+  expect(barBox.y + barBox.height).toBeLessThanOrEqual(heroBox.y + heroBox.height + 1);
+  expect(barBox.x).toBeGreaterThan((await field.locator(".lg-hero__text").boundingBox())!.x + (await field.locator(".lg-hero__text").boundingBox())!.width);
+  const take = field.getByRole("region", { name: /^Amara's take/ }).first();
+  await expect(take).toBeVisible();
+  const takeBox = (await take.boundingBox())!, planBox = (await tile(field, "This week's plan").boundingBox())!;
+  expect(takeBox.y).toBeGreaterThan(heroBox.y + heroBox.height - 1);
+  expect(planBox.y).toBeGreaterThan(takeBox.y);
+  await field.getByRole("radio", { name: "Habits & routines", exact: true }).click();
+  await expect(field.getByRole("radio", { name: "Habits & routines", exact: true })).toHaveAttribute("aria-checked", "true");
 });
 
 test("a habit marked and a plan action ticked save through the existing commands; links open the drill-downs", async ({ page, theme, consoleErrors }) => {
