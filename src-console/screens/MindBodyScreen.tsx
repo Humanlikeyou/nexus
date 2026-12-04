@@ -1,17 +1,17 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { MIN_TREND_SESSIONS, READINESS_COPY, matchDriver, pearson, readinessReading, shortDay, tokyoDay, trendText, type DriverKey, type DriverPoint } from "../lib/mindBody";
-import { METRICS, driverSentence, drivers as rankDrivers, hoursMinutes, inRange, loadRatio, mergeSeries, metricReading, windowAverage, type MetricKey } from "../lib/mindBodyDeep";
+import { METRICS, driverSentence, hoursMinutes, inRange, loadRatio, mergeSeries, metricReading, windowAverage, type MetricKey } from "../lib/mindBodyDeep";
 import { NoopShapeError, isSnapshot, noopQueryBatch, parseBodyContext, parseMetricSeries, snapshotDays } from "../lib/noop";
 import { shareSnapshot } from "../lib/noopSnapshot";
 import type { NoopDayRow, NoopLatestNight, NoopMetricPoint, NoopMetricSeries, NoopSnapshotPayload, RecordedSession } from "../types";
-import { Badge, Button, PageHero, SegmentedControl } from "../ui";
+import { Button, SegmentedControl } from "../ui";
 import { AmaraTake } from "../amaraTake/AmaraTakeCard";
 import type { Route } from "../app/routes";
 import { LinkButton } from "../adds/Composer";
 import { monotonePath } from "../ui/charts/chartMath";
 import { BaselineChart, SleepSpan, StageStrip, readingDelta } from "./MindBodyCharts";
 import { ChartHeader } from "../ui/charts/TrendChart";
-import { ReadinessDrivers } from "./mindbody3d/ReadinessGfx";
+import { BREATHING_DEF, ReadinessBand } from "./MindBodyTiles";
 import { SleepNightGfx } from "./mindbody3d/SleepNightGfx";
 import { LoadGfx } from "./mindbody3d/LoadGfx";
 import "./MindBodyScreen.css";
@@ -215,7 +215,6 @@ export function MindBodyField({ sessions, load = loadMindBody, onOpen }: MindBod
   const reading = useMemo(() => series ? readinessReading({ hrv: series.hrv.points, recovery: series.recovery.points, sleep: series.sleep.points }) : null, [series]);
   const asOf = reading?.asOf ?? null;
   const ready = reading?.ready ?? null;
-  const recovery = reading?.recovery ?? null;
   const earlier = reading?.earlier ?? false;
   const meta = DRIVERS.find((d) => d.key === driver)!;
   const driverSeries = state.status === "ready" ? state.drivers : null;
@@ -234,6 +233,10 @@ export function MindBodyField({ sessions, load = loadMindBody, onOpen }: MindBod
   }, [series, ready_]);
   const readings = useMemo(() => merged ? COMPARE_ROWS.map((key) => metricReading(METRICS[key], merged[key], asOf)) : [], [merged, asOf]);
   const readingOf = (key: MetricKey) => readings.find((r) => r.def.key === key)!;
+  const breathing = useMemo(() => {
+    const points: NoopMetricPoint[] = (ready_?.days ?? []).map((row) => ({ day: row.day, value: row.respRateBpm ?? null }));
+    return { points, reading: metricReading(BREATHING_DEF, points, asOf) };
+  }, [ready_, asOf]);
   const day = (ready_?.days ?? []).find((row) => row.day === asOf) ?? null;
   const night = ready_?.night && ready_.night.day === asOf ? ready_.night : null;
   const stale = series !== null && asOf === null;
@@ -260,28 +263,41 @@ export function MindBodyField({ sessions, load = loadMindBody, onOpen }: MindBod
   ] as const : [];
   const known = also.filter(([, value]) => typeof value === "number");
 
+  // Round 3 mock-up 12 (decision 0079): the recovery number moved into the Readiness tile; the headline line says it in words.
   const statement = state.status === "loading" ? "Reading your data"
-    : ready && ready.level !== "none" ? <span className="mind-body__hero"><span className="mind-body__score" aria-label={`Recovery ${num(recovery)}%`}>{num(recovery)}</span><Badge tone={copy.tone} aria-label={`Readiness: ${copy.label}`}>{copy.label}</Badge></span>
+    : ready && ready.level !== "none" ? copy.help
       : stale ? "No recent reading" : "How your body lines up with focus";
+  const heroDetail = ready && ready.level !== "none" ? undefined : ready && ready.level !== "none" ? copy.help : stale && lastDay ? (onOpen ? <>The last reading was {shortDay(lastDay)}. <LinkButton small onClick={() => onOpen(HEALTH_DATA_ROUTE)} label="Open Settings, Health data, to sync your health data">Sync from Settings › Health data</LinkButton></> : `The last reading was ${shortDay(lastDay)}. Sync from Settings › Health data.`) : undefined;
 
   return (
-    <div className="mind-body page-inset">
-      <PageHero title="Mind–Body" statement={statement} detail={ready && ready.level !== "none" ? copy.help : stale && lastDay ? (onOpen ? <>The last reading was {shortDay(lastDay)}. <LinkButton small onClick={() => onOpen(HEALTH_DATA_ROUTE)} label="Open Settings, Health data, to sync your health data">Sync from Settings › Health data</LinkButton></> : `The last reading was ${shortDay(lastDay)}. Sync from Settings › Health data.`) : undefined} />
+    <div className="mind-body page-inset" data-modern="">
+      <header className="r3-hero">
+        <div className="r3-hero__text">
+          <span className="r3-hero__eyebrow">Mind–Body · Overview</span>
+          <h1 className="r3-hero__title">Mind–Body</h1>
+          <p className="r3-hero__line">{statement}</p>
+          {heroDetail && <p className="r3-hero__line r3-hero__line--sub">{heroDetail}</p>}
+        </div>
+      </header>
       {state.status === "inactive" ? <Inactive steps={state.steps} onOpen={onOpen} /> : state.status === "error" ? <ChartBox state="error" label="Mind–Body" onRetry={refresh} /> : (
         <>
           {!loading && <p className="mind-body__meta mb-reading">{asOf ? `Reading for ${shortDay(asOf)}${earlier ? ", the latest with data" : ""}` : "No reading day yet"} · Compared with your own 28-day baseline</p>}
           {/* Taisun t411u: the Overview take, same card and spot (under the reading line, above Readiness). Decision 0077: the 0045 charts are back below. */}
           {!loading && <AmaraTake page="mindBody" className="mb-take" />}
 
-          <section className="mb-section" aria-labelledby="mb-readiness">
+          <section className="mb-section mb-section--band" aria-labelledby="mb-readiness">
             <div className="mb-section__head">
               <h2 id="mb-readiness" className="mb-section__title">Readiness</h2>
               {onOpen && <Button variant="plain" size="small" onClick={() => onOpen({ id: "health", view: "fitness" })}>Open Fitness ›</Button>}
             </div>
             {loading ? <ChartBox state="loading" label="Readiness" /> : (
               <>
+                {merged && ready && ready.level !== "none" && <ReadinessBand label={copy.label} tone={copy.tone} recovery={readingOf("recovery")} stats={[
+                  { title: "HRV", reading: readingOf("hrv"), points: merged.hrv },
+                  { title: "Resting heart rate", reading: readingOf("resting_hr"), points: merged.resting_hr },
+                  { title: "Breathing", reading: breathing.reading, points: breathing.points },
+                ]} />}
                 <p className="mb-section__lede">{driverSentence(readings) ?? "Today's score needs a week of baseline first."}</p>
-                <ReadinessDrivers items={[...rankDrivers(readings), ...readings.filter((item) => !rankDrivers(readings).includes(item))]} />
               </>
             )}
           </section>
@@ -289,8 +305,13 @@ export function MindBodyField({ sessions, load = loadMindBody, onOpen }: MindBod
           {merged && (
             <>
               <div className="mb-range"><SegmentedControl label="Range" size="small" value={range} options={ranges} onChange={setRange} /></div>
+            </>
+          )}
+          <div className="mb-grid">
+          {merged && (
+            <>
 
-              <section className="mb-section" aria-labelledby="mb-sleep">
+              <section className="mb-section mb-card" data-area="sleep" aria-labelledby="mb-sleep">
                 <div className="mb-section__head">
                   <h2 id="mb-sleep" className="mb-section__title">Sleep</h2>
                   <p className="chart-legend" aria-hidden="true"><span><i />You</span><span><i data-key="usual" />Your usual ({days} days)</span></p>
@@ -321,7 +342,7 @@ export function MindBodyField({ sessions, load = loadMindBody, onOpen }: MindBod
                 </div>
               </section>
 
-              <section className="mb-section" aria-labelledby="mb-trends">
+              <section className="mb-section mb-card" data-area="trends" aria-labelledby="mb-trends">
                 <h2 id="mb-trends" className="mb-section__title">Trends against your usual</h2>
                 <p className="chart-legend mb-legend-line" aria-hidden="true"><span><i />You · daily value</span><span><i data-key="usual" />Your usual ({days} days)</span><span><i data-key="workout" />Workout day</span></p>
                 <div className="mb-rows">
@@ -343,7 +364,7 @@ export function MindBodyField({ sessions, load = loadMindBody, onOpen }: MindBod
                 <p className="mind-body__meta">Workouts are a daily count (no time or type yet). Meals aren&apos;t shown: no nutrition source is connected.</p>
               </section>
 
-              <section className="mb-section" aria-labelledby="mb-load">
+              <section className="mb-section mb-card" data-area="load" aria-labelledby="mb-load">
                 <h2 id="mb-load" className="mb-section__title">Training load</h2>
                 {loadRun && <p className="mb-section__lede">{loadRun.line}</p>}
                 <div className="mb-row">
@@ -359,7 +380,7 @@ export function MindBodyField({ sessions, load = loadMindBody, onOpen }: MindBod
                 </div>
               </section>
 
-              <section className="mb-section" aria-labelledby="mb-compare">
+              <section className="mb-section mb-card" data-area="compare" aria-labelledby="mb-compare">
                 <h2 id="mb-compare" className="mb-section__title">Week and month</h2>
                 <table className="mb-table">
                   <thead><tr><th scope="col">Average</th><th scope="col">Week</th><th scope="col">Month</th><th scope="col">Quarter</th></tr></thead>
@@ -373,7 +394,7 @@ export function MindBodyField({ sessions, load = loadMindBody, onOpen }: MindBod
               </section>
 
               {known.length > 0 && (
-                <section className="mb-section" aria-labelledby="mb-also">
+                <section className="mb-section mb-card" data-area="also" aria-labelledby="mb-also">
                   <h2 id="mb-also" className="mb-section__title">Also that day</h2>
                   <dl className="mb-also">{known.map(([label, value, format]) => <div key={label}><dt>{label}</dt><dd>{format(value as number)}</dd></div>)}</dl>
                 </section>
@@ -381,7 +402,7 @@ export function MindBodyField({ sessions, load = loadMindBody, onOpen }: MindBod
             </>
           )}
 
-          <section className="mb-section" aria-labelledby="mb-drivers">
+          <section className="mb-section mb-card" data-area="drivers" aria-labelledby="mb-drivers">
             <h2 id="mb-drivers" className="mb-section__title">Focus drivers</h2>
             <p className="mb-section__lede">How your neuro sessions line up with your body.</p>
             <div className="mb-row">
@@ -399,7 +420,7 @@ export function MindBodyField({ sessions, load = loadMindBody, onOpen }: MindBod
             </div>
           </section>
 
-          <section className="mb-section" aria-labelledby="mb-context">
+          <section className="mb-section mb-card" data-area="context" aria-labelledby="mb-context">
             <h2 id="mb-context" className="mb-section__title">Session body context</h2>
             <p className="mind-body__meta">{lastSession ? `Body state at the start of your ${tokyoDay(lastSession.start) ?? "last"} session` : "Body state at the start of each session"}</p>
             {ctx ? (
@@ -411,6 +432,7 @@ export function MindBodyField({ sessions, load = loadMindBody, onOpen }: MindBod
               </dl>
             ) : <p className="mind-body__hint">{lastSession ? "No body context saved for this session. Sessions recorded before health sync was set up don't have one." : "No sessions yet."}</p>}
           </section>
+          </div>
         </>
       )}
       <p className="mind-body__disclaimer">{DISCLAIMER}</p>

@@ -6,8 +6,8 @@ import { R3_DATA } from "./fixtures/round3";
  * Polish pass (Taisun t414u, Dec 3): one headline size everywhere, tabs that fit the 900px minimum window,
  * the WHOOP connection paths inside their card, and greyed strap buttons that say why. Test-only values.
  */
-// Life › Overview's headline is the 40 px "Life" of mock-up 11 (decision 0078 amendment), not a page-hero statement.
-const statement = (page: Page) => page.locator(".active-field :is(.page-hero:not(.page-hero--section) > .page-hero__statement, .lg-hero__title)").first();
+// Life and Mind–Body Overview headlines are the 40 px titles of mock-ups 11 and 12 (decisions 0078, 0079), not page-hero statements.
+const statement = (page: Page) => page.locator(".active-field :is(.page-hero:not(.page-hero--section) > .page-hero__statement, .lg-hero__title, .r3-hero__title)").first();
 
 test("one hero headline size across the whole app", async ({ page, theme }) => {
   await openApp(page, { theme, data: R3_DATA, reduceMotion: true });

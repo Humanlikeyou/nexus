@@ -177,19 +177,22 @@ test("(d) one content edge: h1s, Chat's first column and the sub-view bar line u
   };
   const home = await left("Today");
   // Life takes the wider Round 3 column on every tab (decision 0078 amendments), so Life's tabs share their own edge.
-  for (const label of ["Mind–Body", "Fitness", "Neuro", "Crews", "Enterprise", "Finances", "Decisions", "Smart home", "Agents"]) expect(await left(label), label).toBeCloseTo(home, 0);
+  for (const label of ["Crews", "Enterprise", "Finances", "Decisions", "Smart home", "Agents"]) expect(await left(label), label).toBeCloseTo(home, 0);
   const lifeEdge = await left("Life");
+  // Mind–Body takes the same wider column on all its tabs (decision 0079).
+  const mbEdge = await left("Mind–Body");
+  for (const label of ["Fitness", "Neuro"]) expect(await left(label), label).toBeCloseTo(mbEdge, 0);
   expect(await left("Dates & deadlines"), "Dates & deadlines").toBeCloseTo(lifeEdge, 0);
 
   // Sub-view bars (Mind–Body, Chat/Activity/Crews, Life, Enterprise) sit on the same edge.
   for (const label of ["Mind–Body", "Agents", "Life", "Enterprise"]) {
     await navButton(page, label).click();
     const bar = activeField(page, label).locator(".subview-bar [role=radiogroup]").first();
-    if (await bar.count()) expect((await bar.boundingBox())!.x, `${label} bar`).toBeCloseTo(label === "Life" ? lifeEdge : home, 0);
+    if (await bar.count()) expect((await bar.boundingBox())!.x, `${label} bar`).toBeCloseTo(label === "Life" ? lifeEdge : label === "Mind–Body" ? mbEdge : home, 0);
   }
   const history = await openView(page, "Neuro history");
   await expect(history.getByRole("heading", { level: 1 })).toHaveText("Neuro history");
-  expect((await history.getByRole("heading", { level: 1 }).boundingBox())!.x).toBeCloseTo(home, 0);
+  expect((await history.getByRole("heading", { level: 1 }).boundingBox())!.x).toBeCloseTo(mbEdge, 0);
 
   // Settings joins the shared column at the shared header height (design-1110 P14.1).
   await navButton(page, "Settings").click();

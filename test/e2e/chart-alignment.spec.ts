@@ -19,7 +19,7 @@ async function openOverview(page: Page, theme: "light" | "dark") {
   await openApp(page, { theme });
   await navButton(page, "Mind–Body").click();
   const field = activeField(page, "Mind–Body");
-  await field.locator(".mb-drivers li").first().waitFor();
+  await field.locator(".mb-band .mb-tile").first().waitFor();
   await field.locator(".mind-body__chart").first().waitFor();
   await routeSettled(page);
   return field;
@@ -29,23 +29,27 @@ for (const size of SIZES) {
   test.describe(`${size.width}x${size.height}`, () => {
     test.beforeEach(async ({ page }) => { await page.setViewportSize(size); });
 
-    // design-1202 round 4 (Taisun's pick 2a): the overview is slim (Readiness, Focus drivers, Session body context);
-    // the Sleep, Trends and Training load plots live in Fitness. What remains still shares one grid.
-    test("Mind–Body: headers, driver values and the focus plot sit on one grid", async ({ page, theme }) => {
+    // Round 3 mock-up 12 (decision 0079): the charts sit in cards on a two-column grid (Sleep and Training load left,
+    // Trends right; Also that day | Week and month; Focus drivers | Session body context; one column when narrow).
+    // Cards in one column share both edges, and every row head and plot stays inside its own card.
+    test("Mind–Body: cards share their column's edges and every plot stays inside its card", async ({ page, theme }) => {
       await openOverview(page, theme);
-      const sections = await boxes(page, ".mb-section");
-      expect(sections.length).toBe(3);
-      sameEdges(sections, sections[0], "sections");
-      const [section] = sections;
-      const plots = await boxes(page, ".mind-body .mb-row [data-plot]");
-      expect(plots.length).toBeGreaterThanOrEqual(1);
-      const [plot] = plots;
-      for (const head of await boxes(page, ".mb-row__head")) expect(Math.abs(head.left - section.inner), "row head").toBeLessThanOrEqual(TOLERANCE);
-      expect(plot.right).toBeLessThanOrEqual(section.innerRight + TOLERANCE);
-      const values = await boxes(page, ".mb-drivers__value");
-      expect(values.length).toBeGreaterThanOrEqual(3);
-      for (const v of values) expect(Math.abs(v.left - values[0].left), "driver values").toBeLessThanOrEqual(TOLERANCE);
-      for (const line of await boxes(page, ".mb-drivers__usual")) expect(Math.abs(line.right - section.innerRight), "usual column").toBeLessThanOrEqual(TOLERANCE);
+      const card = async (area: string) => (await boxes(page, `.mb-card[data-area="${area}"]`))[0];
+      const left = (await Promise.all(["sleep", "load", "also", "drivers"].map(card))).filter(Boolean);
+      const right = (await Promise.all(["trends", "compare", "context"].map(card))).filter(Boolean);
+      expect(left.length).toBeGreaterThanOrEqual(3);
+      sameEdges(left, left[0], "left column");
+      sameEdges(right, right[0], "right column");
+      for (const area of ["sleep", "trends", "load", "drivers"]) {
+        const c = await card(area);
+        for (const head of await boxes(page, `.mb-card[data-area="${area}"] .mb-row__head`)) expect(head.left - c.inner, `${area} row head`).toBeGreaterThanOrEqual(-TOLERANCE);
+        for (const plot of await boxes(page, `.mb-card[data-area="${area}"] [data-plot], .mb-card[data-area="${area}"] .mind-body__chart`)) {
+          expect(plot.left, `${area} plot left`).toBeGreaterThanOrEqual(c.inner - TOLERANCE);
+          expect(plot.right, `${area} plot right`).toBeLessThanOrEqual(c.innerRight + TOLERANCE);
+        }
+      }
+      const tiles = await boxes(page, ".mb-band > .mb-tile");
+      expect(tiles).toHaveLength(2);
     });
 
     test("Mind–Body: nothing overflows its plot", async ({ page, theme }) => {

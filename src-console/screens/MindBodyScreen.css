@@ -129,3 +129,124 @@ li[data-lean="down"] .mb-delta__fill { background: var(--copper); box-shadow: 0 
 .mb-stagekey dt i[data-tone="light"] { background: var(--data-sleep-light); }
 .mb-stagekey dd { margin: 3px 0 0; color: var(--label); font: 400 17px/1.3 var(--font-text); font-variant-numeric: tabular-nums; }
 .mb-stagekey dd small { margin-left: 5px; color: var(--label-secondary); font: 400 13px/1 var(--font-text); }
+
+/* ---------------------------------------------------------------------------------------------------------------
+ * Round 3 mock-up 12 (decision 0079): header like Life's, the readiness band, and the 0045 charts as cards on a
+ * 12-column grid (Sleep | Trends, Training load | Week and month, Also that day | Focus drivers, Session body context).
+ * The charts themselves are unchanged; only their frame, title and placement are new. Tokens only, no rings.
+ * ------------------------------------------------------------------------------------------------------------- */
+.mind-body:has(> .r3-hero) { gap: var(--space-5); }
+.r3-hero { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--space-5); }
+.r3-hero__text { display: grid; gap: var(--space-1); min-width: 0; }
+.r3-hero__eyebrow { font-size: var(--text-badge); font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--copper-text); }
+.r3-hero__title { margin: 0; font: 700 var(--page-statement)/1.2 var(--font-text); letter-spacing: -.01em; color: var(--label); }
+.r3-hero__line { margin: 0; color: var(--label-secondary); font-size: var(--text-body); line-height: var(--lh-body); }
+.r3-hero__line--sub { font-size: var(--text-subheadline); }
+.mind-body:has(> .r3-hero) .mb-reading { margin-top: calc(var(--space-3) * -1); }
+
+/* The readiness band: hero tile + three stat columns */
+.mb-section--band { padding-top: 0; box-shadow: none; }
+.mb-band { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--space-3); }
+.mb-tile { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; padding: var(--space-5); border-radius: var(--radius-xl); border: 1px solid color-mix(in srgb, var(--label) 10%, transparent); background: linear-gradient(180deg, color-mix(in srgb, var(--label) 8%, var(--bg-content)), color-mix(in srgb, var(--label) 2%, var(--bg-content))); box-shadow: var(--glass-specular), var(--elev-2); }
+.mb-tile--hero { grid-column: span 4; background: linear-gradient(160deg, color-mix(in srgb, var(--accent) 20%, var(--bg-content)), color-mix(in srgb, var(--label) 2%, var(--bg-content)) 70%); border-color: color-mix(in srgb, var(--accent) 28%, transparent); }
+.mb-tile--hero[data-tone="down"] { background: linear-gradient(160deg, color-mix(in srgb, var(--copper) 22%, var(--bg-content)), color-mix(in srgb, var(--label) 2%, var(--bg-content)) 70%); border-color: color-mix(in srgb, var(--copper) 32%, transparent); }
+.mb-tile--stats { grid-column: span 8; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-5); }
+.mb-stat { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
+.mb-stat__head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.mb-stat__k { color: var(--label-secondary); font: var(--type-subheadline); }
+.mb-stat__v { color: var(--label); font: 600 var(--text-display)/var(--lh-display) var(--font-text); font-variant-numeric: tabular-nums; letter-spacing: -.02em; white-space: nowrap; }
+.mb-stat__v small { color: var(--label-secondary); font-size: var(--text-title3); font-weight: 400; }
+.mb-stat__usual { color: var(--label-secondary); font: var(--type-subheadline); font-variant-numeric: tabular-nums; }
+.mb-hero-num { color: var(--label); font: 600 var(--page-statement)/1 var(--font-text); font-variant-numeric: tabular-nums; letter-spacing: -.03em; }
+.mb-hero-num small { margin-left: 3px; color: var(--label-secondary); font-size: var(--text-title2); font-weight: 400; }
+.mb-chip { display: inline-flex; align-items: center; height: 21px; padding: 0 var(--space-2); border-radius: var(--radius-pill); font: 600 var(--text-badge)/1 var(--font-text); white-space: nowrap; background: var(--fill-secondary); color: var(--label); }
+.mb-chip[data-tone="up"] { background: color-mix(in srgb, var(--tone-success) 18%, transparent); color: var(--tone-success); }
+.mb-chip[data-tone="down"] { background: color-mix(in srgb, var(--tone-warning) 18%, transparent); color: var(--tone-warning); }
+.mb-range-bar { position: relative; height: 13px; margin-block: var(--space-2); border-radius: var(--radius-pill); background: var(--fill-secondary); }
+.mb-range-bar__usual { position: absolute; top: 0; bottom: 0; border-radius: var(--radius-pill); background: color-mix(in srgb, var(--accent) 30%, transparent); }
+.mb-range-bar__you { position: absolute; top: -3px; width: 19px; height: 19px; transform: translateX(-50%); border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 3px var(--bg-content); }
+.mb-tile--hero[data-tone="down"] .mb-range-bar__you { background: var(--copper); }
+.mb-spark { width: 100%; height: 55px; overflow: visible; }
+.mb-spark__band { fill: color-mix(in srgb, var(--accent) 14%, transparent); }
+.mb-spark__line { fill: none; stroke: var(--label-secondary); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.mb-spark[data-tone="up"] .mb-spark__line { stroke: var(--accent); }
+.mb-spark[data-tone="down"] .mb-spark__line { stroke: var(--copper); }
+.mb-spark__dot { fill: var(--label-secondary); }
+.mb-spark[data-tone="up"] .mb-spark__dot { fill: var(--accent); }
+.mb-spark[data-tone="down"] .mb-spark__dot { fill: var(--copper); }
+.mb-tile__none { margin: 0; padding-block: var(--space-3); color: var(--label-secondary); font: var(--type-subheadline); }
+
+/* The chart cards: Sleep and Training load on the left, Trends beside both (their lengths balance), then
+   Also that day | Week and month, and Focus drivers | Session body context. One column under 1180 px. */
+.mb-grid { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); grid-template-areas: "sleep trends" "load trends" "also compare" "drivers context"; gap: var(--space-3); align-items: stretch; }
+.mb-grid > * { min-width: 0; }
+.mb-card[data-area="sleep"] { grid-area: sleep; }
+.mb-card[data-area="trends"] { grid-area: trends; }
+.mb-card[data-area="load"] { grid-area: load; }
+.mb-card[data-area="compare"] { grid-area: compare; }
+.mb-card[data-area="also"] { grid-area: also; }
+.mb-card[data-area="drivers"] { grid-area: drivers; }
+.mb-card[data-area="context"] { grid-area: context; }
+.mb-card.mb-section { align-content: start; padding: var(--space-5); border-radius: var(--radius-xl); border: 1px solid color-mix(in srgb, var(--label) 10%, transparent); background: linear-gradient(180deg, color-mix(in srgb, var(--label) 8%, var(--bg-content)), color-mix(in srgb, var(--label) 2%, var(--bg-content))); box-shadow: var(--glass-specular), var(--elev-2); }
+.mb-card .mb-section__title, .mb-section--band .mb-section__title { color: var(--label); font: 600 var(--text-title3)/var(--lh-title3) var(--font-text); }
+.mb-section--band .mb-section__title { color: var(--label-secondary); font: 600 var(--text-badge)/var(--lh-subheadline) var(--font-text); letter-spacing: .06em; text-transform: uppercase; }
+.mb-card .mb-section__lede { font-size: var(--text-body); line-height: var(--lh-body); color: var(--label-secondary); }
+.mb-card:is([data-area="trends"], [data-area="compare"], [data-area="context"]) { --mb-gutter: 112px; --mb-gap: var(--space-4); }
+.mb-card:is([data-area="trends"], [data-area="compare"], [data-area="context"], [data-area="drivers"]) .mb-row:not(.mb-row--stack) { grid-template-columns: minmax(0, 1fr); row-gap: var(--space-3); }
+.mb-card .mb-table th:first-child { width: 34%; }
+@media (max-width: 1180px) {
+  .mb-grid { grid-template-columns: minmax(0, 1fr); grid-template-areas: "sleep" "trends" "load" "compare" "also" "drivers" "context"; }
+  .mb-tile--hero, .mb-tile--stats { grid-column: span 12; }
+}
+/* The readiness band sits on the page, not in a card (mock-up 12). */
+/* surfaces.css boxes every .mb-section at specificity (0,9,0) (:root:root :is(...) with its long :not list); the band opts out above it. */
+:root:root:root:root:root:root:root:root .mind-body .mb-section.mb-section--band { padding: 0; border: 0; background: none; box-shadow: none; border-radius: 0; }
+:root:root:root .mb-section--band .mb-section__title { padding: 0; color: var(--label-secondary); font: 600 var(--text-badge)/var(--lh-subheadline) var(--font-text); letter-spacing: .06em; text-transform: uppercase; }
+:root:root:root .mb-card .mb-section__title { font: 600 var(--text-title3)/var(--lh-title3) var(--font-text); }
+
+/* Mind–Body uses Life's wider column on every tab (Taisun, Dec 4: Life's edge lines up across its tabs). */
+:root main.command-surface > .active-field > .subview-bar[data-host="mindbody"] { max-width: min(1330px, 100%); padding-inline: 0; }
+:root main.command-surface > .active-field:has(> .subview-bar[data-host="mindbody"]) > :is(.mind-body, .fitness, .neuro, .sessions) { max-width: min(1330px, 100%); margin-inline: auto; }
+
+/* Mind–Body's tabs sit beside the headline on a wide window (the shell's own bar, one bar), as on Life. */
+:root main.command-surface > .active-field:has(> .mind-body > .r3-hero) > .subview-bar[data-host="mindbody"] .ui-segmented { gap: 3px; padding: 3px; border: 1px solid color-mix(in srgb, var(--label) 6%, transparent); border-radius: 13px; background: color-mix(in srgb, var(--label) 6%, transparent); }
+:root main.command-surface > .active-field:has(> .mind-body > .r3-hero) > .subview-bar[data-host="mindbody"] .ui-segmented__segment { min-height: 34px; padding: 0 var(--space-3); border-radius: 10px; font-size: var(--text-headline); }
+:root main.command-surface > .active-field:has(> .mind-body > .r3-hero) > .subview-bar[data-host="mindbody"] .ui-segmented__segment[data-checked] { background: color-mix(in srgb, var(--label) 12%, transparent); color: var(--label); font-weight: 600; }
+:root main.command-surface > .active-field:has(> .mind-body > .r3-hero) > .subview-bar[data-host="mindbody"] .ui-segmented__indicator { display: none; }
+@media (min-width: 1600px) {
+  :root main.command-surface > .active-field:has(> .mind-body > .r3-hero) > .subview-bar[data-host="mindbody"] { justify-content: flex-end; position: relative; z-index: 1; margin-bottom: -55px; transform: translateY(56px); }
+  .mind-body > .r3-hero { min-height: 89px; }
+  .mind-body > .r3-hero .r3-hero__text { max-width: calc(100% - 560px); }
+}
+
+/* Entrance (as on Life): header, take, band and each card fade in and slide up at their own pace. */
+@keyframes mb-rise { from { opacity: 0; transform: translateY(21px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: no-preference) {
+  .mind-body:has(> .r3-hero) > :not(.mb-range), .mb-grid > *, .mb-band > * { animation: mb-rise 560ms var(--ease-standard) both; }
+  .mind-body:has(> .r3-hero) > :nth-child(2) { animation-duration: 600ms; animation-delay: 50ms; }
+  .mind-body:has(> .r3-hero) > :nth-child(3) { animation-duration: 640ms; animation-delay: 90ms; }
+  .mb-band > :nth-child(1) { animation-duration: 620ms; animation-delay: 140ms; }
+  .mb-band > :nth-child(2) { animation-duration: 700ms; animation-delay: 190ms; }
+  .mb-grid > :nth-child(1) { animation-duration: 600ms; animation-delay: 240ms; }
+  .mb-grid > :nth-child(2) { animation-duration: 680ms; animation-delay: 290ms; }
+  .mb-grid > :nth-child(3) { animation-duration: 620ms; animation-delay: 340ms; }
+  .mb-grid > :nth-child(4) { animation-duration: 720ms; animation-delay: 390ms; }
+  .mb-grid > :nth-child(5) { animation-duration: 640ms; animation-delay: 440ms; }
+  .mb-grid > :nth-child(6) { animation-duration: 760ms; animation-delay: 490ms; }
+  .mb-grid > :nth-child(7) { animation-duration: 800ms; animation-delay: 540ms; }
+}
+
+/* The other Mind–Body tabs (Fitness, Neuro, Neuro history, Patterns) enter the same way, block by block. */
+@media (prefers-reduced-motion: no-preference) {
+  :root main.command-surface > .active-field:has(> .subview-bar[data-host="mindbody"]) > :is(.fitness, .neuro, .sessions, .mind-body:not(:has(> .r3-hero))) > :not(dialog) { animation: mb-rise 800ms var(--ease-standard) 550ms both; }
+  :root main.command-surface > .active-field:has(> .subview-bar[data-host="mindbody"]) > :is(.fitness, .neuro, .sessions, .mind-body:not(:has(> .r3-hero))) > :nth-child(1):not(dialog) { animation-duration: 520ms; animation-delay: 0ms; }
+  :root main.command-surface > .active-field:has(> .subview-bar[data-host="mindbody"]) > :is(.fitness, .neuro, .sessions, .mind-body:not(:has(> .r3-hero))) > :nth-child(2):not(dialog) { animation-duration: 600ms; animation-delay: 55ms; }
+  :root main.command-surface > .active-field:has(> .subview-bar[data-host="mindbody"]) > :is(.fitness, .neuro, .sessions, .mind-body:not(:has(> .r3-hero))) > :nth-child(3):not(dialog) { animation-duration: 680ms; animation-delay: 110ms; }
+  :root main.command-surface > .active-field:has(> .subview-bar[data-host="mindbody"]) > :is(.fitness, .neuro, .sessions, .mind-body:not(:has(> .r3-hero))) > :nth-child(4):not(dialog) { animation-duration: 620ms; animation-delay: 165ms; }
+  :root main.command-surface > .active-field:has(> .subview-bar[data-host="mindbody"]) > :is(.fitness, .neuro, .sessions, .mind-body:not(:has(> .r3-hero))) > :nth-child(5):not(dialog) { animation-duration: 720ms; animation-delay: 220ms; }
+  :root main.command-surface > .active-field:has(> .subview-bar[data-host="mindbody"]) > :is(.fitness, .neuro, .sessions, .mind-body:not(:has(> .r3-hero))) > :nth-child(6):not(dialog) { animation-duration: 640ms; animation-delay: 275ms; }
+  :root main.command-surface > .active-field:has(> .subview-bar[data-host="mindbody"]) > :is(.fitness, .neuro, .sessions, .mind-body:not(:has(> .r3-hero))) > :nth-child(7):not(dialog) { animation-duration: 760ms; animation-delay: 330ms; }
+  :root main.command-surface > .active-field:has(> .subview-bar[data-host="mindbody"]) > :is(.fitness, .neuro, .sessions, .mind-body:not(:has(> .r3-hero))) > :nth-child(8):not(dialog) { animation-duration: 700ms; animation-delay: 385ms; }
+  :root main.command-surface > .active-field:has(> .subview-bar[data-host="mindbody"]) > :is(.fitness, .neuro, .sessions, .mind-body:not(:has(> .r3-hero))) > :nth-child(9):not(dialog) { animation-duration: 800ms; animation-delay: 440ms; }
+  :root main.command-surface > .active-field:has(> .subview-bar[data-host="mindbody"]) > :is(.fitness, .neuro, .sessions, .mind-body:not(:has(> .r3-hero))) > :nth-child(10):not(dialog) { animation-duration: 740ms; animation-delay: 495ms; }
+}

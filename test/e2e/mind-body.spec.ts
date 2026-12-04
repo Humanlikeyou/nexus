@@ -16,18 +16,19 @@ test.describe("Mind–Body", () => {
     const f = activeField(page, "Mind–Body");
     await expect(f.getByRole("heading", { level: 1 })).toHaveText("Mind–Body");
     await openMore(page);
-    for (const name of ["Readiness", "Focus drivers", "Session body context"]) await expect(f.getByRole("heading", { level: 2, name })).toBeVisible();
+    // Round 3 mock-up 12 (decision 0079): the 0045 charts are back as cards (decision 0077), under the readiness band.
+    for (const name of ["Readiness", "Sleep", "Trends against your usual", "Training load", "Week and month", "Focus drivers", "Session body context"]) await expect(f.getByRole("heading", { level: 2, name, exact: true })).toBeVisible();
     await expect(f.getByLabel(/^Readiness: (High|Moderate|Low)$/)).toBeVisible();
-    // Slim overview stays (sleep, trends and training load live in Fitness); Taisun t411u: the take is back.
+    await expect(f.getByLabel(/^Recovery \d+%$/)).toBeVisible();
+    const band = f.locator(".mb-band");
+    for (const stat of ["HRV", "Resting heart rate", "Breathing"]) await expect(band.getByText(stat, { exact: true })).toBeVisible();
     await expect(f.locator(".mb-take").getByRole("region", { name: "Amara's take" })).toBeVisible();
-    await expect(f.getByText("91% efficient")).toHaveCount(0);
-    for (const gone of ["Sleep", "Training load", "Week and month"]) await expect(f.getByRole("heading", { level: 2, name: gone, exact: true })).toHaveCount(0);
+    await expect(f.locator(".r3-hero")).toContainText("Mind–Body · Overview");
     await expect(f.getByRole("button", { name: /Open Fitness/ })).toBeVisible();
     await expect(f.getByText("Collecting data: 1/15 sessions")).toBeVisible();
     await expect(f.getByText("n = 1 matched sessions")).toBeVisible();
     await expect(f.getByText("Correlation, not causation.")).toBeVisible();
     await expect(f.getByText("Personal estimates, not medical data.").last()).toBeVisible();
-    await expect(f.getByRole("list", { name: "What's driving today" }).getByText("HRV", { exact: true })).toBeVisible();
     expect(consoleErrors).toEqual([]);
     await shot(page, `data-${theme}`);
   });
