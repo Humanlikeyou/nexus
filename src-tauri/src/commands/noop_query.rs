@@ -1136,6 +1136,120 @@ pub fn parse_response_id(out: &[u8], id: u64) -> Result<Value, NoopQueryError> {
     serde_json::from_str(t).map_err(|_| NoopQueryError::BadOutput("content is not JSON".into()))
 }
 
+/// Day values from NOOP's `dailyMetric` for one key, `from..=to`: `Ok(None)` = no such column.
+type DailyReader<'a> = &'a dyn Fn(&str, &str, &str) -> Result<Option<Vec<(String, f64)>>, String>;
+
+/// `metric_series` reads `metricSeries`, which only the WHOOP export fills (it ends where the export
+/// ends). NOOP's own nights after that are in `dailyMetric`, which Fitness, Patterns and the daily
+/// table already read. Add those days to a successful `metric_series` answer: the helper's point
+/// wins on any day it has. Only for the default device (no explicit `source`). Any read failure
+/// leaves the helper's answer as it was.
+pub(crate) fn fill_metric_series(
+    args: &Value,
+    mut value: Value,
+    today: chrono::NaiveDate,
+    daily: DailyReader,
+) -> Value {
+    let Some(a) = args.as_object() else {
+        return value;
+    };
+    if a.get("source").and_then(Value::as_str).is_some() {
+        return value;
+    }
+    let Some(key) = a.get("key").and_then(Value::as_str) else {
+        return value;
+    };
+    let day_arg = |k: &str| a.get(k).and_then(Value::as_str).map(str::to_string);
+    let to = day_arg("to_day").unwrap_or_else(|| today.format("%Y-%m-%d").to_string());
+    let from = match (day_arg("from_day"), a.get("days").and_then(Value::as_i64)) {
+        (Some(f), _) => f,
+        (None, Some(d)) => (today - chrono::Duration::days((d - 1).max(0)))
+            .format("%Y-%m-%d")
+            .to_string(),
+        (None, None) => match value.pointer("/range/from").and_then(Value::as_str) {
+            Some(f) => f.to_string(),
+            None => return value,
+        },
+    };
+    let Ok(Some(extra)) = daily(key, &from, &to) else {
+        return value;
+    };
+    let Some(points) = value.get_mut("points").and_then(Value::as_array_mut) else {
+        return value;
+    };
+    let have: std::collections::HashSet<String> = points
+        .iter()
+        .filter_map(|p| p.get("day").and_then(Value::as_str).map(str::to_string))
+        .collect();
+    let mut added = 0usize;
+    for (day, v) in extra.into_iter().filter(|(d, _)| !have.contains(d)) {
+        points.push(
+            json!({"day": day, "key": key, "value": v, "source": "dailyMetric", "sourceKey": key}),
+        );
+        added += 1;
+    }
+    if added == 0 {
+        return value;
+    }
+    points.sort_by(|x, y| {
+        let d = |p: &Value| {
+            p.get("day")
+                .and_then(Value::as_str)
+                .unwrap_or("")
+                .to_string()
+        };
+        d(x).cmp(&d(y))
+    });
+    if let Some(limit) = a.get("limit").and_then(Value::as_u64) {
+        let limit = usize::try_from(limit).unwrap_or(usize::MAX);
+        if points.len() > limit {
+            points.drain(..points.len() - limit);
+        }
+    }
+    let returned = points.len();
+    if let Some(obj) = value.as_object_mut() {
+        obj.insert("returned".into(), json!(returned));
+        if let Some(used) = obj
+            .get_mut("resolution")
+            .and_then(|r| r.get_mut("usedSources"))
+            .and_then(Value::as_array_mut)
+        {
+            if !used.iter().any(|s| s == "dailyMetric") {
+                used.push(json!("dailyMetric"));
+            }
+        }
+    }
+    value
+}
+
+/// [`fill_metric_series`] on every successful `metric_series` result, reading the same store the
+/// helper read (its path already passed `validate_path`; re-validated here before opening).
+fn fill_results(
+    settings: &NoopSettings,
+    roots: &Roots,
+    calls: &[(String, Value)],
+    results: Vec<Result<Value, NoopQueryError>>,
+) -> Vec<Result<Value, NoopQueryError>> {
+    let db = settings
+        .db_path
+        .as_deref()
+        .filter(|p| !p.is_empty())
+        .and_then(|d| validate_path(d, PathKind::Db, roots).ok());
+    let Some(db) = db else {
+        return results;
+    };
+    let today = chrono::Local::now().date_naive();
+    let reader = |key: &str, from: &str, to: &str| super::noop::daily_points_at(&db, key, from, to);
+    results
+        .into_iter()
+        .zip(calls)
+        .map(|(r, (tool, args))| match r {
+            Ok(v) if tool == "metric_series" => Ok(fill_metric_series(args, v, today, &reader)),
+            other => other,
+        })
+        .collect()
+}
+
 #[tauri::command]
 #[specta::specta]
 pub async fn noop_query(tool: String, args: Option<Value>) -> Result<Value, NoopQueryError> {
@@ -1143,7 +1257,10 @@ pub async fn noop_query(tool: String, args: Option<Value>) -> Result<Value, Noop
     let roots = Roots::current().map_err(NoopQueryError::InvalidPath)?;
     let args = args.unwrap_or(Value::Null);
     tauri::async_runtime::spawn_blocking(move || {
-        run_query(&s, &roots, &tool, &args, DEFAULT_TIMEOUT)
+        let r = run_query(&s, &roots, &tool, &args, DEFAULT_TIMEOUT);
+        fill_results(&s, &roots, &[(tool, args)], vec![r])
+            .pop()
+            .unwrap_or_else(|| Err(NoopQueryError::BadOutput("no result".into())))
     })
     .await
     .map_err(|_| NoopQueryError::ProcessFailed("join".into()))?
@@ -1193,6 +1310,7 @@ pub async fn noop_query_batch(calls: Vec<NoopCall>) -> Result<Vec<NoopBatchItem>
         .collect();
     tauri::async_runtime::spawn_blocking(move || {
         run_calls_in(Path::new(SANDBOX_EXEC), &s, &roots, &calls, DEFAULT_TIMEOUT)
+            .map(|r| fill_results(&s, &roots, &calls, r))
     })
     .await
     .map_err(|_| NoopQueryError::ProcessFailed("join".into()))?
@@ -2159,5 +2277,110 @@ echo '{{"jsonrpc":"2.0","id":5,"error":{{"message":"boom"}}}}'"#,
         assert!(!s.whoop_ble_allowed());
         let b: NoopSettings = serde_json::from_str(r#"{"whoop_source":"ble"}"#).unwrap();
         assert!(b.whoop_ble_allowed());
+    }
+
+    fn helper_answer(days: &[(&str, f64)]) -> Value {
+        json!({
+            "key": "hrv",
+            "range": {"from": "2026-11-01", "to": "2026-12-04"},
+            "resolution": {"candidates": [], "usedSources": ["my-whoop"]},
+            "returned": days.len(),
+            "points": days.iter().map(|(d, v)| json!({"day": d, "key": "hrv", "value": v, "source": "my-whoop", "sourceKey": "hrv"})).collect::<Vec<_>>(),
+        })
+    }
+    fn today() -> chrono::NaiveDate {
+        chrono::NaiveDate::from_ymd_opt(2026, 12, 4).unwrap()
+    }
+
+    #[test]
+    fn metric_series_gets_noops_own_nights_after_the_export() {
+        let seen = std::cell::RefCell::new(None);
+        let reader = |key: &str, from: &str, to: &str| {
+            *seen.borrow_mut() = Some((key.to_string(), from.to_string(), to.to_string()));
+            Ok(Some(vec![
+                ("2026-05-26".to_string(), 99.0),
+                ("2026-12-03".to_string(), 29.0),
+                ("2026-12-04".to_string(), 25.4),
+            ]))
+        };
+        let out = fill_metric_series(
+            &json!({"key": "hrv", "days": 365}),
+            helper_answer(&[("2026-05-25", 60.0), ("2026-05-26", 63.0)]),
+            today(),
+            &reader,
+        );
+        assert_eq!(
+            seen.borrow().clone().unwrap(),
+            ("hrv".into(), "2025-12-05".into(), "2026-12-04".into())
+        );
+        let pts = out["points"].as_array().unwrap();
+        let days: Vec<_> = pts.iter().map(|p| p["day"].as_str().unwrap()).collect();
+        assert_eq!(
+            days,
+            ["2026-05-25", "2026-05-26", "2026-12-03", "2026-12-04"]
+        );
+        // The helper's own value wins on a day both have.
+        assert_eq!(pts[1]["value"], json!(63.0));
+        assert_eq!(pts[3]["value"], json!(25.4));
+        assert_eq!(out["returned"], json!(4));
+        assert_eq!(
+            out["resolution"]["usedSources"],
+            json!(["my-whoop", "dailyMetric"])
+        );
+    }
+
+    #[test]
+    fn metric_series_fill_keeps_limit_window_and_explicit_source() {
+        let reader = |_: &str, _: &str, _: &str| {
+            Ok(Some(vec![
+                ("2026-12-03".to_string(), 29.0),
+                ("2026-12-04".to_string(), 25.4),
+            ]))
+        };
+        let limited = fill_metric_series(
+            &json!({"key": "hrv", "days": 30, "limit": 2}),
+            helper_answer(&[("2026-11-20", 40.0)]),
+            today(),
+            &reader,
+        );
+        assert_eq!(limited["points"].as_array().unwrap().len(), 2);
+        assert_eq!(limited["points"][0]["day"], json!("2026-12-03"));
+        let explicit = fill_metric_series(
+            &json!({"key": "hrv", "days": 30, "source": "other"}),
+            helper_answer(&[("2026-11-20", 40.0)]),
+            today(),
+            &reader,
+        );
+        assert_eq!(explicit["points"].as_array().unwrap().len(), 1);
+        let ranged = std::cell::RefCell::new(String::new());
+        let r2 = |_: &str, from: &str, to: &str| {
+            *ranged.borrow_mut() = format!("{from}..{to}");
+            Ok(Some(Vec::new()))
+        };
+        fill_metric_series(
+            &json!({"key": "hrv", "from_day": "2026-10-01", "to_day": "2026-10-31"}),
+            helper_answer(&[]),
+            today(),
+            &r2,
+        );
+        assert_eq!(ranged.borrow().as_str(), "2026-10-01..2026-10-31");
+    }
+
+    #[test]
+    fn metric_series_fill_failures_leave_the_answer_alone() {
+        let before = helper_answer(&[("2026-05-26", 63.0)]);
+        let failing = |_: &str, _: &str, _: &str| Err("store locked".to_string());
+        let unmapped = |_: &str, _: &str, _: &str| Ok(None);
+        for r in [&failing as DailyReader, &unmapped] {
+            assert_eq!(
+                fill_metric_series(
+                    &json!({"key": "hrv", "days": 30}),
+                    before.clone(),
+                    today(),
+                    r
+                ),
+                before
+            );
+        }
     }
 }

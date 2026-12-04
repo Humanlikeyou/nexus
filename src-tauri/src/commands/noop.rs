@@ -430,6 +430,60 @@ fn daily_series_from(
     ])
 }
 
+/// The `dailyMetric` value behind a `metric_series` key; `None` for keys `dailyMetric` doesn't hold
+/// (steps, active_kcal, ...). Units match `metricSeries` (checked on overlapping export days).
+fn daily_column(key: &str) -> Option<fn(&NoopDailyMetric) -> Option<f64>> {
+    Some(match key {
+        "sleep_total_min" => |m| m.total_sleep_min,
+        "hrv" => |m| m.avg_hrv,
+        "recovery" => |m| m.recovery,
+        "strain" => |m| m.strain,
+        "rhr" => |m| m.resting_hr.map(|v| v as f64),
+        "resp_rate" => |m| m.resp_rate_bpm,
+        "spo2" => |m| m.spo2_pct,
+        _ => return None,
+    })
+}
+
+/// One `metric_series` key's days from `dailyMetric` in the store at `path`, `from..=to` inclusive,
+/// ascending (Fitness's imported-over-computed merge). `Ok(None)`: the key has no dailyMetric column.
+pub(crate) fn daily_points_at(
+    path: &Path,
+    key: &str,
+    from: &str,
+    to: &str,
+) -> Result<Option<Vec<(String, f64)>>, String> {
+    if daily_column(key).is_none() {
+        return Ok(None);
+    }
+    let conn =
+        open_store(path).map_err(|error| format!("NOOP health store is unavailable: {error}"))?;
+    daily_points_from(&conn, &device_id_from_environment(), key, from, to)
+}
+
+pub(crate) fn daily_points_from(
+    conn: &Connection,
+    device_id: &str,
+    key: &str,
+    from: &str,
+    to: &str,
+) -> Result<Option<Vec<(String, f64)>>, String> {
+    let Some(col) = daily_column(key) else {
+        return Ok(None);
+    };
+    if !table_names(conn)?.contains("dailyMetric") {
+        return Ok(Some(Vec::new()));
+    }
+    // metric_series accepts at most 4000 days; one row per day per source.
+    Ok(Some(
+        read_daily_metrics_limit(conn, device_id, 4100)?
+            .into_iter()
+            .filter(|m| m.day.as_str() >= from && m.day.as_str() <= to)
+            .filter_map(|m| col(&m).filter(|v| v.is_finite()).map(|v| (m.day, v)))
+            .collect(),
+    ))
+}
+
 fn read_daily_metrics_limit(
     conn: &Connection,
     device_id: &str,
@@ -1812,5 +1866,36 @@ mod daily_series_tests {
         assert!(daily_series_from(&empty, "my-whoop", 14, day("2026-12-04"))
             .unwrap()
             .is_empty());
+    }
+
+    #[test]
+    fn daily_points_cover_every_mapped_key_in_the_window() {
+        let s = store();
+        let rhr = daily_points_from(&s, "my-whoop", "rhr", "2026-05-01", "2026-12-04")
+            .unwrap()
+            .unwrap();
+        assert_eq!(
+            rhr,
+            [
+                ("2026-05-26".to_string(), 56.0),
+                ("2026-11-29".to_string(), 64.0),
+                ("2026-12-03".to_string(), 69.0),
+                ("2026-12-04".to_string(), 69.0)
+            ]
+        );
+        let resp = daily_points_from(&s, "my-whoop", "resp_rate", "2026-12-01", "2026-12-03")
+            .unwrap()
+            .unwrap();
+        assert_eq!(resp, [("2026-12-03".to_string(), 12.6)]);
+        // NULL spo2 on NOOP's own nights is skipped, not zero.
+        let spo2 = daily_points_from(&s, "my-whoop", "spo2", "2026-01-01", "2026-12-31")
+            .unwrap()
+            .unwrap();
+        assert_eq!(spo2, [("2026-05-26".to_string(), 97.0)]);
+        assert!(
+            daily_points_from(&s, "my-whoop", "steps", "2026-01-01", "2026-12-31")
+                .unwrap()
+                .is_none()
+        );
     }
 }
