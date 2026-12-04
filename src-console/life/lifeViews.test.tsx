@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { unwiredRoadmaps } from "../goals/roadmap";
 import { GoalsProjects } from "./GoalsProjects";
@@ -126,7 +126,11 @@ describe("Overview, Life at a glance", () => {
     expect(screen.getByText("On pace")).toBeTruthy();
     expect(screen.getByText(/Next: Sign the lease · Dec 4/)).toBeTruthy();
     expect(screen.getByText("2")).toBeTruthy(); // streak: Mon and Tue done, today not marked yet
-    expect(screen.getByText(/75% vs a usual month/)).toBeTruthy();
+    // Mock-up 11 (decision 0078): the share of a usual month is the big number, the amounts sit under the bar.
+    expect(within(screen.getByRole("region", { name: "Money, this month" })).getByText("75")).toBeTruthy();
+    expect(screen.getByText("% of a usual month spent")).toBeTruthy();
+    expect(screen.getByText(/150k JPY spent vs a usual month \(200k JPY\)/)).toBeTruthy();
+    expect(screen.getByText("1 of 3 done")).toBeTruthy(); // the plan's own actions
     expect(screen.getByText("Recurring")).toBeTruthy();
     expect(screen.queryByText(/Subscriptions/)).toBeNull();
     expect(screen.queryByText(/Bills|Left after/)).toBeNull();
@@ -143,6 +147,20 @@ describe("Overview, Life at a glance", () => {
     // A task has no complete command here: its circle is display-only.
     expect(screen.queryByRole("checkbox", { name: /Book train/ })).toBeNull();
     expect(call.mock.calls.filter((c) => c[0] === "life_insight")).toHaveLength(1);
+  });
+
+  it("the add bar appends a plan action for real, and stops at five (mock-up 11, decision 0078)", async () => {
+    const call = caller({ life_insight: { recommendation: null, nudged: false, held: "none" }, life_week_plan_set: plan });
+    render(<OverviewView data={rich()} writes={lifeWrites(call)} call={null} roadmapOf={() => null} />);
+    fireEvent.change(screen.getByRole("textbox", { name: "Add to this week" }), { target: { value: "  Call the landlord " } });
+    fireEvent.click(screen.getByRole("button", { name: "Add" }));
+    await waitFor(() => expect(call).toHaveBeenCalledWith("life_week_plan_set", { plan: { ...plan, actions: [...plan.actions, { text: "Call the landlord", goalId: null, done: false }] } }));
+    expect(await screen.findByText(/Added “Call the landlord” to this week's plan/)).toBeTruthy();
+    cleanup();
+    const five = { ...plan, actions: [...plan.actions, { text: "Four", goalId: null, done: false }, { text: "Five", goalId: null, done: false }] };
+    render(<OverviewView data={{ ...rich(), plan: five }} writes={lifeWrites(call)} call={null} roadmapOf={() => null} />);
+    expect((screen.getByRole("textbox", { name: "Add to this week" }) as HTMLInputElement).disabled).toBe(true);
+    expect(screen.getByPlaceholderText(/The plan holds five actions/)).toBeTruthy();
   });
 
   it("a failing source shows a friendly line only in its own tile", () => {

@@ -24,7 +24,7 @@ test("rich data: summary line, goals with pace, habits with streaks, a de-duplic
   await expect(field.getByText("2 of 5 goals on pace · 1 of 5 habits done today")).toBeVisible();
   await expect(field.getByText("Next up: Rent due, in 3 days")).toBeVisible();
 
-  const today = tile(field, "Today");
+  const today = tile(field, "This week's plan"); // mock-up 11 (decision 0078): the Today tile became This week's plan
   await expect(today).toContainText("Finish the pricing section and get the long run in");
   // "Run 10 km on Saturday" is a plan action and g1's next action: once.
   await expect(today.getByRole("list", { name: "To do" }).locator("li", { hasText: "Run 10 km on Saturday" })).toHaveCount(1);
@@ -41,9 +41,9 @@ test("rich data: summary line, goals with pace, habits with streaks, a de-duplic
 
   const habits = tile(field, "Habits");
   await expect(habits.getByRole("list", { name: "Habits" }).locator(":scope > li")).toHaveCount(5);
-  await expect(habits.getByRole("list", { name: /Meditate, last 28 days/ }).locator("li")).toHaveCount(28);
+  await expect(habits.getByRole("list", { name: /Meditate, last 7 days/ }).locator("li")).toHaveCount(7);
   await expect(habits).toContainText("days in a row");
-  await expect(habits).toContainText("a day with no record ends a streak");
+  await expect(habits).toContainText("day with no record ends a streak");
 
   const dates = tile(field, "Coming up").getByRole("list", { name: "Coming up" });
   await expect(dates).toContainText("Rent due");
@@ -55,7 +55,7 @@ test("rich data: summary line, goals with pace, habits with streaks, a de-duplic
   await expect(money).toContainText("Recurring");
   await expect(money).not.toContainText(/Subscriptions|Bills|Left after/);
 
-  await expect(tile(field, "Last week")).toContainText("7.3");
+  await expect(tile(field, "Last week")).toContainText("7h 18m"); // 7.3 h, written as hours and minutes (mock-up 11)
   await expect(tile(field, "Training and neuro")).toContainText("58");
   await expect(tile(field, "Amara's insight")).toContainText("hasn't moved in 12 days");
   await expect(field.getByRole("region", { name: /^Amara's take$/ })).toHaveCount(0);
@@ -74,11 +74,11 @@ test("a habit marked and a plan action ticked save through the existing commands
   expect(await waitCall(page, "habit_mark")).toEqual({ habitId: "h2", day: "2026-10-28", done: true, source: "manual" });
   await expect(field.getByText("Marked “Stretch” done today.")).toBeVisible();
 
-  await tile(field, "Today").getByRole("checkbox", { name: "Tick: Pricing section copy" }).click();
+  await tile(field, "This week's plan").getByRole("checkbox", { name: "Tick: Pricing section copy" }).click();
   const saved = await waitCall(page, "life_week_plan_set");
   expect((saved.plan as { actions: Array<{ text: string; done: boolean }> }).actions[0]).toMatchObject({ text: "Pricing section copy", done: true });
   // Goal next actions and tasks have no complete command here: display-only.
-  await expect(tile(field, "Today").getByRole("checkbox", { name: /Print residence card/ })).toHaveCount(0);
+  await expect(tile(field, "This week's plan").getByRole("checkbox", { name: /Print residence card/ })).toHaveCount(0);
 
   await tile(field, "Goals").getByRole("button", { name: "All goals ›" }).click();
   await expect(field.getByRole("radio", { name: "Goals & projects", exact: true })).toHaveAttribute("aria-checked", "true");
@@ -91,7 +91,7 @@ test("one failing source blanks only its own tile", async ({ page, theme }) => {
   await expect(tile(field, "Money, this month")).toContainText("Your money summary couldn't be read just now");
   await expect(tile(field, "Training and neuro")).toContainText("Today's briefing couldn't be read just now");
   await expect(tile(field, "Goals")).toContainText("Pace couldn't be read just now");
-  for (const name of ["Today", "Habits", "Coming up", "Last week"]) await expect(tile(field, name)).not.toContainText("couldn't be read");
+  for (const name of ["This week's plan", "Habits", "Coming up", "Last week"]) await expect(tile(field, name)).not.toContainText("couldn't be read");
   await expect(field.getByText("5 active goals · 1 of 5 habits done today")).toBeVisible();
 });
 
@@ -102,7 +102,7 @@ test("first run: each tile has a plain-language empty state and nothing crashes"
   await openApp(page, { theme, reduceMotion: true, data: bare as never });
   const field = await overview(page);
   await expect(field.getByText("Your life, at a glance")).toBeVisible();
-  for (const [name, text] of [["Today", "Nothing planned yet"], ["Goals", "No active goals yet"], ["Habits", "No habits yet"], ["Coming up", "Nothing dated coming up"], ["Money, this month", "No statement imported yet"], ["Last week", "isn't ready yet"], ["Training and neuro", "isn't built yet"]] as const) {
+  for (const [name, text] of [["This week's plan", "Nothing planned yet"], ["Goals", "No active goals yet"], ["Habits", "No habits yet"], ["Coming up", "Nothing dated coming up"], ["Money, this month", "No statement imported yet"], ["Last week", "isn't ready yet"], ["Training and neuro", "isn't built yet"]] as const) {
     await expect(tile(field, name)).toContainText(text);
   }
   await tile(field, "Habits").getByRole("button", { name: "Add your first habit ›" }).click();

@@ -1,6 +1,7 @@
 // Life › Overview tiles: small glanceable visuals built from the round 4 primitives (Meter, Badge, Button, Sparkline) and tokens only.
 // Bars, strips and numbers; no rings.
 import type { ReactNode } from "react";
+import { Check, X } from "lucide-react";
 import { Badge, Button, Meter, Sparkline, type Tone } from "../../ui";
 import { PACE_LABEL, weekRatios, type Cell, type HabitRow, type Pace } from "./model";
 import "./glance.css";
@@ -48,16 +49,17 @@ export function Streak({ n, capped }: { n: number; capped: boolean }) {
   return <span className="lg-streak" data-zero={n === 0 || undefined}><b>{n}{capped ? "+" : ""}</b><small>{n === 1 ? "day" : "days"} in a row</small></span>;
 }
 
-/** Done / Not today for today's record, on the round 4 Button (`habit_mark`). The marked state reads as a badge; the other choice stays one click away. */
+/** Done / Not today for today's record (`habit_mark`), as two small icon buttons so a habit fits on one row (mock-up 11).
+ *  The marked one is filled and pressed; the other choice stays one click away. */
 export function HabitMark({ row, disabled, onMark }: { row: HabitRow; disabled: boolean; onMark: (done: boolean) => void }) {
   if (row.paused) return <Badge tone="neutral">Paused</Badge>;
   const t = row.habit.title;
   return (
     <span className="lg-mark">
-      {row.today === "done" ? <Badge tone="success">Done today</Badge>
-        : <Button size="small" variant="secondary" disabled={disabled} aria-label={`Done today: ${t}`} onClick={() => onMark(true)}>Done</Button>}
-      {row.today === "not_done" ? <Badge tone="neutral">Not today</Badge>
-        : <Button size="small" variant="plain" disabled={disabled} aria-label={`Not today: ${t}`} onClick={() => onMark(false)}>Not today</Button>}
+      <Button size="small" iconOnly icon={Check} variant={row.today === "done" ? "primary" : "secondary"} aria-pressed={row.today === "done"} disabled={disabled}
+        aria-label={`${row.today === "done" ? "Marked done today" : "Done today"}: ${t}`} onClick={() => onMark(true)} />
+      <Button size="small" iconOnly icon={X} variant={row.today === "not_done" ? "primary" : "plain"} aria-pressed={row.today === "not_done"} disabled={disabled}
+        aria-label={`${row.today === "not_done" ? "Marked not today" : "Not today"}: ${t}`} onClick={() => onMark(false)} />
     </span>
   );
 }

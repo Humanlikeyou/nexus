@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Agents, Round 3</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:#0b2a22}
+a{color:#4fd6a9}a:hover{color:#86e8c4}
+.card{display:flex;flex-direction:column;gap:13px;padding:21px;border-radius:21px;background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.02));border:1px solid rgba(255,255,255,.08);box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 13px 34px rgba(0,0,0,.18);min-width:0}
+.hd{display:flex;align-items:baseline;justify-content:space-between;gap:13px}
+.h2{margin:0;font:600 17px/22px -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif}
+.k{font:500 13px/16px -apple-system,system-ui,sans-serif;color:#aeaeb3}
+.eyebrow{font:600 11px/14px -apple-system,system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#aeaeb3}
+.num{font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.lnk{font:600 13px/16px -apple-system,system-ui,sans-serif;color:#4fd6a9;background:none;border:0;padding:8px 0;cursor:pointer}
+.btn{height:34px;padding:0 13px;border-radius:10px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.05);color:#f5f5f7;font:600 13px/16px -apple-system,system-ui,sans-serif;cursor:pointer;white-space:nowrap}
+.tab{height:34px;padding:0 13px;border:0;border-radius:10px;background:transparent;color:#c8c8cd;font:500 13px/16px -apple-system,system-ui,sans-serif;cursor:pointer;white-space:nowrap}
+.tab.on{background:rgba(255,255,255,.12);color:#f5f5f7;box-shadow:inset 0 1px 0 rgba(255,255,255,.1)}
+.agent{display:flex;flex-direction:column;gap:13px;padding:21px;border-radius:21px;background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.02));border:1px solid rgba(255,255,255,.08);box-shadow:inset 0 1px 0 rgba(255,255,255,.06);min-width:0;text-align:left;color:#f5f5f7;font:inherit;cursor:pointer}
+.av{width:44px;height:44px;border-radius:13px;display:grid;place-items:center;background:rgba(255,255,255,.07);color:#e8dcc4}
+.st{display:inline-flex;align-items:center;gap:5px;font:600 11px/14px -apple-system,system-ui,sans-serif;padding:3px 8px;border-radius:999px}
+.st i{width:8px;height:8px;border-radius:50%;display:block}
+.on1{background:rgba(52,199,154,.16);color:#86e39a}.on1 i{background:#34c79a;box-shadow:0 0 0 3px rgba(52,199,154,.25)}
+.idle{background:rgba(255,255,255,.08);color:#d9d9de}.idle i{background:#aeaeb3}
+.off{background:rgba(240,184,120,.16);color:#f0b878}.off i{background:#f0b878}
+.ev{display:grid;grid-template-columns:55px 34px minmax(0,1fr) auto;gap:13px;align-items:center;padding:8px 13px;border-radius:13px}
+.ev:hover{background:rgba(255,255,255,.04)}
+.tchip{display:inline-flex;align-items:baseline;gap:5px;font-size:11px;padding:3px 8px;border-radius:999px;border:1px solid rgba(255,255,255,.09);background:rgba(16,51,42,.7)}
+.tchip span{color:#aeaeb3}
+</style>
+</helmet>
+<div style="min-height: 1250px; display: flex; flex-direction: column; gap: 21px; padding: 34px 55px 55px; box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif; color: #f5f5f7; background: radial-gradient(1000px 600px at 15% 0%, #134537 0%, #0b2a22 60%, #082019 100%)">
+
+  <header style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 21px">
+    <div style="display: flex; flex-direction: column; gap: 5px">
+      <span class="eyebrow" style="color: #c99c66">Agents · Sample data</span>
+      <h1 style="margin: 0; font: 700 40px/48px -apple-system, 'SF Pro Display', system-ui, sans-serif; letter-spacing: -.01em">5 online</h1>
+      <p style="margin: 0; font: 400 15px/21px -apple-system, system-ui, sans-serif; color: #c8c8cd">4 schedules active · crews ready · delivery paused</p>
+    </div>
+    <nav aria-label="Agents sections" style="display: flex; gap: 3px; padding: 3px; border-radius: 13px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.06)">
+      <button type="button" class="tab on" aria-current="page">Agents</button>
+      <button type="button" class="tab">Crews</button>
+    </nav>
+  </header>
+
+  <section aria-label="Amara's take" style="position: relative; display: grid; gap: 8px; padding: 13px 13px 13px 21px; border-radius: 13px; border: 1px solid rgba(201,156,102,.32); background: linear-gradient(135deg, #213c2f 0%, #143e33 100%)">
+    <span aria-hidden="true" style="position: absolute; left: 0; top: 13px; bottom: 13px; width: 3px; border-radius: 3px; background: linear-gradient(180deg, #c99c66, #4fd6a9)"></span>
+    <header style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap">
+      <span aria-hidden="true" style="width: 21px; height: 21px; border-radius: 50%; display: grid; place-items: center; background: radial-gradient(circle at 40% 35%, #e3c49f 0%, #c99c66 55%, #78603f 100%); box-shadow: 0 0 0 2px rgba(79,214,169,.55), 0 0 13px rgba(201,156,102,.45)"><svg viewBox="0 0 24 24" width="11" height="11" fill="#fff7ee"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.1 0 3.7 1.2 5.3 3.1 1.6-1.9 3.2-3.1 5.3-3.1 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z"></path></svg></span>
+      <h2 style="margin: 0; font-size: 13px; font-weight: 600; color: #c99c66">Amara's take</h2>
+      <span style="font-size: 11px; color: #aeaeb3">Today, 9:12</span>
+    </header>
+    <p style="margin: 0; font-size: 17px; line-height: 1.5">Everything ran on time today. The research crew finished the akiya shortlist; <b>2 Telegram messages</b> are waiting because sending is paused.</p>
+    <ul aria-label="Numbers Amara used" style="display: flex; flex-wrap: wrap; gap: 5px; margin: 0; padding: 0; list-style: none"><li class="tchip"><span>Jobs today</span>14</li><li class="tchip"><span>Failed</span>0</li><li class="tchip"><span>Held</span>2</li></ul>
+    <div style="display: flex; align-items: center; gap: 8px; font-size: 11px; color: #aeaeb3"><span>From Activity and Crews · refreshes once if something new lands</span><span style="flex: 1"></span><button type="button" style="font: inherit; font-size: 11px; color: #4fd6a9; background: none; border: 1px solid rgba(79,214,169,.45); border-radius: 999px; padding: 3px 13px; cursor: pointer">Ask more ›</button></div>
+  </section>
+  <p style="margin: -8px 0 0; font-size: 11px; color: #aeaeb3">Amara's take: unchanged, same place under the headline.</p>
+
+  <section aria-labelledby="ag-who" style="display: flex; flex-direction: column; gap: 13px">
+    <h2 id="ag-who" class="eyebrow" style="margin: 0">Who's working</h2>
+    <div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 13px">
+      <button type="button" class="agent" style="border-color: rgba(201,156,102,.35); background: linear-gradient(160deg, rgba(201,156,102,.18), rgba(255,255,255,.02) 70%)">
+        <span style="display: flex; justify-content: space-between; align-items: center; width: 100%"><span class="av" style="background: radial-gradient(circle at 40% 35%, #e3c49f 0%, #c99c66 55%, #78603f 100%); color: #fff7ee"><svg width="21" height="21" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.1 0 3.7 1.2 5.3 3.1 1.6-1.9 3.2-3.1 5.3-3.1 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z"></path></svg></span><span class="st on1"><i></i>Working</span></span>
+        <span style="font: 600 17px/22px -apple-system, system-ui, sans-serif">Amara</span>
+        <span class="k">Writing the evening summary</span>
+        <span class="k" style="font-size: 11px">Fast · 3 chats today</span>
+      </button>
+      <button type="button" class="agent">
+        <span style="display: flex; justify-content: space-between; align-items: center; width: 100%"><span class="av"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="9" r="3"></circle><circle cx="16" cy="9" r="3"></circle><path d="M3 19c.8-3 3-4.5 5-4.5s4.2 1.5 5 4.5M11 19c.8-3 3-4.5 5-4.5s4.2 1.5 5 4.5"></path></svg></span><span class="st on1"><i></i>Ready</span></span>
+        <span style="font: 600 17px/22px -apple-system, system-ui, sans-serif">Crews</span>
+        <span class="k">Last run: akiya shortlist, done</span>
+        <span class="k" style="font-size: 11px">3 crews · 2 runs today</span>
+      </button>
+      <button type="button" class="agent">
+        <span style="display: flex; justify-content: space-between; align-items: center; width: 100%"><span class="av"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 12h4l3-7 3 14 3-7h3"></path></svg></span><span class="st on1"><i></i>Running</span></span>
+        <span style="font: 600 17px/22px -apple-system, system-ui, sans-serif">Automations</span>
+        <span class="k">Next: weekly review, Sun 19:00</span>
+        <span class="k" style="font-size: 11px">4 schedules · n8n</span>
+      </button>
+      <button type="button" class="agent">
+        <span style="display: flex; justify-content: space-between; align-items: center; width: 100%"><span class="av"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"></rect><path d="M5 11a7 7 0 0 0 14 0M12 18v3"></path></svg></span><span class="st idle"><i></i>Listening</span></span>
+        <span style="font: 600 17px/22px -apple-system, system-ui, sans-serif">Voice</span>
+        <span class="k">Waiting for "Amara"</span>
+        <span class="k" style="font-size: 11px">6 turns today</span>
+      </button>
+      <button type="button" class="agent">
+        <span style="display: flex; justify-content: space-between; align-items: center; width: 100%"><span class="av"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M21 4L3 11l6 2 2 6 3-4 5 4z"></path></svg></span><span class="st off"><i></i>Paused</span></span>
+        <span style="font: 600 17px/22px -apple-system, system-ui, sans-serif">Telegram</span>
+        <span class="k">2 messages held</span>
+        <span class="k" style="font-size: 11px">Outbound sending is off</span>
+      </button>
+    </div>
+  </section>
+
+  <div style="display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 13px; align-items: stretch">
+
+    <section class="card" aria-labelledby="ag-now" style="grid-column: span 7">
+      <div class="hd"><h2 id="ag-now" class="h2">Now</h2><span class="k" style="display: inline-flex; align-items: center; gap: 5px"><span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 50%; background: #34c79a; box-shadow: 0 0 0 3px rgba(52,199,154,.25)"></span>Live</span></div>
+      <ol style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px">
+        <li class="ev"><span class="k num">09:12</span><span class="av" style="width: 34px; height: 34px; border-radius: 10px; background: rgba(201,156,102,.2); color: #e3c49f"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.1 0 3.7 1.2 5.3 3.1 1.6-1.9 3.2-3.1 5.3-3.1 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z"></path></svg></span><span><b style="font-weight: 600">Amara</b> is writing the evening summary</span><span class="st on1"><i></i>Working</span></li>
+        <li class="ev"><span class="k num">08:55</span><span class="av" style="width: 34px; height: 34px; border-radius: 10px"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="9" r="3"></circle><circle cx="16" cy="9" r="3"></circle></svg></span><span><b style="font-weight: 600">Research crew</b> finished "Akiya shortlist, Utsunomiya"</span><button type="button" class="btn" style="height: 28px">Open</button></li>
+        <li class="ev"><span class="k num">08:40</span><span class="av" style="width: 34px; height: 34px; border-radius: 10px"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M21 4L3 11l6 2 2 6 3-4 5 4z"></path></svg></span><span><b style="font-weight: 600">Telegram</b> held the morning brief (sending is off)</span><span class="st off"><i></i>Held</span></li>
+        <li class="ev"><span class="k num">07:40</span><span class="av" style="width: 34px; height: 34px; border-radius: 10px"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 12h4l3-7 3 14 3-7h3"></path></svg></span><span><b style="font-weight: 600">Automations</b> built the morning brief</span><span class="k">Done</span></li>
+        <li class="ev"><span class="k num">07:13</span><span class="av" style="width: 34px; height: 34px; border-radius: 10px"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.1 0 3.7 1.2 5.3 3.1"></path></svg></span><span><b style="font-weight: 600">Health sync</b> pulled last night from the strap</span><span class="k">Done</span></li>
+      </ol>
+      <button type="button" class="lnk" style="align-self: flex-start">All activity ›</button>
+    </section>
+
+    <section class="card" aria-labelledby="ag-pulse" style="grid-column: span 5">
+      <div class="hd"><h2 id="ag-pulse" class="h2">Today's pulse</h2><span class="k num">14 jobs · 0 failed</span></div>
+      <div role="img" aria-label="Jobs per hour today, busiest at 7 and 8 in the morning" style="display: grid; grid-template-columns: repeat(24, minmax(0, 1fr)); gap: 3px; align-items: end; height: 89px">
+        <span style="height: 8%; border-radius: 2px; background: rgba(255,255,255,.12)"></span><span style="height: 8%; border-radius: 2px; background: rgba(255,255,255,.12)"></span><span style="height: 20%; border-radius: 2px; background: #4fd6a9"></span><span style="height: 8%; border-radius: 2px; background: rgba(255,255,255,.12)"></span><span style="height: 8%; border-radius: 2px; background: rgba(255,255,255,.12)"></span><span style="height: 8%; border-radius: 2px; background: rgba(255,255,255,.12)"></span><span style="height: 30%; border-radius: 2px; background: #4fd6a9"></span><span style="height: 100%; border-radius: 2px; background: #4fd6a9"></span><span style="height: 80%; border-radius: 2px; background: #4fd6a9"></span><span style="height: 40%; border-radius: 2px; background: #c99c66"></span><span style="height: 4%; border-radius: 2px; background: rgba(255,255,255,.06)"></span><span style="height: 4%; border-radius: 2px; background: rgba(255,255,255,.06)"></span><span style="height: 4%; border-radius: 2px; background: rgba(255,255,255,.06)"></span><span style="height: 4%; border-radius: 2px; background: rgba(255,255,255,.06)"></span><span style="height: 4%; border-radius: 2px; background: rgba(255,255,255,.06)"></span><span style="height: 4%; border-radius: 2px; background: rgba(255,255,255,.06)"></span><span style="height: 4%; border-radius: 2px; background: rgba(255,255,255,.06)"></span><span style="height: 4%; border-radius: 2px; background: rgba(255,255,255,.06)"></span><span style="height: 4%; border-radius: 2px; background: rgba(255,255,255,.06)"></span><span style="height: 4%; border-radius: 2px; background: rgba(255,255,255,.06)"></span><span style="height: 4%; border-radius: 2px; background: rgba(255,255,255,.06)"></span><span style="height: 4%; border-radius: 2px; background: rgba(255,255,255,.06)"></span><span style="height: 4%; border-radius: 2px; background: rgba(255,255,255,.06)"></span><span style="height: 4%; border-radius: 2px; background: rgba(255,255,255,.06)"></span>
+      </div>
+      <div class="k" style="display: flex; justify-content: space-between; font-size: 11px"><span>00</span><span>06</span><span>Now 09</span><span>18</span><span>23</span></div>
+      <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 13px; padding-top: 8px; border-top: 1px solid rgba(255,255,255,.08)">
+        <div><span class="k">Chats</span><div class="num" style="font: 600 28px/34px -apple-system, system-ui, sans-serif">3</div></div>
+        <div><span class="k">Crew runs</span><div class="num" style="font: 600 28px/34px -apple-system, system-ui, sans-serif">2</div></div>
+        <div><span class="k">Held</span><div class="num" style="font: 600 28px/34px -apple-system, system-ui, sans-serif; color: #f0b878">2</div></div>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="ag-tools" style="grid-column: span 12">
+      <div class="hd"><h2 id="ag-tools" class="h2">Tools and knowledge</h2><span class="k">What Amara can use when she works for you</span></div>
+      <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 13px">
+        <div style="display: flex; align-items: center; gap: 13px; padding: 13px; border-radius: 13px; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.06)"><span style="flex: 1; font-weight: 500">Obsidian vault search</span><span class="st on1"><i></i>Ready</span></div>
+        <div style="display: flex; align-items: center; gap: 13px; padding: 13px; border-radius: 13px; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.06)"><span style="flex: 1; font-weight: 500">Smart home</span><span class="st on1"><i></i>Ready</span></div>
+        <div style="display: flex; align-items: center; gap: 13px; padding: 13px; border-radius: 13px; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.06)"><span style="flex: 1; font-weight: 500">Calendar</span><span class="st on1"><i></i>Ready</span></div>
+        <div style="display: flex; align-items: center; gap: 13px; padding: 13px; border-radius: 13px; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.06)"><span style="flex: 1; font-weight: 500">Knowledge base</span><span class="st idle"><i></i>Empty</span></div>
+      </div>
+    </section>
+  </div>
+
+  <aside aria-label="What changed on this page" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 13px; padding: 21px; border-radius: 21px; border: 1px dashed rgba(201,156,102,.4); font-size: 13px; line-height: 1.5; color: #c8c8cd">
+    <div><b style="color: #c99c66">Who's working</b><br>The agent orbs become five tiles: what each one is doing right now and a live status dot. Click a tile to go where its work is.</div>
+    <div><b style="color: #c99c66">Now as a timeline</b><br>The live feed gets times, an icon per agent and one action per row. Held messages show in amber.</div>
+    <div><b style="color: #c99c66">Tools in view</b><br>Tools and the knowledge base come out of the "More" fold into one row of status tiles.</div>
+  </aside>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1250}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

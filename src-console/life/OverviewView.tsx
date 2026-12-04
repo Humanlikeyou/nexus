@@ -1,15 +1,15 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { goalRoute, type Route } from "../app/routes";
 import { useStoresTick, type Invoke } from "../lib/localStores";
 import { valueOf } from "../lib/sampleAdapters";
 import { roadmapAdapter, type Roadmap } from "../goals/roadmap";
-import { Badge, Button, Card, Meter, PageHero, Sparkline, StatTile, StatusText, TextField, Toggle, InsetGroup, ListRow, type MeterSegment } from "../ui";
+import { Badge, Button, Card, Meter, PageHero, StatusText, TextField, Toggle, InsetGroup, ListRow, type MeterSegment } from "../ui";
 import { LinkButton } from "../adds/Composer";
 import { RecommendationCard } from "./RecommendationCard";
 import { WeekPlanForm } from "./WeekPlan";
-import { dayLabel, daysUntil, isHabit, mondayOf, statusOf, weekdayLabel, type Goal, type LifeData, type LifeInsight, type LifeWrites } from "./lifeApi";
+import { dayLabel, daysUntil, isHabit, mondayOf, statusOf, weekdayLabel, type Goal, type LifeData, type LifeInsight, type LifeWrites, type WeekPlan } from "./lifeApi";
 import { comingUp, goalRows, habitRows, moneyGlance, numText, shortNum, todoItems, type ComingUp, type HabitRow, type MoneyGlance } from "./glance/model";
-import { AreaChip, Big, Countdown, Empty, HabitMark, HabitSpark, HabitStrip, PaceBadge, PaceBar, Streak, Unread } from "./glance/parts";
+import { AreaChip, Big, Countdown, Empty, HabitMark, HabitStrip, PaceBadge, PaceBar, Streak, Unread } from "./glance/parts";
 
 export type RoadmapOf = (goalId: string) => Roadmap | null;
 const defaultRoadmap: RoadmapOf = (id) => valueOf(roadmapAdapter().roadmap(id)) ?? null;
@@ -51,7 +51,9 @@ type Msg = { text: string; error?: boolean } | null;
 const TODO_LIMIT = 6;
 
 /**
- * Life › Overview, "Life at a glance" (direction A, Taisun's pick on Dec 3 2026): one screen of tiles. A one-line summary, then
+ * Life › Overview, "Life at a glance" (direction A, Taisun's pick on Dec 3 2026), laid out to the Round 3 mock-up 11 (decision 0078):
+ * This week's plan beside Coming up, Goals beside Habits, then Money, Last week and Training as three tiles, and Amara's insight.
+ * One screen of tiles. A one-line summary, then
  * Today (priority and to-do), Goals (bars with a pace tick), Habits (28-day strips and streaks), Coming up, Money this month,
  * Last week, Training and neuro, and Amara's insight. Every tile reads its own source from `loadLife`; one failing source
  * only blanks its own tile. Every feature appears once; the drill-downs are the other Life tabs.
@@ -89,10 +91,17 @@ export function OverviewView({ data, writes, call, onOpen, roadmapOf = defaultRo
   const detail = next ? `Next up: ${next.title}, ${next.inDays === 0 ? "today" : next.inDays === 1 ? "tomorrow" : `in ${next.inDays} days`}` : failed("life_date_list") ? undefined : "No dates coming up";
 
   return (
-    <div className="v-page lf-page lg-page" id="overview">
+    <div className="v-page lf-page lg-page" id="overview" data-modern="">
       <PageHero title="Life" statement={statement} detail={detail} />
       <div className="lg-grid">
-        <TodayTile data={data} writes={writes} focusTitle={focus && data.plan?.priorityGoalId === focus.id ? focus.title : null} />
+        <PlanTile data={data} writes={writes} focusTitle={focus && data.plan?.priorityGoalId === focus.id ? focus.title : null} />
+        <Card className="lg-dates" title="Coming up" accessory={onOpen && dates.length > 0 && <LinkButton small onClick={go("dates")} label="Add a date in Dates & deadlines">+ Add a date</LinkButton>}>
+          {failed("life_date_list") ? <Unread what="Your dates" /> : dates.length === 0 ? (
+            <Empty title="Nothing dated coming up" action={onOpen && <LinkButton small onClick={go("dates")}>Add a date ›</LinkButton>}>
+              Add rent, renewals, filings or anything with a hard date, and Amara reminds you ahead of time.
+            </Empty>
+          ) : <DatesLine items={dates} />}
+        </Card>
         <Card className="lg-goalsT" title="Goals" accessory={onOpen && goals.length > 0 && <LinkButton small onClick={go("goals")}>All goals ›</LinkButton>}>
           {failed("read_goals") ? <Unread what="Your goals" /> : goals.length === 0 ? (
             <Empty title="No active goals yet" action={onOpen && <LinkButton small onClick={go("goals")}>Add a goal in Goals &amp; projects ›</LinkButton>}>
@@ -103,20 +112,18 @@ export function OverviewView({ data, writes, call, onOpen, roadmapOf = defaultRo
               <ul className="lg-goals" aria-label="Goal progress">
                 {goals.map((g) => (
                   <li key={g.goal.id} data-focus={focus?.id === g.goal.id || undefined}>
-                    <div className="lg-goal__top">
-                      <span className="lg-goal__name">
-                        {onOpen ? <button type="button" className="v-link" onClick={() => open(goalRoute(g.goal.id))} aria-label={`Open goal: ${g.goal.title}`}>{g.goal.title}</button> : g.goal.title}
-                        <AreaChip name={g.areaName} />
-                      </span>
-                      <Big value={g.pct == null ? "–" : g.pct} unit={g.pct == null ? undefined : "%"} />
-                    </div>
+                    <span className="lg-goal__area">{g.areaName ?? "Goal"}</span>
+                    <span className="lg-goal__name">
+                      {onOpen ? <button type="button" className="v-link" onClick={() => open(goalRoute(g.goal.id))} aria-label={`Open goal: ${g.goal.title}`}>{g.goal.title}</button> : g.goal.title}
+                    </span>
+                    <Big value={g.pct == null ? "–" : g.pct} unit={g.pct == null ? undefined : "%"} />
                     <PaceBar pct={g.pct} expected={g.expected} pace={g.pace} label={`${g.goal.title} progress`} />
                     <div className="lg-goal__meta">
-                      <span>{g.current == null && g.target == null ? "No progress recorded" : `${numText(g.current)} / ${numText(g.target)} ${g.unit}`.trim()}</span>
                       <PaceBadge pace={g.pace} />
-                      {g.next && <span className="lg-goal__ms">Next: {g.next.title}{g.next.dueAt ? ` · ${dayLabel(g.next.dueAt)}` : ""}</span>}
-                      <span className="lg-goal__end"><Countdown days={g.daysLeft} /></span>
+                      <Countdown days={g.daysLeft} />
                     </div>
+                    <span className="lg-goal__sub">{g.current == null && g.target == null ? "No progress recorded" : `${numText(g.current)} / ${numText(g.target)} ${g.unit}`.trim()}</span>
+                    {g.next && <span className="lg-goal__sub lg-goal__ms">Next: {g.next.title}{g.next.dueAt ? ` · ${dayLabel(g.next.dueAt)}` : ""}</span>}
                   </li>
                 ))}
               </ul>
@@ -128,13 +135,6 @@ export function OverviewView({ data, writes, call, onOpen, roadmapOf = defaultRo
           )}
         </Card>
         <HabitsTile data={data} habits={habits} writes={writes} onAdd={onOpen ? go("habits") : undefined} />
-        <Card className="lg-dates" title="Coming up" accessory={onOpen && dates.length > 0 && <LinkButton small onClick={go("dates")} label="Add a date in Dates & deadlines">+ Add a date</LinkButton>}>
-          {failed("life_date_list") ? <Unread what="Your dates" /> : dates.length === 0 ? (
-            <Empty title="Nothing dated coming up" action={onOpen && <LinkButton small onClick={go("dates")}>Add a date ›</LinkButton>}>
-              Add rent, renewals, filings or anything with a hard date, and Amara reminds you ahead of time.
-            </Empty>
-          ) : <DatesRiver items={dates} />}
-        </Card>
         <Card className="lg-moneyT lg-tile" title="Money, this month" accessory={<Badge tone="neutral">Read-only</Badge>}>
           {failed("money_summary_read") ? <Unread what="Your money summary" /> : <MoneyBlock m={moneyGlance(data.money, data.today)} imported={data.money != null} />}
           {onOpen && <div className="lg-foot"><LinkButton small onClick={go("money")}>Personal money ›</LinkButton></div>}
@@ -151,16 +151,26 @@ export function OverviewView({ data, writes, call, onOpen, roadmapOf = defaultRo
   );
 }
 
-function TodayTile({ data, writes, focusTitle }: { data: LifeData; writes: LifeWrites | null; focusTitle: string | null }) {
+const EMPTY_PLAN = (monday: string): WeekPlan => ({ weekStart: monday, priority: null, priorityGoalId: null, actions: [], note: null, updatedAt: null });
+const MAX_PLAN_ACTIONS = 5;
+
+/** This week's plan (mock-up 11): the priority, a done bar for the plan's actions, the to-do rows, and an add bar that appends a
+ *  plan action (`life_week_plan_set`, the plan holds five). Goal next actions and tasks show under the plan's own actions. */
+function PlanTile({ data, writes, focusTitle }: { data: LifeData; writes: LifeWrites | null; focusTitle: string | null }) {
   const [editing, setEditing] = useState(false);
   const [all, setAll] = useState(false);
   const [msg, setMsg] = useState<Msg>(null);
+  const [draft, setDraft] = useState("");
+  const [busy, setBusy] = useState(false);
   const monday = mondayOf(data.today);
   const items = todoItems(data);
   const open = items.filter((t) => !t.done);
   const done = items.filter((t) => t.done).slice(0, 2);
   const shown = all ? open : open.slice(0, TODO_LIMIT);
   const planFailed = data.failed.includes("life_week_plan_get");
+  const acts = data.plan?.actions ?? [];
+  const actsDone = acts.filter((a) => a.done).length;
+  const full = acts.length >= MAX_PLAN_ACTIONS;
   const tick = async (i: number) => {
     const plan = data.plan;
     if (!writes || !plan) return;
@@ -169,10 +179,21 @@ function TodayTile({ data, writes, focusTitle }: { data: LifeData; writes: LifeW
     try { await writes.savePlan({ ...plan, actions }); setMsg({ text: actions[i].done ? `Ticked “${actions[i].text}”.` : `Unticked “${actions[i].text}”.` }); }
     catch { setMsg({ text: "That tick didn't save. Nothing was changed.", error: true }); }
   };
+  const add = async (e: FormEvent) => {
+    e.preventDefault();
+    const text = draft.trim();
+    if (!writes || !text || full || busy) return;
+    const base = data.plan ?? EMPTY_PLAN(monday);
+    setBusy(true);
+    setMsg(null);
+    try { await writes.savePlan({ ...base, weekStart: monday, actions: [...base.actions, { text, goalId: null, done: false }] }); setDraft(""); setMsg({ text: `Added “${text}” to this week's plan.` }); }
+    catch { setMsg({ text: "That didn't save. Nothing was changed.", error: true }); }
+    finally { setBusy(false); }
+  };
   const planLabel = data.plan?.updatedAt ? "Edit plan" : "Plan this week";
   return (
-    <Card className="lg-today" title="Today"
-      accessory={!editing && !planFailed && (open.length > 0 || done.length > 0 || data.plan?.priority) && <Button size="small" variant="plain" disabled={!writes} onClick={() => { setEditing(true); setMsg(null); }}>{planLabel}</Button>}>
+    <Card className="lg-today" title="This week's plan"
+      accessory={!editing && !planFailed && <span className="lg-acc">{acts.length > 0 && <span className="lg-count">{actsDone} of {acts.length} done</span>}<Button size="small" variant="plain" disabled={!writes} onClick={() => { setEditing(true); setMsg(null); }}>{planLabel}</Button></span>}>
       {planFailed && <Unread what="This week's plan" />}
       {editing ? (
         <WeekPlanForm plan={data.plan} monday={monday} goals={data.goals} writes={writes} onCancel={() => setEditing(false)}
@@ -181,10 +202,11 @@ function TodayTile({ data, writes, focusTitle }: { data: LifeData; writes: LifeW
         {data.plan?.priority && (
           <p className="lg-priority"><small>This week&apos;s priority</small>{data.plan.priority}<AreaChip name={focusTitle} /></p>
         )}
-        {open.length === 0 && done.length === 0 && data.plan?.priority ? <p className="lg-sub">No actions yet. Edit the plan to add up to five.</p>
+        {acts.length > 0 && <div className="lg-planbar"><Meter label="This week's plan done" value={Math.round((actsDone / acts.length) * 100)} valueText={`${actsDone} of ${acts.length} planned actions done`} /></div>}
+        {open.length === 0 && done.length === 0 && data.plan?.priority ? <p className="lg-sub">No actions yet. Add one below, up to five.</p>
         : open.length === 0 && done.length === 0 ? (
-          <Empty title="Nothing planned yet" action={!planFailed && <Button size="small" variant="secondary" disabled={!writes} onClick={() => setEditing(true)}>Plan this week</Button>}>
-            Set this week&apos;s priority and up to five actions, or give a goal a next action. They show here to tick off.
+          <Empty title="Nothing planned yet">
+            Add up to five actions for this week below, or set a priority with Plan this week. Goal next actions show here too.
           </Empty>
         ) : (
           <ul className="lg-todo" aria-label="To do">
@@ -194,6 +216,13 @@ function TodayTile({ data, writes, focusTitle }: { data: LifeData; writes: LifeW
               <li className="lg-more"><Button size="small" variant="plain" onClick={() => setAll((v) => !v)}>{all ? "Show fewer" : `Show ${open.length - TODO_LIMIT} more`}</Button></li>
             )}
           </ul>
+        )}
+        {!planFailed && (
+          <form className="lg-add" onSubmit={(e) => { void add(e); }}>
+            <TextField label="Add to this week" hideLabel value={draft} maxLength={200} disabled={!writes || full}
+              placeholder={full ? "The plan holds five actions. Edit the plan to swap one." : "Add to this week…"} onChange={(e) => setDraft(e.target.value)} />
+            <Button size="small" variant="primary" type="submit" disabled={!writes || full || busy || !draft.trim()}>Add</Button>
+          </form>
         )}
       </>}
       {msg && <p className={msg.error ? "pk-note lf-err" : "pk-note"} role="status">{msg.text}</p>}
@@ -215,6 +244,8 @@ function TodoRow({ t, writes, onTick }: { t: ReturnType<typeof todoItems>[number
   return <li data-done={t.done || undefined}><span className="lg-todo__box" aria-hidden="true" />{text}</li>;
 }
 
+const WEEKDAY_INITIAL = ["S", "M", "T", "W", "T", "F", "S"];
+
 function HabitsTile({ data, habits, writes, onAdd }: { data: LifeData; habits: HabitRow[]; writes: LifeWrites | null; onAdd?: () => void }) {
   const [msg, setMsg] = useState<Msg>(null);
   const histFailed = data.failed.includes("life_habit_history");
@@ -224,57 +255,48 @@ function HabitsTile({ data, habits, writes, onAdd }: { data: LifeData; habits: H
     try { await writes.markHabit(h.id, data.today, done); setMsg({ text: done ? `Marked “${h.title}” done today.` : `Marked “${h.title}” not done today.` }); }
     catch { setMsg({ text: "That mark didn't save. Nothing was changed.", error: true }); }
   };
+  const t0 = new Date(`${data.today}T00:00:00Z`).getUTCDay();
+  const initials = Array.from({ length: 7 }, (_, i) => WEEKDAY_INITIAL[(t0 - 6 + i + 7) % 7]);
   return (
     <Card className="lg-habitsT" title="Habits" accessory={onAdd && habits.length > 0 && <LinkButton small onClick={onAdd} label="New habit, in Habits & routines">+ New habit</LinkButton>}>
       {data.failed.includes("read_goals") ? <Unread what="Your habits" /> : habits.length === 0 ? (
         <Empty title="No habits yet" action={onAdd && <LinkButton small onClick={onAdd}>Add your first habit ›</LinkButton>}>
-          Start with one small thing you can do most days. Each habit shows the last four weeks, a streak and a Done button here.
+          Start with one small thing you can do most days. Each habit shows the last week, a streak and a Done button here.
         </Empty>
       ) : <>
         {histFailed && <Unread what="Habit history" />}
+        {!histFailed && <div className="lg-habit lg-habit--head" aria-hidden="true"><span /><span className="lg-days">{initials.map((d, i) => <i key={i}>{d}</i>)}</span><span>Run</span><span /></div>}
         <ul className="lg-habits" aria-label="Habits">
           {habits.map((r) => (
-            <li key={r.habit.id}>
-              <div className="lg-habit__top">
-                <span className="lg-habit__name">{r.habit.title}<small>{r.target != null ? `${r.thisWeek.done} of ${r.target} this week` : `${r.thisWeek.done} done this week · no weekly target`}</small></span>
-                {!histFailed && <Streak n={r.streak} capped={r.streakCapped} />}
-                <HabitMark row={r} disabled={!writes} onMark={(d) => { void mark(r.habit, d); }} />
-              </div>
-              {!histFailed && (
-                <div className="lg-habit__viz">
-                  <HabitStrip days={r.last28} label={`${r.habit.title}, last 28 days`} />
-                  <HabitSpark row={r} />
-                </div>
-              )}
+            <li key={r.habit.id} className="lg-habit">
+              <span className="lg-habit__name">{r.habit.title}<small>{r.target != null ? `${r.thisWeek.done} of ${r.target} this week` : `${r.thisWeek.done} done this week`}</small></span>
+              {histFailed ? <span /> : <HabitStrip days={r.last28.slice(-7)} label={`${r.habit.title}, last 7 days`} />}
+              {histFailed ? <span /> : <Streak n={r.streak} capped={r.streakCapped} />}
+              <HabitMark row={r} disabled={!writes} onMark={(d) => { void mark(r.habit, d); }} />
             </li>
           ))}
         </ul>
-        {!histFailed && <p className="lg-legend"><i data-s="done" />done <i data-s="not_done" />not done <i data-s="no_record" />no record · a day with no record ends a streak</p>}
+        {!histFailed && <p className="lg-legend"><span><i data-s="done" /> done</span><span><i data-s="not_done" /> not done</span><span><i data-s="no_record" /> no record</span><span>A day with no record ends a streak.</span></p>}
       </>}
       {msg && <p className={msg.error ? "pk-note lf-err" : "pk-note"} role="status">{msg.text}</p>}
     </Card>
   );
 }
 
-function DatesRiver({ items }: { items: ComingUp[] }) {
-  const monthOf = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleString("en-US", { month: "long", timeZone: "UTC" });
+const inWords = (n: number) => (n === 0 ? "Today" : n === 1 ? "Tomorrow" : n < 14 ? `In ${n} days` : n < 90 ? `In ${Math.round(n / 7)} weeks` : `In ${Math.round(n / 30)} months`);
+
+/** Coming up as one timeline, closest first; three days or less is amber. */
+function DatesLine({ items }: { items: ComingUp[] }) {
   return (
-    <ol className="lg-river" aria-label="Coming up">
-      {items.map((it, i) => {
-        const m = monthOf(it.iso);
-        const head = i === 0 || monthOf(items[i - 1].iso) !== m;
-        return (
-          <li key={it.id} data-lane={it.lane}>
-            {head && <p className="lg-river__month">{m}</p>}
-            <div className="lg-river__row">
-              <span className="lg-river__day"><b>{Number(it.iso.slice(8, 10))}</b><small>{weekdayLabel(it.iso)}</small></span>
-              <i className="lg-river__dot" aria-hidden="true" />
-              <span className="lg-river__t">{it.title}{it.sub && <small>{it.sub}</small>}</span>
-              <Countdown days={it.inDays} />
-            </div>
-          </li>
-        );
-      })}
+    <ol className="lg-line" aria-label="Coming up">
+      {items.map((it) => (
+        <li key={it.id} data-lane={it.lane} data-soon={it.inDays <= 3 || undefined}>
+          <i className="lg-line__dot" aria-hidden="true" />
+          <span className="lg-line__when">{inWords(it.inDays)} · {weekdayLabel(it.iso)} {dayLabel(it.iso)}</span>
+          <span className="lg-line__t">{it.title}</span>
+          {it.sub && <small>{it.sub}</small>}
+        </li>
+      ))}
     </ol>
   );
 }
@@ -286,21 +308,20 @@ function MoneyBlock({ m, imported }: { m: MoneyGlance | null; imported: boolean 
       ? <Empty title="No spending to show this month">Spending shows when this month&apos;s statement rows come from one personal account.</Empty>
       : <Empty title="No statement imported yet">Import a bank statement for one personal account in Personal money, and this month&apos;s spending shows here against a usual month.</Empty>;
   }
-  const real = m.series.filter((v) => v != null).length;
+  const pace = m.usual != null && m.usedPct != null;
   return (
     <div className="lg-money">
       <div className="lg-money__top">
-        <Big value={shortNum(m.spent)} unit={`${m.currency} spent`} />
+        {pace ? <Big value={Math.round(m.usedPct!)} unit="% of a usual month spent" /> : <Big value={shortNum(m.spent)} unit={`${m.currency} spent`} />}
         {m.underPace != null && <Badge tone={m.underPace ? "success" : "warning"}>{m.underPace ? "Under a usual month" : "Above a usual month"}</Badge>}
       </div>
-      {m.usual != null && m.usedPct != null ? <>
-        <div className="lg-pace">
-          <Meter label="Spent vs a usual month" value={Math.min(100, m.usedPct)} color={m.underPace ? "var(--accent)" : "var(--tone-warning)"} valueText={`${Math.round(m.usedPct)}% of a usual month, ${Math.round(m.elapsedPct)}% of the month gone`} />
+      {pace ? <>
+        <div className="lg-pace lg-pace--lg">
+          <Meter label="Spent vs a usual month" value={Math.min(100, m.usedPct!)} color={m.underPace ? "var(--accent)" : "var(--tone-warning)"} valueText={`${Math.round(m.usedPct!)}% of a usual month, ${Math.round(m.elapsedPct)}% of the month gone`} />
           <span className="lg-pace__tick" style={{ left: `${Math.min(100, m.elapsedPct)}%` }} title={`${Math.round(m.elapsedPct)}% of the month has passed`} aria-hidden="true" />
         </div>
-        <p className="lg-sub">{Math.round(m.usedPct)}% vs a usual month ({shortNum(m.usual)} {m.currency}) · {Math.round(m.elapsedPct)}% of {m.monthName} gone</p>
+        <p className="lg-sub">{shortNum(m.spent)} {m.currency} spent vs a usual month ({shortNum(m.usual!)} {m.currency}) · {Math.round(m.elapsedPct)}% of {m.monthName} gone. The line is where a usual month would be today.</p>
       </> : <p className="lg-sub">No usual month yet: it needs three full months of statements.</p>}
-      {real >= 3 && <Sparkline values={m.series} label="Spending by month, earlier months and this one so far" format={(v) => `${shortNum(v)} ${m.currency}`} showMean size="lg" />}
       {(m.buffer != null || m.saved || m.recurring) && (
         <dl className="lg-kv">
           {m.buffer != null && <><dt>Buffer</dt><dd>{m.buffer.toFixed(1)} months</dd></>}
@@ -310,6 +331,12 @@ function MoneyBlock({ m, imported }: { m: MoneyGlance | null; imported: boolean 
       )}
     </div>
   );
+}
+
+const hm = (h: number) => { const m = Math.round(h * 60); return `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, "0")}m`; };
+
+function Stat({ label, value, sub, tone }: { label: string; value: ReactNode; sub?: ReactNode; tone?: "up" | "down" }) {
+  return <div className="lg-stat"><span className="lg-stat__k">{label}</span><b className="lg-stat__v">{value}</b>{sub && <small data-tone={tone}>{sub}</small>}</div>;
 }
 
 function LastWeek({ data }: { data: LifeData }) {
@@ -326,14 +353,14 @@ function LastWeek({ data }: { data: LifeData }) {
   }
   const d = h?.sleepDeltaH;
   const dir = d == null ? null : d > 0.05 ? "up" : d < -0.05 ? "down" : "flat";
+  const sleepSub = d == null || dir == null ? "average a night" : dir === "flat" ? "same as the week before" : `${d > 0 ? "+" : "−"}${hm(Math.abs(d)).replace(/^0h /, "")} vs the week before`;
   return (
     <>
       <div className="lg-stats">
-        {h?.avgSleepH != null && <StatTile label="Sleep" value={h.avgSleepH.toFixed(1)} unit="h"
-          trend={dir && d != null ? { direction: dir, value: `${d > 0 ? "+" : ""}${d.toFixed(1)} h`, label: dir === "flat" ? "About the same as the week before" : `${d > 0 ? "Up" : "Down"} ${Math.abs(d).toFixed(1)} hours on the week before`, sentiment: dir === "flat" ? "neutral" : d > 0 ? "positive" : "negative" } : undefined} />}
-        {h?.avgRecovery != null && <StatTile label="Recovery" value={Math.round(h.avgRecovery)} unit="%" />}
-        {h?.avgHrv != null && <StatTile label="HRV" value={Math.round(h.avgHrv)} unit="ms" />}
-        {w && <StatTile label="Workouts" value={w.sessions} unit={w.sessions ? `· ${w.completed} done` : undefined} />}
+        {h?.avgSleepH != null && <Stat label="Sleep" value={hm(h.avgSleepH)} sub={sleepSub} tone={dir === "up" ? "up" : dir === "down" ? "down" : undefined} />}
+        {h?.avgRecovery != null && <Stat label="Recovery" value={`${Math.round(h.avgRecovery)}%`} sub="average" />}
+        {h?.avgHrv != null && <Stat label="HRV" value={`${Math.round(h.avgHrv)} ms`} sub="average" />}
+        {w && <Stat label="Workouts" value={w.sessions} sub={w.sessions ? `${w.completed} done` : undefined} />}
       </div>
       {(rFail || wFail) && <Unread what={rFail ? "The weekly review" : "Last week's workouts"} />}
     </>
@@ -359,7 +386,7 @@ function TrainingBlock({ data }: { data: LifeData }) {
       {n && (
         <div>
           <p className="lg-brief__k"><b>{n.medianTimeInTargetPct != null ? `${Math.round(n.medianTimeInTargetPct)}%` : "–"}</b> time in target <small>· {n.sessions} session{n.sessions === 1 ? "" : "s"}{n.minutes != null ? ` · ${Math.round(n.minutes)} min` : ""}</small></p>
-          {n.medianTimeInTargetPct != null && <Meter label="Median time in target" value={n.medianTimeInTargetPct} color="var(--tone-info)" valueText={`${Math.round(n.medianTimeInTargetPct)}% of the session in target`} />}
+          {n.medianTimeInTargetPct != null && <Meter label="Median time in target" value={n.medianTimeInTargetPct} color="var(--copper-text)" valueText={`${Math.round(n.medianTimeInTargetPct)}% of the session in target`} />}
           {n.trends[0] && <p className="lg-sub">{n.trends[0]}</p>}
         </div>
       )}
