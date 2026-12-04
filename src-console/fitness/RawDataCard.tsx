@@ -28,7 +28,7 @@ function MotionRecorder({ onKept }: { onKept: () => void }) {
   useEffect(() => {
     let live = true;
     const read = () => void bound.whoopSyncStatus().then((s) => {
-      if (!live) return;
+      if (!live || !s) return; // no status yet (or none in a test mock): nothing to show, nothing to crash on
       const now = s.motionUntil != null;
       if (was.current && !now) { setMsg("Recording kept. It's in the raw frames above."); kept.current(); }
       was.current = now;
