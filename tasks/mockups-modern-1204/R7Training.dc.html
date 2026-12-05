@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Fitness › Training, Round 7</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:#0a261f}
+.pg{display:flex;flex-direction:column;padding:34px 55px 89px;box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;color:#f5f5f7;background:radial-gradient(1100px 700px at 30% 0%,#16503f 0%,rgba(11,42,34,0) 60%),linear-gradient(180deg,#0c2d24 0%,#082019 100%)}
+.wrap{width:100%;max-width:1330px;margin:0 auto;display:flex;flex-direction:column;gap:21px}
+.card{display:flex;flex-direction:column;gap:13px;padding:21px;border-radius:21px;background:linear-gradient(180deg,rgba(255,255,255,.065),rgba(255,255,255,.02));border:1px solid rgba(255,255,255,.08);box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 21px 55px rgba(0,0,0,.22);min-width:0;box-sizing:border-box}
+.glow{background:linear-gradient(155deg,rgba(79,214,169,.16),rgba(255,255,255,.02) 55%);border-color:rgba(79,214,169,.28)}
+.blue{background:linear-gradient(155deg,rgba(127,183,230,.16),rgba(255,255,255,.02) 55%);border-color:rgba(127,183,230,.35)}
+.violet{background:linear-gradient(155deg,rgba(122,116,235,.2),rgba(255,255,255,.02) 55%);border-color:rgba(122,116,235,.38)}
+.copperbox{background:linear-gradient(155deg,rgba(201,156,102,.16),rgba(255,255,255,.02) 55%);border-color:rgba(201,156,102,.35)}
+.hero{padding:34px;gap:21px}
+.hd{display:flex;align-items:baseline;justify-content:space-between;gap:13px;flex-wrap:wrap}
+.h2{margin:0;font:600 17px/22px -apple-system,system-ui,sans-serif}
+.h2l{margin:0;font:600 21px/27px -apple-system,system-ui,sans-serif}
+.k{font:500 13px/18px -apple-system,system-ui,sans-serif;color:#b9bdbf}
+.s{font:500 11px/14px -apple-system,system-ui,sans-serif;color:#b0b5b6}
+.eyebrow{font:600 11px/14px -apple-system,system-ui,sans-serif;letter-spacing:.07em;text-transform:uppercase;color:#b0b5b6}
+.copper{color:#d6ae7e}.sky{color:#a9cff0}.mint{color:#4fd6a9}.vio{color:#a9a4ff}.up{color:#8fe7c4}.dn{color:#f3a08f}
+.num{font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:13px;align-items:stretch}
+.sec{display:flex;align-items:baseline;gap:13px;flex-wrap:wrap;margin-top:21px;padding-top:21px;border-top:1px solid rgba(255,255,255,.08)}
+.sec h2{margin:0;font:600 27px/34px -apple-system,"SF Pro Display",system-ui,sans-serif}
+.sec p{margin:0}
+.btn{height:44px;padding:0 21px;border-radius:13px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.07);color:#f5f5f7;font:600 13px/16px -apple-system,system-ui,sans-serif;cursor:pointer;white-space:nowrap}
+.btn.pri{background:#34c79a;border-color:#34c79a;color:#04251c}
+.btn.sm{height:34px;padding:0 13px;border-radius:10px}
+.lnk{font:600 13px/16px -apple-system,system-ui,sans-serif;color:#4fd6a9;background:none;border:0;padding:0;cursor:pointer}
+.pill{display:inline-flex;align-items:center;gap:5px;font:600 11px/14px -apple-system,system-ui,sans-serif;padding:4px 9px;border-radius:999px;background:rgba(255,255,255,.08);color:#c8c8cd;white-space:nowrap}
+.pill i{width:8px;height:8px;border-radius:50%;background:#34c79a;display:block}
+.pill.cu i{background:#d6ae7e}.pill.off i{background:#8e9396}.pill.lo i{background:#f08c78}.pill.vi i{background:#8f89ff}
+.tile{display:flex;flex-direction:column;gap:5px;padding:13px;border-radius:13px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07);min-width:0}
+.tile b{font:600 21px/27px -apple-system,system-ui}
+.hug{font:700 89px/89px -apple-system,"SF Pro Display",system-ui,sans-serif;letter-spacing:-.04em}
+.big{font:600 40px/44px -apple-system,"SF Pro Display",system-ui,sans-serif;letter-spacing:-.02em}
+.midn{font:600 27px/32px -apple-system,"SF Pro Display",system-ui,sans-serif;letter-spacing:-.02em}
+.unit{font:500 17px/22px -apple-system,system-ui;color:#b9bdbf;letter-spacing:0}
+.row{display:flex;align-items:center;gap:13px;flex-wrap:wrap}
+.bar{height:8px;border-radius:999px;background:rgba(255,255,255,.08);overflow:hidden;position:relative}.bar span{display:block;height:100%;border-radius:999px;background:#34c79a}
+.stack{display:flex;height:13px;border-radius:999px;overflow:hidden;gap:2px}.stack span{display:block;height:100%}
+.tabs{display:flex;gap:3px;padding:3px;border-radius:13px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08)}
+.tabs span{padding:8px 13px;border-radius:10px;font:500 13px/16px -apple-system,system-ui;color:#c8c8cd;white-space:nowrap}.tabs span.on{background:rgba(255,255,255,.12);color:#f5f5f7;font-weight:600}
+.nav{display:flex;align-items:center;justify-content:space-between;gap:13px;flex-wrap:wrap}
+.ftabs{display:flex;gap:3px;padding:3px;border-radius:16px;background:rgba(0,0,0,.22);border:1px solid rgba(255,255,255,.08)}
+.ftabs span{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 21px;border-radius:13px;font:600 15px/18px -apple-system,system-ui;color:#c8c8cd}
+.ftabs span.on{background:rgba(79,214,169,.16);color:#f5f5f7;box-shadow:inset 0 0 0 1px rgba(79,214,169,.4)}
+.ftabs svg{width:16px;height:16px}
+.sub{display:flex;gap:5px}
+.sub span{padding:8px 13px;border-radius:999px;font:500 13px/16px -apple-system,system-ui;color:#c8c8cd;border:1px solid rgba(255,255,255,.1)}
+.sub span.on{background:#f5f5f7;color:#0b241d;font-weight:600;border-color:#f5f5f7}
+.lst{display:flex;flex-direction:column}
+.li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:13px;align-items:center;padding:13px 0;border-top:1px solid rgba(255,255,255,.07)}
+.li:first-child{border-top:0}
+.li b{font:600 15px/20px -apple-system,system-ui}
+.note{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;padding:21px;border-radius:21px;border:1px dashed rgba(201,156,102,.45);font-size:13px;line-height:1.55;color:#c8c8cd}
+.note b{color:#d6ae7e}
+.quiet{display:flex;align-items:center;gap:8px;padding:10px 13px;border-radius:13px;border:1px dashed rgba(255,255,255,.12);color:#b0b5b6;font:500 13px/18px -apple-system,system-ui,sans-serif}
+.chips{display:flex;flex-wrap:wrap;gap:5px}.chips span{font:500 13px/16px -apple-system,system-ui;padding:8px 13px;border-radius:999px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09);color:#c8c8cd}.chips span.on{background:rgba(79,214,169,.16);border-color:rgba(79,214,169,.45);color:#8fe7c4;font-weight:600}
+/* Amara's take, kept exactly as the app draws it */
+.take{position:relative;display:flex;flex-direction:column;gap:13px;padding:16px 21px 13px 24px;border-radius:13px;background:linear-gradient(180deg,rgba(52,199,154,.1),rgba(52,199,154,.05));border:1px solid rgba(79,214,169,.35)}
+.take:before{content:"";position:absolute;left:0;top:13px;bottom:13px;width:3px;border-radius:3px;background:#4fd6a9}
+.take .who{display:flex;align-items:center;gap:8px}
+.take .av{width:22px;height:22px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#f4d49c,#c8904f);display:grid;place-items:center;font-size:11px;color:#5a3714}
+.take .tx{font:500 15px/22px -apple-system,system-ui;color:#f5f5f7;margin:0}
+.take .one{display:flex;flex-direction:column;gap:8px;padding:13px;border-radius:10px;border:1px dashed rgba(255,255,255,.16)}
+.take .fb{display:flex;gap:8px}.take .fb span{font:600 11px/14px -apple-system,system-ui;color:#4fd6a9;padding:5px 11px;border-radius:999px;border:1px solid rgba(79,214,169,.5)}
+.lane{position:relative;height:16px;border-radius:999px;background:rgba(255,255,255,.05)}.lane i{position:absolute;top:0;bottom:0;border-radius:999px}.lg{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:5px}
+.pg{min-height:1900px}
+</style>
+</helmet>
+<div class="pg"><div class="wrap">
+
+  <header style="display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:21px">
+    <div style="display:flex;flex-direction:column;gap:5px">
+      <span class="eyebrow copper">Mind–Body › Fitness › Training · Round 7 · Sample data</span>
+      <h1 style="margin:0;font:700 40px/48px -apple-system,'SF Pro Display',system-ui,sans-serif">Effort 35 of 100 so far</h1>
+      <p class="row" style="margin:0;gap:8px"><span class="pill cu"><i></i>Usual 29</span><span class="k">· target 14–18 of 21 today · training load 1.05, close to usual</span></p>
+    </div>
+    <div style="display:flex;flex-direction:column;align-items:flex-end;gap:8px">
+      <div class="tabs"><span>Overview</span><span class="on">Fitness</span><span>Neuro</span><span>Neuro history</span><span>Patterns</span></div>
+      
+    </div>
+  </header>
+  <div class="nav"><div class="ftabs" role="tablist" aria-label="Fitness section"><span class=""><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="3.2"/><path d="M8 1.5v1.6M8 12.9v1.6M1.5 8h1.6M12.9 8h1.6M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M3.4 12.6l1.1-1.1M11.5 4.5l1.1-1.1"/></svg>Today</span><span class=""><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M13 9.5A5.5 5.5 0 0 1 6.5 3a5.5 5.5 0 1 0 6.5 6.5z"/></svg>Sleep</span><span class="on"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 8h2l2-4.5 3 9 2-4.5h4"/></svg>Training</span><span class=""><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 13.5S2 10 2 5.8A3 3 0 0 1 8 4.4a3 3 0 0 1 6 1.4C14 10 8 13.5 8 13.5z"/></svg>Body</span><span class=""><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 13.5h12M4 11V8M7 11V4.5M10 11V6.5M13 11V3"/></svg>Insights</span><span class=""><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 11l6-6M6 5h5v5"/></svg>Mind ↗</span></div><span class="row" style="gap:8px"><button class="btn sm" type="button">Import Hevy / Strong CSV</button><button class="btn sm pri" type="button">+ Log a workout</button></span></div>
+  <section class="card copperbox hero" aria-label="Latest session">
+    <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) 180px;gap:34px;align-items:center">
+      <div style="display:flex;flex-direction:column;gap:8px">
+        <span class="eyebrow copper">Latest · Running</span>
+        <span class="hug num">45<span class="unit" style="font-size:27px">min</span></span>
+        <span class="k">Wed 28 Oct · 07:10–07:55 JST · 7.2 km</span>
+        <div class="row" style="gap:8px"><span class="pill">Avg 148 bpm</span><span class="pill">Max 176 bpm</span><span class="pill">410 kcal</span></div>
+        <div class="stack" style="height:13px"><span style="flex:4;background:#4f8fe0"></span><span style="flex:12;background:#3fb6c9"></span><span style="flex:16;background:#e6c25c"></span><span style="flex:10;background:#e08a3c"></span><span style="flex:3;background:#e0623c"></span></div>
+        <div class="row" style="gap:13px"><span class="s"><i style="display:inline-block;width:8px;height:8px;border-radius:2px;background:#4f8fe0;margin-right:5px"></i>Z1 <b style="color:#f5f5f7">4m</b></span><span class="s"><i style="display:inline-block;width:8px;height:8px;border-radius:2px;background:#3fb6c9;margin-right:5px"></i>Z2 <b style="color:#f5f5f7">12m</b></span><span class="s"><i style="display:inline-block;width:8px;height:8px;border-radius:2px;background:#e6c25c;margin-right:5px"></i>Z3 <b style="color:#f5f5f7">16m</b></span><span class="s"><i style="display:inline-block;width:8px;height:8px;border-radius:2px;background:#e08a3c;margin-right:5px"></i>Z4 <b style="color:#f5f5f7">10m</b></span><span class="s"><i style="display:inline-block;width:8px;height:8px;border-radius:2px;background:#e0623c;margin-right:5px"></i>Z5 <b style="color:#f5f5f7">3m</b></span></div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:8px">
+        <span class="s">Heart rate · colour rises with the zone</span>
+        <svg viewBox="0 0 560 120" width="100%" height="140" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="hrg" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#4f8fe0"/><stop offset=".4" stop-color="#e6c25c"/><stop offset="1" stop-color="#e0623c"/></linearGradient></defs><path d="M0 100 C30 60 60 22 100 20 S160 26 200 18 S300 14 360 16 S440 20 480 22 S520 40 560 90 L560 120 L0 120 Z" fill="url(#hrg)" fill-opacity=".14"/><path d="M0 100 C30 60 60 22 100 20 S160 26 200 18 S300 14 360 16 S440 20 480 22 S520 40 560 90" fill="none" stroke="url(#hrg)" stroke-width="3" vector-effect="non-scaling-stroke"/></svg>
+        <div class="row" style="justify-content:space-between"><span class="s">07:10</span><span class="s">49–176 bpm · avg 148</span><span class="s">07:55</span></div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:8px;align-items:center">
+        <div style="position:relative;width:144px;height:144px;flex:none"><svg width="144" height="144" viewBox="0 0 144 144" aria-hidden="true" style="overflow:visible">
+<circle cx="72.0" cy="72.0" r="65.5" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="13"/>
+<circle cx="72.0" cy="72.0" r="65.5" fill="none" stroke="#d6ae7e" stroke-width="13" stroke-linecap="round" stroke-dasharray="235.2 411.5" transform="rotate(-90 72.0 72.0)"/></svg>
+<div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center"><span class="midn num">12.0</span><span class="s">of 21 effort</span></div></div>
+        <span class="s">Session strain</span>
+      </div>
+    </div>
+  </section>
+
+  <div class="grid">
+    <section class="card" style="grid-column:span 4">
+      <div class="hd"><h2 class="h2">This week</h2><span class="s">Daily effort · target band shaded</span></div>
+      <svg viewBox="0 0 280 120" width="100%" height="120" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="30" width="280" height="26" fill="#d6ae7e" fill-opacity=".1"/><rect x="10" y="24" width="20" height="96" rx="6" fill="#d6ae7e" fill-opacity="0.5"/><rect x="50" y="80" width="20" height="40" rx="6" fill="#d6ae7e" fill-opacity="0.5"/><rect x="90" y="58" width="20" height="62" rx="6" fill="#d6ae7e" fill-opacity="0.5"/><rect x="130" y="36" width="20" height="84" rx="6" fill="#d6ae7e" fill-opacity="0.5"/><rect x="170" y="94" width="20" height="26" rx="6" fill="#d6ae7e" fill-opacity="0.5"/><rect x="210" y="70" width="20" height="50" rx="6" fill="#d6ae7e" fill-opacity="0.5"/><rect x="250" y="50" width="20" height="70" rx="6" fill="#d6ae7e" fill-opacity="1"/></svg>
+      <div class="row" style="justify-content:space-around"><span class="s">Thu</span><span class="s">Fri</span><span class="s">Sat</span><span class="s">Sun</span><span class="s">Mon</span><span class="s">Tue</span><span class="s">Wed</span></div>
+    </section>
+    <section class="card" style="grid-column:span 4">
+      <div class="hd"><h2 class="h2">Time in each zone</h2><span class="s">2 weeks</span></div>
+      <div style="display:grid;grid-template-columns:55px 1fr 55px;gap:8px;align-items:center"><span class="s">Zone 1</span><div class="bar"><span style="width:25%;background:#4f8fe0"></span></div><b class="num" style="text-align:right;font-size:13px">8m</b></div><div style="display:grid;grid-template-columns:55px 1fr 55px;gap:8px;align-items:center"><span class="s">Zone 2</span><div class="bar"><span style="width:75%;background:#3fb6c9"></span></div><b class="num" style="text-align:right;font-size:13px">24m</b></div><div style="display:grid;grid-template-columns:55px 1fr 55px;gap:8px;align-items:center"><span class="s">Zone 3</span><div class="bar"><span style="width:100%;background:#e6c25c"></span></div><b class="num" style="text-align:right;font-size:13px">32m</b></div><div style="display:grid;grid-template-columns:55px 1fr 55px;gap:8px;align-items:center"><span class="s">Zone 4</span><div class="bar"><span style="width:62%;background:#e08a3c"></span></div><b class="num" style="text-align:right;font-size:13px">20m</b></div><div style="display:grid;grid-template-columns:55px 1fr 55px;gap:8px;align-items:center"><span class="s">Zone 5</span><div class="bar"><span style="width:19%;background:#e0623c"></span></div><b class="num" style="text-align:right;font-size:13px">6m</b></div>
+      <span class="s">26 min in zones 4–5. 1 session has no zone data and is left out.</span>
+    </section>
+    <section class="card" style="grid-column:span 4">
+      <div class="hd"><h2 class="h2">Training load</h2><span class="s">This week vs 4-week usual</span></div>
+      <div class="row" style="gap:8px;align-items:baseline"><span class="big num">1.05</span><span class="k">close to usual</span></div>
+      <div class="bar" style="overflow:visible"><span style="width:52%;background:linear-gradient(90deg,#4fd6a9,#d6ae7e)"></span><i style="position:absolute;left:50%;top:-4px;width:2px;height:16px;background:#f5f5f7"></i></div>
+      <div class="row" style="justify-content:space-between"><span class="s">Lighter</span><span class="s">Usual</span><span class="s">Heavier</span></div>
+      <svg viewBox="0 0 200 34" width="100%" height="34" preserveAspectRatio="none" aria-hidden="true"><path d="M0.0 31.0 L15.4 13.2 L30.8 20.8 L46.2 5.5 L61.5 28.5 L76.9 18.3 L92.3 10.6 L107.7 23.4 L123.1 8.1 L138.5 18.3 L153.8 3.0 L169.2 20.8 L184.6 14.5 L200.0 11.9 L200 34 L0 34 Z" fill="#d6ae7e" fill-opacity=".12"/><path d="M0.0 31.0 L15.4 13.2 L30.8 20.8 L46.2 5.5 L61.5 28.5 L76.9 18.3 L92.3 10.6 L107.7 23.4 L123.1 8.1 L138.5 18.3 L153.8 3.0 L169.2 20.8 L184.6 14.5 L200.0 11.9" fill="none" stroke="#d6ae7e" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/><circle cx="200.0" cy="11.9" r="3.5" fill="#d6ae7e"/></svg>
+      <span class="s">Daily effort, 4 weeks</span>
+    </section>
+  </div>
+
+  <section class="card">
+    <div class="hd"><div class="chips"><span class="on">All 6</span><span>Strap 3</span><span>Your plans 0</span><span>Imported 3</span></div><div class="row" style="gap:13px"><span class="k">6 sessions · 2h 20m · 26 min in zones 4–5</span><div class="tabs"><span>Week</span><span class="on">2 weeks</span><span>Month</span><span>3 months</span></div></div></div>
+    <div class="lst"><div class="li"><span style="display:flex;flex-direction:column;gap:5px"><span class="row" style="gap:8px"><b>Running</b><span class="pill "><i></i>Strap</span></span><span class="s">Wed 28 Oct · 07:10 · 45m · 7.2 km · 410 kcal · avg 148 · max 176 bpm</span><div style="max-width:320px"><div class="stack" style="height:6px"><span style="flex:4;background:#4f8fe0"></span><span style="flex:12;background:#3fb6c9"></span><span style="flex:16;background:#e6c25c"></span><span style="flex:10;background:#e08a3c"></span><span style="flex:3;background:#e0623c"></span></div></div><button class="lnk" type="button" style="font-size:11px;align-self:flex-start">Heart rate during this workout ›</button></span><span style="text-align:right"><b class="num" style="font-size:17px">45</b> <span class="s">min</span><br><b class="num copper">12.0</b> <span class="s">effort</span></span></div><div class="li"><span style="display:flex;flex-direction:column;gap:5px"><span class="row" style="gap:8px"><b>Running</b><span class="pill "><i></i>Strap</span></span><span class="s">Tue 27 Oct · 07:10 · 45m · 7.2 km · 410 kcal · avg 148 · max 176 bpm</span><div style="max-width:320px"><div class="stack" style="height:6px"><span style="flex:4;background:#4f8fe0"></span><span style="flex:12;background:#3fb6c9"></span><span style="flex:16;background:#e6c25c"></span><span style="flex:10;background:#e08a3c"></span><span style="flex:3;background:#e0623c"></span></div></div><button class="lnk" type="button" style="font-size:11px;align-self:flex-start">Heart rate during this workout ›</button></span><span style="text-align:right"><b class="num" style="font-size:17px">45</b> <span class="s">min</span><br><b class="num copper">12.0</b> <span class="s">effort</span></span></div><div class="li"><span style="display:flex;flex-direction:column;gap:5px"><span class="row" style="gap:8px"><b>Strength</b><span class="pill cu"><i></i>Imported</span></span><span class="s">Mon 26 Oct · 09:00 · 20 sets · 5,800 kg · from Hevy</span></span><span class="s">no heart rate</span></div><div class="li"><span style="display:flex;flex-direction:column;gap:5px"><span class="row" style="gap:8px"><b>Functional strength</b><span class="pill "><i></i>Strap</span></span><span class="s">Sun 25 Oct · 18:00 · 50m · 320 kcal · avg 124 · max 158 bpm</span><div style="max-width:320px"><div class="stack" style="height:6px"><span style="flex:12;background:#4f8fe0"></span><span style="flex:20;background:#3fb6c9"></span><span style="flex:14;background:#e6c25c"></span><span style="flex:4;background:#e08a3c"></span></div></div><button class="lnk" type="button" style="font-size:11px;align-self:flex-start">Heart rate during this workout ›</button></span><span style="text-align:right"><b class="num" style="font-size:17px">50</b> <span class="s">min</span><br><b class="num copper">9.0</b> <span class="s">effort</span></span></div><div class="li"><span style="display:flex;flex-direction:column;gap:5px"><span class="row" style="gap:8px"><b>Strength</b><span class="pill cu"><i></i>Imported</span></span><span class="s">Fri 23 Oct · 09:00 · 17 sets · 5,500 kg · from Hevy</span></span><span class="s">no heart rate</span></div><div class="li"><span style="display:flex;flex-direction:column;gap:5px"><span class="row" style="gap:8px"><b>Strength</b><span class="pill cu"><i></i>Imported</span></span><span class="s">Tue 20 Oct · 09:00 · 14 sets · 5,200 kg · from Hevy</span></span><span class="s">no heart rate</span></div></div>
+  </section>
+
+  <div class="sec"><h2 style="font-size:21px;line-height:27px">Plans and library</h2><p class="k">Were two near-empty tabs · now the end of Training</p></div>
+  <div class="grid">
+    <section class="card" style="grid-column:span 4"><div class="hd"><h2 class="h2">Your workouts</h2><button class="btn sm" type="button">+ New workout</button></div><div class="quiet">None yet. Build one, or start one of Amara's.</div></section>
+    <section class="card" style="grid-column:span 4"><div class="hd"><h2 class="h2">Suggested by Amara</h2><span class="s">Same engine as yours</span></div><div class="quiet">Amara's suggestions appear here.</div></section>
+    <section class="card" style="grid-column:span 4"><div class="hd"><h2 class="h2">Exercise library</h2><span class="s">Search or pick a family</span></div><div class="tile" style="flex-direction:row;justify-content:space-between;align-items:center"><span class="k">Family</span><b style="font-size:15px">All ⌄</b></div><input placeholder="Search exercises" aria-label="Search exercises" style="height:44px;border-radius:13px;border:1px solid rgba(255,255,255,.12);background:rgba(0,0,0,.18);color:#f5f5f7;padding:0 13px;font:400 13px -apple-system,system-ui,sans-serif"></section>
+  </div>
+
+  <aside aria-label="Notes" class="note"><div><b>The latest session is the hero</b><br>Duration, zones, the heart-rate trace and session strain sit in one card, so you don't scroll to see how it went.</div><div><b>Week, zones and load in one row</b><br>Three cards of the same height. The week bars show today's target band.</div><div><b>One page, no sub-tabs</b><br>Sessions, Plans and Library were three tabs and two of them were almost empty. They become one page: sessions, then plans and library. Log a workout and the CSV import stay in the tab row.</div></aside>
+</div></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Fitness › Insights, Round 7</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:#0a261f}
+.pg{display:flex;flex-direction:column;padding:34px 55px 89px;box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;color:#f5f5f7;background:radial-gradient(1100px 700px at 30% 0%,#16503f 0%,rgba(11,42,34,0) 60%),linear-gradient(180deg,#0c2d24 0%,#082019 100%)}
+.wrap{width:100%;max-width:1330px;margin:0 auto;display:flex;flex-direction:column;gap:21px}
+.card{display:flex;flex-direction:column;gap:13px;padding:21px;border-radius:21px;background:linear-gradient(180deg,rgba(255,255,255,.065),rgba(255,255,255,.02));border:1px solid rgba(255,255,255,.08);box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 21px 55px rgba(0,0,0,.22);min-width:0;box-sizing:border-box}
+.glow{background:linear-gradient(155deg,rgba(79,214,169,.16),rgba(255,255,255,.02) 55%);border-color:rgba(79,214,169,.28)}
+.blue{background:linear-gradient(155deg,rgba(127,183,230,.16),rgba(255,255,255,.02) 55%);border-color:rgba(127,183,230,.35)}
+.violet{background:linear-gradient(155deg,rgba(122,116,235,.2),rgba(255,255,255,.02) 55%);border-color:rgba(122,116,235,.38)}
+.copperbox{background:linear-gradient(155deg,rgba(201,156,102,.16),rgba(255,255,255,.02) 55%);border-color:rgba(201,156,102,.35)}
+.hero{padding:34px;gap:21px}
+.hd{display:flex;align-items:baseline;justify-content:space-between;gap:13px;flex-wrap:wrap}
+.h2{margin:0;font:600 17px/22px -apple-system,system-ui,sans-serif}
+.h2l{margin:0;font:600 21px/27px -apple-system,system-ui,sans-serif}
+.k{font:500 13px/18px -apple-system,system-ui,sans-serif;color:#b9bdbf}
+.s{font:500 11px/14px -apple-system,system-ui,sans-serif;color:#b0b5b6}
+.eyebrow{font:600 11px/14px -apple-system,system-ui,sans-serif;letter-spacing:.07em;text-transform:uppercase;color:#b0b5b6}
+.copper{color:#d6ae7e}.sky{color:#a9cff0}.mint{color:#4fd6a9}.vio{color:#a9a4ff}.up{color:#8fe7c4}.dn{color:#f3a08f}
+.num{font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:13px;align-items:stretch}
+.sec{display:flex;align-items:baseline;gap:13px;flex-wrap:wrap;margin-top:21px;padding-top:21px;border-top:1px solid rgba(255,255,255,.08)}
+.sec h2{margin:0;font:600 27px/34px -apple-system,"SF Pro Display",system-ui,sans-serif}
+.sec p{margin:0}
+.btn{height:44px;padding:0 21px;border-radius:13px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.07);color:#f5f5f7;font:600 13px/16px -apple-system,system-ui,sans-serif;cursor:pointer;white-space:nowrap}
+.btn.pri{background:#34c79a;border-color:#34c79a;color:#04251c}
+.btn.sm{height:34px;padding:0 13px;border-radius:10px}
+.lnk{font:600 13px/16px -apple-system,system-ui,sans-serif;color:#4fd6a9;background:none;border:0;padding:0;cursor:pointer}
+.pill{display:inline-flex;align-items:center;gap:5px;font:600 11px/14px -apple-system,system-ui,sans-serif;padding:4px 9px;border-radius:999px;background:rgba(255,255,255,.08);color:#c8c8cd;white-space:nowrap}
+.pill i{width:8px;height:8px;border-radius:50%;background:#34c79a;display:block}
+.pill.cu i{background:#d6ae7e}.pill.off i{background:#8e9396}.pill.lo i{background:#f08c78}.pill.vi i{background:#8f89ff}
+.tile{display:flex;flex-direction:column;gap:5px;padding:13px;border-radius:13px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07);min-width:0}
+.tile b{font:600 21px/27px -apple-system,system-ui}
+.hug{font:700 89px/89px -apple-system,"SF Pro Display",system-ui,sans-serif;letter-spacing:-.04em}
+.big{font:600 40px/44px -apple-system,"SF Pro Display",system-ui,sans-serif;letter-spacing:-.02em}
+.midn{font:600 27px/32px -apple-system,"SF Pro Display",system-ui,sans-serif;letter-spacing:-.02em}
+.unit{font:500 17px/22px -apple-system,system-ui;color:#b9bdbf;letter-spacing:0}
+.row{display:flex;align-items:center;gap:13px;flex-wrap:wrap}
+.bar{height:8px;border-radius:999px;background:rgba(255,255,255,.08);overflow:hidden;position:relative}.bar span{display:block;height:100%;border-radius:999px;background:#34c79a}
+.stack{display:flex;height:13px;border-radius:999px;overflow:hidden;gap:2px}.stack span{display:block;height:100%}
+.tabs{display:flex;gap:3px;padding:3px;border-radius:13px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08)}
+.tabs span{padding:8px 13px;border-radius:10px;font:500 13px/16px -apple-system,system-ui;color:#c8c8cd;white-space:nowrap}.tabs span.on{background:rgba(255,255,255,.12);color:#f5f5f7;font-weight:600}
+.nav{display:flex;align-items:center;justify-content:space-between;gap:13px;flex-wrap:wrap}
+.ftabs{display:flex;gap:3px;padding:3px;border-radius:16px;background:rgba(0,0,0,.22);border:1px solid rgba(255,255,255,.08)}
+.ftabs span{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 21px;border-radius:13px;font:600 15px/18px -apple-system,system-ui;color:#c8c8cd}
+.ftabs span.on{background:rgba(79,214,169,.16);color:#f5f5f7;box-shadow:inset 0 0 0 1px rgba(79,214,169,.4)}
+.ftabs svg{width:16px;height:16px}
+.sub{display:flex;gap:5px}
+.sub span{padding:8px 13px;border-radius:999px;font:500 13px/16px -apple-system,system-ui;color:#c8c8cd;border:1px solid rgba(255,255,255,.1)}
+.sub span.on{background:#f5f5f7;color:#0b241d;font-weight:600;border-color:#f5f5f7}
+.lst{display:flex;flex-direction:column}
+.li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:13px;align-items:center;padding:13px 0;border-top:1px solid rgba(255,255,255,.07)}
+.li:first-child{border-top:0}
+.li b{font:600 15px/20px -apple-system,system-ui}
+.note{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;padding:21px;border-radius:21px;border:1px dashed rgba(201,156,102,.45);font-size:13px;line-height:1.55;color:#c8c8cd}
+.note b{color:#d6ae7e}
+.quiet{display:flex;align-items:center;gap:8px;padding:10px 13px;border-radius:13px;border:1px dashed rgba(255,255,255,.12);color:#b0b5b6;font:500 13px/18px -apple-system,system-ui,sans-serif}
+.chips{display:flex;flex-wrap:wrap;gap:5px}.chips span{font:500 13px/16px -apple-system,system-ui;padding:8px 13px;border-radius:999px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09);color:#c8c8cd}.chips span.on{background:rgba(79,214,169,.16);border-color:rgba(79,214,169,.45);color:#8fe7c4;font-weight:600}
+/* Amara's take, kept exactly as the app draws it */
+.take{position:relative;display:flex;flex-direction:column;gap:13px;padding:16px 21px 13px 24px;border-radius:13px;background:linear-gradient(180deg,rgba(52,199,154,.1),rgba(52,199,154,.05));border:1px solid rgba(79,214,169,.35)}
+.take:before{content:"";position:absolute;left:0;top:13px;bottom:13px;width:3px;border-radius:3px;background:#4fd6a9}
+.take .who{display:flex;align-items:center;gap:8px}
+.take .av{width:22px;height:22px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#f4d49c,#c8904f);display:grid;place-items:center;font-size:11px;color:#5a3714}
+.take .tx{font:500 15px/22px -apple-system,system-ui;color:#f5f5f7;margin:0}
+.take .one{display:flex;flex-direction:column;gap:8px;padding:13px;border-radius:10px;border:1px dashed rgba(255,255,255,.16)}
+.take .fb{display:flex;gap:8px}.take .fb span{font:600 11px/14px -apple-system,system-ui;color:#4fd6a9;padding:5px 11px;border-radius:999px;border:1px solid rgba(79,214,169,.5)}
+.lane{position:relative;height:16px;border-radius:999px;background:rgba(255,255,255,.05)}.lane i{position:absolute;top:0;bottom:0;border-radius:999px}.lg{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:5px}
+.pg{min-height:3400px}
+</style>
+</helmet>
+<div class="pg"><div class="wrap">
+
+  <header style="display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:21px">
+    <div style="display:flex;flex-direction:column;gap:5px">
+      <span class="eyebrow copper">Mind–Body › Fitness › Insights · Round 7 · Sample data</span>
+      <h1 style="margin:0;font:700 40px/48px -apple-system,'SF Pro Display',system-ui,sans-serif">Recovery averaging 67% this week</h1>
+      <p class="row" style="margin:0;gap:8px"><span class="pill"><i></i>▲ 1 on last week</span><span class="k">· usual 67% · sleep 7h 25m a night · 3 of 7 days so far</span></p>
+    </div>
+    <div style="display:flex;flex-direction:column;align-items:flex-end;gap:8px">
+      <div class="tabs"><span>Overview</span><span class="on">Fitness</span><span>Neuro</span><span>Neuro history</span><span>Patterns</span></div>
+      
+    </div>
+  </header>
+  <div class="nav"><div class="ftabs" role="tablist" aria-label="Fitness section"><span class=""><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="3.2"/><path d="M8 1.5v1.6M8 12.9v1.6M1.5 8h1.6M12.9 8h1.6M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M3.4 12.6l1.1-1.1M11.5 4.5l1.1-1.1"/></svg>Today</span><span class=""><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M13 9.5A5.5 5.5 0 0 1 6.5 3a5.5 5.5 0 1 0 6.5 6.5z"/></svg>Sleep</span><span class=""><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 8h2l2-4.5 3 9 2-4.5h4"/></svg>Training</span><span class=""><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 13.5S2 10 2 5.8A3 3 0 0 1 8 4.4a3 3 0 0 1 6 1.4C14 10 8 13.5 8 13.5z"/></svg>Body</span><span class="on"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 13.5h12M4 11V8M7 11V4.5M10 11V6.5M13 11V3"/></svg>Insights</span><span class=""><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 11l6-6M6 5h5v5"/></svg>Mind ↗</span></div><div class="sub"><span class="on">Trends</span><span class="">What moves you</span><span class="">Lab Book</span></div></div>
+  <div class="grid">
+    <section class="card glow" style="grid-column:span 4"><div class="hd"><h2 class="h2">Recovery</h2><span class="s">This week · 3 days</span></div><span class="big num">66<span class="unit">%</span></span><span class="k up">▲ 1 pt on last week · 0.6 above 4-week baseline</span><svg viewBox="0 0 200 34" width="100%" height="34" preserveAspectRatio="none" aria-hidden="true"><path d="M0.0 14.2 L100.0 31.0 L200.0 3.0 L200 34 L0 34 Z" fill="#4fd6a9" fill-opacity=".12"/><path d="M0.0 14.2 L100.0 31.0 L200.0 3.0" fill="none" stroke="#4fd6a9" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/><circle cx="200.0" cy="3.0" r="3.5" fill="#4fd6a9"/></svg></section>
+    <section class="card copperbox" style="grid-column:span 4"><div class="hd"><h2 class="h2">Effort</h2><span class="s">This week · 3 days</span></div><span class="big num">40</span><span class="k up">▲ 0.7 on last week · 0.4 above baseline</span><svg viewBox="0 0 200 34" width="100%" height="34" preserveAspectRatio="none" aria-hidden="true"><path d="M0.0 3.0 L100.0 31.0 L200.0 17.0 L200 34 L0 34 Z" fill="#d6ae7e" fill-opacity=".12"/><path d="M0.0 3.0 L100.0 31.0 L200.0 17.0" fill="none" stroke="#d6ae7e" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/><circle cx="200.0" cy="17.0" r="3.5" fill="#d6ae7e"/></svg></section>
+    <section class="card violet" style="grid-column:span 4"><div class="hd"><h2 class="h2">Sleep</h2><span class="s">This week · 3 days</span></div><span class="big num">7h 25m</span><span class="k up">▲ 7 min on last week · 4 min above baseline</span><svg viewBox="0 0 200 34" width="100%" height="34" preserveAspectRatio="none" aria-hidden="true"><path d="M0.0 17.0 L100.0 31.0 L200.0 3.0 L200 34 L0 34 Z" fill="#8f89ff" fill-opacity=".12"/><path d="M0.0 17.0 L100.0 31.0 L200.0 3.0" fill="none" stroke="#8f89ff" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/><circle cx="200.0" cy="3.0" r="3.5" fill="#8f89ff"/></svg></section>
+  </div>
+  <div class="take" style="border-color:rgba(214,174,126,.35);background:rgba(214,174,126,.06)"><span class="k" style="color:#e9e9ec">You carried more Recovery than you spent this week: there's room to push if you want it. HRV 61 ms (▲ 1 on last week) · resting HR 53 bpm (▲ 0.9).</span></div>
+
+  <section class="card">
+    <div class="hd"><div class="tabs"><span class="on">One metric</span><span>Compare two</span><span>Every metric</span></div><div class="row" style="gap:8px"><div class="tabs"><span>Week</span><span class="on">Month</span><span>3 months</span><span>Year</span></div><button class="btn sm" type="button">⤓ Export CSV</button></div></div>
+    <div style="display:grid;grid-template-columns:280px minmax(0,1fr);gap:21px">
+      <div style="display:flex;flex-direction:column;gap:5px"><div class="tile" style="flex-direction:row;align-items:center;gap:13px;border-color:rgba(79,214,169,.6);background:rgba(79,214,169,.1)"><span style="flex:1;min-width:0"><span class="s">Recovery</span><br><b class="num" style="font-size:15px">69%</b></span><div style="width:89px"><svg viewBox="0 0 89 22" width="100%" height="22" preserveAspectRatio="none" aria-hidden="true"><path d="M0.0 13.2 L6.8 16.7 L13.7 6.6 L20.5 18.3 L27.4 8.9 L34.2 12.3 L41.1 18.6 L47.9 9.5 L54.8 19.0 L61.6 11.0 L68.5 18.3 L75.3 17.9 L82.2 11.2 L89.0 3.0" fill="none" stroke="#4fd6a9" stroke-width="1.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg></div></div><div class="tile" style="flex-direction:row;align-items:center;gap:13px;"><span style="flex:1;min-width:0"><span class="s">HRV</span><br><b class="num" style="font-size:15px">64 ms</b></span><div style="width:89px"><svg viewBox="0 0 89 22" width="100%" height="22" preserveAspectRatio="none" aria-hidden="true"><path d="M0.0 17.7 L6.8 16.0 L13.7 9.0 L20.5 3.5 L27.4 9.9 L34.2 13.0 L41.1 3.0 L47.9 19.0 L54.8 5.0 L61.6 14.8 L68.5 17.3 L75.3 17.8 L82.2 14.5 L89.0 5.8" fill="none" stroke="#4fd6a9" stroke-width="1.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg></div></div><div class="tile" style="flex-direction:row;align-items:center;gap:13px;"><span style="flex:1;min-width:0"><span class="s">Resting HR</span><br><b class="num" style="font-size:15px">56 bpm</b></span><div style="width:89px"><svg viewBox="0 0 89 22" width="100%" height="22" preserveAspectRatio="none" aria-hidden="true"><path d="M0.0 15.9 L6.8 5.5 L13.7 4.1 L20.5 10.9 L27.4 6.4 L34.2 18.9 L41.1 19.0 L47.9 15.2 L54.8 3.0 L61.6 9.5 L68.5 12.4 L75.3 5.4 L82.2 8.9 L89.0 12.8" fill="none" stroke="#f08c78" stroke-width="1.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg></div></div><div class="tile" style="flex-direction:row;align-items:center;gap:13px;"><span style="flex:1;min-width:0"><span class="s">Respiratory</span><br><b class="num" style="font-size:15px">15.6</b></span><div style="width:89px"><svg viewBox="0 0 89 22" width="100%" height="22" preserveAspectRatio="none" aria-hidden="true"><path d="M0.0 6.4 L6.8 8.2 L13.7 16.7 L20.5 10.5 L27.4 11.4 L34.2 4.9 L41.1 7.7 L47.9 15.8 L54.8 3.0 L61.6 19.0 L68.5 13.4 L75.3 7.1 L82.2 18.4 L89.0 12.1" fill="none" stroke="#7fb7e6" stroke-width="1.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg></div></div><div class="tile" style="flex-direction:row;align-items:center;gap:13px;"><span style="flex:1;min-width:0"><span class="s">Blood oxygen</span><br><b class="num" style="font-size:15px">97.1%</b></span><div style="width:89px"><svg viewBox="0 0 89 22" width="100%" height="22" preserveAspectRatio="none" aria-hidden="true"><path d="M0.0 19.0 L6.8 7.9 L13.7 6.2 L20.5 9.6 L27.4 4.2 L34.2 14.1 L41.1 7.4 L47.9 9.2 L54.8 9.4 L61.6 11.6 L68.5 4.9 L75.3 3.0 L82.2 11.3 L89.0 8.0" fill="none" stroke="#7fb7e6" stroke-width="1.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg></div></div><div class="tile" style="flex-direction:row;align-items:center;gap:13px;"><span style="flex:1;min-width:0"><span class="s">Effort</span><br><b class="num" style="font-size:15px">43</b></span><div style="width:89px"><svg viewBox="0 0 89 22" width="100%" height="22" preserveAspectRatio="none" aria-hidden="true"><path d="M0.0 18.4 L6.8 7.8 L13.7 8.7 L20.5 3.0 L27.4 5.8 L34.2 14.7 L41.1 13.0 L47.9 8.3 L54.8 19.0 L61.6 11.8 L68.5 16.6 L75.3 17.4 L82.2 18.4 L89.0 6.7" fill="none" stroke="#d6ae7e" stroke-width="1.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg></div></div><div class="tile" style="flex-direction:row;align-items:center;gap:13px;"><span style="flex:1;min-width:0"><span class="s">Sleep</span><br><b class="num" style="font-size:15px">7.8 h</b></span><div style="width:89px"><svg viewBox="0 0 89 22" width="100%" height="22" preserveAspectRatio="none" aria-hidden="true"><path d="M0.0 18.0 L6.8 15.7 L13.7 12.8 L20.5 3.3 L27.4 19.0 L34.2 11.7 L41.1 9.7 L47.9 3.0 L54.8 4.3 L61.6 3.4 L68.5 15.1 L75.3 12.3 L82.2 13.5 L89.0 3.0" fill="none" stroke="#8f89ff" stroke-width="1.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg></div></div><div class="tile" style="flex-direction:row;align-items:center;gap:13px;"><span style="flex:1;min-width:0"><span class="s">Steps</span><br><b class="num" style="font-size:15px">8,747</b></span><div style="width:89px"><svg viewBox="0 0 89 22" width="100%" height="22" preserveAspectRatio="none" aria-hidden="true"><path d="M0.0 3.0 L6.8 16.5 L13.7 16.1 L20.5 15.2 L27.4 15.2 L34.2 10.9 L41.1 9.2 L47.9 14.7 L54.8 19.0 L61.6 12.0 L68.5 12.9 L75.3 9.6 L82.2 3.1 L89.0 7.5" fill="none" stroke="#4fd6a9" stroke-width="1.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg></div></div><div class="tile" style="flex-direction:row;align-items:center;gap:13px;"><span style="flex:1;min-width:0"><span class="s">Active energy</span><br><b class="num" style="font-size:15px">512 kcal</b></span><div style="width:89px"><svg viewBox="0 0 89 22" width="100%" height="22" preserveAspectRatio="none" aria-hidden="true"><path d="M0.0 10.3 L6.8 8.3 L13.7 7.2 L20.5 19.0 L27.4 3.0 L34.2 5.3 L41.1 3.5 L47.9 4.9 L54.8 12.6 L61.6 12.5 L68.5 18.1 L75.3 8.0 L82.2 18.8 L89.0 18.7" fill="none" stroke="#d6ae7e" stroke-width="1.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg></div></div></div>
+      <div style="display:flex;flex-direction:column;gap:13px">
+        <div class="hd"><span><span class="eyebrow mint">Recovery · last 30 days</span><br><span class="big num">74<span class="unit">%</span></span> <span class="k">latest · usual 61–74%</span></span><span class="pill"><i></i>▲ 4% above usual · average 65%</span></div>
+        <svg viewBox="0 0 600 240" width="100%" height="420" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="62" width="600" height="31" fill="#d6ae7e" fill-opacity=".1"/><path d="M0.0 120.0 L20.7 115.2 L41.4 105.6 L62.1 124.8 L82.8 129.6 L103.4 110.4 L124.1 96.0 L144.8 100.8 L165.5 115.2 L186.2 124.8 L206.9 134.4 L227.6 120.0 L248.3 105.6 L269.0 91.2 L289.7 96.0 L310.3 110.4 L331.0 115.2 L351.7 105.6 L372.4 100.8 L393.1 96.0 L413.8 115.2 L434.5 120.0 L455.2 110.4 L475.9 100.8 L496.6 91.2 L517.2 86.4 L537.9 96.0 L558.6 100.8 L579.3 91.2 L600.0 76.8 L600 240 L0 240 Z" fill="#4fd6a9" fill-opacity=".12"/><path d="M0.0 120.0 L20.7 115.2 L41.4 105.6 L62.1 124.8 L82.8 129.6 L103.4 110.4 L124.1 96.0 L144.8 100.8 L165.5 115.2 L186.2 124.8 L206.9 134.4 L227.6 120.0 L248.3 105.6 L269.0 91.2 L289.7 96.0 L310.3 110.4 L331.0 115.2 L351.7 105.6 L372.4 100.8 L393.1 96.0 L413.8 115.2 L434.5 120.0 L455.2 110.4 L475.9 100.8 L496.6 91.2 L517.2 86.4 L537.9 96.0 L558.6 100.8 L579.3 91.2 L600.0 76.8" fill="none" stroke="#4fd6a9" stroke-width="3" vector-effect="non-scaling-stroke"/><circle cx="600.0" cy="76.8" r="5" fill="#4fd6a9"/></svg>
+        <div class="row" style="justify-content:space-between"><span class="s">Sep 29</span><span class="s">Oct 7</span><span class="s">Oct 14</span><span class="s">Oct 21</span><span class="s">Oct 28</span></div>
+        <span class="s">Average 65% · lowest 60% · highest 74% · 29 of 30 days have a reading · usual band shaded</span>
+      </div>
+    </div>
+  </section>
+
+  <div class="grid">
+    <section class="card" style="grid-column:span 7">
+      <div class="hd"><h2 class="h2">Last 14 days</h2><span class="s">Daily value · your usual dashed</span></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:13px">
+        <div class="tile"><span class="hd"><span class="s">Recovery</span><span class="s up">▲ 7 pts above usual</span></span><b class="num">74 %</b><svg viewBox="0 0 200 44" width="100%" height="44" preserveAspectRatio="none" aria-hidden="true"><path d="M0.0 28.3 L15.4 22.0 L30.8 34.7 L46.2 37.8 L61.5 25.2 L76.9 15.7 L92.3 18.8 L107.7 28.3 L123.1 34.7 L138.5 41.0 L153.8 31.5 L169.2 22.0 L184.6 12.5 L200.0 3.0 L200 44 L0 44 Z" fill="#4fd6a9" fill-opacity=".12"/><line x1="0" x2="200" y1="25.2" y2="25.2" stroke="#d6ae7e" stroke-opacity=".6" stroke-dasharray="3 4"/><path d="M0.0 28.3 L15.4 22.0 L30.8 34.7 L46.2 37.8 L61.5 25.2 L76.9 15.7 L92.3 18.8 L107.7 28.3 L123.1 34.7 L138.5 41.0 L153.8 31.5 L169.2 22.0 L184.6 12.5 L200.0 3.0" fill="none" stroke="#4fd6a9" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/><circle cx="200.0" cy="3.0" r="3.5" fill="#4fd6a9"/></svg></div>
+        <div class="tile"><span class="hd"><span class="s">HRV</span><span class="s up">▲ 4 ms above usual</span></span><b class="num">62 ms</b><svg viewBox="0 0 200 44" width="100%" height="44" preserveAspectRatio="none" aria-hidden="true"><path d="M0.0 33.4 L15.4 18.2 L30.8 41.0 L46.2 10.6 L61.5 25.8 L76.9 3.0 L92.3 33.4 L107.7 18.2 L123.1 41.0 L138.5 10.6 L153.8 25.8 L169.2 18.2 L184.6 10.6 L200.0 3.0 L200 44 L0 44 Z" fill="#4fd6a9" fill-opacity=".12"/><line x1="0" x2="200" y1="25.8" y2="25.8" stroke="#d6ae7e" stroke-opacity=".6" stroke-dasharray="3 4"/><path d="M0.0 33.4 L15.4 18.2 L30.8 41.0 L46.2 10.6 L61.5 25.8 L76.9 3.0 L92.3 33.4 L107.7 18.2 L123.1 41.0 L138.5 10.6 L153.8 25.8 L169.2 18.2 L184.6 10.6 L200.0 3.0" fill="none" stroke="#4fd6a9" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/><circle cx="200.0" cy="3.0" r="3.5" fill="#4fd6a9"/></svg></div>
+        <div class="tile"><span class="hd"><span class="s">Resting HR</span><span class="s">≈ at your usual</span></span><b class="num">51 bpm</b><svg viewBox="0 0 200 44" width="100%" height="44" preserveAspectRatio="none" aria-hidden="true"><path d="M0.0 28.3 L15.4 15.7 L30.8 3.0 L46.2 28.3 L61.5 41.0 L76.9 15.7 L92.3 3.0 L107.7 28.3 L123.1 41.0 L138.5 15.7 L153.8 3.0 L169.2 28.3 L184.6 41.0 L200.0 28.3 L200 44 L0 44 Z" fill="#f08c78" fill-opacity=".12"/><line x1="0" x2="200" y1="28.3" y2="28.3" stroke="#d6ae7e" stroke-opacity=".6" stroke-dasharray="3 4"/><path d="M0.0 28.3 L15.4 15.7 L30.8 3.0 L46.2 28.3 L61.5 41.0 L76.9 15.7 L92.3 3.0 L107.7 28.3 L123.1 41.0 L138.5 15.7 L153.8 3.0 L169.2 28.3 L184.6 41.0 L200.0 28.3" fill="none" stroke="#f08c78" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/><circle cx="200.0" cy="28.3" r="3.5" fill="#f08c78"/></svg></div>
+        <div class="tile"><span class="hd"><span class="s">Sleep</span><span class="s">≈ at your usual</span></span><b class="num">7.5 h</b><svg viewBox="0 0 200 44" width="100%" height="44" preserveAspectRatio="none" aria-hidden="true"><path d="M0.0 33.4 L15.4 10.6 L30.8 25.8 L46.2 3.0 L61.5 41.0 L76.9 18.2 L92.3 25.8 L107.7 10.6 L123.1 33.4 L138.5 18.2 L153.8 25.8 L169.2 10.6 L184.6 18.2 L200.0 18.2 L200 44 L0 44 Z" fill="#8f89ff" fill-opacity=".12"/><line x1="0" x2="200" y1="18.2" y2="18.2" stroke="#d6ae7e" stroke-opacity=".6" stroke-dasharray="3 4"/><path d="M0.0 33.4 L15.4 10.6 L30.8 25.8 L46.2 3.0 L61.5 41.0 L76.9 18.2 L92.3 25.8 L107.7 10.6 L123.1 33.4 L138.5 18.2 L153.8 25.8 L169.2 10.6 L184.6 18.2 L200.0 18.2" fill="none" stroke="#8f89ff" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/><circle cx="200.0" cy="18.2" r="3.5" fill="#8f89ff"/></svg></div>
+      </div>
+    </section>
+    <section class="card" style="grid-column:span 5">
+      <div class="hd"><h2 class="h2">What the numbers say</h2><span class="s">From the latest sync</span></div>
+      <div class="lst">
+        <div class="li"><span><b>HRV is up 8%</b><br><span class="s">vs your 14-day baseline</span></span><span class="up">▲</span></div>
+        <div class="li"><span><b>Slept 7h 32m</b><br><span class="s">22 min more than average</span></span><span class="up">▲</span></div>
+        <div class="li"><span><b>3h 50m light, 1h 32m deep, 1h 44m REM</b><br><span class="s">2 sleep sessions combined · 26 min awake</span></span><span class="s">—</span></div>
+        <div class="li"><span><b>HRV 66 ms, resting HR 51 bpm</b><br><span class="s">Overnight, from the latest sleep record</span></span><span class="s">—</span></div>
+        <div class="li"><span><b>Strap battery 82%</b><br><span class="s">Last seen Oct 28, 07:00</span></span><span class="s">—</span></div>
+      </div>
+    </section>
+  </div>
+
+  <div class="sec"><h2>What moves you</h2><p class="k">Sub-tab 2 of 3 · your journal, what it shows, and how the engine reads you</p></div>
+  <div class="grid">
+    <section class="card copperbox" style="grid-column:span 5">
+      <div class="hd"><h2 class="h2">Log today</h2><span class="s">One tap per question</span></div>
+      <div class="lst">
+        <div class="li"><span><b>Alcohol</b><br><span class="s">10 of 40 days</span></span><div class="tabs"><span>No</span><span class="on">Yes</span></div></div>
+        <div class="li"><span><b>Late meal</b><br><span class="s">14 of 40 days</span></span><div class="tabs"><span class="on">No</span><span>Yes</span></div></div>
+      </div>
+      <div class="row" style="gap:8px;flex-wrap:nowrap"><input placeholder="Add a question — e.g. Felt unwell" aria-label="New question" style="flex:1;height:44px;border-radius:13px;border:1px solid rgba(255,255,255,.12);background:rgba(0,0,0,.18);color:#f5f5f7;padding:0 13px;font:400 13px -apple-system,system-ui,sans-serif"><button class="btn pri" type="button">Add</button></div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px"><div class="tile"><span class="s">Days logged</span><b class="num">40</b></div><div class="tile"><span class="s">Questions</span><b class="num">2</b></div><div class="tile"><span class="s">Answers</span><b class="num">80</b></div></div>
+    </section>
+    <section class="card" style="grid-column:span 7">
+      <div class="hd"><h2 class="h2">Intelligence</h2><span class="pill"><i></i>NOOP engine ready</span></div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px"><div class="tile"><span class="s">Scored days</span><b class="num">120</b></div><div class="tile"><span class="s">Latest scored day</span><b class="num">Dec 2</b></div><div class="tile"><span class="s">Metrics tracked</span><b class="num">9</b></div></div>
+      <span class="h2" style="font-size:13px">How Charge is weighed</span>
+      <div style="display:grid;grid-template-columns:200px 1fr 89px;gap:13px;align-items:center"><span class="k">Heart-rate variability</span><div class="bar"><span style="width:100%"></span></div><span class="s" style="text-align:right">about 55%</span></div><div style="display:grid;grid-template-columns:200px 1fr 89px;gap:13px;align-items:center"><span class="k">Resting heart rate</span><div class="bar"><span style="width:36%"></span></div><span class="s" style="text-align:right">about 20%</span></div><div style="display:grid;grid-template-columns:200px 1fr 89px;gap:13px;align-items:center"><span class="k">Rest quality</span><div class="bar"><span style="width:27%"></span></div><span class="s" style="text-align:right">about 15%</span></div><div style="display:grid;grid-template-columns:200px 1fr 89px;gap:13px;align-items:center"><span class="k">Respiration</span><div class="bar"><span style="width:9%"></span></div><span class="s" style="text-align:right">about 5%</span></div><div style="display:grid;grid-template-columns:200px 1fr 89px;gap:13px;align-items:center"><span class="k">Skin-temperature deviation</span><div class="bar"><span style="width:9%"></span></div><span class="s" style="text-align:right">about 5%</span></div>
+      <div class="hd"><span class="s">Why today's Charge is what it is: filled in once a day from a private copy.</span><button class="btn sm" type="button">↻ Fill in reasons</button></div>
+    </section>
+  </div>
+  <section class="card">
+    <div class="hd"><h2 class="h2">What moves you</h2><div class="row" style="gap:8px"><span class="s">Next-morning effect · Welch test, best lag 0–2 days</span><div class="tabs"><span>Month</span><span class="on">3 months</span><span>Year</span></div></div></div>
+    <div class="grid" style="gap:8px"><div class="tile" style="grid-column:span 3"><span class="row" style="gap:5px;justify-content:space-between"><b style="font-size:15px">Alcohol → Recovery</b><span class="pill cu"><i></i>Building</span></span><b class="num up" style="font-size:21px">▲ 2%</b><span class="s">avg 66 vs 65 · n=7 vs 21 · next morning</span></div><div class="tile" style="grid-column:span 3"><span class="row" style="gap:5px;justify-content:space-between"><b style="font-size:15px">Late meal → Recovery</b><span class="pill off"><i></i>Not clear yet</span></span><b class="num dn" style="font-size:21px">▼ 1%</b><span class="s">avg 65 vs 66 · n=10 vs 18 · next morning</span></div><div class="tile" style="grid-column:span 3"><span class="row" style="gap:5px;justify-content:space-between"><b style="font-size:15px">Alcohol → HRV</b><span class="pill cu"><i></i>Building</span></span><b class="num up" style="font-size:21px">▲ 2%</b><span class="s">avg 61 vs 60 · n=7 vs 21</span></div><div class="tile" style="grid-column:span 3"><span class="row" style="gap:5px;justify-content:space-between"><b style="font-size:15px">Late meal → HRV</b><span class="pill off"><i></i>Not clear yet</span></span><b class="num dn" style="font-size:21px">▼ 1%</b><span class="s">avg 60 vs 61 · n=10 vs 18</span></div><div class="tile" style="grid-column:span 3"><span class="row" style="gap:5px;justify-content:space-between"><b style="font-size:15px">Alcohol → Sleep</b><span class="pill cu"><i></i>Building</span></span><b class="num up" style="font-size:21px">▲ 2%</b><span class="s">avg 448 vs 440 min · n=7 vs 21</span></div><div class="tile" style="grid-column:span 3"><span class="row" style="gap:5px;justify-content:space-between"><b style="font-size:15px">Late meal → Sleep</b><span class="pill off"><i></i>Not clear yet</span></span><b class="num dn" style="font-size:21px">▼ 1%</b><span class="s">avg 438 vs 444 min · n=10 vs 18</span></div><div class="tile" style="grid-column:span 3"><span class="row" style="gap:5px;justify-content:space-between"><b style="font-size:15px">Alcohol → Resting HR</b><span class="pill cu"><i></i>Building</span></span><b class="num up" style="font-size:21px">▲ 2%</b><span class="s">avg 53 vs 52 · n=7 vs 21</span></div><div class="tile" style="grid-column:span 3"><span class="row" style="gap:5px;justify-content:space-between"><b style="font-size:15px">Late meal → Resting HR</b><span class="pill off"><i></i>Not clear yet</span></span><b class="num dn" style="font-size:21px">▼ 1%</b><span class="s">avg 52 vs 52 · n=10 vs 18</span></div></div>
+  </section>
+
+  <div class="sec"><h2>Lab Book</h2><p class="k">Sub-tab 3 of 3 · blood markers and your lifting log</p></div>
+  <div class="grid">
+    <section class="card" style="grid-column:span 7">
+      <div class="hd"><h2 class="h2">Markers</h2><span class="row" style="gap:8px"><button class="btn sm" type="button">Import lab CSV</button><button class="btn sm pri" type="button">+ Add a result</button></span></div>
+      <div class="lst">
+        <div class="li" style="grid-template-columns:minmax(0,1fr) 160px 110px"><span><b>Ferritin</b><br><span class="s">2026-09-01 · 3 readings</span></span><svg viewBox="0 0 160 26" width="100%" height="26" preserveAspectRatio="none" aria-hidden="true"><path d="M0.0 23.0 L80.0 13.4 L160.0 3.0" fill="none" stroke="#4fd6a9" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/><circle cx="160.0" cy="3.0" r="3.5" fill="#4fd6a9"/></svg><b class="num" style="text-align:right">95 <span class="s">ng/mL</span></b></div>
+        <div class="li" style="grid-template-columns:minmax(0,1fr) 160px 110px"><span><b>HbA1c</b><br><span class="s">2026-06-01 · 2 readings</span></span><svg viewBox="0 0 160 26" width="100%" height="26" preserveAspectRatio="none" aria-hidden="true"><path d="M0.0 3.0 L160.0 23.0" fill="none" stroke="#4fd6a9" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/><circle cx="160.0" cy="23.0" r="3.5" fill="#4fd6a9"/></svg><b class="num" style="text-align:right">5.3 <span class="s">%</span></b></div>
+        <div class="li" style="grid-template-columns:minmax(0,1fr) 160px 110px"><span><b>Vitamin D</b><br><span class="s">2026-06-01 · 2 readings</span></span><svg viewBox="0 0 160 26" width="100%" height="26" preserveAspectRatio="none" aria-hidden="true"><path d="M0.0 23.0 L160.0 3.0" fill="none" stroke="#4fd6a9" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/><circle cx="160.0" cy="3.0" r="3.5" fill="#4fd6a9"/></svg><b class="num" style="text-align:right">31 <span class="s">ng/mL</span></b></div>
+      </div>
+    </section>
+    <section class="card" style="grid-column:span 5">
+      <div class="hd"><h2 class="h2">Lift log</h2><button class="btn sm" type="button">Import Hevy / Strong / Liftosaur</button></div>
+      <div class="lst">
+        <div class="li"><span><b>Strength</b><br><span class="s">Mon 26 Oct · 20 sets</span></span><b class="num">5,800 kg</b></div>
+        <div class="li"><span><b>Strength</b><br><span class="s">Fri 23 Oct · 17 sets</span></span><b class="num">5,500 kg</b></div>
+        <div class="li"><span><b>Strength</b><br><span class="s">Tue 20 Oct · 14 sets</span></span><b class="num">5,200 kg</b></div>
+      </div>
+    </section>
+  </div>
+
+  <aside aria-label="Notes" class="note"><div><b>Week in review leads Trends</b><br>Its three cards and the one-line read open the Insights tab, so the thin Week in review sub-tab goes away. Three sub-tabs instead of four.</div><div><b>One chart, a metric list beside it</b><br>Pick a metric on the left and the chart, range and Export CSV stay put. Compare two and Every metric stay as modes.</div><div><b>Log where you read</b><br>Today's journal answers are one tap beside the stats. The effects become a grid of cards with the direction up front, next to the Intelligence card.</div></aside>
+</div></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":3400}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

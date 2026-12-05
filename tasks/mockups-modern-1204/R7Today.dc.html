@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Fitness › Today, Round 7</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:#0a261f}
+.pg{display:flex;flex-direction:column;padding:34px 55px 89px;box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;color:#f5f5f7;background:radial-gradient(1100px 700px at 30% 0%,#16503f 0%,rgba(11,42,34,0) 60%),linear-gradient(180deg,#0c2d24 0%,#082019 100%)}
+.wrap{width:100%;max-width:1330px;margin:0 auto;display:flex;flex-direction:column;gap:21px}
+.card{display:flex;flex-direction:column;gap:13px;padding:21px;border-radius:21px;background:linear-gradient(180deg,rgba(255,255,255,.065),rgba(255,255,255,.02));border:1px solid rgba(255,255,255,.08);box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 21px 55px rgba(0,0,0,.22);min-width:0;box-sizing:border-box}
+.glow{background:linear-gradient(155deg,rgba(79,214,169,.16),rgba(255,255,255,.02) 55%);border-color:rgba(79,214,169,.28)}
+.blue{background:linear-gradient(155deg,rgba(127,183,230,.16),rgba(255,255,255,.02) 55%);border-color:rgba(127,183,230,.35)}
+.violet{background:linear-gradient(155deg,rgba(122,116,235,.2),rgba(255,255,255,.02) 55%);border-color:rgba(122,116,235,.38)}
+.copperbox{background:linear-gradient(155deg,rgba(201,156,102,.16),rgba(255,255,255,.02) 55%);border-color:rgba(201,156,102,.35)}
+.hero{padding:34px;gap:21px}
+.hd{display:flex;align-items:baseline;justify-content:space-between;gap:13px;flex-wrap:wrap}
+.h2{margin:0;font:600 17px/22px -apple-system,system-ui,sans-serif}
+.h2l{margin:0;font:600 21px/27px -apple-system,system-ui,sans-serif}
+.k{font:500 13px/18px -apple-system,system-ui,sans-serif;color:#b9bdbf}
+.s{font:500 11px/14px -apple-system,system-ui,sans-serif;color:#b0b5b6}
+.eyebrow{font:600 11px/14px -apple-system,system-ui,sans-serif;letter-spacing:.07em;text-transform:uppercase;color:#b0b5b6}
+.copper{color:#d6ae7e}.sky{color:#a9cff0}.mint{color:#4fd6a9}.vio{color:#a9a4ff}.up{color:#8fe7c4}.dn{color:#f3a08f}
+.num{font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:13px;align-items:stretch}
+.sec{display:flex;align-items:baseline;gap:13px;flex-wrap:wrap;margin-top:21px;padding-top:21px;border-top:1px solid rgba(255,255,255,.08)}
+.sec h2{margin:0;font:600 27px/34px -apple-system,"SF Pro Display",system-ui,sans-serif}
+.sec p{margin:0}
+.btn{height:44px;padding:0 21px;border-radius:13px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.07);color:#f5f5f7;font:600 13px/16px -apple-system,system-ui,sans-serif;cursor:pointer;white-space:nowrap}
+.btn.pri{background:#34c79a;border-color:#34c79a;color:#04251c}
+.btn.sm{height:34px;padding:0 13px;border-radius:10px}
+.lnk{font:600 13px/16px -apple-system,system-ui,sans-serif;color:#4fd6a9;background:none;border:0;padding:0;cursor:pointer}
+.pill{display:inline-flex;align-items:center;gap:5px;font:600 11px/14px -apple-system,system-ui,sans-serif;padding:4px 9px;border-radius:999px;background:rgba(255,255,255,.08);color:#c8c8cd;white-space:nowrap}
+.pill i{width:8px;height:8px;border-radius:50%;background:#34c79a;display:block}
+.pill.cu i{background:#d6ae7e}.pill.off i{background:#8e9396}.pill.lo i{background:#f08c78}.pill.vi i{background:#8f89ff}
+.tile{display:flex;flex-direction:column;gap:5px;padding:13px;border-radius:13px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07);min-width:0}
+.tile b{font:600 21px/27px -apple-system,system-ui}
+.hug{font:700 89px/89px -apple-system,"SF Pro Display",system-ui,sans-serif;letter-spacing:-.04em}
+.big{font:600 40px/44px -apple-system,"SF Pro Display",system-ui,sans-serif;letter-spacing:-.02em}
+.midn{font:600 27px/32px -apple-system,"SF Pro Display",system-ui,sans-serif;letter-spacing:-.02em}
+.unit{font:500 17px/22px -apple-system,system-ui;color:#b9bdbf;letter-spacing:0}
+.row{display:flex;align-items:center;gap:13px;flex-wrap:wrap}
+.bar{height:8px;border-radius:999px;background:rgba(255,255,255,.08);overflow:hidden;position:relative}.bar span{display:block;height:100%;border-radius:999px;background:#34c79a}
+.stack{display:flex;height:13px;border-radius:999px;overflow:hidden;gap:2px}.stack span{display:block;height:100%}
+.tabs{display:flex;gap:3px;padding:3px;border-radius:13px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08)}
+.tabs span{padding:8px 13px;border-radius:10px;font:500 13px/16px -apple-system,system-ui;color:#c8c8cd;white-space:nowrap}.tabs span.on{background:rgba(255,255,255,.12);color:#f5f5f7;font-weight:600}
+.nav{display:flex;align-items:center;justify-content:space-between;gap:13px;flex-wrap:wrap}
+.ftabs{display:flex;gap:3px;padding:3px;border-radius:16px;background:rgba(0,0,0,.22);border:1px solid rgba(255,255,255,.08)}
+.ftabs span{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 21px;border-radius:13px;font:600 15px/18px -apple-system,system-ui;color:#c8c8cd}
+.ftabs span.on{background:rgba(79,214,169,.16);color:#f5f5f7;box-shadow:inset 0 0 0 1px rgba(79,214,169,.4)}
+.ftabs svg{width:16px;height:16px}
+.sub{display:flex;gap:5px}
+.sub span{padding:8px 13px;border-radius:999px;font:500 13px/16px -apple-system,system-ui;color:#c8c8cd;border:1px solid rgba(255,255,255,.1)}
+.sub span.on{background:#f5f5f7;color:#0b241d;font-weight:600;border-color:#f5f5f7}
+.lst{display:flex;flex-direction:column}
+.li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:13px;align-items:center;padding:13px 0;border-top:1px solid rgba(255,255,255,.07)}
+.li:first-child{border-top:0}
+.li b{font:600 15px/20px -apple-system,system-ui}
+.note{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;padding:21px;border-radius:21px;border:1px dashed rgba(201,156,102,.45);font-size:13px;line-height:1.55;color:#c8c8cd}
+.note b{color:#d6ae7e}
+.quiet{display:flex;align-items:center;gap:8px;padding:10px 13px;border-radius:13px;border:1px dashed rgba(255,255,255,.12);color:#b0b5b6;font:500 13px/18px -apple-system,system-ui,sans-serif}
+.chips{display:flex;flex-wrap:wrap;gap:5px}.chips span{font:500 13px/16px -apple-system,system-ui;padding:8px 13px;border-radius:999px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09);color:#c8c8cd}.chips span.on{background:rgba(79,214,169,.16);border-color:rgba(79,214,169,.45);color:#8fe7c4;font-weight:600}
+/* Amara's take, kept exactly as the app draws it */
+.take{position:relative;display:flex;flex-direction:column;gap:13px;padding:16px 21px 13px 24px;border-radius:13px;background:linear-gradient(180deg,rgba(52,199,154,.1),rgba(52,199,154,.05));border:1px solid rgba(79,214,169,.35)}
+.take:before{content:"";position:absolute;left:0;top:13px;bottom:13px;width:3px;border-radius:3px;background:#4fd6a9}
+.take .who{display:flex;align-items:center;gap:8px}
+.take .av{width:22px;height:22px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#f4d49c,#c8904f);display:grid;place-items:center;font-size:11px;color:#5a3714}
+.take .tx{font:500 15px/22px -apple-system,system-ui;color:#f5f5f7;margin:0}
+.take .one{display:flex;flex-direction:column;gap:8px;padding:13px;border-radius:10px;border:1px dashed rgba(255,255,255,.16)}
+.take .fb{display:flex;gap:8px}.take .fb span{font:600 11px/14px -apple-system,system-ui;color:#4fd6a9;padding:5px 11px;border-radius:999px;border:1px solid rgba(79,214,169,.5)}
+.lane{position:relative;height:16px;border-radius:999px;background:rgba(255,255,255,.05)}.lane i{position:absolute;top:0;bottom:0;border-radius:999px}.lg{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:5px}
+.pg{min-height:1620px}
+</style>
+</helmet>
+<div class="pg"><div class="wrap">
+
+  <header style="display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:21px">
+    <div style="display:flex;flex-direction:column;gap:5px">
+      <span class="eyebrow copper">Mind–Body › Fitness › Today · Round 7 · Sample data</span>
+      <h1 style="margin:0;font:700 40px/48px -apple-system,'SF Pro Display',system-ui,sans-serif">High recovery, room to push</h1>
+      <p class="row" style="margin:0;gap:8px"><span class="pill"><i></i>Updated today 07:30</span><span class="k">· effort 35 so far, target 14–18 of 21 · sleep 94% of need</span></p>
+    </div>
+    <div style="display:flex;flex-direction:column;align-items:flex-end;gap:8px">
+      <div class="tabs"><span>Overview</span><span class="on">Fitness</span><span>Neuro</span><span>Neuro history</span><span>Patterns</span></div>
+      
+    </div>
+  </header>
+  <div class="nav"><div class="ftabs" role="tablist" aria-label="Fitness section"><span class="on"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="3.2"/><path d="M8 1.5v1.6M8 12.9v1.6M1.5 8h1.6M12.9 8h1.6M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M3.4 12.6l1.1-1.1M11.5 4.5l1.1-1.1"/></svg>Today</span><span class=""><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M13 9.5A5.5 5.5 0 0 1 6.5 3a5.5 5.5 0 1 0 6.5 6.5z"/></svg>Sleep</span><span class=""><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 8h2l2-4.5 3 9 2-4.5h4"/></svg>Training</span><span class=""><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 13.5S2 10 2 5.8A3 3 0 0 1 8 4.4a3 3 0 0 1 6 1.4C14 10 8 13.5 8 13.5z"/></svg>Body</span><span class=""><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 13.5h12M4 11V8M7 11V4.5M10 11V6.5M13 11V3"/></svg>Insights</span><span class=""><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 11l6-6M6 5h5v5"/></svg>Mind ↗</span></div><span class="row" style="gap:8px"><span class="k">Quick log</span><button class="btn sm" type="button">💧 Water</button><button class="btn sm" type="button">☕ Coffee</button><button class="btn sm" type="button">✎ Journal</button><button class="btn sm pri" type="button">+ Workout</button></span></div>
+  <section class="take" aria-label="Amara's take">
+    <div class="hd"><span class="who"><span class="av">♥</span><b class="copper" style="font:600 13px/16px -apple-system,system-ui,sans-serif">Amara's take</b><span class="s">Today, 2:00 PM</span></span><button class="lnk" type="button" style="font-size:11px">History ›</button></div>
+    <p class="tx">Steps today: 8,000. Your body works steadily every day, and listening to it is a strength.</p>
+    <span class="pill" style="align-self:flex-start;background:rgba(0,0,0,.2);border:1px solid rgba(255,255,255,.1)">Steps today <b style="color:#f5f5f7">8,000</b></span>
+    <div class="one"><b style="font:600 13px/16px -apple-system,system-ui,sans-serif">Today's one thing</b><span class="k">Suggestions <span class="pill off" style="padding:2px 7px"><i></i>Not available yet</span> (the reviewed suggestion list and the answer store). Nothing here is a suggestion from Amara.</span></div>
+    <div class="hd" style="align-items:center"><span class="s">From today's Fitness data · refreshes once if new health data lands</span><div class="fb"><span>Helpful</span><span>Not helpful</span><span>Ask more ›</span></div></div>
+  </section>
+    <section class="card glow hero" aria-label="Today's scores">
+      <div class="hd"><span class="eyebrow">Today · Wednesday, Oct 28</span><span class="row" style="gap:8px"><span class="pill"><i></i>Scored 07:30 · NOOP engine, on this Mac</span><span class="pill">Strap 82%</span></span></div>
+      <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:34px">
+        <div style="display:flex;gap:21px;align-items:center">
+          <div style="position:relative;width:144px;height:144px;flex:none"><svg width="144" height="144" viewBox="0 0 144 144" aria-hidden="true" style="overflow:visible">
+<circle cx="72.0" cy="72.0" r="65.5" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="13"/>
+<circle cx="72.0" cy="72.0" r="65.5" fill="none" stroke="#4fd6a9" stroke-width="13" stroke-linecap="round" stroke-dasharray="304.5 411.5" transform="rotate(-90 72.0 72.0)"/></svg>
+<div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center"><span class="midn num">74<span class="unit">%</span></span><span class="s">Recovery</span></div></div>
+          <div style="display:flex;flex-direction:column;gap:5px;min-width:0;flex:1"><span class="pill" style="align-self:flex-start"><i></i>High</span><span class="k up">▲ 8 vs usual 66%</span><span class="s">Led by HRV. Room for a harder session.</span><svg viewBox="0 0 200 34" width="100%" height="34" preserveAspectRatio="none" aria-hidden="true"><path d="M0.0 31.0 L33.3 20.2 L66.7 24.5 L100.0 11.6 L133.3 26.7 L166.7 18.1 L200.0 3.0 L200 34 L0 34 Z" fill="#4fd6a9" fill-opacity=".12"/><line x1="0" x2="200" y1="20.2" y2="20.2" stroke="#d6ae7e" stroke-opacity=".6" stroke-dasharray="3 4"/><path d="M0.0 31.0 L33.3 20.2 L66.7 24.5 L100.0 11.6 L133.3 26.7 L166.7 18.1 L200.0 3.0" fill="none" stroke="#4fd6a9" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/><circle cx="200.0" cy="3.0" r="3.5" fill="#4fd6a9"/></svg><span class="s">Last 7 days · usual dashed</span></div>
+        </div>
+        <div style="display:flex;gap:21px;align-items:center">
+          <div style="position:relative;width:144px;height:144px;flex:none"><svg width="144" height="144" viewBox="0 0 144 144" aria-hidden="true" style="overflow:visible">
+<circle cx="72.0" cy="72.0" r="65.5" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="13"/>
+<circle cx="72.0" cy="72.0" r="65.5" fill="none" stroke="#d6ae7e" stroke-width="13" stroke-linecap="round" stroke-dasharray="144.0 411.5" transform="rotate(-90 72.0 72.0)"/><circle cx="72.0" cy="72.0" r="77.0" fill="none" stroke="#d6ae7e" stroke-opacity=".55" stroke-width="3" stroke-dasharray="91.9 483.8" stroke-dashoffset="-324.1" transform="rotate(-90 72.0 72.0)" stroke-linecap="round"/></svg>
+<div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center"><span class="midn num">35<span class="unit">/100</span></span><span class="s">Effort</span></div></div>
+          <div style="display:flex;flex-direction:column;gap:5px;min-width:0;flex:1"><span class="pill cu" style="align-self:flex-start"><i></i>Below target</span><span class="k">▲ 6 vs usual 29</span><span class="s">Target from recovery: 14–18 of 21. Day strain 7.4.</span><svg viewBox="0 0 200 34" width="100%" height="34" preserveAspectRatio="none" aria-hidden="true"><path d="M0.0 17.0 L33.3 25.9 L66.7 14.5 L100.0 3.0 L133.3 31.0 L166.7 20.8 L200.0 9.4 L200 34 L0 34 Z" fill="#d6ae7e" fill-opacity=".12"/><line x1="0" x2="200" y1="17.0" y2="17.0" stroke="#d6ae7e" stroke-opacity=".6" stroke-dasharray="3 4"/><path d="M0.0 17.0 L33.3 25.9 L66.7 14.5 L100.0 3.0 L133.3 31.0 L166.7 20.8 L200.0 9.4" fill="none" stroke="#d6ae7e" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/><circle cx="200.0" cy="9.4" r="3.5" fill="#d6ae7e"/></svg><span class="s">Outer arc = today's target band</span></div>
+        </div>
+        <div style="display:flex;gap:21px;align-items:center">
+          <div style="position:relative;width:144px;height:144px;flex:none"><svg width="144" height="144" viewBox="0 0 144 144" aria-hidden="true" style="overflow:visible">
+<circle cx="72.0" cy="72.0" r="65.5" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="13"/>
+<circle cx="72.0" cy="72.0" r="65.5" fill="none" stroke="#8f89ff" stroke-width="13" stroke-linecap="round" stroke-dasharray="386.9 411.5" transform="rotate(-90 72.0 72.0)"/></svg>
+<div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center"><span class="midn num">7<span class="unit">h</span>32<span class="unit">m</span></span><span class="s">94% of need</span></div></div>
+          <div style="display:flex;flex-direction:column;gap:5px;min-width:0;flex:1"><span class="pill vi" style="align-self:flex-start"><i></i>≈ your usual</span><span class="k">Bed 23:41 → 07:13</span><span class="s">Efficiency 91% · 26 min awake</span><svg viewBox="0 0 200 34" width="100%" height="34" preserveAspectRatio="none" aria-hidden="true"><path d="M0.0 25.4 L33.3 8.6 L66.7 19.8 L100.0 3.0 L133.3 31.0 L166.7 14.2 L200.0 12.5 L200 34 L0 34 Z" fill="#8f89ff" fill-opacity=".12"/><line x1="0" x2="200" y1="14.2" y2="14.2" stroke="#d6ae7e" stroke-opacity=".6" stroke-dasharray="3 4"/><path d="M0.0 25.4 L33.3 8.6 L66.7 19.8 L100.0 3.0 L133.3 31.0 L166.7 14.2 L200.0 12.5" fill="none" stroke="#8f89ff" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/><circle cx="200.0" cy="12.5" r="3.5" fill="#8f89ff"/></svg><span class="s">Last 7 nights</span></div>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px">
+        <div class="tile"><span class="s">Resting HR</span><b class="num">51 <span class="s">bpm</span></b>
+          <div class="bar" style="height:5px;overflow:visible"><span style="position:absolute;left:25%;width:50%;background:rgba(214,174,126,.35)"></span><span style="position:absolute;left:calc(50.0% - 5px);top:-2.5px;width:10px;height:10px;border-radius:50%;background:#4fd6a9"></span></div>
+          <span class="s ">≈ usual 51</span></div>
+        <div class="tile"><span class="s">HRV</span><b class="num">66 <span class="s">ms</span></b>
+          <div class="bar" style="height:5px;overflow:visible"><span style="position:absolute;left:25%;width:50%;background:rgba(214,174,126,.35)"></span><span style="position:absolute;left:calc(86.0% - 5px);top:-2.5px;width:10px;height:10px;border-radius:50%;background:#4fd6a9"></span></div>
+          <span class="s up">▲ 8 vs 58</span></div>
+        <div class="tile"><span class="s">Respiratory</span><b class="num">14.8 <span class="s">br/min</span></b>
+          <div class="bar" style="height:5px;overflow:visible"><span style="position:absolute;left:25%;width:50%;background:rgba(214,174,126,.35)"></span><span style="position:absolute;left:calc(50.0% - 5px);top:-2.5px;width:10px;height:10px;border-radius:50%;background:#4fd6a9"></span></div>
+          <span class="s ">≈ usual</span></div>
+        <div class="tile"><span class="s">Blood oxygen</span><b class="num">97.0 <span class="s">%</span></b>
+          <div class="bar" style="height:5px;overflow:visible"><span style="position:absolute;left:25%;width:50%;background:rgba(214,174,126,.35)"></span><span style="position:absolute;left:calc(52.0% - 5px);top:-2.5px;width:10px;height:10px;border-radius:50%;background:#4fd6a9"></span></div>
+          <span class="s ">≈ usual</span></div>
+        <div class="tile"><span class="s">Skin temp</span><b class="num">+0.3 <span class="s">°C</span></b>
+          <div class="bar" style="height:5px;overflow:visible"><span style="position:absolute;left:25%;width:50%;background:rgba(214,174,126,.35)"></span><span style="position:absolute;left:calc(57.99999999999999% - 5px);top:-2.5px;width:10px;height:10px;border-radius:50%;background:#4fd6a9"></span></div>
+          <span class="s ">vs baseline</span></div>
+      </div>
+    </section>
+  <div class="grid">
+    <section class="card" style="grid-column:span 8">
+      <div class="hd"><h2 class="h2">Your day so far</h2><button class="btn sm" type="button">Open Deep Timeline ›</button></div>
+      
+        <div style="display:grid;grid-template-columns:89px minmax(0,1fr);gap:8px 13px;align-items:center">
+          <span class="s">Sleep</span><div class="lane"><i style="left:0%;width:4%;background:#2f8f72"></i><i style="left:4%;width:5%;background:#34c79a"></i><i style="left:9%;width:3%;background:#2f8f72"></i><i style="left:12%;width:5%;background:#8f89ff"></i><i style="left:17%;width:13%;background:#2f8f72"></i></div>
+          <span class="s">Activity</span><div class="lane"><i style="left:29.5%;width:3.0%;background:#d6ae7e"></i></div>
+          <span class="s">Stress</span><div class="lane"><i style="left:30%;width:4%;background:#4fd6a9"></i><i style="left:34%;width:4%;background:#e6b85c"></i><i style="left:38%;width:4%;background:#e6b85c"></i><i style="left:42%;width:4%;background:#4fd6a9"></i><i style="left:46%;width:4%;background:#e6b85c"></i><i style="left:50%;width:4%;background:#f08c78"></i><i style="left:54%;width:4%;background:#f08c78"></i><i style="left:58%;width:4%;background:#e6b85c"></i><i style="left:62%;width:4%;background:#4fd6a9"></i></div>
+          <span class="s">Heart rate</span><svg viewBox="0 0 600 44" width="100%" height="44" preserveAspectRatio="none" aria-hidden="true"><path d="M0 34 L40 35 L90 33 L140 34 L190 32 L200 30 L205 8 L212 6 L218 26 L240 28 L300 27 L340 25 L360 22 L380 24 L410 23" fill="none" stroke="#d6ae7e" stroke-width="2" vector-effect="non-scaling-stroke"/><line x1="410" x2="410" y1="0" y2="44" stroke="#f5f5f7" stroke-opacity=".5"/></svg>
+          <span></span><div class="row" style="justify-content:space-between"><span class="s">00:00</span><span class="s">06:00</span><span class="s">12:00</span><span class="s">now 14:00</span><span class="s">18:00</span><span class="s">24:00</span></div>
+        </div>
+      <div class="row" style="gap:13px"><span class="s"><i class="lg" style="background:#34c79a"></i>Deep</span><span class="s"><i class="lg" style="background:#8f89ff"></i>REM</span><span class="s"><i class="lg" style="background:#2f8f72"></i>Light</span><span class="s"><i class="lg" style="background:#d6ae7e"></i>Workout</span><span class="s"><i class="lg" style="background:#4fd6a9"></i>Calm</span><span class="s"><i class="lg" style="background:#e6b85c"></i>Some stress</span><span class="s"><i class="lg" style="background:#f08c78"></i>High stress</span></div>
+      <span class="k">Stress peaked at 14:00 (2.4 of 3). Workout 07:10–07:55.</span>
+    </section>
+    <section class="card" style="grid-column:span 4">
+      <div class="hd"><h2 class="h2">Needs you</h2><span class="s">3 now · each once a day</span></div>
+      <div class="lst">
+        <div class="li"><span><b><span class="copper">●</span> Illness watch: a few signals mildly up</b><br><span class="s">RHR +7, skin temp +1.4 °C. Nothing alarming, worth a calmer day.</span></span><button class="lnk" type="button">Why ›</button></div>
+        <div class="li"><span><b>Wind down at 22:45</b><br><span class="s">Usual wake 07:10 − sleep need 8h − 30 min.</span></span><span class="s">Tonight</span></div>
+        <div class="li"><span><b>Strap fully charged</b><br><span class="s">100%. You can put it back on.</span></span><span class="s">09:12</span></div>
+      </div>
+    </section>
+  </div>
+
+  <div class="grid">
+    <section class="card" style="grid-column:span 6">
+      <div class="hd"><h2 class="h2">Water and caffeine</h2><span class="s">Logged on this Mac</span></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:21px">
+        <div style="display:flex;flex-direction:column;gap:8px"><div class="hd"><span class="k">Water</span><b class="num">250 <span class="s">/ 2,000 ml</span></b></div><div class="bar"><span style="width:12.5%;background:#7fb7e6"></span></div><div class="row" style="gap:5px"><button class="btn sm" type="button">+250 ml</button><button class="btn sm" type="button">+500 ml</button></div></div>
+        <div style="display:flex;flex-direction:column;gap:8px"><div class="hd"><span class="k">Caffeine</span><b class="num">80 <span class="s">mg · last 09:00</span></b></div><div class="bar"><span style="width:20%;background:#d6ae7e"></span></div><div class="row" style="gap:5px"><button class="btn sm" type="button">Coffee 80</button><button class="btn sm" type="button">Tea 40</button></div></div>
+      </div>
+    </section>
+    <section class="card" style="grid-column:span 6">
+      <div class="hd"><h2 class="h2">Elsewhere in Fitness</h2><span class="s">One line each · open for detail</span></div>
+      <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">
+        <div class="tile"><span class="s">Stress · Body</span><b class="num">1.2 <span class="s">/ 3</span></b><span class="s">Peak 14:00 · 60 min high ›</span></div>
+        <div class="tile"><span class="s">Last workout · Training</span><b class="num">45 min</b><span class="s">Running · effort 12.0 ›</span></div>
+        <div class="tile"><span class="s">This week · Insights</span><b class="num">67%</b><span class="s">Recovery average · ▲1 ›</span></div>
+      </div>
+    </section>
+  </div>
+
+  <aside aria-label="Notes" class="note"><div><b>Amara's take is untouched</b><br>Same card, same words, same buttons, same place at the top. Only the page around it changes.</div><div><b>One hero for the three scores</b><br>Recovery, Effort and Sleep become three rings in one card. Effort's outer arc is today's target band (the old Body › Day page, folded in). The five vitals sit under them.</div><div><b>Quick log lives in the tab row</b><br>Water, coffee, journal and workout are always one click away. Today's totals keep their own small card. Deep Timeline still opens from Your day so far.</div></aside>
+</div></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1620}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

@@ -24,10 +24,9 @@ async function walk(page: Page) {
   await expect(f.locator('[data-summary="premium"]')).toBeVisible();
   await expect(f.getByRole("region", { name: "Last 14 days" })).toHaveCount(0);
 
-  // Training (pick 1a): Sessions · Plans · Library; one list of every session.
+  // Training (pick 1a, Round 7): one page, every session in one list, then plans and the library.
   await pick(f, "Fitness section", "Training");
-  const sections = f.getByRole("radiogroup", { name: "Training section" });
-  await expect(sections.getByRole("radio")).toHaveText(["Sessions", "Plans", "Library"]);
+  await expect(f.getByRole("radiogroup", { name: "Training section" })).toHaveCount(0);
   await expect(f.getByRole("list", { name: "Sessions" })).toBeVisible();
   await expect(f.getByRole("radiogroup", { name: "Session source" })).toBeVisible();
   expect(await blocking(page), "training").toEqual([]);
@@ -59,21 +58,20 @@ async function walk(page: Page) {
   expect(added[0].args).toMatchObject({ sport: "cycling", kcal: null, avgHr: null, notes: null });
   expect((added[0].args!.endTs as number) - (added[0].args!.startTs as number)).toBe(45 * 60);
 
-  await pick(f, "Training section", "Plans");
-  await expect(f.getByRole("button", { name: "New workout" })).toBeVisible();
-  await pick(f, "Training section", "Library");
+  await expect(f.getByRole("button", { name: /New workout/ })).toBeVisible();
+  await expect(f.getByRole("region", { name: "Exercise library" })).toBeVisible();
   expect(await blocking(page), "library").toEqual([]);
 
-  // Sleep: the compact naps card; Lucid stays hidden with no lucid night (pick 6a).
+  // Sleep: the compact naps card; Round 7: one Lucid dreaming card that says when there are no nights yet.
   await pick(f, "Fitness section", "Sleep");
   await expect(f.getByRole("list", { name: "Naps" }).getByRole("listitem").first()).toBeVisible();
-  await expect(f.getByRole("button", { name: "Add a nap" })).toBeVisible();
-  await expect(f.getByRole("heading", { name: /Lucid/ })).toHaveCount(0);
+  await expect(f.getByRole("button", { name: "Add a nap" }).first()).toBeVisible();
+  await expect(f.getByText("No Lucid nights yet.", { exact: false })).toBeVisible();
   await expect(f.getByRole("img", { name: /^Time asleep, last 14 nights/ })).toHaveCount(0);
 
   // Body has no workouts any more; Insights holds Last 14 days.
   await pick(f, "Fitness section", "Body");
-  await expect(f.getByRole("radiogroup", { name: "Body section" }).getByRole("radio")).toHaveText(["Stress", "Health monitor", "Breathe", "Live", "Day"]);
+  await expect(f.getByRole("radiogroup", { name: "Body section" }).getByRole("radio")).toHaveText(["Stress", "Health", "Heart", "Breathe"]);
   await pick(f, "Fitness section", "Insights");
   await expect(f.getByRole("region", { name: "Last 14 days" })).toBeVisible();
   await expect(f.getByRole("list", { name: "Insights" })).toBeVisible();

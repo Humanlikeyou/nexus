@@ -4,7 +4,7 @@
 // same button holds the strap's live beat stream on for the minute, then scores the beats that arrived; a stream
 // with heart rate but no R-R says so. Still one HRV card.
 import { Timer } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { commands as bound } from "../bindings.gen";
 import type { SessionHrv_Serialize, WhoopSyncStatus_Serialize } from "../bindings.gen";
 import { friendlyError } from "../lib/friendlyError";
@@ -19,7 +19,7 @@ const stopLive = () => void bound.whoopStrap({ kind: "stopLiveStream" }).catch((
 
 const realNow = () => Date.now();
 
-export function HrvReadingCard({ now = realNow }: { now?: () => number }) {
+export function HrvReadingCard({ now = realNow, children, className }: { now?: () => number; children?: ReactNode; className?: string }) {
   const [newest, setNewest] = useState<Newest>({ state: "loading" });
   const [run, setRun] = useState<Run>({ state: "idle" });
   const [, setTick] = useState(0);
@@ -91,7 +91,7 @@ export function HrvReadingCard({ now = realNow }: { now?: () => number }) {
 
   const c = startMs != null ? countdown(startMs, now()) : null;
   return (
-    <Card title="HRV reading" accessory={<span className="hx-s">{live ? "Live from your strap" : "From stored beats"}</span>}>
+    <Card title="HRV reading" className={className} accessory={<span className="hx-s">{live ? "Live from your strap" : "From stored beats"}</span>}>
       <section aria-label="Newest stored beats">
         {newest.state === "loading" && <p className="hx-k" role="status">Reading the newest beats…</p>}
         {newest.state === "none" && <p className="hx-k">No stored beats yet. They arrive when the strap syncs.</p>}
@@ -116,6 +116,7 @@ export function HrvReadingCard({ now = realNow }: { now?: () => number }) {
         {run.state === "error" && <p className="hx-k" role="alert">{run.message}</p>}
       </section>
       <p className="hx-s">{live ? LIVE_READING_NOTE : READING_NOTE}</p>
+      {children}
     </Card>
   );
 }

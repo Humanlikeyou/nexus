@@ -21,8 +21,8 @@ export const BUILD_ITEMS: ReadonlyArray<HelpItem & { where: string }> = [
   { title: "NOOP's scoring engine", where: "Settings › Health data", body: "Charge, Effort, sleep staging, HRV and the other daily scores, recomputed on this Mac." },
   { title: "Today, Sleep and Training", where: "Fitness", body: "The summary cards, your day so far, sleep stages and naps, workouts, plans and the exercise library." },
   { title: "Deep Timeline", where: "Fitness › Today", body: "Any metric for a whole day, zoomable down to single seconds." },
-  { title: "Stress, Health monitor, Breathe, Live and Day", where: "Fitness › Body", body: "Daytime stress, the illness watch and vitals, beat-to-beat Rhythm, guided breathing, the read-only live console, and recovery against today's optimal strain." },
-  { title: "Trends, What moves you, Lab Book and Week in review", where: "Fitness › Insights", body: "Trends and comparisons, which habits move your numbers, the Intelligence card with Charge reasons and baselines, lab results, and your Monday–Sunday in one glance." },
+  { title: "Stress, Health, Heart and Breathe", where: "Fitness › Body", body: "Daytime stress, the illness watch and vitals, the read-only live console with beat-to-beat Rhythm and the HRV reading, and guided breathing. Today's optimal strain is on Today." },
+  { title: "Trends, What moves you and Lab Book", where: "Fitness › Insights", body: "Your Monday–Sunday in one glance, trends and comparisons, which habits move your numbers, the Intelligence card with Charge reasons and baselines, lab results and your lift log." },
   { title: "Health notices", where: "Settings › Notifications", body: "Mac notifications for health notices, once per kind per day, each with its own switch." },
   { title: "Your own strap sync", where: "Settings › Health data", body: "Built for the WHOOP 4.0 and switched off: NOOP keeps the strap until you approve the takeover." },
 ];

@@ -19,7 +19,7 @@ import "./liveConsole.css";
 /** Strap status and beat counts refresh this often while the section is open and the window is visible. */
 const REFRESH_MS = 30_000;
 
-function usePoll<T>(read: () => Promise<T>): T | null {
+export function usePoll<T>(read: () => Promise<T>): T | null {
   const [value, setValue] = useState<T | null>(null);
   useEffect(() => {
     let live = true;
@@ -36,7 +36,7 @@ function usePoll<T>(read: () => Promise<T>): T | null {
 const TRUST_TONE = { good: "success", fair: "warning", poor: "warning", none: "neutral" } as const;
 
 /** The interactive half: only while Amara owns the strap. Everything here starts from a button. */
-function LiveControls({ initial, now, onHrv }: { initial: WhoopSyncStatus; now: () => number; onHrv?: () => void }) {
+export function LiveControls({ initial, now, onHrv }: { initial: WhoopSyncStatus; now: () => number; onHrv?: () => void }) {
   const [sync, setSync] = useState<WhoopSyncStatus>(initial);
   const [busy, setBusy] = useState<"connect" | "stream" | null>(null);
   const [msg, setMsg] = useState<string | null>(null);

@@ -61,25 +61,22 @@ describe("Fitness (HealthField)", () => {
     expect(screen.queryByRole("meter")).toBeNull();
   });
 
-  it("ready: rings, band word, clamped effort; Today holds no drawer of repeats (round 4)", () => {
+  it("ready: rings, band word, clamped effort, vitals; Last 14 days lives in Insights (Round 7)", () => {
     const { container } = render(<HealthField data={snap(ready)} />);
     expect(screen.getByText(/^Updated (today|yesterday|\d+ days ago) at /)).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "Fitness" })).toBeInTheDocument();
     const recovery = screen.getByRole("meter", { name: "Recovery" });
     expect(recovery).toHaveAttribute("aria-valuenow", "74");
     expect(recovery).toHaveAttribute("aria-valuetext", "74%, High");
-    // design-1111r B: the Recovery card has HRV and resting HR drivers; no Sleep tile (the Sleep card is beside it).
-    expect(within(screen.getByRole("list", { name: "What moved recovery" })).getAllByRole("listitem")).toHaveLength(2);
     const effort = screen.getByRole("meter", { name: "Effort" });
     expect(effort).toHaveAttribute("aria-valuenow", "100");
     expect(effort).toHaveAttribute("aria-valuetext", "100 of 100");
-    expect(document.querySelector(".sleep-dawn__pill")?.textContent).toMatch(/^Efficiency 91%/);
+    expect(screen.getByText(/^Efficiency 91%/)).toBeInTheDocument();
     expect(container.querySelector('[data-summary="premium"]')).not.toBeNull();
-    // Round 4 (Taisun's pick 5b): Last 14 days moved to Insights › Trends; the More drawer's repeats are gone
-    // (last night lives in Sleep, vitals in Body › Health monitor, the battery in Settings › Health data).
+    // Round 7: the five vitals sit under the three rings.
+    for (const v of ["Resting HR", "HRV", "Respiratory", "Blood oxygen", "Skin temp"]) expect(within(screen.getByRole("region", { name: "Today's scores" })).getByText(v)).toBeInTheDocument();
     expect(screen.queryByRole("region", { name: "Last 14 days" })).toBeNull();
-    expect(screen.queryByRole("region", { name: "More trends" })).toBeNull();
-    expect(screen.queryByText("2 sessions merged")).toBeNull();
-    expect(container.textContent).not.toMatch(/my-whoop|NOOP/);
+    expect(container.textContent).not.toMatch(/my-whoop/);
     fireEvent.click(within(screen.getByRole("radiogroup", { name: "Fitness section" })).getByRole("radio", { name: "Insights" }));
     const trends = screen.getByRole("region", { name: "Last 14 days" });
     expect(within(trends).getByRole("img", { name: /Recovery, last 14 days: min 60%, max 74%, last 74%/ })).toBeInTheDocument();
@@ -89,7 +86,7 @@ describe("Fitness (HealthField)", () => {
 
   it("waiting_for_nightly_data: effort shown, recovery/sleep pending", () => {
     render(<HealthField data={snap({ ...ready, status: "waiting_for_nightly_data", latestNight: null })} />);
-    expect(screen.getByText(/Syncing overnight/)).toBeInTheDocument();
+    expect(screen.getAllByText(/Syncing overnight/).length).toBeGreaterThan(0);
     expect(screen.getAllByText("Arrives after the sleep record closes")).toHaveLength(2);
     expect(screen.getByRole("meter", { name: "Effort" })).toBeInTheDocument();
     expect(screen.queryByRole("meter", { name: "Recovery" })).toBeNull();
@@ -122,7 +119,7 @@ describe("Fitness (HealthField)", () => {
     render(<HealthField data={snap({ ...ready, recentDays: [day("2026-10-28")] })} />);
     fireEvent.click(within(screen.getByRole("radiogroup", { name: "Fitness section" })).getByRole("radio", { name: "Insights" }));
     // One day can't draw a line: the Last 14 days grid stays out rather than show a lone dot.
-    expect(screen.getByRole("heading", { name: "Trends" })).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Trends" })).toBeInTheDocument();
     expect(screen.queryByRole("region", { name: "Last 14 days" })).toBeNull();
   });
 

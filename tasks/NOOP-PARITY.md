@@ -14,6 +14,8 @@ Status: **Skipped by Taisun** = left out on his instruction · **Done** = works 
 Counts (89 items, after round 2 on 2026-12-02 evening: Rhythm, battery/bedtime alerts, Intelligence and the worn-only rule moved to Done): **Done 46 · Partial 19 · Blocked 2 · Missing 16 · Skipped by Taisun 4 · N/A 2** (2026-12-04: App language → Skipped by Taisun, English only; other sensors → Partial, standard heart-rate sensor built) (Mac, after the NOOP pages: Done 31 · Partial 29 · Blocked 2 · Missing 22 · Skipped 3 · N/A 2) (after NOOP scoring: Done 17 · Partial 23 · Blocked 4 · Missing 43 · N/A 2; first pass: Done 15 · Partial 20 · Blocked 8 · Missing 44).
 Taisun (2026-12-02 15:28 JST): skip Coach, every feature that needs the internet, and Mi Band; keep Apple Health as an offline file import.
 
+> **Round 7 (2026-12-05, decision 0084):** Fitness sections moved, nothing removed. Body is Stress · Health · Heart · Breathe (Live, Rhythm and the HRV reading are Body › Heart; Day is on Today's Effort ring); Insights is Trends · What moves you · Lab Book (Week in review leads Trends; the lift log is in Lab Book); Training is one page (sessions, plans, library). Older locations below still name the same features.
+
 ## Data and engine
 
 | # | NOOP item | Amara | Status |

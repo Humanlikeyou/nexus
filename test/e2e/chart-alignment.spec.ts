@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { activeField, expect, navButton, openApp, openMore, openView, routeSettled, test } from "./fixtures/tauri-mock";
+import { activeField, expect, navButton, openApp, openView, routeSettled, test } from "./fixtures/tauri-mock";
 
 /** Every plot on Mind–Body shares one column: these edges are measured, so it can't drift by eye. */
 const SIZES = [{ width: 1280, height: 800 }, { width: 1440, height: 900 }, { width: 900, height: 620 }];
@@ -69,24 +69,18 @@ for (const size of SIZES) {
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), "no sideways scroll").toBe(true);
     });
 
-    test("Fitness: rings and detail rows share three columns", async ({ page, theme }) => {
+    test("Fitness: the three rings share one row and the vitals sit inside the card (Round 7)", async ({ page, theme }) => {
       await openApp(page, { theme });
       await openView(page, "Fitness");
-      await openMore(page);
-      const cards = await boxes(page, ".fitness__row--today > *");
-      expect(cards).toHaveLength(3);
-      // design-1111r B: each card's lead number starts on its card's content edge.
-      const leads = await boxes(page, ".fitness__row--today .rx__num, .fitness__row--today .sleep-dawn__dur");
-      expect(leads).toHaveLength(3);
-      for (const [i, lead] of leads.entries()) expect(Math.abs(lead.left - cards[i].inner), "lead number on its column").toBeLessThanOrEqual(TOLERANCE);
-      // Tiles on the field share the three columns; tiles inside a card start at that card's content edge.
-      const tiles = await boxes(page, ".fitness__tiles:not(.ui-card .fitness__tiles) > *");
-      const nested = await page.locator(".ui-card .fitness__tiles").evaluateAll((els) => els.filter((e) => e.getBoundingClientRect().width > 0).map((e) => {
-        const card = e.closest(".ui-card")!; const c = getComputedStyle(card);
-        return { tile: (e.firstElementChild as HTMLElement).getBoundingClientRect().left, inner: card.getBoundingClientRect().left + parseFloat(c.paddingLeft) + parseFloat(c.borderLeftWidth) };
-      }));
-      for (const n of nested) expect(Math.abs(n.tile - n.inner), "tile on its card's edge").toBeLessThanOrEqual(TOLERANCE);
-      for (const tile of tiles) expect(Math.min(...cards.map((card) => Math.abs(card.left - tile.left))), "tile on a column").toBeLessThanOrEqual(TOLERANCE);
+      const cols = await boxes(page, ".f7-scores > *");
+      expect(cols).toHaveLength(3);
+      const wide = (page.viewportSize()?.width ?? 0) >= 1200;
+      if (wide) for (let i = 1; i < cols.length; i++) expect(cols[i].left, "rings side by side").toBeGreaterThanOrEqual(cols[i - 1].right - TOLERANCE);
+      const card = await boxes(page, ".f7-scorecard");
+      const tiles = await boxes(page, ".f7-vitals > *");
+      expect(tiles).toHaveLength(5);
+      for (const t of tiles) expect(t.left, "vital inside the card").toBeGreaterThanOrEqual(card[0].inner - TOLERANCE);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), "no sideways scroll").toBe(true);
     });
   });
 }

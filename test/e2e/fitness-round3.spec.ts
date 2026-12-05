@@ -7,6 +7,7 @@ import { R3_DATA } from "./fixtures/round3";
  * design-1202 round 3 (Taisun approved, Dec 2): the premium scenes on Breathe, Sleep, Body › Stress,
  * Body › Workouts, Insights, Health monitor and Settings › Health data. Real command shapes, test-only values.
  * Round 4: workouts moved to Training › Sessions; Sleep has a compact naps card with an Add a nap sheet.
+ * Round 7 (decision 0084): the same features under the new names (Latest session, Stress today, Body › Health, Trends).
  */
 const pick = (f: Locator, group: string, name: string) => f.getByRole("radiogroup", { name: group }).getByRole("radio", { name, exact: true }).click();
 async function blocking(page: Page) {
@@ -18,10 +19,10 @@ async function walk(page: Page) {
   await pick(f, "Fitness section", "Sleep");
   await expect(f.getByRole("region", { name: "Last night's sleep" })).toBeVisible();
   await expect(f.getByRole("img", { name: "Bedtime 23:30, wake 07:00, mid-sleep 03:15, usual mid-sleep 03:10" })).toBeVisible();
-  await expect(f.getByText("Night to show")).toBeVisible();
-  await expect(f.getByRole("button", { name: "Add a nap" })).toBeVisible();
+  await expect(f.getByRole("group", { name: "Night to show" })).toBeVisible();
+  await expect(f.getByRole("button", { name: "Add a nap" }).first()).toBeVisible();
   expect(await blocking(page), "sleep").toEqual([]);
-  await f.getByRole("button", { name: "Add a nap" }).click();
+  await f.getByRole("button", { name: "Add a nap" }).first().click();
   const napSheet = page.getByRole("dialog", { name: "Add a nap" });
   await expect(napSheet).toBeVisible();
   expect(await blocking(page), "nap sheet").toEqual([]);
@@ -29,14 +30,14 @@ async function walk(page: Page) {
   await expect(napSheet).toHaveCount(0);
 
   await pick(f, "Fitness section", "Training");
-  await expect(f.getByRole("region", { name: "Latest workout" })).toBeVisible();
+  await expect(f.getByRole("region", { name: "Latest session" })).toBeVisible();
   await expect(f.getByRole("list", { name: "Sessions" })).toBeVisible();
   expect(await blocking(page), "training").toEqual([]);
 
   await pick(f, "Fitness section", "Body");
 
   await pick(f, "Body section", "Stress");
-  await expect(f.getByRole("region", { name: "Stress at a glance" })).toBeVisible();
+  await expect(f.getByRole("region", { name: "Stress today" })).toBeVisible();
   await expect(f.getByRole("img", { name: /^Stress curve through the day: / })).toBeVisible();
   expect(await blocking(page), "stress").toEqual([]);
   await f.getByRole("button", { name: "Open Breathe" }).click();
@@ -56,13 +57,13 @@ async function walk(page: Page) {
   await session.getByRole("button", { name: "End session" }).click();
   await expect(f.getByRole("region", { name: "Last session" })).toBeVisible();
 
-  await pick(f, "Body section", "Health monitor");
-  await expect(f.getByRole("region", { name: "Fitness age and vitals" })).toBeVisible();
+  await pick(f, "Body section", "Health");
+  await expect(f.getByRole("region", { name: "Fitness age" })).toBeVisible();
   await expect(f.getByRole("img", { name: /^Resting HR \d+ bpm; usual / })).toBeVisible();
   expect(await blocking(page), "monitor").toEqual([]);
 
   await pick(f, "Fitness section", "Insights");
-  await expect(f.getByRole("region", { name: "Recovery trend" })).toBeVisible();
+  await expect(f.getByRole("region", { name: "Trends" })).toBeVisible();
   await expect(f.getByRole("radiogroup", { name: "Trends mode" })).toBeVisible();
   expect(await blocking(page), "insights").toEqual([]);
 

@@ -39,7 +39,7 @@ describe("How scoring works / What's in this build", () => {
       }
     }
     // The Body and Insights items name the sections that exist there.
-    for (const label of ["Stress", "Health monitor", "Breathe", "Live", "Day", "Trends", "What moves you", "Lab Book", "Week in review"]) expect(fitness).toContain(`label: "${label}"`);
+    for (const label of ["Stress", "Health", "Heart", "Breathe", "Trends", "What moves you", "Lab Book"]) expect(fitness).toContain(`label: "${label}"`);
   });
 
   it("the cards render beside the one limits card", () => {

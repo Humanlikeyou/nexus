@@ -1,7 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
 import { expect, openApp, openView, test } from "./fixtures/tauri-mock";
-import { chooseOption } from "./fixtures/select";
 import { NOOP_HYPNOGRAM, NOOP_SERIES_BY_KEY, NOOP_SNAPSHOT, NOOP_WORKOUTS, WORKOUT_ENGINE_EMPTY, responses } from "./fixtures/snapshot";
 
 /**
@@ -49,7 +48,8 @@ test.describe("Fitness tabs (0017)", () => {
   test("Workouts: sessions with zone minutes, and an honest line for no zones", async ({ page, theme, consoleErrors }) => {
     await openApp(page, { theme, data: withNoop(), reduceMotion: true });
     const f = await openTab(page, "Workouts");
-    await expect(f.getByRole("radiogroup", { name: "Training section" }).getByRole("radio", { name: "Sessions", exact: true })).toHaveAttribute("aria-checked", "true");
+    // Round 7: Training is one page, no sub-tabs.
+    await expect(f.getByRole("radiogroup", { name: "Training section" })).toHaveCount(0);
     await expect(f.getByRole("list", { name: "Sessions" })).toBeVisible();
     await expect(f.getByRole("list", { name: "Sessions" }).getByRole("heading", { name: "Running" })).toBeVisible();
     await expect(f.getByRole("img", { name: "Running heart-rate zones: Zone 1 4m, Zone 2 12m, Zone 3 16m, Zone 4 10m, Zone 5 3m" })).toBeVisible();
@@ -82,9 +82,13 @@ test.describe("Fitness tabs (0017)", () => {
     await expect(f.getByRole("img", { name: /^Sleep stages from 23:41 to 07:13:/ })).toBeVisible();
     await expect(f.getByRole("img", { name: /^Time in each sleep stage:/ })).toBeVisible();
     await expect(f.getByRole("img", { name: /^Time asleep, last 14 nights/ })).toHaveCount(0);
-    await f.getByText("Stage timeline as text").click();
+    await f.getByText("Stages as text").click();
     await expect(f.getByRole("listitem").filter({ hasText: "Deep, 1h 10m" }).first()).toBeVisible();
-    await chooseOption(f.getByRole("combobox", { name: "Night to show", exact: true }), { index: 2 });
+    // Round 7: the night picker sits in the tab row: earlier and later nights.
+    const nights = f.getByRole("group", { name: "Night to show" });
+    await expect(nights.getByRole("button", { name: "Later night" })).toBeDisabled();
+    await nights.getByRole("button", { name: "Earlier night" }).click();
+    await expect(nights.getByRole("button", { name: "Later night" })).toBeEnabled();
     await expect(f.getByRole("img", { name: /^Sleep stages/ })).toBeVisible();
     expect(await blocking(page)).toEqual([]);
     expect(consoleErrors).toEqual([]);

@@ -25,6 +25,11 @@ These are copies of the canvas files (Design-canvas `.dc.html` artboards; they r
 | 18 | R4NeuroCore.dc.html | Calibration, neurofeedback, biofeedback | Built (decision 0081, phases 1 and 3; calibration first, Skip kept) |
 | 19 | R5Bio.dc.html | Biofeedback start + live Heart session | Built (decision 0082, part A; Heart goal set from the first minute, see 0082) |
 | 21 | R6Today.dc.html | Home › Today, your day on one page | Built (decision 0083) |
+| 22 | R7Today.dc.html | Fitness › Today: three rings, take kept, quick log in the tab row | Built (decision 0084) |
+| 23 | R7Sleep.dc.html | Fitness › Sleep: last night as one hero, need and debt, naps and lucid | Built (decision 0084) |
+| 24 | R7Training.dc.html | Fitness › Training: one page, latest session hero, plans and library | Built (decision 0084) |
+| 25 | R7Body.dc.html | Fitness › Body: Stress · Health · Heart · Breathe | Built (decision 0084) |
+| 26 | R7Insights.dc.html | Fitness › Insights: Trends (week in review first) · What moves you · Lab Book | Built (decision 0084) |
 | 20 | R5Bio2.dc.html | Breath, resonance test, Body, summary, Mind with sound | Breath, resonance test, Body, summary built (0082 part A); Mind with sound not built yet (part B) |
 
 Rules kept in every mock-up and build: Amara's take and Today's one thing unchanged; Fitness sleep card untouched; shell, sand lens, tokens, 40px headlines; no rings. Decisions 0073–0076.

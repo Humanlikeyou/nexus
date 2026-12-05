@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Fitness › Body, Round 7</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:#0a261f}
+.pg{display:flex;flex-direction:column;padding:34px 55px 89px;box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;color:#f5f5f7;background:radial-gradient(1100px 700px at 30% 0%,#16503f 0%,rgba(11,42,34,0) 60%),linear-gradient(180deg,#0c2d24 0%,#082019 100%)}
+.wrap{width:100%;max-width:1330px;margin:0 auto;display:flex;flex-direction:column;gap:21px}
+.card{display:flex;flex-direction:column;gap:13px;padding:21px;border-radius:21px;background:linear-gradient(180deg,rgba(255,255,255,.065),rgba(255,255,255,.02));border:1px solid rgba(255,255,255,.08);box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 21px 55px rgba(0,0,0,.22);min-width:0;box-sizing:border-box}
+.glow{background:linear-gradient(155deg,rgba(79,214,169,.16),rgba(255,255,255,.02) 55%);border-color:rgba(79,214,169,.28)}
+.blue{background:linear-gradient(155deg,rgba(127,183,230,.16),rgba(255,255,255,.02) 55%);border-color:rgba(127,183,230,.35)}
+.violet{background:linear-gradient(155deg,rgba(122,116,235,.2),rgba(255,255,255,.02) 55%);border-color:rgba(122,116,235,.38)}
+.copperbox{background:linear-gradient(155deg,rgba(201,156,102,.16),rgba(255,255,255,.02) 55%);border-color:rgba(201,156,102,.35)}
+.hero{padding:34px;gap:21px}
+.hd{display:flex;align-items:baseline;justify-content:space-between;gap:13px;flex-wrap:wrap}
+.h2{margin:0;font:600 17px/22px -apple-system,system-ui,sans-serif}
+.h2l{margin:0;font:600 21px/27px -apple-system,system-ui,sans-serif}
+.k{font:500 13px/18px -apple-system,system-ui,sans-serif;color:#b9bdbf}
+.s{font:500 11px/14px -apple-system,system-ui,sans-serif;color:#b0b5b6}
+.eyebrow{font:600 11px/14px -apple-system,system-ui,sans-serif;letter-spacing:.07em;text-transform:uppercase;color:#b0b5b6}
+.copper{color:#d6ae7e}.sky{color:#a9cff0}.mint{color:#4fd6a9}.vio{color:#a9a4ff}.up{color:#8fe7c4}.dn{color:#f3a08f}
+.num{font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:13px;align-items:stretch}
+.sec{display:flex;align-items:baseline;gap:13px;flex-wrap:wrap;margin-top:21px;padding-top:21px;border-top:1px solid rgba(255,255,255,.08)}
+.sec h2{margin:0;font:600 27px/34px -apple-system,"SF Pro Display",system-ui,sans-serif}
+.sec p{margin:0}
+.btn{height:44px;padding:0 21px;border-radius:13px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.07);color:#f5f5f7;font:600 13px/16px -apple-system,system-ui,sans-serif;cursor:pointer;white-space:nowrap}
+.btn.pri{background:#34c79a;border-color:#34c79a;color:#04251c}
+.btn.sm{height:34px;padding:0 13px;border-radius:10px}
+.lnk{font:600 13px/16px -apple-system,system-ui,sans-serif;color:#4fd6a9;background:none;border:0;padding:0;cursor:pointer}
+.pill{display:inline-flex;align-items:center;gap:5px;font:600 11px/14px -apple-system,system-ui,sans-serif;padding:4px 9px;border-radius:999px;background:rgba(255,255,255,.08);color:#c8c8cd;white-space:nowrap}
+.pill i{width:8px;height:8px;border-radius:50%;background:#34c79a;display:block}
+.pill.cu i{background:#d6ae7e}.pill.off i{background:#8e9396}.pill.lo i{background:#f08c78}.pill.vi i{background:#8f89ff}
+.tile{display:flex;flex-direction:column;gap:5px;padding:13px;border-radius:13px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07);min-width:0}
+.tile b{font:600 21px/27px -apple-system,system-ui}
+.hug{font:700 89px/89px -apple-system,"SF Pro Display",system-ui,sans-serif;letter-spacing:-.04em}
+.big{font:600 40px/44px -apple-system,"SF Pro Display",system-ui,sans-serif;letter-spacing:-.02em}
+.midn{font:600 27px/32px -apple-system,"SF Pro Display",system-ui,sans-serif;letter-spacing:-.02em}
+.unit{font:500 17px/22px -apple-system,system-ui;color:#b9bdbf;letter-spacing:0}
+.row{display:flex;align-items:center;gap:13px;flex-wrap:wrap}
+.bar{height:8px;border-radius:999px;background:rgba(255,255,255,.08);overflow:hidden;position:relative}.bar span{display:block;height:100%;border-radius:999px;background:#34c79a}
+.stack{display:flex;height:13px;border-radius:999px;overflow:hidden;gap:2px}.stack span{display:block;height:100%}
+.tabs{display:flex;gap:3px;padding:3px;border-radius:13px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08)}
+.tabs span{padding:8px 13px;border-radius:10px;font:500 13px/16px -apple-system,system-ui;color:#c8c8cd;white-space:nowrap}.tabs span.on{background:rgba(255,255,255,.12);color:#f5f5f7;font-weight:600}
+.nav{display:flex;align-items:center;justify-content:space-between;gap:13px;flex-wrap:wrap}
+.ftabs{display:flex;gap:3px;padding:3px;border-radius:16px;background:rgba(0,0,0,.22);border:1px solid rgba(255,255,255,.08)}
+.ftabs span{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 21px;border-radius:13px;font:600 15px/18px -apple-system,system-ui;color:#c8c8cd}
+.ftabs span.on{background:rgba(79,214,169,.16);color:#f5f5f7;box-shadow:inset 0 0 0 1px rgba(79,214,169,.4)}
+.ftabs svg{width:16px;height:16px}
+.sub{display:flex;gap:5px}
+.sub span{padding:8px 13px;border-radius:999px;font:500 13px/16px -apple-system,system-ui;color:#c8c8cd;border:1px solid rgba(255,255,255,.1)}
+.sub span.on{background:#f5f5f7;color:#0b241d;font-weight:600;border-color:#f5f5f7}
+.lst{display:flex;flex-direction:column}
+.li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:13px;align-items:center;padding:13px 0;border-top:1px solid rgba(255,255,255,.07)}
+.li:first-child{border-top:0}
+.li b{font:600 15px/20px -apple-system,system-ui}
+.note{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;padding:21px;border-radius:21px;border:1px dashed rgba(201,156,102,.45);font-size:13px;line-height:1.55;color:#c8c8cd}
+.note b{color:#d6ae7e}
+.quiet{display:flex;align-items:center;gap:8px;padding:10px 13px;border-radius:13px;border:1px dashed rgba(255,255,255,.12);color:#b0b5b6;font:500 13px/18px -apple-system,system-ui,sans-serif}
+.chips{display:flex;flex-wrap:wrap;gap:5px}.chips span{font:500 13px/16px -apple-system,system-ui;padding:8px 13px;border-radius:999px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09);color:#c8c8cd}.chips span.on{background:rgba(79,214,169,.16);border-color:rgba(79,214,169,.45);color:#8fe7c4;font-weight:600}
+/* Amara's take, kept exactly as the app draws it */
+.take{position:relative;display:flex;flex-direction:column;gap:13px;padding:16px 21px 13px 24px;border-radius:13px;background:linear-gradient(180deg,rgba(52,199,154,.1),rgba(52,199,154,.05));border:1px solid rgba(79,214,169,.35)}
+.take:before{content:"";position:absolute;left:0;top:13px;bottom:13px;width:3px;border-radius:3px;background:#4fd6a9}
+.take .who{display:flex;align-items:center;gap:8px}
+.take .av{width:22px;height:22px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#f4d49c,#c8904f);display:grid;place-items:center;font-size:11px;color:#5a3714}
+.take .tx{font:500 15px/22px -apple-system,system-ui;color:#f5f5f7;margin:0}
+.take .one{display:flex;flex-direction:column;gap:8px;padding:13px;border-radius:10px;border:1px dashed rgba(255,255,255,.16)}
+.take .fb{display:flex;gap:8px}.take .fb span{font:600 11px/14px -apple-system,system-ui;color:#4fd6a9;padding:5px 11px;border-radius:999px;border:1px solid rgba(79,214,169,.5)}
+.lane{position:relative;height:16px;border-radius:999px;background:rgba(255,255,255,.05)}.lane i{position:absolute;top:0;bottom:0;border-radius:999px}.lg{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:5px}
+.pg{min-height:2920px}
+</style>
+</helmet>
+<div class="pg"><div class="wrap">
+
+  <header style="display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:21px">
+    <div style="display:flex;flex-direction:column;gap:5px">
+      <span class="eyebrow copper">Mind–Body › Fitness › Body · Round 7 · Sample data</span>
+      <h1 style="margin:0;font:700 40px/48px -apple-system,'SF Pro Display',system-ui,sans-serif">Some stress today</h1>
+      <p class="row" style="margin:0;gap:8px"><span class="pill cu"><i></i>Highest at 14:00</span><span class="k">· 12 hours read · illness watch: a few signals mildly up</span></p>
+    </div>
+    <div style="display:flex;flex-direction:column;align-items:flex-end;gap:8px">
+      <div class="tabs"><span>Overview</span><span class="on">Fitness</span><span>Neuro</span><span>Neuro history</span><span>Patterns</span></div>
+      
+    </div>
+  </header>
+  <div class="nav"><div class="ftabs" role="tablist" aria-label="Fitness section"><span class=""><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="3.2"/><path d="M8 1.5v1.6M8 12.9v1.6M1.5 8h1.6M12.9 8h1.6M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M3.4 12.6l1.1-1.1M11.5 4.5l1.1-1.1"/></svg>Today</span><span class=""><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M13 9.5A5.5 5.5 0 0 1 6.5 3a5.5 5.5 0 1 0 6.5 6.5z"/></svg>Sleep</span><span class=""><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 8h2l2-4.5 3 9 2-4.5h4"/></svg>Training</span><span class="on"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 13.5S2 10 2 5.8A3 3 0 0 1 8 4.4a3 3 0 0 1 6 1.4C14 10 8 13.5 8 13.5z"/></svg>Body</span><span class=""><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 13.5h12M4 11V8M7 11V4.5M10 11V6.5M13 11V3"/></svg>Insights</span><span class=""><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 11l6-6M6 5h5v5"/></svg>Mind ↗</span></div><div class="sub"><span class="on">Stress</span><span class="">Health</span><span class="">Heart</span><span class="">Breathe</span></div></div>
+  <section class="card copperbox hero" aria-label="Stress today">
+    <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:34px;align-items:center">
+      <div style="display:flex;flex-direction:column;gap:8px">
+        <span class="eyebrow copper">Stress today</span>
+        <span class="hug num">1.2<span class="unit" style="font-size:27px">/ 3</span></span>
+        <span class="k">Some stress on average across 12 hours; highest at 14:00.</span>
+        <div class="row" style="gap:8px"><span class="pill cu"><i></i>60 min high</span><span class="pill off"><i></i>1h of exercise left out</span><span class="pill">Not sustained</span></div>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px"><div class="tile"><span class="s">Calm</span><b class="num">5h</b></div><div class="tile"><span class="s">Some</span><b class="num">5h</b></div><div class="tile"><span class="s">High</span><b class="num">2h</b></div></div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:8px">
+        <svg viewBox="0 0 420 160" width="100%" height="180" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="sg" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#4fd6a9"/><stop offset=".5" stop-color="#e6b85c"/><stop offset="1" stop-color="#f08c78"/></linearGradient></defs><line x1="0" x2="420" y1="53" y2="53" stroke="rgba(255,255,255,.08)"/><line x1="0" x2="420" y1="106" y2="106" stroke="rgba(255,255,255,.08)"/><path d="M0 140 C40 130 70 110 100 118 S150 120 180 100 S230 40 260 34 S300 70 330 90 S380 120 420 126 L420 160 L0 160 Z" fill="url(#sg)" fill-opacity=".16"/><path d="M0 140 C40 130 70 110 100 118 S150 120 180 100 S230 40 260 34 S300 70 330 90 S380 120 420 126" fill="none" stroke="url(#sg)" stroke-width="3" vector-effect="non-scaling-stroke"/><path d="M0 130 L420 40" stroke="#f08c78" stroke-dasharray="5 6" stroke-opacity=".7" vector-effect="non-scaling-stroke"/><circle cx="260" cy="34" r="5" fill="#f08c78"/></svg>
+        <div class="row" style="justify-content:space-between"><span class="s">07:00</span><span class="s">10:00</span><span class="s">peak 14:00</span><span class="s">16:00</span><span class="s">18:00</span></div>
+        <div class="row" style="gap:13px"><span class="s"><i class="lg" style="background:#e6b85c"></i>Stress 0–3</span><span class="s"><i class="lg" style="background:#f08c78"></i>Heart rate, dashed · 62–84 bpm</span></div>
+      </div>
+    </div>
+  </section>
+  <div class="grid">
+    <section class="card" style="grid-column:span 8"><div class="hd"><h2 class="h2">Hour by hour</h2><span class="s">Level · hour · heart rate</span></div><div style="display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:5px"><div style="display:flex;flex-direction:column;gap:5px;align-items:center"><div style="width:100%;height:55px;border-radius:8px;background:#4fd6a9;opacity:0.44"></div><b class="num" style="font-size:13px">0.4</b><span class="s">07:00</span><span class="s">62</span></div><div style="display:flex;flex-direction:column;gap:5px;align-items:center"><div style="width:100%;height:55px;border-radius:8px;background:#4fd6a9;opacity:0.50"></div><b class="num" style="font-size:13px">0.7</b><span class="s">08:00</span><span class="s">64</span></div><div style="display:flex;flex-direction:column;gap:5px;align-items:center"><div style="width:100%;height:55px;border-radius:8px;background:#e6b85c;opacity:0.59"></div><b class="num" style="font-size:13px">1.1</b><span class="s">09:00</span><span class="s">66</span></div><div style="display:flex;flex-direction:column;gap:5px;align-items:center"><div style="width:100%;height:55px;border-radius:8px;background:#e6b85c;opacity:0.65"></div><b class="num" style="font-size:13px">1.4</b><span class="s">10:00</span><span class="s">68</span></div><div style="display:flex;flex-direction:column;gap:5px;align-items:center"><div style="width:100%;height:55px;border-radius:8px;background:#4fd6a9;opacity:0.54"></div><b class="num" style="font-size:13px">0.9</b><span class="s">11:00</span><span class="s">70</span></div><div style="display:flex;flex-direction:column;gap:5px;align-items:center"><div style="width:100%;height:55px;border-radius:8px;background:#e6b85c;opacity:0.61"></div><b class="num" style="font-size:13px">1.2</b><span class="s">12:00</span><span class="s">72</span></div><div style="display:flex;flex-direction:column;gap:5px;align-items:center"><div style="width:100%;height:55px;border-radius:8px;background:#f08c78;opacity:0.81"></div><b class="num" style="font-size:13px">2.1</b><span class="s">13:00</span><span class="s">74</span></div><div style="display:flex;flex-direction:column;gap:5px;align-items:center"><div style="width:100%;height:55px;border-radius:8px;background:#f08c78;opacity:0.87"></div><b class="num" style="font-size:13px">2.4</b><span class="s">14:00</span><span class="s">76</span></div><div style="display:flex;flex-direction:column;gap:5px;align-items:center"><div style="width:100%;height:55px;border-radius:8px;background:#e6b85c;opacity:0.74"></div><b class="num" style="font-size:13px">1.8</b><span class="s">15:00</span><span class="s">78</span></div><div style="display:flex;flex-direction:column;gap:5px;align-items:center"><div style="width:100%;height:55px;border-radius:8px;background:#e6b85c;opacity:0.63"></div><b class="num" style="font-size:13px">1.3</b><span class="s">16:00</span><span class="s">80</span></div><div style="display:flex;flex-direction:column;gap:5px;align-items:center"><div style="width:100%;height:55px;border-radius:8px;background:#4fd6a9;opacity:0.52"></div><b class="num" style="font-size:13px">0.8</b><span class="s">17:00</span><span class="s">82</span></div><div style="display:flex;flex-direction:column;gap:5px;align-items:center"><div style="width:100%;height:55px;border-radius:8px;background:#4fd6a9;opacity:0.48"></div><b class="num" style="font-size:13px">0.6</b><span class="s">18:00</span><span class="s">84</span></div></div></section>
+    <section class="card glow" style="grid-column:span 4"><div class="hd"><h2 class="h2">Downshift</h2></div><div class="row" style="gap:13px;flex-wrap:nowrap"><span style="width:55px;height:55px;border-radius:50%;flex:none;background:radial-gradient(circle at 35% 30%,#8fe7c4,#2a9c79)"></span><span><b style="font:600 15px/20px -apple-system,system-ui,sans-serif">A few slow breaths</b><br><span class="s">Relax 4-6 lengthens the exhale. Two minutes is enough to notice.</span></span></div><button class="btn pri" type="button" style="align-self:flex-start">Open Breathe</button></section>
+  </div>
+
+  <div class="sec"><h2>Health</h2><p class="k">Sub-tab 2 of 4 · Health monitor, illness watch and long-term</p></div>
+  <div class="grid">
+    <section class="card glow hero" style="grid-column:span 5">
+      <span class="eyebrow mint">Fitness age</span>
+      <span class="hug num">31.8<span class="unit" style="font-size:27px">yrs</span></span>
+      <span class="k">Down 1.2 over the last 60 readings.</span>
+      <div class="row" style="gap:8px"><span class="pill"><i></i>All 5 vitals in your usual range</span></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><div class="tile"><span class="s">VO₂max</span><b class="num">45.8 <span class="s">ml/kg/min</span></b><svg viewBox="0 0 160 26" width="100%" height="26" preserveAspectRatio="none" aria-hidden="true"><path d="M0.0 23.0 L26.7 19.8 L53.3 13.5 L80.0 10.4 L106.7 11.4 L133.3 6.2 L160.0 3.0" fill="none" stroke="#4fd6a9" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/><circle cx="160.0" cy="3.0" r="3.5" fill="#4fd6a9"/></svg></div><div class="tile"><span class="s">Body age</span><b class="num">34.4 <span class="s">yrs</span></b><svg viewBox="0 0 160 26" width="100%" height="26" preserveAspectRatio="none" aria-hidden="true"><path d="M0.0 3.0 L26.7 8.0 L53.3 10.5 L80.0 13.0 L106.7 18.0 L133.3 20.5 L160.0 23.0" fill="none" stroke="#4fd6a9" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/><circle cx="160.0" cy="23.0" r="3.5" fill="#4fd6a9"/></svg></div><div class="tile"><span class="s">Vitality</span><b class="num">74</b><span class="s up">▲ 4 since 60 readings ago</span></div><div class="tile"><span class="s">Sleep performance</span><b class="num">85 <span class="s">%</span></b><span class="s up">▲ 5 since 60 readings ago</span></div></div>
+    </section>
+    <section class="card" style="grid-column:span 7">
+      <div class="hd"><h2 class="h2">Vitals</h2><span class="s">Today against your usual (middle half of 30 days)</span></div>
+      <div style="display:grid;grid-template-columns:180px 120px minmax(0,1fr) 160px;gap:21px;align-items:center;padding:8px 0;border-top:1px solid rgba(255,255,255,.06)"><span><b style="font:600 15px/20px -apple-system,system-ui,sans-serif">Resting HR</b><br><span class="s">Overnight</span></span><b class="num" style="font-size:21px">51 <span class="s">bpm</span></b><div class="bar" style="height:6px;overflow:visible"><span style="position:absolute;left:25%;width:50%;background:rgba(214,174,126,.35)"></span><span style="position:absolute;left:calc(50.0% - 6px);top:-3px;width:12px;height:12px;border-radius:50%;background:#4fd6a9"></span></div><svg viewBox="0 0 160 28" width="100%" height="28" preserveAspectRatio="none" aria-hidden="true"><path d="M0.0 10.3 L26.7 17.7 L53.3 3.0 L80.0 25.0 L106.7 17.7 L133.3 10.3 L160.0 17.7" fill="none" stroke="#4fd6a9" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/><circle cx="160.0" cy="17.7" r="3.5" fill="#4fd6a9"/></svg></div><div style="display:grid;grid-template-columns:180px 120px minmax(0,1fr) 160px;gap:21px;align-items:center;padding:8px 0;border-top:1px solid rgba(255,255,255,.06)"><span><b style="font:600 15px/20px -apple-system,system-ui,sans-serif">HRV</b><br><span class="s">Overnight RMSSD</span></span><b class="num" style="font-size:21px">62 <span class="s">ms</span></b><div class="bar" style="height:6px;overflow:visible"><span style="position:absolute;left:25%;width:50%;background:rgba(214,174,126,.35)"></span><span style="position:absolute;left:calc(86.0% - 6px);top:-3px;width:12px;height:12px;border-radius:50%;background:#4fd6a9"></span></div><svg viewBox="0 0 160 28" width="100%" height="28" preserveAspectRatio="none" aria-hidden="true"><path d="M0.0 25.0 L26.7 15.6 L53.3 9.3 L80.0 18.7 L106.7 6.1 L133.3 12.4 L160.0 3.0" fill="none" stroke="#4fd6a9" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/><circle cx="160.0" cy="3.0" r="3.5" fill="#4fd6a9"/></svg></div><div style="display:grid;grid-template-columns:180px 120px minmax(0,1fr) 160px;gap:21px;align-items:center;padding:8px 0;border-top:1px solid rgba(255,255,255,.06)"><span><b style="font:600 15px/20px -apple-system,system-ui,sans-serif">Respiratory</b><br><span class="s">Breaths a minute</span></span><b class="num" style="font-size:21px">14.8 <span class="s">br/min</span></b><div class="bar" style="height:6px;overflow:visible"><span style="position:absolute;left:25%;width:50%;background:rgba(214,174,126,.35)"></span><span style="position:absolute;left:calc(50.0% - 6px);top:-3px;width:12px;height:12px;border-radius:50%;background:#4fd6a9"></span></div><svg viewBox="0 0 160 28" width="100%" height="28" preserveAspectRatio="none" aria-hidden="true"><path d="M0.0 25.0 L26.7 3.0 L53.3 14.0 L80.0 14.0 L106.7 25.0 L133.3 3.0 L160.0 14.0" fill="none" stroke="#4fd6a9" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/><circle cx="160.0" cy="14.0" r="3.5" fill="#4fd6a9"/></svg></div><div style="display:grid;grid-template-columns:180px 120px minmax(0,1fr) 160px;gap:21px;align-items:center;padding:8px 0;border-top:1px solid rgba(255,255,255,.06)"><span><b style="font:600 15px/20px -apple-system,system-ui,sans-serif">Blood oxygen</b><br><span class="s">SpO₂</span></span><b class="num" style="font-size:21px">97.0 <span class="s">%</span></b><div class="bar" style="height:6px;overflow:visible"><span style="position:absolute;left:25%;width:50%;background:rgba(214,174,126,.35)"></span><span style="position:absolute;left:calc(50.0% - 6px);top:-3px;width:12px;height:12px;border-radius:50%;background:#4fd6a9"></span></div><svg viewBox="0 0 160 28" width="100%" height="28" preserveAspectRatio="none" aria-hidden="true"><path d="M0.0 25.0 L26.7 8.5 L53.3 14.0 L80.0 19.5 L106.7 3.0 L133.3 14.0 L160.0 14.0" fill="none" stroke="#4fd6a9" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/><circle cx="160.0" cy="14.0" r="3.5" fill="#4fd6a9"/></svg></div><div style="display:grid;grid-template-columns:180px 120px minmax(0,1fr) 160px;gap:21px;align-items:center;padding:8px 0;border-top:1px solid rgba(255,255,255,.06)"><span><b style="font:600 15px/20px -apple-system,system-ui,sans-serif">Skin temp</b><br><span class="s">vs your baseline</span></span><b class="num" style="font-size:21px">+0.3 <span class="s">°C</span></b><div class="bar" style="height:6px;overflow:visible"><span style="position:absolute;left:25%;width:50%;background:rgba(214,174,126,.35)"></span><span style="position:absolute;left:calc(55.00000000000001% - 6px);top:-3px;width:12px;height:12px;border-radius:50%;background:#4fd6a9"></span></div><svg viewBox="0 0 160 28" width="100%" height="28" preserveAspectRatio="none" aria-hidden="true"><path d="M0.0 19.5 L26.7 14.0 L53.3 25.0 L80.0 8.5 L106.7 19.5 L133.3 14.0 L160.0 3.0" fill="none" stroke="#4fd6a9" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/><circle cx="160.0" cy="3.0" r="3.5" fill="#4fd6a9"/></svg></div>
+      <div class="take" style="margin-top:8px"><div class="hd"><b class="copper" style="font:600 13px/16px -apple-system,system-ui,sans-serif">● Illness watch: a few signals mildly up</b><button class="lnk" type="button">Signals that moved ›</button></div><span class="k" style="color:#e9e9ec">RHR +7, skin temp +1.4 °C. Nothing alarming, worth a calmer day. Journal confounders (alcohol, late meal) are taken into account.</span></div>
+    </section>
+  </div>
+
+  <div class="sec"><h2>Heart</h2><p class="k">Sub-tab 3 of 4 · Live console, beat to beat, HRV reading and rhythm in one place</p></div>
+  <div class="quiet"><span class="pill cu"><i></i>NOOP owns the strap</span>Live streaming and session controls stay off until Amara owns the strap. Everything here is read from the health store.</div>
+  <div class="grid">
+    <section class="card" style="grid-column:span 8">
+      <div class="hd"><h2 class="h2">Heart rate</h2><span class="pill"><i></i>Live · 0 s ago</span></div>
+      <div class="row" style="gap:21px;flex-wrap:nowrap"><span class="big num" style="flex:none">75 <span class="unit">bpm</span></span><div style="flex:1"><svg viewBox="0 0 600 55" width="100%" height="55" preserveAspectRatio="none" aria-hidden="true"><path d="M0.0 35.7 L42.9 19.3 L85.7 27.5 L128.6 43.8 L171.4 52.0 L214.3 43.8 L257.1 27.5 L300.0 11.2 L342.9 3.0 L385.7 19.3 L428.6 27.5 L471.4 35.7 L514.3 27.5 L557.1 19.3 L600.0 11.2 L600 55 L0 55 Z" fill="#d6ae7e" fill-opacity=".12"/><path d="M0.0 35.7 L42.9 19.3 L85.7 27.5 L128.6 43.8 L171.4 52.0 L214.3 43.8 L257.1 27.5 L300.0 11.2 L342.9 3.0 L385.7 19.3 L428.6 27.5 L471.4 35.7 L514.3 27.5 L557.1 19.3 L600.0 11.2" fill="none" stroke="#d6ae7e" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/><circle cx="600.0" cy="11.2" r="3.5" fill="#d6ae7e"/></svg></div></div>
+      <span class="s">The last 89 seconds, from the strap through NOOP.</span>
+    </section>
+    <section class="card" style="grid-column:span 4">
+      <div class="hd"><h2 class="h2">Strap</h2><span class="s">WHOOP 4.0</span></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><div class="tile"><span class="s">Battery</span><b class="num">82%</b></div><div class="tile"><span class="s">Last sync</span><b class="num">07:30</b></div></div>
+      <button class="lnk" type="button" style="align-self:flex-start">Pairing and sync in Settings › Health data ›</button>
+    </section>
+    <section class="card" style="grid-column:span 8">
+      <div class="hd"><h2 class="h2">Beat to beat</h2><span class="s">Newest beat 15 s ago · source noop</span></div>
+      <div class="row" style="gap:34px"><span><b class="midn num">38 <span class="unit">ms</span></b><br><span class="s">RMSSD, newest 5 min</span></span><span><b class="midn num">41,250</b><br><span class="s">Beats in the last 24 h</span></span><span><b class="midn num">941–1060 <span class="unit">ms</span></b><br><span class="s">Interval range</span></span></div>
+      <svg viewBox="0 0 1320 80" width="100%" height="80" preserveAspectRatio="none" aria-hidden="true"><path d="M0 40 L8 55.9 L16 61.0 L24 52.5 L32 37.7 L40 28.4 L48 31.8 L56 45.3 L64 58.0 L72 59.5 L80 47.7 L88 30.2 L96 19.1 L104 21.6 L112 35.0 L120 48.5 L128 51.6 L136 42.1 L144 27.6 L152 20.0 L160 26.0 L168 42.3 L176 57.7 L184 61.8 L192 52.4 L200 37.2 L208 28.1 L216 31.9 L224 45.3 L232 57.3 L240 58.0 L248 45.5 L256 28.1 L264 17.9 L272 21.5 L280 35.6 L288 49.1 L296 51.8 L304 42.1 L312 28.0 L320 21.2 L328 28.0 L336 44.4 L344 59.3 L352 62.3 L360 51.9 L368 36.4 L376 27.6 L384 31.7 L392 45.1 L400 56.6 L408 56.3 L416 43.3 L424 26.2 L432 16.9 L440 21.7 L448 36.4 L456 49.9 L464 52.2 L472 42.3 L480 28.5 L488 22.4 L496 29.9 L504 46.5 L512 60.6 L520 62.5 L528 51.1 L536 35.3 L544 26.8 L552 31.4 L560 44.7 L568 55.7 L576 54.7 L584 41.3 L592 24.6 L600 16.3 L608 22.2 L616 37.6 L624 51.0 L632 52.9 L640 42.6 L648 29.1 L656 23.7 L664 31.8 L672 48.3 L680 61.7 L688 62.3 L696 50.1 L704 34.0 L712 25.8 L720 30.9 L728 44.3 L736 54.7 L744 53.1 L752 39.4 L760 23.2 L768 16.0 L776 23.0 L784 39.0 L792 52.3 L800 53.7 L808 43.1 L816 29.7 L824 25.0 L832 33.5 L840 49.9 L848 62.4 L856 61.9 L864 48.7 L872 32.4 L880 24.7 L888 30.3 L896 43.8 L904 53.8 L912 51.6 L920 37.8 L928 22.1 L936 16.1 L944 24.2 L952 40.7 L960 53.8 L968 54.5 L976 43.5 L984 30.3 L992 26.1 L1000 35.1 L1008 51.2 L1016 62.8 L1024 61.0 L1032 47.0 L1040 30.7 L1048 23.4 L1056 29.7 L1064 43.4 L1072 53.0 L1080 50.3 L1088 36.4 L1096 21.4 L1104 16.5 L1112 25.7 L1120 42.6 L1128 55.4 L1136 55.4 L1144 43.9 L1152 30.8 L1160 27.1 L1168 36.4 L1176 52.2 L1184 62.8 L1192 59.9 L1200 45.1 L1208 28.8 L1216 22.2 L1224 29.1 L1232 43.0 L1240 52.4 L1248 49.2 L1256 35.3 L1264 21.0 L1272 17.3 L1280 27.5 L1288 44.7 L1296 57.0 L1304 56.3 L1312 44.2 L1320 31.2" fill="none" stroke="#4fd6a9" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>
+      <span class="s">Each point is one heartbeat interval. Suspect timestamps and implausible intervals are left out.</span>
+    </section>
+    <section class="card glow" style="grid-column:span 4">
+      <div class="hd"><h2 class="h2">HRV reading</h2><span class="s">From stored beats</span></div>
+      <span class="k">A seated reading over one still minute. Needs at least 20 clean beats.</span>
+      <button class="btn pri" type="button" style="align-self:flex-start">Take a 60-second reading</button>
+      <div class="hd"><span class="s">Last night's rhythm</span><span class="s">No main sleep (3 h+) in 2 weeks yet</span></div>
+    </section>
+  </div>
+  <span class="s">Experimental wellness view: not a diagnosis, not an ECG and not a medical device. If you feel unwell or are worried, contact a qualified professional. Everything is computed on this Mac.</span>
+
+  <div class="sec"><h2>Breathe</h2><p class="k">Sub-tab 4 of 4 · paced breathing and the interval timer</p></div>
+  <div class="grid">
+    <section class="card blue hero" style="grid-column:span 8;align-items:center;background:radial-gradient(500px 300px at 50% 35%,rgba(127,183,230,.18),rgba(8,32,25,0) 70%),linear-gradient(180deg,#0f3a2f,#0a2a22)">
+      <div class="hd" style="width:100%"><div class="tabs"><span class="on">Breathe</span><span>Resonance</span><span>Calm me</span></div><span class="row" style="gap:8px"><span class="pill cu"><i></i>NOOP owns the strap</span><b class="num">00:00</b><span class="s">of 05:00 · 0 breaths</span></span></div>
+      <div style="width:200px;height:200px;border-radius:50%;background:radial-gradient(circle at 50% 30%,#2a5a50,#0e2e27 60%),#0e2e27;box-shadow:0 0 0 21px rgba(79,214,169,.06),inset 0 -80px 60px rgba(79,214,169,.45);display:grid;place-items:center"><span style="text-align:center"><b class="big num">5.5</b><br><span class="eyebrow">breaths / min</span></span></div>
+      <span class="midn">Ready</span>
+      <div class="chips" style="justify-content:center"><span class="on">Coherence 5.5</span><span>Box 4-4-4-4</span><span>Relax 4-6</span><span>4-7-8 wind-down</span><span>Deep 4-2-6</span></div>
+      <div class="chips" style="justify-content:center"><span class="on">5 min</span><span>Open</span><span>10 min</span><span>15 min</span><span>Sound cues</span></div>
+      <div class="row"><button class="btn pri" type="button" style="height:55px;padding:0 34px;font-size:17px">Start Coherence 5.5</button><button class="btn sm" type="button" disabled style="opacity:.5">Test buzz</button></div>
+    </section>
+    <div style="grid-column:span 4;display:flex;flex-direction:column;gap:13px">
+      <section class="card"><div class="hd"><h2 class="h2">Your heart now</h2><span class="s">beats up to 14:00</span></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><div class="tile"><span class="s">Heart rate</span><b class="num">60 <span class="s">bpm</span></b></div><div class="tile"><span class="s">HRV</span><b class="num">38 <span class="s">ms</span></b></div></div></section>
+      <section class="card"><div class="hd"><h2 class="h2">Last session</h2></div><span class="s">Finish a session to see how your HRV moved during it.</span></section>
+      <section class="card copperbox"><div class="hd"><h2 class="h2">Interval timer</h2><span class="s">8 rounds</span></div><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px"><div class="tile" style="align-items:center"><b class="num">40s</b><span class="s">Work</span></div><div class="tile" style="align-items:center"><b class="num">20s</b><span class="s">Rest</span></div><div class="tile" style="align-items:center"><b class="num">8</b><span class="s">Rounds</span></div></div><button class="btn" type="button">Start intervals</button></section>
+    </div>
+  </div>
+
+  <aside aria-label="Notes" class="note"><div><b>Four sub-tabs instead of five</b><br>Stress · Health · Heart · Breathe. Shown stacked on this board; in the app each is its own sub-tab. Day moved to Today (the effort target band); its last-night line is already on Sleep.</div><div><b>Heart gathers four scattered cards</b><br>Live heart rate, the strap, beat to beat and the HRV reading were spread over Live and Health monitor. Rhythm and Live showed the same beat-to-beat trace twice; now it's once.</div><div><b>Hour by hour becomes a heat row</b><br>Twelve tiles replace twelve long bars, so the whole day fits next to the Downshift card. Illness watch sits under the vitals it reads from.</div></aside>
+</div></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":2920}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

@@ -49,7 +49,7 @@ export function RhythmCard() {
   );
 }
 
-function LastNight({ load, night, onRetry }: { load: Load<RhythmNight_Serialize>; night: RhythmNight_Serialize | null; onRetry: () => void }) {
+export function LastNight({ load, night, onRetry }: { load: Load<RhythmNight_Serialize>; night: RhythmNight_Serialize | null; onRetry: () => void }) {
   const [msg, setMsg] = useState<string | null>(null);
   if (!night) return <PanelState load={load} what="last night's rhythm" emptyHint="Last night's rhythm shows after a synced night." onRetry={onRetry} />;
   if (night.state === "no_store" || night.state === "no_night") {

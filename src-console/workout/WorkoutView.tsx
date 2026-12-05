@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Button, Card, NumberField, Select, StatusText, TextField } from "../ui";
 import type { PlanSession, StrapLink } from "../fitness/workoutsModel";
 import { duration, FAMILY_LABEL, itemFor, liveWorkoutCalls, move, OPEN_STATES, prescription, STATE_LABEL, type Exercise, type NoopLink, type SessionView, type Template, type TemplateItem, type WorkoutCalls } from "./workoutApi";
@@ -21,6 +21,27 @@ export function ExerciseDetail({ e }: { e: Exercise }) {
       {e.safety.length > 0 && <><p className="pk-note"><b>Safety</b></p><ul className="pk-list" aria-label={`${e.name} safety`}>{e.safety.map((s) => <li key={s}>{s}</li>)}</ul></>}
       <p className="pk-note">Demonstration: not available yet ({e.demoAsset ?? "no reference"}).</p>
     </Card>
+  );
+}
+
+/** Round 7 (mock-up 24): the library as one card at the end of Training: the Family menu, a search, the list. */
+function LibraryCard({ exercises, onOpen }: { exercises: Exercise[]; onOpen: (id: string) => void }) {
+  const families = useMemo(() => [...new Set(exercises.map((e) => e.family))], [exercises]);
+  const [family, setFamily] = useState("all");
+  const [q, setQ] = useState("");
+  const needle = q.trim().toLowerCase();
+  const shown = exercises.filter((e) => (family === "all" || e.family === family) && (!needle || e.name.toLowerCase().includes(needle) || e.muscles.some((m) => m.toLowerCase().includes(needle))))
+    .sort((a, b) => a.family.localeCompare(b.family) || a.level - b.level);
+  return (
+    <section className="f7-card" style={{ "--span": 4 } as CSSProperties} aria-label="Exercise library">
+      <div className="f7-hd"><h3 className="f7-h2">Exercise library</h3><span className="f7-hd__note">Search or pick a family</span></div>
+      <Select label="Family" hideLabel size="small" variant="menu" options={[{ value: "all", label: "All" }, ...families.map((f) => ({ value: f, label: FAMILY_LABEL[f] ?? f }))]} value={family} onChange={(ev) => setFamily(ev.target.value)} />
+      <input className="f7-input" type="search" placeholder="Search exercises" aria-label="Search exercises" value={q} onChange={(e) => setQ(e.target.value)} />
+      <ul className="f7-lib" aria-label="Exercises">
+        {shown.map((e) => <li key={e.id}><Button variant="plain" size="small" onClick={() => onOpen(e.id)}>{e.name}</Button> {FAMILY_LABEL[e.family] ?? e.family} level {e.level} · {e.difficulty}</li>)}
+        {shown.length === 0 && <li>No exercises match.</li>}
+      </ul>
+    </section>
   );
 }
 
@@ -171,7 +192,7 @@ export function planSessions(history: SessionView[]): PlanSession[] {
     doneSets: v.summary.doneSets, plannedSets: v.summary.plannedSets, totalReps: v.summary.totalReps, activeS: v.summary.activeS, volumeKg: v.summary.loadVolumeKg }));
 }
 
-export type TrainingSection = "sessions" | "plans" | "library";
+export type TrainingSection = "sessions" | "plans" | "library" | "all";
 export const TRAINING_SECTIONS: Array<{ value: TrainingSection; label: string }> = [{ value: "sessions", label: "Sessions" }, { value: "plans", label: "Plans" }, { value: "library", label: "Library" }];
 export type EngineSessions = { plans: PlanSession[]; links: Map<string, StrapLink | null>; reload: () => void };
 
@@ -189,6 +210,7 @@ export function TrainingView({ calls = liveWorkoutCalls, section, sessions }: { 
   const [takes, setTakes] = useState<Array<{ takeId: string; name: string; estimatedS: number }>>([]);
   const [current, setCurrent] = useState<SessionView | null>(null);
   const [editing, setEditing] = useState<Template | null | "new">(null);
+  const [exercise, setExercise] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const reload = useCallback(() => {
     Promise.all([calls.library(), calls.templates(), calls.history(50), calls.takeIds()]).then(([l, t, h, k]) => {
@@ -209,8 +231,8 @@ export function TrainingView({ calls = liveWorkoutCalls, section, sessions }: { 
     <div className="hp-training" id="workout" data-section={section}>
       {err && <p className="pk-note" role="alert">{err}</p>}
       {current && lib && <Player view={current} exercises={lib} calls={calls} onChange={onChange} />}
-      {!open && section === "sessions" && sessions({ plans, links: linked, reload })}
-      {!open && section !== "sessions" && !lib && <p className="hp-empty" role="status">Loading the library…</p>}
+      {!open && (section === "sessions" || section === "all") && sessions({ plans, links: linked, reload })}
+      {!open && section !== "sessions" && section !== "all" && !lib && <p className="hp-empty" role="status">Loading the library…</p>}
       {!open && section === "plans" && lib && (
         <>
           {editing === null && <div className="hp-row">
@@ -242,6 +264,32 @@ export function TrainingView({ calls = liveWorkoutCalls, section, sessions }: { 
         </>
       )}
       {!open && section === "library" && lib && <Library exercises={lib} />}
+      {!open && section === "all" && <>
+        <div className="f7-sec"><h2 className="f7-sec__h">Plans and library</h2><p className="f7-k">Your workouts, Amara&apos;s, and every exercise</p></div>
+        {!lib && <p className="f7-k" role="status">Loading the library…</p>}
+        {lib && editing === null && <div className="f7-grid">
+          <section className="f7-card" style={{ "--span": 4 } as CSSProperties} aria-label="Your workouts">
+            <div className="f7-hd"><h3 className="f7-h2">Your workouts</h3><Button className="f7-btn" size="small" variant="secondary" onClick={() => setEditing("new")}>+ New workout</Button></div>
+            {mine.length === 0 ? <p className="f7-quiet">None yet. Build one, or start one of Amara&apos;s.</p> : (
+              <ul className="f7-list" aria-label="Your workouts">{mine.map((t) => (
+                <li key={t.id} className="f7-li"><span className="f7-li__main"><b>{t.name}</b><span className="f7-s">{t.items.length} {t.items.length === 1 ? "exercise" : "exercises"} · {t.items.reduce((n, x) => n + x.sets, 0)} sets</span></span>
+                  <span className="f7-row f7-row--tight"><Button className="f7-btn" size="small" variant={t === next ? "primary" : "secondary"} aria-label={`Start ${t.name}`} onClick={() => void plan(t.id)}>Start</Button><Button size="small" variant="plain" aria-label={`Edit ${t.name}`} onClick={() => setEditing(t)}>Edit</Button></span></li>
+              ))}</ul>
+            )}
+          </section>
+          <section className="f7-card" style={{ "--span": 4 } as CSSProperties} aria-label="Suggested by Amara">
+            <div className="f7-hd"><h3 className="f7-h2">Suggested by Amara</h3><span className="f7-hd__note">Same engine as yours</span></div>
+            {takes.length === 0 ? <p className="f7-quiet">Amara&apos;s suggestions appear here.</p> : (
+              <ul className="f7-list" aria-label="Amara's workouts">{takes.map((k) => (
+                <li key={k.takeId} className="f7-li"><span className="f7-li__main"><b>{k.name}</b><span className="f7-s">About {duration(k.estimatedS)}</span></span><Button className="f7-btn" size="small" variant="secondary" aria-label={`Start ${k.name}`} onClick={() => void planTake(k.takeId)}>Start</Button></li>
+              ))}</ul>
+            )}
+          </section>
+          <LibraryCard exercises={lib} onOpen={setExercise} />
+        </div>}
+        {lib && editing !== null && <Builder key={editing === "new" ? "new" : editing.id} exercises={lib} calls={calls} start={editing === "new" ? null : editing} onSaved={() => { setEditing(null); reload(); }} onCancel={() => setEditing(null)} />}
+        {lib && exercise && (() => { const e = lib.find((x) => x.id === exercise); return e ? <><ExerciseDetail e={e} /><Button className="f7-btn" size="small" variant="secondary" onClick={() => setExercise(null)}>Close {e.name}</Button></> : null; })()}
+      </>}
     </div>
   );
 }
