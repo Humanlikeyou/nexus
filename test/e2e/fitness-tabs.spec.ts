@@ -114,16 +114,16 @@ test.describe("Fitness tabs (0017)", () => {
     expect(await blocking(page)).toEqual([]);
     expect(consoleErrors).toEqual([]);
   });
-  test("Trends: a failed read is a plain sentence", async ({ page, theme }) => {
-    // No metric_series answer: the mock rejects every key with tool_not_allowed.
+  test("Trends: when the helper's reads fail, the snapshot's recent days still draw (Round 7)", async ({ page, theme }) => {
+    // No metric_series answer: the mock rejects every key with tool_not_allowed. The health snapshot still has its days.
     await openApp(page, { theme, data: withNoop({ noop_query: { __byTool: { health_snapshot: NOOP_SNAPSHOT } } }), reduceMotion: true });
     const f = await openTab(page, "Trends");
-    await expect(f.getByRole("alert")).toContainText("couldn't read trends");
-    await expect(f.getByRole("button", { name: "Retry" })).toBeVisible();
+    await expect(f.getByRole("list", { name: "All metrics" })).toBeVisible();
+    await expect(f.getByRole("alert")).toHaveCount(0);
   });
-  test("Trends: helper not set up reads as Not available yet", async ({ page, theme }) => {
+  test("Trends: helper not set up still draws the snapshot's days (Round 7)", async ({ page, theme }) => {
     const reject = { kind: "binary_missing", detail: "x" };
     await openApp(page, { theme, data: withNoop({ noop_query: { __reject: reject } }), reduceMotion: true });
-    await expect((await openTab(page, "Trends")).getByText("Not available yet").first()).toBeVisible();
+    await expect((await openTab(page, "Trends")).getByRole("list", { name: "All metrics" })).toBeVisible();
   });
 });

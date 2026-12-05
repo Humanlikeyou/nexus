@@ -141,7 +141,7 @@ describe("TrendsExplorer", () => {
     expect(await screen.findByRole("img", { name: /^Sleep, last 7 days/ })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /^Steps/ }));
     expect(await screen.findByRole("img", { name: /^Steps, last 7 days/ })).toBeInTheDocument();
-    expect(invoke).toHaveBeenCalledTimes(9); // the range only slices what was read
+    expect(invoke).toHaveBeenCalledTimes(18); // 9 metric_series + 9 daily reads, once; the range only slices what was read
   });
   it("a metric with no readings says so, the others still draw", async () => {
     invoke.mockImplementation(async (_c: string, a: { args: { key: string } }) => (a.args.key === "spo2" ? { key: "spo2", points: [] } : seriesFor(a.args.key)));

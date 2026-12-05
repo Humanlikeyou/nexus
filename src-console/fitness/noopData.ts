@@ -2,7 +2,8 @@ import { useCallback, useEffect, useState } from "react";
 import { getHypnogram, getRecentWorkouts, type Hypnogram, type NoopWorkout } from "../bridge";
 import { noopQuery, parseMetricSeries } from "../lib/noop";
 import { sampleAdaptersEnabled } from "../lib/sampleAdapters";
-import type { NoopMetricKey, NoopMetricPoint } from "../types";
+import { commands as bound } from "../bindings.gen";
+import type { NoopDailyMetric, NoopMetricKey, NoopMetricPoint } from "../types";
 import { sampleHypnogram, sampleSeries, sampleWorkouts } from "./sampleData";
 
 /**
@@ -54,22 +55,58 @@ export type TrendsData = Record<NoopMetricKey, SeriesRead>;
 export const TRENDS_DAYS = 365;
 const INACTIVE = new Set(["binary_missing", "invalid_path", "sandbox_missing", "spawn_failed"]);
 
+/** The day rows the Fitness snapshot already holds (NOOP's computed dailyMetric, the same rows Today shows). */
+let snapshotDays: readonly NoopDailyMetric[] = [];
+/** Fitness hands its snapshot days here so every Trends reader sees the newest days without another read. */
+export function rememberSnapshotDays(days: readonly NoopDailyMetric[]) { snapshotDays = days; }
+const SNAPSHOT_PICK: Partial<Record<NoopMetricKey, (d: NoopDailyMetric) => number | null>> = {
+  recovery: (d) => d.recovery, hrv: (d) => d.avgHrv, rhr: (d) => d.restingHr, resp_rate: (d) => d.respRateBpm, spo2: (d) => d.spo2Pct, strain: (d) => d.strain, sleep_total_min: (d) => d.totalSleepMin,
+};
+/** The dailyMetric column for each Trends key (whoop/pages.rs DAILY_COLUMNS), read with noop_metric_any(…, "daily"). */
+const DAILY_COLUMN: Record<NoopMetricKey, string> = {
+  recovery: "recovery", hrv: "avgHrv", rhr: "restingHr", resp_rate: "respRateBpm", spo2: "spo2Pct", strain: "strain", sleep_total_min: "totalSleepMin", steps: "steps", active_kcal: "activeKcalEst",
+};
+const okNum = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
+
+/**
+ * Round 7 fix (Taisun, 2026-12-05 "insights not wired"): NOOP's metric_series tool reads only the metricSeries
+ * table, which holds the WHOOP cloud history (through May 2026) and none of NOOP's own scores since. The
+ * computed days live in dailyMetric. So each key merges, by day, newest source winning: metric_series, then
+ * Amara's daily rows (noop_metric_any "daily", once NOOP history is imported), then the snapshot's days.
+ */
 export async function loadTrends(): Promise<Load<TrendsData>> {
   if (sampleAdaptersEnabled()) return { state: "sample", value: sampleSeries(TRENDS_DAYS) };
-  const reads = await Promise.all(METRIC_KEYS.map((key) => noopQuery("metric_series", { key, days: TRENDS_DAYS })));
-  if (reads.every((r) => !r.ok && INACTIVE.has(r.error.kind))) return { state: "unwired" };
+  const [reads, daily] = await Promise.all([
+    Promise.all(METRIC_KEYS.map((key) => noopQuery("metric_series", { key, days: TRENDS_DAYS }))),
+    Promise.all(METRIC_KEYS.map((key) => Promise.resolve().then(() => bound.noopMetricAny(DAILY_COLUMN[key], "daily", TRENDS_DAYS)).catch(() => null))),
+  ]);
+  const snap = snapshotDays;
+  const helperOff = reads.every((r) => !r.ok && INACTIVE.has(r.error.kind));
   const out = {} as TrendsData;
+  let latest = "";
   METRIC_KEYS.forEach((key, i) => {
+    const byDay = new Map<string, number>();
     const r = reads[i];
-    if (!r.ok) { out[key] = { status: "error" }; return; }
-    try {
-      const points = parseMetricSeries(key, r.value).points;
-      out[key] = points.some((p) => p.value != null) ? { status: "ready", points } : { status: "empty" };
-    } catch { out[key] = { status: "error" }; }
+    let failed = !r.ok;
+    if (r.ok) {
+      try { for (const p of parseMetricSeries(key, r.value).points) if (okNum(p.value)) byDay.set(p.day, p.value); } catch { failed = true; }
+    }
+    for (const p of daily[i] ?? []) if (okNum(p.value)) byDay.set(p.day, p.value);
+    const pick = SNAPSHOT_PICK[key];
+    if (pick) for (const d of snap) { const v = pick(d); if (okNum(v)) byDay.set(d.day, v); }
+    const points = [...byDay.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([day, value]) => ({ day, value }) as NoopMetricPoint);
+    if (points.length && points[points.length - 1].day > latest) latest = points[points.length - 1].day;
+    out[key] = points.length ? { status: "ready", points } : failed && daily[i] == null ? { status: "error" } : { status: "empty" };
   });
+  // Keep one year back from the newest day any source has.
+  if (latest) {
+    const from = new Date(Date.parse(`${latest}T00:00:00Z`) - (TRENDS_DAYS - 1) * 864e5).toISOString().slice(0, 10);
+    for (const key of METRIC_KEYS) { const s = out[key]; if (s.status === "ready") { const pts = s.points.filter((p) => p.day >= from); out[key] = pts.length ? { status: "ready", points: pts } : { status: "empty" }; } }
+  }
   const all = Object.values(out);
+  if (all.every((s) => s.status !== "ready") && helperOff && snap.length === 0) return { state: "unwired" };
   if (all.every((s) => s.status === "error")) return { state: "error" };
-  if (all.every((s) => s.status === "empty")) return { state: "empty" };
+  if (all.every((s) => s.status !== "ready")) return { state: "empty" };
   return { state: "live", value: out };
 }
 

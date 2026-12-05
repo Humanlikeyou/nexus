@@ -65,8 +65,27 @@ describe("loadTrends", () => {
     invoke.mockImplementation(async (_c: string, a: { args: { key: string } }) => series(a.args.key));
     const r = await loadTrends();
     expect(r.state).toBe("live");
-    expect(invoke).toHaveBeenCalledTimes(9);
+    expect(invoke.mock.calls.filter(([c]) => c === "noop_query")).toHaveLength(9);
     expect(invoke).toHaveBeenCalledWith("noop_query", { tool: "metric_series", args: { key: "active_kcal", days: 365 } }, undefined);
+    // Round 7: each key also asks Amara's daily rows (dailyMetric) for the same year.
+    expect(invoke.mock.calls.filter(([c]) => c === "noop_metric_any")).toHaveLength(9);
+    expect(invoke).toHaveBeenCalledWith("noop_metric_any", { key: "avgHrv", source: "daily", days: 365 }, undefined);
+  });
+  it("Round 7: metric_series (cloud history), then daily rows, then the snapshot days; the newest source wins a day", async () => {
+    invoke.mockImplementation(async (c: string, a: { key?: string; args?: { key: string } }) => {
+      if (c === "noop_query") return a.args!.key === "recovery" ? { key: "recovery", points: [{ day: "2026-05-26", value: 70 }, { day: "2026-12-01", value: 10 }] } : { key: a.args!.key, points: [] };
+      if (c === "noop_metric_any") return a.key === "recovery" ? [{ day: "2026-12-01", value: 55 }, { day: "2026-12-02", value: 60 }] : [];
+      return null;
+    });
+    const { rememberSnapshotDays } = await import("./noopData");
+    rememberSnapshotDays([{ day: "2026-12-02", source: "noop", recovery: 61, totalSleepMin: 450, efficiency: null, deepMin: null, remMin: null, lightMin: null, restingHr: 52, avgHrv: 40, strain: 30, spo2Pct: null, skinTempDevC: null, respRateBpm: null }]);
+    const r = await loadTrends();
+    rememberSnapshotDays([]);
+    if (r.state !== "live") throw new Error("expected live");
+    if (r.value.recovery.status !== "ready") throw new Error("expected recovery");
+    expect(r.value.recovery.points).toEqual([{ day: "2026-05-26", value: 70 }, { day: "2026-12-01", value: 55 }, { day: "2026-12-02", value: 61 }]);
+    expect(r.value.sleep_total_min).toEqual({ status: "ready", points: [{ day: "2026-12-02", value: 450 }] });
+    expect(r.value.steps.status).toBe("empty");
   });
   it("one key failing or empty doesn't hide the rest", async () => {
     invoke.mockImplementation(async (_c: string, a: { args: { key: string } }) => {

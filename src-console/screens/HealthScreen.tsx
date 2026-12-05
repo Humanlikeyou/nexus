@@ -14,6 +14,9 @@ import type { Route } from "../app/routes";
 import { sleepCardModel } from "./sleepModel";
 import type { HealthGo } from "../fitness/HealthRound2";
 import { DeepTimeline } from "../fitness/DeepTimeline";
+import { commands as bound } from "../bindings.gen";
+import { LinkButton } from "../adds/Composer";
+import { rememberSnapshotDays } from "../fitness/noopData";
 import { tabHeadline, useBodyHeadlineData, type HeadlineSection, type TabHeadline } from "../fitness/tabHeadline";
 import { Pill } from "../fitness/r7/bits";
 import { TodayR7 } from "../fitness/r7/TodayR7";
@@ -248,6 +251,7 @@ function FitnessReady({ health, headerFor, onOpen, initialTab }: { health: NoopH
   const rhr = overnight?.restingHr ?? today?.restingHr ?? null;
   const days = health.recentDays;
   const allDays = fitnessDays(health);
+  rememberSnapshotDays(allDays);
   const todayDay = today?.day ?? health.latestDay ?? overnight?.day ?? "";
   const recoveryCardModel = recoveryModel({ day: todayDay, recovery: today?.recovery ?? null, hrv, rhr, nightly }, days);
   const hrOnly = useStrapHrOnly(recoveryCardModel.state === "pending");
@@ -275,6 +279,7 @@ function FitnessReady({ health, headerFor, onOpen, initialTab }: { health: NoopH
     <div className="fitness f7" data-state={health.status} data-tab={dataTab}>
       <div className="f7-head" ref={setHeadEl} />
       <div className="f7-nav">{tabs}<div className="f7-navslot" ref={setNavEl} /></div>
+      <ImportNotice onOpen={openHealthData} />
       {content}
     </div>
   );
@@ -300,6 +305,27 @@ function FitnessReady({ health, headerFor, onOpen, initialTab }: { health: NoopH
         statement={tabHero?.statement ?? "Insights"} detail={pillDetail(tabHero?.detail, "mint")}
         right={<SegmentedControl className="f7-sub" label="Insights section" size="small" value={ins} options={INSIGHT_SECTIONS} onChange={setIns} />} />}
   </>, tab);
+}
+
+/** Round 7 fix: several Fitness cards (stress, the illness watch and health monitor, sleep extras and body clock,
+ * heart-rate traces, Lab Book and the lift log, Intelligence) read Amara's own copy of NOOP's history, which is made
+ * by "Import all history" in Settings › Health data (approval-gated, Taisun's click). Until it exists, say so once. */
+function ImportNotice({ onOpen }: { onOpen?: () => void }) {
+  const [state, setState] = useState<"unknown" | "missing" | "ok">("unknown");
+  useEffect(() => {
+    if (!inTauri() || sampleAdaptersEnabled()) return;
+    let live = true;
+    void Promise.resolve().then(() => bound.noopImportLast()).then((r) => { if (live) setState(r ? "ok" : "missing"); }, () => undefined);
+    return () => { live = false; };
+  }, []);
+  if (state !== "missing") return null;
+  return (
+    <p className="f7-quiet" role="note">
+      <Pill tone="copper">Import needed</Pill>
+      Stress, the illness watch, health monitor, naps and body clock, heart-rate traces, Lab Book, the lift log and Intelligence read Amara&apos;s own copy of your NOOP history, which isn&apos;t imported yet.
+      {onOpen ? <LinkButton small onClick={onOpen} label="Open Settings, Health data, to import NOOP history">Import in Settings › Health data ›</LinkButton> : " Import it in Settings › Health data."}
+    </p>
+  );
 }
 
 /** recentDays plus today, ascending and deduped: what the Sleep detail tab lists nights from. */
