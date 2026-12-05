@@ -153,6 +153,7 @@ pub fn run() {
             commands::whoop::sync::start_background();
             // design-1202: NOOP's Charge reasons, filled in once a day from a private copy (no LaunchAgent).
             commands::whoop::charge::start_background();
+            commands::whoop::refresh::start_background();
             // 0052: settle executions a quit or crash interrupted (read-back only, never a re-run).
             std::thread::spawn(commands::execution::recover_on_startup);
             // Completion 2026-11-27: read-back reconciliation every 15 minutes while the app runs.

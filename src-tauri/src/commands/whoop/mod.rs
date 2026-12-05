@@ -2,6 +2,7 @@
 //! the one-time NOOP history import, and read views of the rest of NOOP's data.
 //! See tasks/NOOP-PARITY.md.
 
+pub mod refresh;
 pub mod calibration;
 pub mod charge;
 pub mod export;
@@ -34,6 +35,8 @@ pub async fn noop_import_history(app: tauri::AppHandle) -> Result<import::Import
     super::noop_freeze::ensure_private_dir(&health)?;
     let owns = sync::amara_owns(&data);
     let report = tauri::async_runtime::spawn_blocking(move || {
+        // Never beside the background refresh (decision 0085).
+        let _lock = refresh::IMPORT_LOCK.lock().unwrap_or_else(|p| p.into_inner());
         let r = import::import_core(&src, &health, owns, import::free_bytes(&health), chrono::Utc::now().timestamp());
         if r.is_ok() {
             let home = dirs::home_dir().unwrap_or_default();
