@@ -15,6 +15,7 @@ import "./styles/glass-motion.css";
 import "./styles/route-motion.css";
 import "./styles/calm.css";
 import "./styles/surfaces.css";
+import "./styles/tabs.css";
 import { installReduceTransparency } from "./shell/reduceTransparency";
 import { installVibrancy } from "./shell/vibrancy";
 

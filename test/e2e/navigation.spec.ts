@@ -188,11 +188,14 @@ test("(d) one content edge: h1s, Chat's first column and the sub-view bar line u
   expect(todayEdge, "Today").toBeCloseTo(mbEdge, 0);
   expect(await left("Dates & deadlines"), "Dates & deadlines").toBeCloseTo(lifeEdge, 0);
 
-  // Sub-view bars (Mind–Body, Chat/Activity/Crews, Life, Enterprise) sit on the same edge.
+  // Taisun 2026-12-05: every sub-view bar sits on the right, at the right edge of its page's content column.
   for (const label of ["Mind–Body", "Agents", "Life", "Enterprise"]) {
     await navButton(page, label).click();
-    const bar = activeField(page, label).locator(".subview-bar [role=radiogroup]").first();
-    if (await bar.count()) expect((await bar.boundingBox())!.x, `${label} bar`).toBeCloseTo(label === "Life" ? lifeEdge : label === "Mind–Body" ? mbEdge : home, 0);
+    const field = activeField(page, label);
+    const bar = field.locator(".subview-bar [role=radiogroup]").first();
+    if (!(await bar.count())) continue;
+    const box = (await bar.boundingBox())!, col = (await field.locator(".subview-bar").first().boundingBox())!;
+    expect(box.x + box.width, `${label} bar`).toBeCloseTo(col.x + col.width, 0);
   }
   const history = await openView(page, "Neuro history");
   await expect(history.getByRole("heading", { level: 1 })).toHaveText("Neuro history");
