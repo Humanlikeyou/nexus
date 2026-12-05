@@ -1,4 +1,4 @@
-import { Activity, ArrowUpRight, BarChart3, BatteryMedium, Heart, HeartPulse, Inbox, Moon, RefreshCw, Sparkles, Sun, Wind } from "lucide-react";
+import { Activity, BarChart3, BatteryMedium, Heart, HeartPulse, Inbox, Moon, RefreshCw, Sparkles, Sun, Wind } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
@@ -212,9 +212,9 @@ export function HealthField({ data, onRetry, loading, onOpen, initialTab }: Heal
 }
 
 /** Round 7 (mock-ups 22–26, decision 0084, Taisun approved Dec 5): Today · Sleep · Training · Body · Insights, plus
- * Mind ↗ (the Neuro tab). Body is Stress · Health · Heart · Breathe (Day folded into Today, Live and Rhythm into Heart);
+ * no Mind tab (Taisun 2026-12-05: Neuro is its own Mind–Body tab). Body is Stress · Health · Heart · Breathe (Day folded into Today, Live and Rhythm into Heart);
  * Insights is Trends · What moves you · Lab Book (Week in review leads Trends); Training is one page. Every feature kept. */
-const FITNESS_TABS = [{ value: "today", label: "Today", icon: Sun }, { value: "sleep", label: "Sleep", icon: Moon }, { value: "training", label: "Training", icon: Activity }, { value: "body", label: "Body", icon: Heart }, { value: "insights", label: "Insights", icon: BarChart3 }, { value: "mind", label: "Mind ↗", icon: ArrowUpRight }] as const;
+const FITNESS_TABS = [{ value: "today", label: "Today", icon: Sun }, { value: "sleep", label: "Sleep", icon: Moon }, { value: "training", label: "Training", icon: Activity }, { value: "body", label: "Body", icon: Heart }, { value: "insights", label: "Insights", icon: BarChart3 }] as const;
 export type FitnessTab = (typeof FITNESS_TABS)[number]["value"];
 const BODY_SECTIONS = [{ value: "stress", label: "Stress" }, { value: "health", label: "Health" }, { value: "heart", label: "Heart" }, { value: "breathe", label: "Breathe" }] as const;
 const INSIGHT_SECTIONS = [{ value: "trends", label: "Trends" }, { value: "moves", label: "What moves you" }, { value: "lab", label: "Lab Book" }] as const;
@@ -229,13 +229,13 @@ function pillDetail(detail: string | undefined, tone?: "mint" | "copper" | "viol
   return <><Pill tone={tone}>{first}</Pill>{rest.length > 0 && <span>· {rest.join(" · ")}</span>}</>;
 }
 
-function FitnessReady({ health, headerFor, onOpen, initialTab }: { health: NoopHealthSnapshot; headerFor: (tabHero?: { statement: ReactNode; detail?: ReactNode } | null, title?: ReactNode) => ReactNode; onOpen?: (route: Route) => void; initialTab?: Exclude<FitnessTab, "mind"> }) {
-  const [tab, setTab] = useState<Exclude<FitnessTab, "mind">>(initialTab ?? "today");
+function FitnessReady({ health, headerFor, onOpen, initialTab }: { health: NoopHealthSnapshot; headerFor: (tabHero?: { statement: ReactNode; detail?: ReactNode } | null, title?: ReactNode) => ReactNode; onOpen?: (route: Route) => void; initialTab?: FitnessTab }) {
+  const [tab, setTab] = useState<FitnessTab>(initialTab ?? "today");
   const [body, setBody] = useState<BodySection>("stress");
   const [ins, setIns] = useState<InsightSection>("trends");
   // Today › Your day so far opens the Deep Timeline in place of the tab content (NOOP #575); any tab closes it.
   const [deep, setDeep] = useState(false);
-  const pickTab = (t: FitnessTab) => { setDeep(false); if (t === "mind") onOpen?.({ id: "mindbody", view: "neuro" }); else setTab(t); };
+  const pickTab = (t: FitnessTab) => { setDeep(false); setTab(t); };
   const go: HealthGo = (t, section) => {
     setDeep(false);
     if (t === "body" && section === "day") { setTab("today"); return; }

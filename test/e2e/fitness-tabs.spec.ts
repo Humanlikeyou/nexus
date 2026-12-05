@@ -38,7 +38,7 @@ test.describe("Fitness tabs (0017)", () => {
     await openApp(page, { theme, data: withNoop(), reduceMotion: true });
     const field = await openView(page, "Fitness");
     const group = field.getByRole("radiogroup", { name: "Fitness section" });
-    await expect(group.getByRole("radio")).toHaveText(["Today", "Sleep", "Training", "Body", "Insights", "Mind ↗"]);
+    await expect(group.getByRole("radio")).toHaveText(["Today", "Sleep", "Training", "Body", "Insights"]);
     await expect(group.getByRole("radio", { name: "Today", exact: true })).toHaveAttribute("aria-checked", "true");
     await group.getByRole("radio", { name: "Today", exact: true }).focus();
     await page.keyboard.press("ArrowRight");

@@ -4,7 +4,7 @@
 import { Plus, type LucideIcon } from "lucide-react";
 import { useMemo, useState, type ReactNode } from "react";
 import { commands as bound } from "../../bindings.gen";
-import type { LabReading_Serialize, LiftEntry_Serialize } from "../../bindings.gen";
+import type { JournalEntry_Serialize, LabReading_Serialize, LiftEntry_Serialize } from "../../bindings.gen";
 import { friendlyError } from "../../lib/friendlyError";
 import type { NoopDailyMetric, NoopHealthInsight, NoopMetricKey } from "../../types";
 import { Button, More, NumberField, SegmentedControl, Sheet, TextField } from "../../ui";
@@ -155,10 +155,15 @@ type JRange = (typeof JRANGE)[number]["value"];
 
 export function MovesTab() {
   const [range, setRange] = useState<JRange>("3650");
-  const [n, setN] = useState(0);
-  const [jLoad, retryJ] = useLoad(() => loadJournal(Number(range)), `journal-${range}-${n}`);
+  const [jLoad, retryJ] = useLoad(() => loadJournal(Number(range)), `journal-${range}`);
   const [tLoad] = useLoad(loadTrends, "moves-trends");
-  const rows = useMemo(() => live(jLoad) ?? [], [jLoad]);
+  // Answers saved here join the list in place, so a Yes / No tap never reloads (and blanks) the journal.
+  const [added, setAdded] = useState<JournalEntry_Serialize[]>([]);
+  const rows = useMemo(() => {
+    const base = live(jLoad) ?? [];
+    const keys = new Set(added.map((r) => `${r.day}|${r.question}`));
+    return [...added, ...base.filter((r) => !keys.has(`${r.day}|${r.question}`))];
+  }, [jLoad, added]);
   const habits = journalHabits(rows);
   const lastDay = new Map<string, string>();
   for (const r of rows) if ((lastDay.get(r.question) ?? "") < r.day) lastDay.set(r.question, r.day);
@@ -171,7 +176,7 @@ export function MovesTab() {
   const [q, setQ] = useState({ question: "", value: "", notes: "" });
   const [msg, setMsg] = useState<string | null>(null);
   const log = (question: string, yes: boolean, value: number | null = null, notes: string | null = null) =>
-    void bound.noopJournalLog(today, question, yes, value, notes).then(() => { setMsg(`Saved ${question} for today.`); setN((x) => x + 1); }, (e) => setMsg(friendlyError(e, "Couldn't save. Try again in a moment.", "noop save")));
+    void bound.noopJournalLog(today, question, yes, value, notes).then(() => { setMsg(`Saved: ${question} ${yes ? "Yes" : "No"} for today.`); setAdded((cur) => [{ day: today, question, answeredYes: yes, notes, numericValue: value } as JournalEntry_Serialize, ...cur.filter((r) => !(r.day === today && r.question === question))]); }, (e) => setMsg(friendlyError(e, "Couldn't save. Try again in a moment.", "noop save")));
   const num = (s: string) => (s.trim() === "" || !Number.isFinite(Number(s)) ? null : Number(s));
   return (
     <>

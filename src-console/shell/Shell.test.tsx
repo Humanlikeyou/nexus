@@ -55,8 +55,10 @@ describe("Footer", () => {
     expect(footerHasLiveStatus(online, false)).toBe(false);
   });
 
-  it("shows refreshing, unavailable sources and Amara offline", () => {
-    const { rerender } = render(<Footer data={online} busy />);
+  it("a routine refresh alone doesn't pop the footer in (Taisun 2026-12-05); it shows unavailable sources and Amara offline", () => {
+    const { container, rerender } = render(<Footer data={online} busy />);
+    expect(container).toBeEmptyDOMElement();
+    rerender(<Footer data={{ ...online, unavailableSources: [{ command: "x", label: "X" }] }} busy />);
     expect(screen.getByRole("contentinfo")).toHaveTextContent("Refreshing…");
     rerender(<Footer data={{ ...online, unavailableSources: [{ command: "x", label: "X" }] }} busy={false} />);
     expect(screen.getByText("1 unavailable")).toHaveAttribute("title", "X");

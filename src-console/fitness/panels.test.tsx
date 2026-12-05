@@ -182,7 +182,7 @@ describe("Fitness tabs", () => {
     const onOpen = vi.fn();
     const { container } = render(<HealthField data={data} onOpen={onOpen} />);
     const tabs = screen.getByRole("radiogroup", { name: "Fitness section" });
-    expect(within(tabs).getAllByRole("radio").map((r) => r.getAttribute("aria-label") ?? r.textContent)).toEqual(["Today", "Sleep", "Training", "Body", "Insights", "Mind ↗"]);
+    expect(within(tabs).getAllByRole("radio").map((r) => r.getAttribute("aria-label") ?? r.textContent)).toEqual(["Today", "Sleep", "Training", "Body", "Insights"]);
     expect(within(tabs).getByRole("radio", { name: "Today" })).toBeChecked();
     expect(container.querySelector('[data-summary="premium"]')).not.toBeNull();
     expect(screen.getByRole("heading", { name: "Your day so far" })).toBeInTheDocument();
@@ -209,8 +209,8 @@ describe("Fitness tabs", () => {
     expect(await screen.findByRole("region", { name: "Trends" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "What the numbers say" })).toBeInTheDocument();
     expect(within(screen.getByRole("radiogroup", { name: "Insights section" })).getAllByRole("radio").map((r) => r.getAttribute("aria-label") ?? r.textContent)).toEqual(["Trends", "What moves you", "Lab Book"]);
-    fireEvent.click(within(tabs).getByRole("radio", { name: "Mind ↗" }));
-    expect(onOpen).toHaveBeenCalledWith({ id: "mindbody", view: "neuro" });
+    // Taisun 2026-12-05: no Mind tab inside Fitness; Neuro is its own Mind–Body tab.
+    expect(within(tabs).queryByRole("radio", { name: "Mind ↗" })).toBeNull();
     fireEvent.click(within(tabs).getByRole("radio", { name: "Today" }));
     expect(container.querySelector('[data-summary="premium"]')).not.toBeNull();
   });

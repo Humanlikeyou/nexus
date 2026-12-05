@@ -2,9 +2,11 @@ import type { SystemSnapshot } from "../types";
 import { time } from "../lib/format";
 import "./shell.css";
 
-/** Live status worth a footer: a refresh in flight, unavailable sources, or Hermes not online. */
-export function footerHasLiveStatus(data: SystemSnapshot, busy: boolean): boolean {
-  return busy || data.unavailableSources.length > 0 || data.hermes.status !== "online";
+/** Live status worth a footer: unavailable sources or Hermes not online. A routine refresh alone no longer
+ * shows it (Taisun 2026-12-05: it popped in and out with every 15-second refresh); while the footer is up for
+ * another reason, it still says "Refreshing…". */
+export function footerHasLiveStatus(data: SystemSnapshot, _busy: boolean): boolean {
+  return data.unavailableSources.length > 0 || data.hermes.status !== "online";
 }
 
 /** 24px status footer, rendered only while it has live status (screen-specs shared rules). */

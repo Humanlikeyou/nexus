@@ -28,12 +28,14 @@ const ENTER = {
 
 let entering: Animation[] = [];
 
+/** Taisun 2026-12-05 ("the menu bar on the pages moves and glitches"): the tab bar never rises or fades on any
+ * move; it swaps in place while the page under it animates. */
 /** The new view is live from its first frame and animates in place, so it takes clicks straight away. */
 function playEnter(kind: Exclude<RouteMotion, "none">, back: boolean) {
   for (const animation of entering) animation.cancel();
   const { transform, ms } = ENTER[kind === "space" ? (back ? "back" : "forward") : kind];
   const field = document.querySelector<HTMLElement>(".active-field");
-  const targets = field ? Array.from(field.children).filter((child) => kind !== "subview" || !child.classList.contains("subview-bar")) : [];
+  const targets = field ? Array.from(field.children).filter((child) => !child.classList.contains("subview-bar")) : [];
   entering = targets.flatMap((target) => target.animate?.(
     [{ opacity: 0, transform }, { opacity: 1, transform: "none" }],
     { duration: ms, easing: "cubic-bezier(.2, .8, .2, 1)" },
