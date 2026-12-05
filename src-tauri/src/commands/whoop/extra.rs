@@ -32,7 +32,7 @@ pub(crate) fn journal_in(p: &Path, days: u32) -> Result<Vec<JournalEntry>, Strin
     let mut st = c
         .prepare(
             "SELECT day, question, answeredYes, notes, numericValue FROM journal
-             WHERE day >= date('now', ?1) ORDER BY day DESC, question LIMIT 5000",
+             WHERE day >= date('now', ?1) ORDER BY day DESC, question LIMIT 20000",
         )
         .map_err(|_| "The journal is not in this store.".to_string())?;
     let rows = st

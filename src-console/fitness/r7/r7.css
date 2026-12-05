@@ -241,3 +241,10 @@
 .f7[data-tab="training"] .page-hero__title::after { content: " › Training"; }
 .f7[data-tab="body"] .page-hero__title::after { content: " › Body"; }
 .f7[data-tab="insights"] .page-hero__title::after { content: " › Insights"; }
+/* Insights › Log today: Yes / No as two real buttons, never greyed out. */
+.f7-yn { display: inline-flex; gap: 5px; }
+.f7-yn button { min-width: 55px; min-height: 34px; padding: 0 var(--space-3); border-radius: 10px; border: 1px solid color-mix(in srgb, var(--label) 22%, transparent); background: color-mix(in srgb, var(--label) 6%, transparent); color: var(--label); font: 600 var(--text-body)/1.2 var(--font-text); cursor: pointer; }
+.f7-yn button:hover { border-color: color-mix(in srgb, var(--accent) 55%, transparent); }
+.f7-yn button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.f7-yn button[data-v="yes"][aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--bg-window); }
+.f7-yn button[data-v="no"][aria-pressed="true"] { background: var(--label); border-color: var(--label); color: var(--bg-window); }

@@ -150,16 +150,20 @@ function MainChart({ def, data, days, end, rangeLabel: rl }: { def: (typeof METR
 }
 
 // ─────────────────────────── What moves you ───────────────────────────
-const JRANGE = [{ value: "30", label: "Month" }, { value: "90", label: "3 months" }, { value: "365", label: "Year" }] as const;
+const JRANGE = [{ value: "30", label: "Month" }, { value: "90", label: "3 months" }, { value: "365", label: "Year" }, { value: "3650", label: "All time" }] as const;
 type JRange = (typeof JRANGE)[number]["value"];
 
 export function MovesTab() {
-  const [range, setRange] = useState<JRange>("90");
+  const [range, setRange] = useState<JRange>("3650");
   const [n, setN] = useState(0);
   const [jLoad, retryJ] = useLoad(() => loadJournal(Number(range)), `journal-${range}-${n}`);
   const [tLoad] = useLoad(loadTrends, "moves-trends");
   const rows = useMemo(() => live(jLoad) ?? [], [jLoad]);
   const habits = journalHabits(rows);
+  const lastDay = new Map<string, string>();
+  for (const r of rows) if ((lastDay.get(r.question) ?? "") < r.day) lastDay.set(r.question, r.day);
+  /** Every question NOOP has, the ones you answered most recently first. */
+  const questions = [...habits].sort((a, b) => (lastDay.get(b.question) ?? "").localeCompare(lastDay.get(a.question) ?? "") || a.question.localeCompare(b.question));
   const daysLogged = new Set(rows.map((r) => r.day)).size;
   const today = jstDay(new Date());
   const todays = new Map(rows.filter((r) => r.day === today).map((r) => [r.question, r.answeredYes] as const));
@@ -173,12 +177,10 @@ export function MovesTab() {
     <>
       <Grid>
         <F7Card title="Log today" span={5} tone="copper" note="One tap per question">
-          {habits.length > 0 && <ul className="f7-list" aria-label="Today's questions">{habits.map((h) => (
-            <li key={h.question} className="f7-li">
-              <span className="f7-li__main"><b>{h.question}</b><span className="f7-s">{h.yes} of {h.days} days{h.avg != null ? ` · avg ${h.avg.toFixed(1)}` : ""}{h.lastNote ? ` · latest note: ${h.lastNote}` : ""}</span></span>
-              <SegmentedControl className="f7-tabs" label={`${h.question} today`} size="small" value={todays.has(h.question) ? (todays.get(h.question) ? "yes" : "no") : ""} options={[{ value: "no", label: "No" }, { value: "yes", label: "Yes" }]} onChange={(v) => log(h.question, v === "yes")} />
-            </li>
-          ))}</ul>}
+          {questions.length > 0 && <ul className="f7-list" aria-label="Today's questions">{questions.slice(0, 8).map((h) => <QuestionRow key={h.question} h={h} today={todays.get(h.question)} onLog={(yes) => log(h.question, yes)} />)}</ul>}
+          {questions.length > 8 && <More label={`Every question (${questions.length})`}>
+            <ul className="f7-list" aria-label="Every journal question">{questions.slice(8).map((h) => <QuestionRow key={h.question} h={h} today={todays.get(h.question)} onLog={(yes) => log(h.question, yes)} />)}</ul>
+          </More>}
           <div className="f7-row f7-row--tight" style={{ flexWrap: "nowrap" }}>
             <input className="f7-input" placeholder="Add a question — e.g. Felt unwell" aria-label="New question" value={q.question} onChange={(e) => setQ({ ...q, question: e.target.value })} />
             <Button variant="primary" className="f7-btn" disabled={!q.question.trim()} onClick={() => { log(q.question.trim(), true, num(q.value), q.notes || null); setQ({ question: "", value: "", notes: "" }); }}>Add</Button>
@@ -198,7 +200,7 @@ export function MovesTab() {
       <F7Card title="What moves you" note={<><span>Next-morning effect · Welch test, best lag 0–2 days</span><SegmentedControl className="f7-tabs" label="Journal range" size="small" value={range} options={JRANGE} onChange={setRange} /></>}>
         {!effects && <PanelState load={rows.length ? tLoad : jLoad} what="journal and trends" emptyHint="Log journal answers for a couple of weeks and this fills in." />}
         {effects && effects.length === 0 && <p className="f7-k">Not enough yes and no days yet. NOOP needs at least 5 of each for a question.</p>}
-        {effects && effects.length > 0 && <ul className="f7-effects" aria-label="What moves you" style={{ listStyle: "none", margin: 0, padding: 0 }}>{effects.slice(0, 12).map((r) => {
+        {effects && effects.length > 0 && <ul className="f7-effects" aria-label="What moves you" style={{ listStyle: "none", margin: 0, padding: 0 }}>{effects.map((r) => {
           const e = r.effect;
           const word = e.significant ? "Clear" : r.confidence === "solid" ? "Not clear yet" : "Building";
           const pct = e.pctChange != null ? `${Math.round(Math.abs(e.pctChange))}%` : Math.abs(e.delta).toFixed(1);
@@ -212,6 +214,19 @@ export function MovesTab() {
         })}</ul>}
       </F7Card>
     </>
+  );
+}
+
+/** One journal question: how often it was a yes, and today's answer as two plain buttons (press again to change). */
+function QuestionRow({ h, today, onLog }: { h: ReturnType<typeof journalHabits>[number]; today: boolean | undefined; onLog: (yes: boolean) => void }) {
+  return (
+    <li className="f7-li">
+      <span className="f7-li__main"><b>{h.question}</b><span className="f7-s">{h.yes} of {h.days} days yes{h.avg != null ? ` · avg ${h.avg.toFixed(1)}` : ""}{h.lastNote ? ` · latest note: ${h.lastNote}` : ""}{today === undefined ? " · not answered today" : ""}</span></span>
+      <span className="f7-yn" role="group" aria-label={`${h.question} today`}>
+        <button type="button" aria-pressed={today === false} data-v="no" onClick={() => onLog(false)}>No</button>
+        <button type="button" aria-pressed={today === true} data-v="yes" onClick={() => onLog(true)}>Yes</button>
+      </span>
+    </li>
   );
 }
 
