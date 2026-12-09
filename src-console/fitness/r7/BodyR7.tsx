@@ -1,6 +1,6 @@
 // Round 7 · mock-up 25: Fitness › Body with four sub-tabs: Stress · Health · Heart · Breathe. Day moved to Today
 // (the effort target band) and Sleep; Live, beat to beat, the HRV reading and Rhythm are one Heart tab. Same reads.
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { commands as bound } from "../../bindings.gen";
 import type { HealthMonitor, RhythmNight_Serialize, RrRecent_Serialize, RrStatus_Serialize } from "../../bindings.gen";
 import { useLiveHeartRate } from "../../hooks/useLiveHeartRate";
@@ -11,8 +11,8 @@ import { HrvReadingCard } from "../HrvReading";
 import { LiveControls, usePoll } from "../LiveConsole";
 import { heartSource, liveView } from "../liveConsoleModel";
 import type { WhoopSyncStatus } from "../noopMore";
-import { failureState, useLoad, type Load } from "../noopData";
-import { BAND_WORD, hourLabel, illnessModel, monitorRows, stressModel, type IllnessView, type StressView } from "../noopPagesModel";
+import { LOADING, failureState, useLoad, type Load } from "../noopData";
+import { BAND_WORD, hourLabel, illnessModel, monitorRows, stressModel, type IllnessView, type StressHour, type StressView } from "../noopPagesModel";
 import { PanelState } from "../PanelState";
 import { BreatheStudio } from "../Round3";
 import { LastNight } from "../RhythmCard";
@@ -30,9 +30,38 @@ export type BodySection = "stress" | "health" | "heart" | "breathe";
 const BAND_COLOR = { calm: "var(--accent)", some: "var(--copper)", high: "var(--tone-danger)" } as const;
 
 // ─────────────────────────── Stress ───────────────────────────
+/** Taisun 2026-12-09: "change by the minutes if data says". Every minute while the page is open: bring today's
+ *  heart rate / R-R / motion over from NOOP (read-only), then re-score. The last reading stays on screen. */
+export const STRESS_EVERY_MS = 60_000;
+export function useLiveStress(): { load: Load<StressView>; at: number | null; retry: () => void } {
+  const [state, setState] = useState<{ load: Load<StressView>; at: number | null }>({ load: LOADING, at: null });
+  const [nonce, setNonce] = useState(0);
+  useEffect(() => {
+    let alive = true;
+    let busy = false;
+    const run = async () => {
+      if (busy || document.hidden) return;
+      busy = true;
+      try {
+        await bound.whoopTodayTail().catch(() => 0);
+        const l = await loadStress();
+        if (alive) setState((cur) => (l.state === "live" || cur.load.state !== "live" ? { load: l, at: Date.now() } : cur));
+      } finally { busy = false; }
+    };
+    void run();
+    const t = window.setInterval(() => void run(), STRESS_EVERY_MS);
+    const onVis = () => void run();
+    document.addEventListener("visibilitychange", onVis);
+    return () => { alive = false; window.clearInterval(t); document.removeEventListener("visibilitychange", onVis); };
+  }, [nonce]);
+  return { ...state, retry: () => setNonce((n) => n + 1) };
+}
+const clock = (ms: number) => new Date(ms).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Asia/Tokyo" });
+
 export function StressR7({ onBreathe }: { onBreathe: () => void }) {
-  const [load, retry] = useLoad(loadStress, "r3-stress");
+  const { load, at, retry } = useLiveStress();
   const s = live(load);
+  const now = s ? [...s.timeline].reverse().find((p) => p.level != null && p.startTs != null) ?? null : null;
   const counts = s ? bandHours(s.hours) : null;
   const level = s?.dayMean ?? null;
   const word = level == null ? null : BAND_WORD[level >= 2 ? "high" : level >= 1 ? "some" : "calm"];
@@ -50,8 +79,12 @@ export function StressR7({ onBreathe }: { onBreathe: () => void }) {
               {s.maskedHours > 0 && <Pill tone="off">{s.maskedHours}h of exercise left out</Pill>}
               <span className="f7-pill">{s.sustained ? "Stayed high" : "Not sustained"}</span>
               {s.hrOnly && <span className="f7-pill">Heart rate only</span>}
+              {at != null && <span className="f7-pill" aria-live="polite">Updated {clock(at)} · every minute</span>}
             </div>}
-            {counts && <div className="f7-tiles"><Tile k="Calm" v={`${counts.calm}h`} /><Tile k="Some" v={`${counts.some}h`} /><Tile k="High" v={`${counts.high}h`} /></div>}
+            {counts && <div className="f7-tiles">
+              {now && <Tile k={`Latest · ${clock(now.startTs! * 1000)}`} v={now.level!.toFixed(1)} note={`${BAND_WORD[now.band!]}${now.meanHr != null ? ` · ${Math.round(now.meanHr)} bpm` : ""}`} />}
+              <Tile k="Calm" v={`${counts.calm}h`} /><Tile k="Some" v={`${counts.some}h`} /><Tile k="High" v={`${counts.high}h`} />
+            </div>}
           </div>
           <StressCurve s={s} />
         </div>
@@ -82,30 +115,36 @@ export function StressR7({ onBreathe }: { onBreathe: () => void }) {
 
 function StressCurve({ s }: { s: StressView | null }) {
   const W = 420; const H = 160;
-  const pts = (s?.hours ?? []).filter((h) => h.level != null);
+  // Half-hour steps when the helper sends them (finer, moves within the hour); else whole hours. `at` is hours.
+  const fine = (s?.timeline ?? []).filter((h) => h.startTs != null);
+  const src = fine.length >= 2 ? fine : (s?.hours ?? []);
+  const atH = (h: StressHour) => (h.startTs != null && fine.length >= 2 ? h.hour + (new Date(h.startTs * 1000).getUTCMinutes() / 60) : h.hour);
+  const pts = src.filter((h) => h.level != null);
   if (!s || pts.length < 2) return <p className="f7-k">The curve fills in as the day&apos;s hours are scored.</p>;
-  const a = pts[0].hour; const b = pts[pts.length - 1].hour;
-  const x = (h: number) => ((h - a) / Math.max(1, b - a)) * W; const y = (l: number) => H - 10 - (l / 3) * (H - 24);
-  const hrs = s.hours.filter((h) => fin(h.meanHr) && h.hour >= a && h.hour <= b);
+  const a = atH(pts[0]); const b = atH(pts[pts.length - 1]);
+  const x = (h: number) => ((h - a) / Math.max(0.5, b - a)) * W; const y = (l: number) => H - 10 - (l / 3) * (H - 24);
+  const hrs = src.filter((h) => fin(h.meanHr) && atH(h) >= a && atH(h) <= b);
   const lo = hrs.length ? Math.min(...hrs.map((h) => h.meanHr!)) : 0; const hi = hrs.length ? Math.max(...hrs.map((h) => h.meanHr!)) : 1;
   const yh = (v: number) => H - 10 - ((v - lo) / (hi - lo || 1)) * (H - 24);
-  const line = catmull(pts.map((h) => [x(h.hour), y(h.level!)]));
+  const line = catmull(pts.map((h) => [x(atH(h)), y(h.level!)]));
   const area = `${line} L${x(b).toFixed(1)},${H} L${x(a).toFixed(1)},${H} Z`;
-  const peak = s.peak?.level != null ? s.peak : null;
-  const ticks = [a, a + (b - a) / 4, a + (b - a) / 2, a + (3 * (b - a)) / 4, b].map((h) => Math.round(h));
+  const peakPt = pts.reduce((m, h) => (h.level! > m.level! ? h : m), pts[0]);
+  const peak = s.peak?.level != null ? { at: atH(peakPt), level: peakPt.level! } : null;
+  const lab = (h: number) => { const m = Math.round(h * 60); return `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`; };
+  const ticks = [a, a + (b - a) / 4, a + (b - a) / 2, a + (3 * (b - a)) / 4, b];
   return (
     <div className="f7-col f7-curve">
-      <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label={`Stress curve through the day: ${pts.map((h) => `${hourLabel(h.hour)} ${h.level!.toFixed(1)}`).join(", ")}`}>
+      <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label={`Stress curve through the day: ${pts.map((h) => `${lab(atH(h))} ${h.level!.toFixed(1)}`).join(", ")}`}>
         <defs>
           <linearGradient id="f7-stress-fill" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stopColor="var(--accent)" /><stop offset=".5" stopColor="var(--copper)" /><stop offset="1" stopColor="var(--tone-danger)" /></linearGradient>
         </defs>
         {[1, 2].map((l) => <line key={l} x1={0} x2={W} y1={y(l)} y2={y(l)} stroke="currentColor" strokeOpacity={0.08} />)}
         <path d={area} fill="url(#f7-stress-fill)" fillOpacity={0.16} />
-        {hrs.length > 1 && <path d={catmull(hrs.map((h) => [x(h.hour), yh(h.meanHr!)]))} fill="none" stroke="var(--tone-danger)" strokeOpacity={0.7} strokeDasharray="5 6" strokeWidth={1.5} vectorEffect="non-scaling-stroke" />}
+        {hrs.length > 1 && <path d={catmull(hrs.map((h) => [x(atH(h)), yh(h.meanHr!)]))} fill="none" stroke="var(--tone-danger)" strokeOpacity={0.7} strokeDasharray="5 6" strokeWidth={1.5} vectorEffect="non-scaling-stroke" />}
         <path d={line} fill="none" stroke="url(#f7-stress-fill)" strokeWidth={3} vectorEffect="non-scaling-stroke" />
-        {peak && <circle cx={x(peak.hour)} cy={y(peak.level!)} r={5} fill="var(--tone-danger)" />}
+        {peak && <circle cx={x(peak.at)} cy={y(peak.level)} r={5} fill="var(--tone-danger)" />}
       </svg>
-      <div className="f7-axis" aria-hidden="true">{ticks.map((h, i) => <span key={i}>{peak && h === peak.hour ? `peak ${hourLabel(h)}` : hourLabel(h)}</span>)}</div>
+      <div className="f7-axis" aria-hidden="true">{ticks.map((h, i) => <span key={i}>{lab(h)}</span>)}</div>
       <Legend items={[{ label: "Stress 0–3", color: "var(--copper)" }, ...(hrs.length > 1 ? [{ label: `Heart rate, dashed · ${Math.round(lo)}–${Math.round(hi)} bpm`, color: "var(--tone-danger)" }] : [])]} />
     </div>
   );
@@ -129,7 +168,9 @@ export function HealthR7({ days }: { days: readonly NoopDailyMetric[] }) {
   const vitals = VITALS.map((v) => {
     const series = days.map(v.pick).filter(fin);
     const latest = [...days].reverse().map(v.pick).find(fin) ?? null;
-    return { ...v, series, latest, band: usualBand(series.slice(-30)) };
+    // Skin temp is a change vs baseline; show the wrist reading itself (°C) big, the change under it.
+    const abs = v.k === "skin" ? [...days].reverse().map((d) => d.skinTempC).find(fin) ?? null : null;
+    return { ...v, series, latest, abs, band: usualBand(series.slice(-30)) };
   }).filter((v) => v.latest != null);
   const out = vitals.filter((v) => v.band && v.latest != null && (v.latest < v.band[0] || v.latest > v.band[1])).length;
   const i = live(ill);
@@ -162,8 +203,8 @@ export function HealthR7({ days }: { days: readonly NoopDailyMetric[] }) {
           const shown = `${v.k === "skin" && v.latest! > 0 ? "+" : ""}${v.latest!.toFixed(v.digits)}`;
           return (
             <div className="f7-vrow" key={v.k}>
-              <span className="f7-col" style={{ gap: 0 }}><b className="f7-h3" style={{ fontSize: "var(--text-title2)" }}>{v.label}</b><span className="f7-s">{v.sub}</span></span>
-              <b>{shown} <small>{v.unit}</small></b>
+              <span className="f7-col" style={{ gap: 0 }}><b className="f7-h3" style={{ fontSize: "var(--text-title2)" }}>{v.label}</b><span className="f7-s">{v.abs != null ? `${shown} ${v.unit} ${v.sub}` : v.sub}</span></span>
+              <b>{v.abs != null ? v.abs.toFixed(1) : shown} <small>{v.unit}</small></b>
               {bar ? <div className="f7-range" role="img" style={css({ "--a": bar.a, "--b": bar.b, "--x": bar.x })} data-off={bar.above || bar.below || undefined}
                 aria-label={`${v.label} ${shown} ${v.unit}; usual ${v.band![0].toFixed(v.digits)} to ${v.band![1].toFixed(v.digits)}${bar.above ? ", above usual" : bar.below ? ", below usual" : ", within usual"}`}><span /><i /></div>
                 : <span className="f7-s">Usual range after 5 nights</span>}

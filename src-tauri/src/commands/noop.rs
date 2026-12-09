@@ -39,6 +39,8 @@ pub struct NoopDailyMetric {
     pub spo2_pct: Option<f64>,
     pub skin_temp_dev_c: Option<f64>,
     pub resp_rate_bpm: Option<f64>,
+    /// Absolute wrist skin temperature (°C), NOOP's `skinTempC`; NULL on stores without the column.
+    pub skin_temp_c: Option<f64>,
 }
 
 #[derive(Debug, Clone, Serialize, specta::Type)]
@@ -492,16 +494,23 @@ fn read_daily_metrics_limit(
     let limit = i64::try_from(limit).unwrap_or(i64::MAX);
     let sources = [format!("{device_id}-noop"), device_id.to_string()];
     let mut merged = BTreeMap::new();
+    // Older NOOP stores have no skinTempC column; read NULL there.
+    let skin_c = if has_column(conn, "dailyMetric", "skinTempC")? {
+        "skinTempC"
+    } else {
+        "NULL"
+    };
+    let sql = format!(
+        "SELECT day, totalSleepMin, efficiency, deepMin, remMin, lightMin, restingHr, avgHrv,
+                recovery, strain, spo2Pct, skinTempDevC, respRateBpm, {skin_c}
+         FROM dailyMetric
+         WHERE deviceId = ?1
+         ORDER BY day DESC
+         LIMIT ?2"
+    );
     for source in sources {
         let mut statement = conn
-            .prepare(
-                "SELECT day, totalSleepMin, efficiency, deepMin, remMin, lightMin, restingHr, avgHrv,
-                        recovery, strain, spo2Pct, skinTempDevC, respRateBpm
-                 FROM dailyMetric
-                 WHERE deviceId = ?1
-                 ORDER BY day DESC
-                 LIMIT ?2",
-            )
+            .prepare(&sql)
             .map_err(|error| format!("NOOP daily metrics could not be read: {error}"))?;
         let rows = statement
             .query_map(params![source.clone(), limit], |row| {
@@ -520,6 +529,7 @@ fn read_daily_metrics_limit(
                     spo2_pct: row.get(10)?,
                     skin_temp_dev_c: row.get(11)?,
                     resp_rate_bpm: row.get(12)?,
+                    skin_temp_c: row.get(13)?,
                 })
             })
             .map_err(|error| format!("NOOP daily metrics could not be read: {error}"))?;
@@ -558,6 +568,7 @@ fn merge_daily_metric(fallback: NoopDailyMetric, preferred: NoopDailyMetric) -> 
         spo2_pct: preferred.spo2_pct.or(fallback.spo2_pct),
         skin_temp_dev_c: preferred.skin_temp_dev_c.or(fallback.skin_temp_dev_c),
         resp_rate_bpm: preferred.resp_rate_bpm.or(fallback.resp_rate_bpm),
+        skin_temp_c: preferred.skin_temp_c.or(fallback.skin_temp_c),
     }
 }
 
@@ -1114,7 +1125,7 @@ fn snapshot_from_database(
     })
 }
 
-fn device_id_from_environment() -> String {
+pub(crate) fn device_id_from_environment() -> String {
     env::var("NOOP_DEVICE_ID")
         .ok()
         .filter(|value| !value.trim().is_empty())

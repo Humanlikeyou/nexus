@@ -167,10 +167,16 @@ export function MovesTab() {
     return [...added, ...base.filter((r) => !keys.has(`${r.day}|${r.question}`))];
   }, [jLoad, added]);
   const habits = journalHabits(rows);
-  const lastDay = new Map<string, string>();
-  for (const r of rows) if ((lastDay.get(r.question) ?? "") < r.day) lastDay.set(r.question, r.day);
-  /** Every question NOOP has, the ones you answered most recently first. */
-  const questions = [...habits].sort((a, b) => (lastDay.get(b.question) ?? "").localeCompare(lastDay.get(a.question) ?? "") || a.question.localeCompare(b.question));
+  // Taisun 2026-12-09: the order comes from the loaded journal only, so a Yes / No tap never moves rows under
+  // the pointer (answering used to make that question "newest" and jump it to the top). A brand-new question
+  // you add goes first.
+  const lastDay = useMemo(() => {
+    const m = new Map<string, string>();
+    for (const r of live(jLoad) ?? []) if ((m.get(r.question) ?? "") < r.day) m.set(r.question, r.day);
+    return m;
+  }, [jLoad]);
+  /** Every question NOOP has, the ones you had answered most recently first (as of opening the page). */
+  const questions = [...habits].sort((a, b) => (lastDay.get(b.question) ?? "\uffff").localeCompare(lastDay.get(a.question) ?? "\uffff") || a.question.localeCompare(b.question));
   const daysLogged = new Set(rows.map((r) => r.day)).size;
   const today = jstDay(new Date());
   const todays = new Map(rows.filter((r) => r.day === today).map((r) => [r.question, r.answeredYes] as const));

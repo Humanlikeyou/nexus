@@ -353,6 +353,8 @@ export interface NoopDailyMetric {
   spo2Pct: number | null;
   skinTempDevC: number | null;
   respRateBpm: number | null;
+  /** Absolute wrist skin temperature (°C); missing on older stores. */
+  skinTempC?: number | null;
 }
 
 export interface NoopHealthInsight {

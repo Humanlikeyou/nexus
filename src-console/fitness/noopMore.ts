@@ -77,6 +77,14 @@ export function scoreSummary(s: ScoreStatus_Serialize | null): string {
 }
 
 /** Sleep debt card model: NOOP's ledger (14 nights, recency-weighted) and 28-night consistency. */
+/** Debt (minutes) for the night shown: today's ledger total for the latest night, else that day's entry in
+ *  NOOP's debt series (null when the ledger has no entry for that day). Taisun 2026-12-09. */
+export function debtForNight(r: SleepDebtReport_Serialize, day: string, isLatest: boolean): number | null {
+  if (isLatest) return r.debtMin ?? null;
+  const v = r.debtSeries.find((d) => d.day === day)?.value;
+  return v == null || !Number.isFinite(v) ? null : v;
+}
+
 export function debtModel(r: SleepDebtReport_Serialize) {
   const debt = Math.round(r.debtMin ?? 0);
   const consistencyPct = r.consistency == null ? null : Math.round(r.consistency * 100);

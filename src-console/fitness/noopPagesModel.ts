@@ -11,17 +11,18 @@ const arr = (v: unknown): Obj[] => (Array.isArray(v) ? (v.filter((x) => x && typ
 export type StressBand = "calm" | "some" | "high";
 export const stressBand = (level: number | null): StressBand | null => (level == null ? null : level >= 2 ? "high" : level >= 1 ? "some" : "calm");
 export const BAND_WORD: Record<StressBand, string> = { calm: "Calm", some: "Some stress", high: "High stress" };
-export type StressHour = { hour: number; level: number | null; band: StressBand | null; meanHr: number | null };
-export type StressView = { day: string; hours: StressHour[]; covered: number; dayMean: number | null; peak: StressHour | null; highMin: number; sustained: boolean; maskedHours: number; hrOnly: boolean; personal: boolean };
+export type StressHour = { hour: number; level: number | null; band: StressBand | null; meanHr: number | null; startTs: number | null };
+/** `timeline`: NOOP's half-hour steps (same 0–3 scale), the finer curve; empty on older helpers. */
+export type StressView = { day: string; hours: StressHour[]; timeline: StressHour[]; covered: number; dayMean: number | null; peak: StressHour | null; highMin: number; sustained: boolean; maskedHours: number; hrOnly: boolean; personal: boolean };
 
-const hourPt = (h: Obj): StressHour => { const level = num(h.level); return { hour: num(h.hour) ?? 0, level, band: stressBand(level), meanHr: num(h.meanHr) }; };
+const hourPt = (h: Obj): StressHour => { const level = num(h.level); return { hour: num(h.hour) ?? 0, level, band: stressBand(level), meanHr: num(h.meanHr), startTs: num(h.startTs) }; };
 export function stressModel(v: unknown): StressView | null {
   if (!v || typeof v !== "object" || (v as Obj).ok !== true) return null;
   const o = v as Obj;
   const hours = arr(o.hours).map(hourPt);
   const peak = o.peak && typeof o.peak === "object" ? hourPt(o.peak as Obj) : null;
   return {
-    day: str(o.day) ?? "", hours, covered: hours.filter((h) => h.level != null).length, dayMean: num(o.dayMean), peak,
+    day: str(o.day) ?? "", hours, timeline: arr(o.timeline).map(hourPt), covered: hours.filter((h) => h.level != null).length, dayMean: num(o.dayMean), peak,
     highMin: num(o.highStressMinutes) ?? 0, sustained: o.sustainedHigh === true, maskedHours: num(o.activityMaskedHours) ?? 0,
     hrOnly: o.hrOnlyFallback === true, personal: o.personal === true,
   };

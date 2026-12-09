@@ -13,7 +13,7 @@ import { clockShiftMin } from "../dayModel";
 import { asJournal, checkInLead, LUCID_SETTINGS, settingValue, tallyLines, trainingStep } from "../lucidModel";
 import { NapForm } from "../MorePages";
 import { failureState, loadHypnogram, useLoad, type Load } from "../noopData";
-import { debtModel, loadLucid } from "../noopMore";
+import { debtForNight, debtModel, loadLucid } from "../noopMore";
 import { sleepExtrasModel, type SleepExtras } from "../noopPagesModel";
 import { PanelState } from "../PanelState";
 import { bodyClockSecs } from "../Round3";
@@ -52,9 +52,13 @@ export function SleepR7({ health, days, frame }: { health: NoopHealthSnapshot; d
   const hr = model && hrPts ? hrOverlay(hrPts, model.startSec, model.endSec, ROW_H * 4) : null;
   const [debtLoad] = useLoad(() => read(() => bound.whoopSleepDebt(), (r: SleepDebtReport_Serialize) => !r?.ok), "r4-debt");
   const debt = live(debtLoad);
-  const dm = debt ? debtModel(debt) : null;
   const row = days.find((d) => d.day === shownDay) ?? null;
   const isLatest = !day || day === latest?.day;
+  // Taisun 2026-12-09: an earlier night shows that night's debt from NOOP's ledger (debtSeries), not today's.
+  const dayDebtMin = debt ? debtForNight(debt, shownDay, isLatest) : null;
+  const dm = debt ? debtModel(dayDebtMin == null ? debt : { ...debt, debtMin: dayDebtMin }) : null;
+  const debtKnown = dm != null && dayDebtMin != null;
+  const debtWhen = isLatest ? (debt ? `over ${debt.nights.length} nights` : "") : `as of ${shortDay(shownDay)}`;
   const dur = isLatest ? (latest?.durationMin ?? health.today?.totalSleepMin ?? row?.totalSleepMin ?? null) : row?.totalSleepMin ?? null;
   const need = dm && dm.needMin > 0 ? dm.needMin : null;
   const pctNeed = dur != null && need ? Math.round((dur / need) * 100) : null;
@@ -64,7 +68,7 @@ export function SleepR7({ health, days, frame }: { health: NoopHealthSnapshot; d
   const usual = (() => { const xs = days.filter((d) => d.day < shownDay).map((d) => d.totalSleepMin).filter(fin).slice(-28); return xs.length >= 7 ? xs.reduce((a, b) => a + b, 0) / xs.length : null; })();
   const avg7 = (() => { const xs = days.filter((d) => d.day <= shownDay).map((d) => d.totalSleepMin).filter(fin).slice(-7); return xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null; })();
   const statement = dur != null ? `${formatMinutes(dur)} asleep` : "No sleep record yet";
-  const detail = <>{pctNeed != null && <Pill tone="violet">{pctNeed}% of need</Pill>}<span>{[pctNeed != null ? "" : null, dm && debt && debt.nights.length ? `${dm.debtLabel === "None" ? "on target" : `${dm.debtLabel} behind`} over ${debt.nights.length} nights` : null, usual != null ? `usual ${formatMinutes(usual)}` : null].filter((x) => x !== null && x !== "").join(" · ").replace(/^/, pctNeed != null ? "· " : "")}</span></>;
+  const detail = <>{pctNeed != null && <Pill tone="violet">{pctNeed}% of need</Pill>}<span>{[pctNeed != null ? "" : null, debtKnown && debt && debt.nights.length ? `${dm.debtLabel === "None" ? "on target" : `${dm.debtLabel} behind`} ${debtWhen}` : null, usual != null ? `usual ${formatMinutes(usual)}` : null].filter((x) => x !== null && x !== "").join(" · ").replace(/^/, pctNeed != null ? "· " : "")}</span></>;
   const right = (
     <div className="f7-right">
       <span className="f7-k">Night</span>
@@ -102,7 +106,7 @@ export function SleepR7({ health, days, frame }: { health: NoopHealthSnapshot; d
               <span className="f7-mid">{pctNeed != null ? <>{pctNeed}<small>%</small></> : "—"}</span><span className="f7-s">{need ? `of ${hm(need)} need` : "need after a few nights"}</span>
             </Ring>
             <div className="f7-col">
-              <Tile k="Sleep debt" v={dm ? (dm.debtLabel === "None" ? "None" : dm.debtLabel) : "—"} note={debt ? `${debt.nights.length} nights, NOOP's method` : "After a few nights"} />
+              <Tile k="Sleep debt" v={debtKnown ? dm.debtLabel : "—"} note={!debt ? "After a few nights" : !debtKnown ? "No ledger entry for this night" : isLatest ? `${debt.nights.length} nights, NOOP's method` : `As of ${shortDay(shownDay)}, NOOP's method`} />
               <Tile k="7-night average" v={avg7 != null ? hm(avg7) : "—"} note={usual != null ? `usual ${hm(usual)}` : "usual after 7 nights"} />
             </div>
           </div>

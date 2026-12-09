@@ -401,6 +401,7 @@ pub(crate) fn builder() -> Builder<tauri::Wry> {
             crate::commands::whoop::notify::noop_strap_worn,
             crate::commands::whoop::score::whoop_sleep_debt,
             crate::commands::whoop::features::whoop_stress,
+            crate::commands::whoop::refresh::whoop_today_tail,
             crate::commands::whoop::features::whoop_illness,
             crate::commands::whoop::features::whoop_sleep_extras,
             crate::commands::whoop::features::whoop_health_monitor,

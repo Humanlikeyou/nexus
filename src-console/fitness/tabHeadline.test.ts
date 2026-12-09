@@ -20,7 +20,7 @@ describe("Fitness tab headlines (design-1202 round 2)", () => {
     expect(tabHeadline("body", "workouts", base)).toEqual({ statement: "Effort 40 of 100 so far", detail: "Your usual is 40." });
     expect(tabHeadline("body", "breathe", base)).toEqual({ statement: "HRV 56 ms", detail: "Usual 60 ms · resting HR 50 bpm" });
     expect(tabHeadline("body", "stress", { ...base, stress: null })?.statement).toBe("No stress readings yet today");
-    const stress = { day: "2026-10-28", hours: [], covered: 9, dayMean: 1.2, peak: { hour: 15, level: 2.1, band: "high" as const, meanHr: 90 }, highMin: 20, sustained: false, maskedHours: 0, hrOnly: false, personal: true };
+    const stress = { day: "2026-10-28", hours: [], timeline: [], covered: 9, dayMean: 1.2, peak: { hour: 15, level: 2.1, band: "high" as const, meanHr: 90, startTs: null }, highMin: 20, sustained: false, maskedHours: 0, hrOnly: false, personal: true };
     expect(tabHeadline("body", "stress", { ...base, stress })).toEqual({ statement: "Some stress today", detail: "Highest at 15:00 · 9 hours read" });
     expect(tabHeadline("body", "health", { ...base, illness: null })).toEqual({ statement: "Health monitor", detail: "Resting HR 50 bpm, usual 52" });
   });

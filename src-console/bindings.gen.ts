@@ -542,6 +542,8 @@ export const commands = {
 	whoopSleepDebt: (options?: InvokeOptions) => __TAURI_INVOKE<SleepDebtReport_Serialize>("whoop_sleep_debt", undefined, options),
 	/**  NOOP's daytime stress for a local day (default today): hourly levels, peak, high-stress minutes. */
 	whoopStress: (day: string | null, options?: InvokeOptions) => __TAURI_INVOKE<Value>("whoop_stress", { day }, options),
+	/**  Bring today's heart rate, R-R and motion in Amara's store up to NOOP's. Returns rows added (0 when gated). */
+	whoopTodayTail: (options?: InvokeOptions) => __TAURI_INVOKE<number>("whoop_today_tail", undefined, options),
 	/**  NOOP's illness watch (IllnessSignalEngine): level, the signals that fired, plain copy. */
 	whoopIllness: (options?: InvokeOptions) => __TAURI_INVOKE<Value>("whoop_illness", undefined, options),
 	/**  NOOP's Sleep-tab extras: debt ledger with nap credit, hours vs needed, naps, body clock, consistency. */
@@ -6614,6 +6616,8 @@ export type NoopDailyMetric_Deserialize = {
 	spo2Pct?: number | null,
 	skinTempDevC?: number | null,
 	respRateBpm?: number | null,
+	/**  Absolute wrist skin temperature (°C), NOOP's `skinTempC`; NULL on stores without the column. */
+	skinTempC?: number | null,
 };
 
 export type NoopDailyMetric_Serialize = {
@@ -6631,6 +6635,8 @@ export type NoopDailyMetric_Serialize = {
 	spo2Pct: number | null,
 	skinTempDevC: number | null,
 	respRateBpm: number | null,
+	/**  Absolute wrist skin temperature (°C), NOOP's `skinTempC`; NULL on stores without the column. */
+	skinTempC: number | null,
 };
 
 export type NoopHealthInsight = NoopHealthInsight_Serialize | NoopHealthInsight_Deserialize;

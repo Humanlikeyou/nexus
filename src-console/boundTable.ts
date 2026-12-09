@@ -403,6 +403,7 @@ export const BOUND_TABLE: Record<string, Row> = {
   noop_strap_worn: () => bound.noopStrapWorn(),
   whoop_sleep_debt: () => bound.whoopSleepDebt(),
   whoop_stress: (a) => bound.whoopStress((a.day ?? null) as never),
+  whoop_today_tail: () => bound.whoopTodayTail(),
   whoop_illness: () => bound.whoopIllness(),
   whoop_sleep_extras: () => bound.whoopSleepExtras(),
   whoop_health_monitor: () => bound.whoopHealthMonitor(),

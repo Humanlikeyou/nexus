@@ -62,16 +62,17 @@ export function QuickLogRow({ intake, go }: { intake: Intake; go: HealthGo }) {
   );
 }
 
-type VitalDef = { k: string; label: string; unit: string; digits: number; pick: (d: NoopDailyMetric) => number | null; signed?: boolean };
+/** `abs`: the absolute reading shown big when the vital is a change (skin temperature: °C on the wrist, then ± vs baseline). */
+type VitalDef = { k: string; label: string; unit: string; digits: number; pick: (d: NoopDailyMetric) => number | null; signed?: boolean; abs?: (d: NoopDailyMetric) => number | null | undefined };
 const VITALS: VitalDef[] = [
   { k: "rhr", label: "Resting HR", unit: "bpm", digits: 0, pick: (d) => d.restingHr },
   { k: "hrv", label: "HRV", unit: "ms", digits: 0, pick: (d) => d.avgHrv },
   { k: "resp", label: "Respiratory", unit: "br/min", digits: 1, pick: (d) => d.respRateBpm },
   { k: "spo2", label: "Blood oxygen", unit: "%", digits: 1, pick: (d) => d.spo2Pct },
-  { k: "skin", label: "Skin temp", unit: "°C", digits: 1, pick: (d) => d.skinTempDevC, signed: true },
+  { k: "skin", label: "Skin temp", unit: "°C", digits: 1, pick: (d) => d.skinTempDevC, signed: true, abs: (d) => d.skinTempC },
 ];
 
-function Vital({ v, days, day, value }: { v: VitalDef; days: readonly NoopDailyMetric[]; day: string; value: number | null }) {
+function Vital({ v, days, day, value, abs }: { v: VitalDef; days: readonly NoopDailyMetric[]; day: string; value: number | null; abs?: number | null }) {
   const series = days.filter((d) => d.day < day).map(v.pick).filter(fin).slice(-30);
   const band = usualBand(series);
   const bar = band && fin(value) ? rangeBar(value, band, series) : null;
@@ -79,10 +80,10 @@ function Vital({ v, days, day, value }: { v: VitalDef; days: readonly NoopDailyM
   const shown = fin(value) ? `${v.signed && value > 0 ? "+" : ""}${value.toFixed(v.digits)}` : "—";
   const delta = fin(value) && usual != null ? value - usual : null;
   const near = delta == null || Math.abs(delta) < (v.digits ? 0.5 : 2);
-  const note = v.k === "skin" ? "vs baseline" : !fin(value) ? "No reading" : usual == null ? "Usual after 7 days" : near ? `≈ usual${v.digits ? "" : ` ${Math.round(usual)}`}` : `${delta! > 0 ? "▲" : "▼"} ${Math.abs(delta!).toFixed(v.digits)} vs ${usual.toFixed(v.digits)}`;
+  const note = v.k === "skin" ? (fin(value) ? `${shown} ${v.unit} vs baseline` : "vs baseline") : !fin(value) ? "No reading" : usual == null ? "Usual after 7 days" : near ? `≈ usual${v.digits ? "" : ` ${Math.round(usual)}`}` : `${delta! > 0 ? "▲" : "▼"} ${Math.abs(delta!).toFixed(v.digits)} vs ${usual.toFixed(v.digits)}`;
   const good = v.k === "rhr" ? (delta ?? 0) < 0 : (delta ?? 0) > 0;
   return (
-    <Tile k={v.label} v={shown} unit={v.unit} note={note} noteTone={!near && v.k === "hrv" ? (good ? "up" : "down") : undefined}>
+    <Tile k={v.label} v={fin(abs) ? abs.toFixed(1) : shown} unit={v.unit} note={note} noteTone={!near && v.k === "hrv" ? (good ? "up" : "down") : undefined}>
       {bar ? <RangeDot a={bar.a} b={bar.b} x={bar.x} off={bar.above || bar.below} label={`${v.label} ${shown} ${v.unit}; usual ${band![0].toFixed(v.digits)} to ${band![1].toFixed(v.digits)}${bar.above ? ", above usual" : bar.below ? ", below usual" : ", within usual"}`} />
         : <div className="f7-range" aria-hidden="true" />}
     </Tile>
@@ -118,6 +119,10 @@ export function TodayR7({ health, days, recovery, effort, sleep, hrOnly, sleepPe
   const detail = <><Pill tone={health.status === "stale" ? "copper" : "mint"}>{updated}</Pill>{detailLine && <span>· {detailLine}</span>}</>;
 
   const vitalsDay = night?.day ?? todayKey;
+  const vitalAbs = (v: VitalDef): number | null => {
+    const row = today && v.abs ? v.abs(today) : null;
+    return fin(row) ? row : [...days].reverse().map((d) => v.abs?.(d)).find(fin) ?? null;
+  };
   const vitalValue = (v: VitalDef): number | null => {
     if (v.k === "rhr") return night?.restingHr ?? today?.restingHr ?? null;
     if (v.k === "hrv") return night?.avgHrv ?? today?.avgHrv ?? null;
@@ -186,7 +191,7 @@ export function TodayR7({ health, days, recovery, effort, sleep, hrOnly, sleepPe
             </div>
           </section>
         </div>
-        <div className="f7-vitals">{VITALS.map((v) => <Vital key={v.k} v={v} days={days} day={vitalsDay} value={vitalValue(v)} />)}</div>
+        <div className="f7-vitals">{VITALS.map((v) => <Vital key={v.k} v={v} days={days} day={vitalsDay} value={vitalValue(v)} abs={v.abs ? vitalAbs(v) : undefined} />)}</div>
       </F7Card>
 
       <Grid>
