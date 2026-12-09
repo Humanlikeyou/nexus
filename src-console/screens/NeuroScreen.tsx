@@ -48,6 +48,8 @@ import type { SessionSamples } from "../neuro/sessionSamples";
 import { NmProgress } from "./nm/NmProgress";
 import { NfSetup as NmNfSetup, NmPicker, nmPlanSteps } from "./nm/NmSetup";
 import { FullDetail, NmSavedBanner } from "./nm/NmDone";
+import { NmBrainWeatherView, NmConceptLinks, NmMindscapeView, NmThresholdView, type ConceptId } from "./nm/NmConcepts";
+import { parseBodyContext } from "../lib/noop";
 
 /** Decision 0082 / N2 / N3: the Start card's mode (one of three tiles) survives leaving the page. N2's "neuro" and "bio" read as Feedback. */
 let kindMemo: SessionKind | null = null;
@@ -149,6 +151,8 @@ function NeuroMain({ onStartNf, plan = planMemo, setPlan, restStep = "off", onRe
   const openSessionId = view?.startsWith("neuro/sessions/") ? view.slice("neuro/sessions/".length) || null : null;
   // Prompt 33: the session picked on the rail; a new route id (Open recording, a link) wins again.
   const [railPick, setRailPick] = useState<string | null>(null);
+  // Prompt 33 (mock-ups 07–09): Mindscape, Brain Weather or Threshold, opened from Explore.
+  const [concept, setConcept] = useState<ConceptId | null>(null);
   const [routeSeen, setRouteSeen] = useState(openSessionId);
   if (routeSeen !== openSessionId) { setRouteSeen(openSessionId); setRailPick(null); }
   useEffect(() => {
@@ -473,6 +477,13 @@ function NeuroMain({ onStartNf, plan = planMemo, setPlan, restStep = "off", onRe
     </details>
   );
 
+  // Prompt 33 (mock-ups 07–09): a concept view is its own page until Exit.
+  if (idle && concept) return <div className="neuro page-inset nm" data-phase="concept"><div className="nm-concept-wrap">
+        {concept === "mindscape" ? <NmMindscapeView sessions={museSessions} body={parseBodyContext(museSessions[0]?.body_context)} contact={connected ? `${deviceName} · ${streaming ? "streaming" : "connected"}` : "Muse · not connected"} onExit={() => setConcept(null)} />
+          : concept === "brain-weather" ? <NmBrainWeatherView sessions={museSessions} body={parseBodyContext(museSessions[0]?.body_context)} onCheck={() => { setConcept(null); onOpenCalibration?.(); }} onExit={() => setConcept(null)} />
+            : <NmThresholdView recovery={recovery} onExit={() => setConcept(null)} />}
+      </div></div>;
+
   return (
     <div className="neuro page-inset nm" data-modern={idle ? "" : undefined} data-phase={phase} data-state={!connected ? "empty" : streaming ? "streaming" : "ready"}>
       {inSession ? (sensorStrip ? nmLiveHead : <NmHeader live line={sessionLine ?? ""} />) : nmHead}
@@ -575,6 +586,7 @@ function NeuroMain({ onStartNf, plan = planMemo, setPlan, restStep = "off", onRe
 
 
       {idle && <NmProgress sessions={museSessions} cards={[...model.cards.values()]} baseline={baseline} now={nowMs} />}
+      {idle && <NmConceptLinks onOpen={(c) => { setConcept(c); requestAnimationFrame(() => { document.querySelectorAll("main, .active-field").forEach((el) => { (el as HTMLElement).scrollTop = 0; }); }); }} />}
 
       {/* Hemi-Sync stays mounted here so a playing track survives page states; it draws its setup into the
           Start card's Hemi-Sync tile and What the Muse found into Progress. */}

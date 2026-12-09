@@ -160,4 +160,15 @@ test.describe("neuro shots", () => {
     await field.getByRole("button", { name: "Open session" }).click();
     await fieldShot(page, "05-full");
   });
+  test("07-09 concepts", async ({ page, theme }) => {
+    test.skip(theme !== "dark", "dark only");
+    await openApp(page, { theme, data: shotData() });
+    const field = await toNeuro(page);
+    for (const [name, file] of [["Mindscape", "07-mindscape"], ["Brain Weather", "08-brain-weather"], ["Threshold", "09-threshold"]] as const) {
+      await field.getByRole("region", { name: "Explore" }).getByRole("button", { name: new RegExp(name) }).click();
+      await expect(field.getByRole("heading", { level: 1, name })).toBeVisible();
+      await fieldShot(page, file);
+      await field.getByRole("button", { name: "Exit" }).click();
+    }
+  });
 });

@@ -533,3 +533,45 @@ p.nm-beat__plot { display: grid; place-items: center; }
 .nm-row--done .nm-rail { padding: 21px 13px; }
 .nm-saved-bar__card { margin: 0; width: 89px; }
 .nm-saved-bar__card img { width: 100%; border-radius: 8px; display: block; }
+
+/* Concept views (mock-ups 07–09). */
+.nm-concepts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 13px; }
+.nm-concepts .nm-mode { min-height: 0; gap: 8px; }
+.nm-concept { display: flex; flex-direction: column; gap: 21px; }
+.nm-concept__head { display: flex; justify-content: space-between; align-items: flex-end; gap: 21px; flex-wrap: wrap; }
+.nm-eyebrow[data-tone="mint"] { color: var(--nm-mint); }
+.nm-eyebrow[data-tone="violet"] { color: var(--nm-violet); }
+.nm-concept__title { font: 700 44px/1.1 var(--font-text); letter-spacing: -.03em; color: var(--nm-text); margin: 5px 0 8px; }
+.nm-concept__line { font: 400 17px/1.45 var(--font-text); color: var(--nm-text-2); max-width: 760px; }
+.nm-concept__acts { display: flex; gap: 13px; align-items: center; }
+.nm-row--bw { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); }
+.nm-bw__plot { position: relative; height: 420px; border-radius: 13px; }
+.nm-bw__plot i { position: absolute; width: 8px; height: 8px; transform: translate(-50%, 50%); border-radius: 50%; background: var(--nm-mint); opacity: .7; }
+.nm-bw__plot i[data-now] { width: 13px; height: 13px; background: #fff; opacity: 1; box-shadow: 0 0 21px 8px rgba(79,214,169,.45); }
+.nm-bw__you { position: absolute; margin: 0 0 -21px 13px; transform: none; font: 500 15px/1 var(--font-text); color: var(--nm-text); }
+.nm-bw__y { position: absolute; top: 0; left: 0; font: 400 14px/1 var(--font-text); color: var(--nm-text-2); }
+.nm-bw__x1, .nm-bw__x2 { position: absolute; bottom: -8px; font: 400 14px/1 var(--font-text); color: var(--nm-text-2); }
+.nm-bw__x1 { left: 0; } .nm-bw__x2 { right: 0; }
+.nm-bw__bars { display: flex; align-items: flex-end; gap: 8px; height: 150px; }
+.nm-bw__bars i { flex: 1; height: 34%; border-radius: 5px 5px 0 0; background: rgba(255,255,255,.08); }
+.nm-pair--4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.nm-pair--4 .nm-tile small { font: 400 13px/1.2 var(--font-text); }
+.nm-th__empty { min-height: 260px; display: grid; place-items: center; text-align: center; }
+.nm-ms { gap: 13px; }
+.nm-ms__bar { display: flex; align-items: center; gap: 13px; justify-content: space-between; }
+.nm-ms__bar .nm-mute { flex: 1; font: 400 15px/1 var(--font-text); }
+.nm-ms__stage { position: relative; min-height: 720px; border-radius: 21px; overflow: hidden; border: 1px solid var(--nm-line); }
+.nm-ms__stage > :first-child { position: absolute; inset: 0; }
+.nm-ms__over { position: relative; display: flex; flex-direction: column; gap: 21px; padding: 34px; min-height: 720px; pointer-events: none; }
+.nm-ms__over > * { pointer-events: auto; }
+.nm-ms__seed { position: absolute; top: 34px; right: 34px; width: 380px; background: rgba(13,52,41,.72); }
+.nm-ms__bottom { margin-top: auto; display: flex; justify-content: space-between; align-items: flex-end; gap: 21px; flex-wrap: wrap; }
+.nm-ms__drives { display: flex; flex-direction: column; gap: 13px; }
+.nm-ms__drive { display: flex; flex-direction: column; gap: 5px; padding: 13px 21px; border-radius: 13px; background: rgba(0,0,0,.35); border: 1px solid var(--nm-line); font: 400 15px/1.2 var(--font-text); color: var(--nm-text); }
+.nm-ms__drive b { font-weight: 600; }
+.nm-ms__cards { display: flex; flex-direction: column; gap: 8px; align-items: flex-end; }
+.nm-ms__pcs { display: flex; gap: 13px; }
+.nm-pc { margin: 0; display: flex; flex-direction: column; gap: 5px; font: 400 14px/1 var(--font-text); color: var(--nm-text-2); }
+.nm-pc__img { width: 120px; height: 72px; border-radius: 8px; overflow: hidden; display: grid; place-items: center; background: rgba(0,0,0,.35); border: 1px solid var(--nm-line); font-size: 13px; }
+.nm-pc__img img { width: 100%; height: 100%; object-fit: cover; }
+@media (max-width: 1100px) { .nm-concepts, .nm-row--bw, .nm-pair--4 { grid-template-columns: minmax(0, 1fr); } }
