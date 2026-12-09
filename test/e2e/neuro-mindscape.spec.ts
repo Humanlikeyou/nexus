@@ -61,7 +61,7 @@ test("N6: Mindscape mounts on the live screen, runs, unmounts cleanly, and the s
   await view.getByRole("button", { name: "Mindscape" }).click();
   await expect(field.getByTestId("mindscape-canvas")).toHaveAttribute("data-gl", "ready");
   await page.clock.runFor(1_000);
-  await field.getByRole("button", { name: "Stop session" }).click();
+  await field.getByRole("button", { name: "End session" }).click();
   await setMock(page, "get_muse_state", { connected: true, device_name: "Muse 2", streaming: false });
   await page.clock.runFor(6_000);
   await expect(field.getByTestId("mindscape-canvas")).toHaveCount(0);

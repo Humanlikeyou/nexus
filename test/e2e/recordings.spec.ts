@@ -47,7 +47,7 @@ test("(1110e) retention: Keep all removes nothing and the list is unchanged", as
   await expect(page.getByRole("status").filter({ hasText: /deleted/ })).toHaveCount(0);
 });
 
-test("(1110e) live signal: stacked lanes for every channel, 10 s window, AUX lane when detected", async ({ page, theme }) => {
+test("(1110e) live signal: stacked lanes for every channel, 4 s window (prompt 33), AUX lane when detected", async ({ page, theme }) => {
   await page.addInitScript(() => localStorage.setItem("nexus.sampleAdapters", "1"));
   await openApp(page, { theme, reduceMotion: true, data: { ...responses(), get_muse_state: { connected: true, device_name: "Muse 2", streaming: false }, start_eeg_recording: "/tmp/mock.bin", start_eeg_stream: null, stop_eeg_stream: null, stop_eeg_recording: null, save_session: "/tmp/s.json", load_kv: null, save_kv: null } });
   await navButton(page, "Mind–Body").click();
@@ -64,9 +64,9 @@ test("(1110e) live signal: stacked lanes for every channel, 10 s window, AUX lan
   await page.clock.runFor(3_000);
   await openMore(page);
   const card = field(page).getByRole("region", { name: "Live signal · µV" });
-  for (const c of ["TP9", "AF7", "AF8", "TP10"]) await expect(card.getByRole("img", { name: new RegExp(`^${c} raw EEG, last 10 seconds`) })).toBeVisible();
+  for (const c of ["TP9", "AF7", "AF8", "TP10"]) await expect(card.getByRole("img", { name: new RegExp(`^${c} raw EEG, last 4 seconds`) })).toBeVisible();
   await expect(card.getByRole("img", { name: /AUX occipital raw EEG/ })).toBeVisible();
-  await expect(card.getByRole("radio", { name: "10 s" })).toHaveAttribute("aria-checked", "true");
+  await expect(card.getByRole("group", { name: "Live window" }).getByRole("button", { name: "4 s" })).toHaveAttribute("aria-pressed", "true");
   // Scoped to the new card: the training meters around it are 1110c's and covered by neuro-flow.
   expect(await blocking(page, ".rec-live")).toEqual([]);
 });

@@ -1,4 +1,3 @@
-import { Volume2, VolumeX } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { deriveElectrodeMode, isOutputAllowed } from "../legacy-core/lib/electrode/electrodePolicy";
 import { useAudioFeedback } from "../legacy-core/hooks/useAudioFeedback";
@@ -114,7 +113,36 @@ function BaselineStep({ closed, percent, hold, action }: { closed: boolean; perc
   );
 }
 
-function TrainingStep({ training, soundOn, onSound, action, volume, onVolume, view = "classic" }: { training: Training; soundOn: boolean; onSound: () => void; action: ReactNode; volume: number; onVolume: (v: number) => void; view?: FeedbackView }) {
+/** Prompt 33 (mock-up 03): the score each second against the reward threshold, both 0–100. */
+function TargetChart({ scores, threshold }: { scores: number[]; threshold: number | null }) {
+  const W = 1000, H = 220;
+  if (scores.length < 2) return <div className="nm-target nm-target--empty"><span className="nm-mute">Time in target · this session</span><p className="nm-empty">The line starts after a few seconds of clean signal.</p></div>;
+  const y = (v: number) => 12 + (1 - v / 100) * (H - 24);
+  const d = scores.map((v, i) => `${i ? "L" : "M"}${((i / (scores.length - 1)) * W).toFixed(1)} ${y(v).toFixed(1)}`).join("");
+  const last = scores[scores.length - 1];
+  return (
+    <figure className="nm-target">
+      <figcaption className="nm-mute">Time in target · this session</figcaption>
+      <div className="nm-target__plot">
+        <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label={`Score over the session, now ${Math.round(last)}${threshold != null ? `, target ${Math.round(threshold)}` : ""}`}>
+          <path className="nm-target__area" d={`${d}L${W} ${H}L0 ${H}Z`} />
+          {threshold != null && <line className="nm-target__goal" x1={0} x2={W} y1={y(threshold)} y2={y(threshold)} vectorEffect="non-scaling-stroke" />}
+          <path className="nm-target__line" d={d} vectorEffect="non-scaling-stroke" />
+        </svg>
+        <i className="nm-target__dot" style={{ top: `${(y(last) / H) * 100}%` }} aria-hidden="true" />
+        {threshold != null && <span className="nm-target__label" style={{ top: `${(y(threshold) / H) * 100}%` }}>target · adapts every 30 s</span>}
+      </div>
+    </figure>
+  );
+}
+
+const share = (b: Record<string, number> | null, k: string) => {
+  if (!b) return null;
+  const t = ["delta", "theta", "alpha", "beta", "gamma"].reduce((a, x) => a + (b[x] ?? 0), 0);
+  return t > 0 ? ((b[k] ?? 0) / t) * 100 : null;
+};
+
+function TrainingStep({ training, soundOn, onSound, action, volume, onVolume, view = "classic", bands = null }: { training: Training; soundOn: boolean; onSound: () => void; action: ReactNode; volume: number; onVolume: (v: number) => void; view?: FeedbackView; /** Live band power (relative), for the stat strip. */ bands?: Record<string, number> | null }) {
   const { state } = training;
   const protocol = training.protocols.find((item) => item.id === training.protocolId);
   // Decision 0059: visual feedback can be switched off in Neuro › Training (it is on by default).
@@ -122,31 +150,62 @@ function TrainingStep({ training, soundOn, onSound, action, volume, onVolume, vi
   const level = visual ? feedbackLevel(state) : 0;
   const held = state.phase === "held";
   const paused = !!training.paused;
+  // Prompt 33: the score line and the threshold under the hero (0–100), one point a second.
+  const scoreNow = state.metric?.score == null ? null : state.metric.score * 100;
+  const scores = useScoreHistory(scoreNow, !paused && !held);
+  const threshold = state.metric?.threshold == null ? null : Math.min(98, state.metric.threshold * 100);
+  const goal = protocol ? goalOf(protocol.id) : null;
+  const eyebrow = ["Train", goal?.title, state.metric?.name ?? protocol?.name].filter(Boolean).join(" · ");
+  const alpha = share(bands, "alpha"), theta = share(bands, "theta");
+  const pct = (v: number | null) => (v == null ? "—" : `${Math.round(v)}%`);
+  const dec = (v: number | null | undefined) => (v == null ? "—" : (v / 100).toFixed(2));
   return (
-    <section className="nf-live" aria-label="Live feedback" data-held={held || paused || undefined} data-view={view}>
+    <section className="nf-live nm-hero" aria-label="Live feedback" data-held={held || paused || undefined} data-view={view}>
       {/* N6: Mindscape is the same feedback drawn as a world (View on the live bar); Classic is the light. */}
       {view === "mindscape"
         ? <MindscapeStage hud={`${state.metric?.name ?? "Calm"} ${state.metric?.score == null ? "—" : `${Math.round(state.metric.score * 100)}%`}${state.signal?.action === "reward" ? " · the world is growing" : ""}`}
             input={{ score: state.metric?.score ?? (state.relaxation == null ? null : state.relaxation / 100), inTarget: state.signal?.action === "reward" && !state.signal.gated, held, jaw: state.hold === "jaw", follow: "brain", breathBpm: null, heartBpm: null, coherence: null, paused, reducedMotion: false }} />
-        : <Lens state="speaking" level={paused ? 0 : level} />}
-      <p className="nf-live__label" role="status" aria-live="polite">{paused ? "Paused" : held ? "Feedback held" : state.label}</p>
-      <p className="nf-live__sub">{paused ? "Scoring, sound and the clock are paused. Resume when you are ready." : state.hold ? HOLD_COPY[state.hold] : protocol ? suggestedStrategy(protocol) : ""}</p>
-      <dl className="nf-readout">
-        <div><dt>In target</dt><dd>{state.targetPercent == null ? "—" : `${Math.round(state.targetPercent)}%`}</dd></div>
-        <div><dt>Delay</dt><dd>{state.delayMs == null ? "—" : `${(state.delayMs / 1000).toFixed(1)} s`}</dd></div>
-        {state.auxSource && <div><dt>Source</dt><dd>Myndlift electrode</dd></div>}
-        {state.metric && <div><dt>{state.metric.name}</dt><dd>{state.metric.score == null ? "—" : `${Math.round(state.metric.score * 100)}%`}</dd></div>}
-        {state.sound && <div><dt>Birds</dt><dd>{state.sound.birds}</dd></div>}
-      </dl>
-      <div className="nf-actions nf-actions--center">
-        <Button variant="plain" size="small" icon={soundOn ? Volume2 : VolumeX} aria-pressed={soundOn} onClick={onSound}>{soundOn ? "Sound on" : "Sound off"}</Button>
-        <label className="nf-vol"><span className="sr-only">Volume</span>
-          <input className="bio-range" type="range" min={0} max={100} value={Math.round(volume * 100)} disabled={!soundOn} aria-label="Volume" aria-valuetext={`${Math.round(volume * 100)}% (capped master)`} onChange={(e) => onVolume(Number(e.target.value) / 100)} />
-        </label>
+        : <div className="nm-hero__glow" aria-hidden="true"><Lens state="speaking" level={paused ? 0 : level} /></div>}
+      <span className="nm-hero__eyebrow">{eyebrow}</span>
+      <div className="nm-hero__big"><b className="nm-num">{state.targetPercent == null ? "—" : `${Math.round(state.targetPercent)}%`}</b><span>in target</span></div>
+      <p className="nm-hero__line"><span className="nf-live__label" role="status" aria-live="polite">{paused ? "Paused" : held ? "Feedback held" : state.label}</span><span className="nf-live__sub">{paused ? "Scoring, sound and the clock are paused. Resume when you are ready." : state.hold ? HOLD_COPY[state.hold] : protocol ? suggestedStrategy(protocol) : ""}</span></p>
+      {view !== "mindscape" && <TargetChart scores={scores} threshold={threshold} />}
+      <div className="nm-hero__strip">
+        <dl className="nf-readout nm-readout">
+          <div><dt>Alpha{state.auxSource ? " · back" : ""}</dt><dd data-tone="mint">{pct(alpha)}</dd></div>
+          <div><dt>Theta</dt><dd>{pct(theta)}</dd></div>
+          <div><dt>Focus</dt><dd>{dec(state.focus)}</dd></div>
+          <div><dt>Calm</dt><dd data-tone="mint">{dec(state.relaxation)}</dd></div>
+          {state.metric && <div><dt>{state.metric.name}</dt><dd>{state.metric.score == null ? "—" : `${Math.round(state.metric.score * 100)}%`}</dd></div>}
+        </dl>
+        <div className="nm-hero__fb"><span className="nm-mute">Feedback</span>
+          <div className="nm-chips">
+            <button type="button" className="nm-chip nm-chipbtn" data-tone={soundOn ? "mint" : "none"} aria-pressed={soundOn} onClick={onSound} aria-label={soundOn ? "Sound on" : "Sound off"}>Tone</button>
+            <span className="nm-chip" data-tone={visual ? "mint" : "none"} title={visual ? "The light follows the score" : "Visual feedback is off in Session settings"}>Light</span>
+            <label className="nm-chip nm-chip--vol"><span>Vol {Math.round(volume * 100)}%</span>
+              <input type="range" min={0} max={100} value={Math.round(volume * 100)} disabled={!soundOn} aria-label="Volume" aria-valuetext={`${Math.round(volume * 100)}% (capped master)`} onChange={(e) => onVolume(Number(e.target.value) / 100)} />
+            </label>
+          </div>
+        </div>
         {action}
       </div>
+      {(state.delayMs != null || state.sound) && <p className="nm-hint nm-hero__delay">{[state.sound ? `${state.sound.birds} bird${state.sound.birds === 1 ? "" : "s"} so far` : null, state.delayMs != null ? `delay ${(state.delayMs / 1000).toFixed(1)} s` : null, state.auxSource ? "source: back-of-head electrode" : null].filter(Boolean).join(" · ")}</p>}
     </section>
   );
+}
+
+/** One score a second while live, the last 15 minutes. */
+function useScoreHistory(value: number | null, on: boolean): number[] {
+  const [list, setList] = useState<number[]>([]);
+  const last = useRef(0);
+  useEffect(() => {
+    if (!on || value == null || !Number.isFinite(value)) return;
+    const now = Date.now();
+    if (now - last.current < 1000) return;
+    last.current = now;
+    setList((prev) => [...prev, Math.max(0, Math.min(100, value))].slice(-900));
+  }, [value, on]);
+  return list;
 }
 
 function SummaryStep({ training, sessions, onNote, lastStrategy }: { training: Training; sessions: RecordedSession[]; onNote: (note: string) => void; lastStrategy: string }) {
@@ -293,6 +352,6 @@ export function NeuroFlow({ training, telemetry, sessions, running, action, save
   }
   if (state.stage === "fit") return <FitStep fit={state.fit ?? {}} ready={!!state.fitReady} onContinue={training.advance} aux={aux} action={action} />;
   if (state.stage !== "training") return <BaselineStep closed={state.stage === "baseline-closed"} percent={state.calibrationPercent} hold={state.hold ? HOLD_COPY[state.hold] : null} action={action} />;
-  return <TrainingStep training={training} soundOn={soundOn} onSound={() => setSoundOn(!soundOn)} action={action} volume={volume} onVolume={setLiveVolume} view={view} />;
+  return <TrainingStep training={training} soundOn={soundOn} onSound={() => setSoundOn(!soundOn)} action={action} volume={volume} onVolume={setLiveVolume} view={view} bands={bands} />;
 }
 

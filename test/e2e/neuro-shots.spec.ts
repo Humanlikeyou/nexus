@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { activeField, expect, navButton, openApp, test } from "./fixtures/tauri-mock";
+import { activeField, expect, navButton, openApp, setMock, test } from "./fixtures/tauri-mock";
 import { responses } from "./fixtures/snapshot";
 
 /**
@@ -94,5 +94,36 @@ test.describe("neuro shots", () => {
     await start.screenshot({ path: `${SHOTS}/01-picker-open.png` });
     await start.getByRole("option", { name: /^Frontal gamma/ }).click();
     await start.screenshot({ path: `${SHOTS}/02-picker-closed.png` });
+  });
+  test("03 live neurofeedback", async ({ page, theme }) => {
+    test.skip(theme !== "dark", "dark only");
+    test.setTimeout(90_000);
+    await openApp(page, { theme, data: { ...shotData(), start_eeg_recording: "/tmp/m.bin", start_eeg_stream: null, stop_eeg_stream: null, stop_eeg_recording: null, save_session: "/tmp/s.json" } });
+    const field = await toNeuro(page);
+    await setMock(page, "get_muse_state", { connected: true, device_name: "Muse S", streaming: true });
+    await field.getByRole("button", { name: "Calibrate first" }).click();
+    await field.getByRole("button", { name: /^Start · \d+ min$/ }).click();
+    await page.evaluate(() => {
+      const w = window as unknown as { __E2E_EMIT: (e: string, p: unknown) => void; __a: number; __n: number; __p: number; __ph: number };
+      w.__a = 14; w.__n = 0; w.__p = 0; w.__ph = 0;
+      setInterval(() => {
+        for (let k = 0; k < 2; k++) {
+          const st = w.__n; w.__n += 12;
+          const smp = (seed: number) => Array.from({ length: 12 }, (_, i) => { const t = (st + i) / 256; return w.__a * Math.sin(2 * Math.PI * 10 * t) + 4 * Math.sin(2 * Math.PI * 22 * t + seed) + 3 * Math.sin(2 * Math.PI * 6 * t) + 2 * Math.sin(2 * Math.PI * 47 * t + seed); });
+          for (const [i, c] of ["TP9", "AF7", "AF8", "TP10"].entries()) w.__E2E_EMIT("muse-eeg", { timestamp: Date.now(), channel: c, samples: smp(i), source: "live" });
+        }
+        const ppg = Array.from({ length: 6 }, () => { w.__ph += 61 / 60 / 64; w.__p++; const q = w.__ph % 1; return Math.round(100000 + 400 * Math.exp(-((q - 0.15) ** 2) / 0.004) - 120 * q); });
+        w.__E2E_EMIT("muse-ppg", { timestamp: Date.now(), channel: "infrared", sequence: w.__p, samples: ppg });
+        w.__E2E_EMIT("muse-motion", { timestamp: Date.now(), sensor: "gyroscope", unit: "deg/s", sequence: w.__p, samples: [[0.4, 0.2, 0.1], [0.3, 0.1, 0.2], [0.4, 0.2, 0.1]] });
+      }, 80);
+    });
+    await page.clock.runFor(4_000);
+    await field.getByRole("button", { name: "Begin baseline" }).click();
+    await page.clock.runFor(43_000);
+    await page.evaluate(() => { (window as unknown as { __a: number }).__a = 40; });
+    for (let i = 0; i < 40; i++) await page.clock.runFor(1_000);
+    await page.waitForTimeout(1500);
+    await page.evaluate(() => { document.querySelectorAll("main, .active-field").forEach((el) => { (el as HTMLElement).scrollTop = 0; }); });
+    await fieldShot(page, "03-live-nf");
   });
 });

@@ -6,7 +6,6 @@ import { INACTIVE_TRAINING, type TrainingState } from "../neuro/training";
 import type { useTraining } from "../neuro/useTraining";
 import type { SystemSnapshot } from "../types";
 import { NeuroField, mmss, resetStartMemos, rssiText, type NeuroFieldProps } from "./NeuroScreen";
-import { field } from "../../test/helpers/select";
 
 const NOW = new Date("2026-10-28T14:00:00+09:00").getTime();
 const live = vi.hoisted(() => ({ telemetry: null as unknown as MuseTelemetry }));
@@ -144,24 +143,22 @@ describe("Neuro screen", () => {
   it("streaming: Stop session (destructive), elapsed time, live bands, signal trace and diagnostics", () => {
     live.telemetry = flowing();
     const h = renderNeuro({ data: snap({ muse: streaming }), sessionStartedAt: NOW - 65_000 });
-    expect(screen.getByText("Muse S · Streaming")).toBeInTheDocument();
+    // Prompt 33: the header line says what runs and for how long; the sensor tiles sit beside the headline.
+    expect(screen.getByText("Recording 01:05")).toBeInTheDocument();
     const stop = screen.getByRole("button", { name: "Stop session" });
     expect(stop).toHaveAttribute("data-variant", "destructive");
     fireEvent.click(stop);
     expect(h.onStop).toHaveBeenCalled();
     expect(screen.queryByRole("button", { name: "Disconnect" })).toBeNull();
-    expect(document.querySelector(".neuro__session-time .ui-stat__value")).toHaveTextContent("01:05");
     // N3: band powers left the live view; the header carries the sensor strip (mock-picker 03).
     expect(screen.queryByRole("meter", { name: "Alpha relative power" })).toBeNull();
     expect(screen.queryByText(/Relative power, 1–45 Hz/)).toBeNull();
     expect(screen.getByRole("group", { name: "Headset sensors" })).toBeInTheDocument();
-    // Mock-up 16: Right now beside the step, with the strap and forehead body readings.
-    expect(screen.getByRole("region", { name: "Right now" })).toBeInTheDocument();
-    // Neuro redesign N1: the body readings live in "Your body, this session" under the live grid.
-    expect(screen.getByRole("region", { name: "Your body, this session" })).toBeInTheDocument();
-    expect(screen.getByRole("img", { name: /TP9 raw EEG, last 10 seconds/ })).toBeInTheDocument();
+    // Prompt 33 (mock-up 03): the rings card and your body beside the hero; the live signal under them (4 s window).
+    expect(screen.getByRole("region", { name: "Brainwave rings" })).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Your body this session" })).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: /TP9 raw EEG, last 4 seconds/ })).toBeInTheDocument();
     expect(screen.getByText("1s ago")).toBeInTheDocument();
-    for (const seg of within(field("Protocol")).getAllByRole("radio")) expect(seg).toBeDisabled();
   });
 
   it("N3: streaming with fewer than 256 samples shows no band powers (they left Live) but the sensor strip", () => {
@@ -175,9 +172,8 @@ describe("Neuro screen", () => {
   it("signal interrupted (>2.5 s since a packet) shows a red badge", () => {
     live.telemetry = flowing({ lastPacketAt: NOW - 4_000 });
     renderNeuro({ data: snap({ muse: streaming }), sessionStartedAt: NOW - 30_000 });
-    expect(screen.getAllByText(/Signal interrupted/).length).toBeGreaterThan(0);
-    const badge = screen.getByText("Signal interrupted", { selector: ".ui-badge" });
-    expect(badge).toHaveAttribute("data-tone", "danger");
+    // Prompt 33: the live header line says so.
+    expect(screen.getByText(/· Signal interrupted$/)).toBeInTheDocument();
   });
 
   it("training: calibration meter, held badge with label; N3: no Calm ring, the protocol's score is a tile", () => {
@@ -188,7 +184,7 @@ describe("Neuro screen", () => {
     expect(screen.getByRole("progressbar", { name: "Calibration" })).toHaveAttribute("aria-valuenow", "40");
     unmount();
     renderNeuro({ data: snap({ muse: streaming }), sessionStartedAt: NOW - 90_000, training: trainingWith({ phase: "held", label: "Movement detected", calibrationPercent: 100, calmPercent: 62.4, focus: null, relaxation: null }, "alpha") });
-    expect(screen.getByText("Movement detected")).toHaveAttribute("data-tone", "warning");
+    expect(screen.getByText("Movement detected")).toHaveAttribute("data-tone", "copper");
     expect(screen.queryByRole("meter", { name: "Calm" })).toBeNull();
   });
 
@@ -200,10 +196,12 @@ describe("Neuro screen", () => {
     const { unmount } = render(<NeuroField data={snap({ muse: streaming })} devices={[]} operation={null} error={null} sessionStartedAt={NOW - 90_000} sessionEndedAt={null}
       training={running} onScan={vi.fn()} onConnect={vi.fn()} onDisconnect={vi.fn()} onStart={vi.fn()} onStop={vi.fn()} />);
     const bar = screen.getByRole("region", { name: "Session in progress" });
-    expect(bar.querySelector(".fb-livebar__clock b")).toHaveTextContent("01:00"); // 90 s since start, 30 s of it paused
+    expect(bar.querySelector(".nm-livebar__clock b")).toHaveTextContent("01:00"); // 90 s since start, 30 s of it paused
+    // Prompt 33 (mock-up 03): Check · Calibrate · Train · Rest & compare on the bar.
+    expect(within(within(bar).getByRole("list", { name: "Session steps" })).getAllByRole("listitem").map((li) => li.querySelector("b")?.textContent)).toEqual(["Check", "Calibrate", "Train", "Rest & compare"]);
     fireEvent.click(within(bar).getByRole("button", { name: "Pause" }));
     expect(pause).toHaveBeenCalledTimes(1);
-    expect(within(bar).getByRole("button", { name: "Stop session" })).toBeInTheDocument();
+    expect(within(bar).getByRole("button", { name: "End session" })).toBeInTheDocument();
     unmount();
     render(<NeuroField data={snap({ muse: streaming })} devices={[]} operation={null} error={null} sessionStartedAt={NOW - 90_000} sessionEndedAt={null}
       training={{ ...running, paused: true } as typeof base} onScan={vi.fn()} onConnect={vi.fn()} onDisconnect={vi.fn()} onStart={vi.fn()} onStop={vi.fn()} />);

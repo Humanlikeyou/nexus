@@ -68,8 +68,10 @@ describe("NeuroFlow", () => {
     const state = { ...INACTIVE_TRAINING, phase: "training", stage: "training", label: "In the target", targetPercent: null, delayMs: 1500 };
     render(ui(training({ state }), true));
     expect(screen.getByRole("status")).toHaveTextContent("In the target");
-    expect(screen.getByText("In target").nextSibling).toHaveTextContent("—");
-    expect(screen.getByText("Delay").nextSibling).toHaveTextContent("1.5 s");
+    // Prompt 33 (mock-up 03): the big number is the share in target, "—" until there is one; the delay is a footnote.
+    expect(document.querySelector(".nm-hero__big b")).toHaveTextContent("—");
+    expect(screen.getByText("in target")).toBeInTheDocument();
+    expect(screen.getByText(/delay 1\.5 s/)).toBeInTheDocument();
     const sound = screen.getByRole("button", { name: "Sound off" });
     fireEvent.click(sound);
     expect(screen.getByRole("button", { name: "Sound on" })).toHaveAttribute("aria-pressed", "true");

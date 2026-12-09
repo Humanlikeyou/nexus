@@ -2,7 +2,7 @@
  * Prompt 33: the small pieces every Neuro screen shares, drawn to the mock-ups: card, segmented control, the
  * step line, stat tiles, the band donut and the live band rings. Pure: they draw what they are given.
  */
-import type { ReactNode } from "react";
+import { useId, type ReactNode } from "react";
 import "./nm.css";
 
 export type Tint = "mint" | "blue" | "violet";
@@ -11,7 +11,8 @@ export function NmCard({ title, aside, tint, children, className, label, id, as 
   /** aria-label when there is no visible title. */ label?: string; id?: string; as?: "section" | "aside" | "div";
 } & Record<`data-${string}`, string | undefined>) {
   const Tag = as;
-  const hid = id ? `${id}-t` : undefined;
+  const auto = useId();
+  const hid = `${id ?? auto}-t`;
   return (
     <Tag className={`nm-card${className ? ` ${className}` : ""}`} data-tint={tint} aria-label={title ? undefined : label} aria-labelledby={title && hid ? hid : undefined} id={id} {...rest}>
       {(title || aside) && <div className="nm-card__head">{title ? <h2 id={hid} className="nm-card__title">{title}</h2> : <span />}{aside && <div className="nm-card__aside">{aside}</div>}</div>}

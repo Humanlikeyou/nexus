@@ -18,7 +18,7 @@ async function liveHeader(page: Page, field: Locator, theme: string) {
   const sensors = hero.getByRole("group", { name: "Headset sensors" });
   await expect(title).toBeInViewport();
   await expect(sensors).toBeInViewport();
-  await expect(title).toHaveCSS("font-size", "40px");
+  await expect(title).toHaveCSS("font-size", "44px"); // prompt 33: the mock-ups' 44 px headline
   for (const c of ["TP9", "AF7", "AF8", "TP10", "AUX"]) await expect(sensors.getByText(c, { exact: true })).toBeVisible();
   await expect(sensors.getByText("HRV · estimate")).toBeVisible();
   await expect(hero.getByRole("status").filter({ hasText: /Signal|paused|clench|Moving/ })).toBeVisible();
@@ -121,7 +121,7 @@ test("the whole session: goal, fit, baseline, training, summary", async ({ page,
   await page.clock.runFor(3_000);
   await expect(field.getByText("Feedback held")).toBeHidden();
 
-  await field.getByRole("button", { name: "Stop session" }).click();
+  await field.getByRole("button", { name: "End session" }).click();
   await expect(field.getByRole("region", { name: "Session summary" })).toBeVisible();
   await expect(field.getByText("of clean time in your target")).toBeVisible();
   await shot(page, `neuro-summary-${theme}`);

@@ -150,7 +150,8 @@ describe("lazy screens", () => {
 describe("Neuro (Live) session timer (fake timers)", () => {
   const T0 = new Date("2026-10-21T10:00:00+09:00");
   const flush = async (ms = 0) => { await act(async () => { await vi.advanceTimersByTimeAsync(ms); }); };
-  const readout = () => document.querySelector(".neuro__session-time .ui-stat__value")?.textContent;
+  // Prompt 33 (mock-up 03): the clock is on the live bar (Neurofeedback) or ends the header line (Just record).
+  const readout = () => document.querySelector(".nm-livebar__clock b")?.textContent ?? document.querySelector('.neuro[data-phase="live"] .nm-head__line')?.textContent?.match(/(\d\d:\d\d)$/)?.[1];
   const click = async (name: RegExp) => { fireEvent.click(screen.getByRole("button", { name })); await flush(); await flush(); };
   const openNeuro = async () => { go("Mind–Body"); await flush(); fireEvent.click(within(field("Mind–Body")!).getByRole("radio", { name: "Neuro" })); await flush(); };
 
@@ -204,7 +205,7 @@ describe("Neuro (Live) session timer (fake timers)", () => {
     await startNow();
     await flush(7_000);
     expect(readout()).toBe("00:07");
-    await click(/Stop session/);
+    await click(/^(Stop session|End session)$/);
     // The Done state (N1; was the Start card, decision 0080): no running timer is left on the page, and none keeps counting.
     expect(readout()).toBeUndefined();
     await flush(5_000);
