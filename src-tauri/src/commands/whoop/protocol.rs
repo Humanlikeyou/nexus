@@ -52,6 +52,8 @@ pub enum Cmd {
     SendR10R11Realtime = 63,
     SetAlarmTime = 66,
     GetAlarmTime = 67,
+    /// Fires the strap's alarm buzz now; NOOP sends it after RUN_HAPTICS_PATTERN for the one-shot buzz (#921).
+    RunAlarm = 68,
     DisableAlarm = 69,
     GetAdvertisingNameHarvard = 76,
     /// Renames the strap (WHOOP 4.0); the strap reboots to apply. Sent only after the native approval dialog.
@@ -223,6 +225,13 @@ pub fn set_clock_payloads(now: u32) -> [Vec<u8>; 2] {
 pub fn alarm_payload(epoch: u32) -> Vec<u8> {
     let s = epoch.to_le_bytes();
     vec![0x01, s[0], s[1], s[2], s[3], 0, 0, 0, 0]
+}
+
+/// RUN_HAPTICS_PATTERN (79) body as NOOP sends it on a WHOOP 4.0: preset pattern 2 (the graduated alarm buzz,
+/// hardware-confirmed) with `loops` loops. NOOP: one-shot buzz 3 loops, breath inhale 1 / exhale 2, Lucid cue 1.
+pub const BUZZ_PATTERN: u8 = 2;
+pub fn haptic_payload(loops: u8) -> Vec<u8> {
+    vec![BUZZ_PATTERN, loops.clamp(1, 5), 0, 0, 0]
 }
 
 /// HISTORICAL_DATA_RESULT (23) ack for a HISTORY_END: `01 || ack_block[8]`, sent only after a durable commit.

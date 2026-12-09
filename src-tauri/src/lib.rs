@@ -333,6 +333,7 @@ pub fn run() {
             commands::whoop::notify::noop_strap_worn,
             commands::whoop::score::whoop_sleep_debt,
             commands::whoop::features::whoop_stress,
+            commands::whoop::strap::whoop_strap_alarm,
             commands::whoop::refresh::whoop_today_tail,
             commands::whoop::features::whoop_illness,
             commands::whoop::features::whoop_sleep_extras,

@@ -3,6 +3,8 @@ import { announceSnapshot } from "../lib/localStores";
 import { approvalOutcome } from "../legacy-core/terrance/system/approvalErrors";
 import { backupError } from "../settings/BackupSection";
 import { listen } from "@tauri-apps/api/event";
+import type { WhoopSyncStatus_Serialize } from "../bindings.gen";
+import { strapConnected } from "../fitness/strapDevice";
 import { KEYCHAIN_LABELS, type AlertKind, type Fail, type UpdateStatus, type BackupRun, type ModelTier, type SetupDownload, type BackupSettings, type BackupStatus, type KeyFileStatus, type RelayPreview, type RelaySettings, type RestorePreview, type SecretName, type SecretStatus, type ServiceEvent, type KeychainRow, type ServiceLogs, type ServicesSummary, type StandaloneAdapter, type SystemProfile, type WhoopStatus } from "./adapters";
 import { UNWIRED, type Wired } from "../lib/sampleAdapters";
 import { servicesFromMap } from "./servicesFromMap";
@@ -47,6 +49,9 @@ type Cache = {
   relay: RelaySettings | null;
   preview: RelayPreview | null;
   whoop: WhoopRow | null;
+  /** Amara's strap link (whoop_sync_status) and the newest battery row: connected, battery, last sync, live HR. */
+  strap: WhoopSyncStatus_Serialize | null;
+  battery: { soc: number | null; charging: boolean | null; ts: number } | null;
   profile: ProfileRow | null;
   /** Phase 8 supervisor snapshot; null when the command is missing or answers badly (older backend). */
   sup: ServiceStatus[] | null;
@@ -57,7 +62,7 @@ type Cache = {
   models: Record<string, ModelProg>;
   startRows: StartAllRow[] | null;
 };
-const cache: Cache = { update: null, lastUpdateCheck: null, secrets: null, keyFile: null, backupSettings: null, backupList: null, verify: null, run: null, map: null, relay: null, preview: null, whoop: null, profile: null, sup: null, supSummary: null, tiers: null, setupDone: null, models: {}, startRows: null };
+const cache: Cache = { update: null, lastUpdateCheck: null, secrets: null, keyFile: null, backupSettings: null, backupList: null, verify: null, run: null, map: null, relay: null, preview: null, whoop: null, strap: null, battery: null, profile: null, sup: null, supSummary: null, tiers: null, setupDone: null, models: {}, startRows: null };
 let version = 0;
 const listeners = new Set<() => void>();
 const notify = () => { version += 1; listeners.forEach((l) => l()); };
@@ -144,8 +149,28 @@ export const resetVerifyForTests = () => { verifyInflight = null; verifiedKey = 
  * is "delayed" at best (read from the health store). Nothing is invented: battery stays null (the panel falls
  * back to the health snapshot), and an unreadable store (gaps unknown) is unwired rather than "0 gaps".
  */
-export function toWhoop(w: WhoopRow | null, now: number = Date.now()): Wired<WhoopStatus> {
+export function toWhoop(w: WhoopRow | null, now: number = Date.now(), strap: WhoopSyncStatus_Serialize | null = null, battery: Cache["battery"] = null): Wired<WhoopStatus> {
   if (!w || w.gaps14d === null) return UNWIRED;
+  // Taisun 2026-12-09: once Amara owns the strap, connection, battery, last sync and live heart rate come from
+  // Amara's own link, not "Not connected" from before the takeover.
+  if (strap?.amaraOwns) {
+    const nowS = now / 1000;
+    const connected = strapConnected(strap);
+    const batt = strap.batteryPct ?? (battery?.soc != null && nowS - battery.ts < 6 * 3600 ? battery.soc : null);
+    const syncAge = strap.lastSyncAt == null ? null : Math.max(0, Math.round((nowS - strap.lastSyncAt) / 60));
+    const liveFresh = strap.liveBpm != null && strap.liveAt != null && nowS - strap.liveAt < 30;
+    const lastSync = strap.state === "syncing" ? "Syncing now" : syncAge === null ? (connected ? "Connected, first sync coming" : "Not synced since Amara took over") : syncAge < 1 ? "Synced just now" : syncAge < 120 ? `Synced ${syncAge} min ago` : `Synced ${fmtMadeAt(new Date(strap.lastSyncAt! * 1000).toISOString())}`;
+    return { state: "live", value: {
+      owner: "amara", connected,
+      batteryPct: batt != null ? Math.round(batt) : null, batteryNote: strap.batteryPct != null ? "from the strap" : "last reading in the health store",
+      lastSync, lastSyncOk: syncAge !== null || strap.state === "syncing",
+      liveHr: liveFresh ? "live" : "off", liveNote: liveFresh ? `${strap.liveBpm} bpm from the strap` : connected ? "On while a screen asks for it (Heart, Breathe)" : strap.reason ?? "Reconnecting to the strap",
+      gaps14d: w.gaps14d,
+      scores: "Scored by Amara from the strap's data",
+      store: { where: "Amara\u2019s folder on this Mac", verified: false, oldCopyUntil: null },
+      lucid: false, muse: "In-app Bluetooth",
+    } };
+  }
   const ageMin = w.lastSampleAt === null ? null : Math.max(0, Math.round((now / 1000 - w.lastSampleAt) / 60));
   const lastSync = ageMin === null ? "No reading yet" : ageMin < 1 ? "Last write just now" : ageMin < 120 ? `Last write ${ageMin} min ago` : `Last write ${fmtMadeAt(new Date(w.lastSampleAt! * 1000).toISOString())}`;
   return { state: "live", value: {
@@ -377,7 +402,7 @@ export function toUpdates(r: UpdateRow | null, lastCheck: string | null): Wired<
 }
 
 export async function refreshLive(): Promise<void> {
-  const [s, k, bs, bl, sm, rl, wh, pr, sv, ss, td, st, up] = await Promise.allSettled([
+  const [s, k, bs, bl, sm, rl, wh, sy, bt, pr, sv, ss, td, st, up] = await Promise.allSettled([
     invokeBound<SecretStatus[]>("secrets_status"),
     invokeBound<KeyFileStatus>("key_file_status"),
     invokeBound<BackupSettings>("backup_settings_get"),
@@ -385,6 +410,8 @@ export async function refreshLive(): Promise<void> {
     invokeBound<SystemMap>("system_map_status"),
     invokeBound<unknown>("notify_settings_get"),
     invokeBound<unknown>("whoop_status"),
+    invokeBound<WhoopSyncStatus_Serialize>("whoop_sync_status"),
+    invokeBound<Array<{ ts: number; soc?: number | null; charging?: boolean | null }>>("noop_battery_history", { days: 1 }),
     // The profile never changes within a launch: asked once, kept once it answered.
     cache.profile ? Promise.resolve(cache.profile) : invokeBound<unknown>("system_profile"),
     getServicesStatus(),
@@ -400,6 +427,8 @@ export async function refreshLive(): Promise<void> {
   cache.map = sm.status === "fulfilled" && sm.value && Array.isArray(sm.value.nodes) && Array.isArray(sm.value.paths) ? sm.value : null;
   cache.relay = rl.status === "fulfilled" ? toRelay(rl.value) : null;
   cache.whoop = wh.status === "fulfilled" && isWhoop(wh.value) ? wh.value : null;
+  cache.strap = sy.status === "fulfilled" && sy.value && typeof sy.value === "object" ? sy.value : null;
+  { const rows = bt.status === "fulfilled" && Array.isArray(bt.value) ? bt.value : []; const b = rows[rows.length - 1]; cache.battery = b ? { soc: b.soc ?? null, charging: b.charging ?? null, ts: b.ts } : null; }
   cache.profile = pr.status === "fulfilled" && isProfile(pr.value) ? pr.value : null;
   // An older backend has no supervisor commands: both stay null and the system-map derivation is used.
   cache.sup = sv.status === "fulfilled" && Array.isArray(sv.value) && sv.value.length > 0 && sv.value.every(isSupStatus) ? sv.value : null;
@@ -479,7 +508,17 @@ export function makeLiveStandalone(base: StandaloneAdapter): StandaloneAdapter {
       await refreshLive();
       return OK;
     },
-    whoop: () => toWhoop(cache.whoop),
+    whoop: () => toWhoop(cache.whoop, Date.now(), cache.strap, cache.battery),
+    // Sync Now and Buzz Strap talk to the strap through Amara's link (whoop_strap). A refusal is thrown with its
+    // plain-words reason so the panel says why, never "not available yet" for a strap that is just out of range.
+    whoopAction: async (a) => {
+      if (a === "sync") await invokeBound("whoop_strap", { action: { kind: "syncNow" } });
+      else if (a === "buzz") await invokeBound("whoop_strap", { action: { kind: "buzz" } });
+      else if (a === "take_over") await invokeBound("whoop_take_strap");
+      else return UNWIRED;
+      await refreshLive();
+      return OK;
+    },
     profile: () => toProfile(cache.profile),
     restorePreview: () => askRestorePreview(),
     secrets: () => live(cache.secrets),

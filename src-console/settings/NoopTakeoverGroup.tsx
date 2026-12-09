@@ -5,6 +5,7 @@ import { Button, InsetGroup, ListRow } from "../ui";
 import { scoreSummary, syncLabel } from "../fitness/noopMore";
 import { plainKey } from "../fitness/noopPagesModel";
 import { StrapDetailsGroup } from "./StrapDetailsGroup";
+import { StrapControlsGroup } from "./StrapControlsGroup";
 
 /** Plain labels for NOOP setting groups (keys are NOOP's UserDefaults names; secrets never reach this list). */
 const GROUPS: { prefix: string; title: string }[] = [
@@ -81,6 +82,7 @@ export function NoopTakeoverGroup() {
       </InsetGroup>
       {message && <p role="status" className="settings__save-state">{message}</p>}
       <StrapDetailsGroup settings={settings} sync={sync} onChanged={() => { void bound.whoopSyncStatus().then(setSync, () => undefined); }} />
+      <StrapControlsGroup sync={sync} onChanged={() => { void bound.whoopSyncStatus().then(setSync, () => undefined); }} />
       {keys.length > 0 && GROUPS.map((g) => {
         const ks = keys.filter((k) => k.startsWith(g.prefix));
         if (!ks.length) return null;

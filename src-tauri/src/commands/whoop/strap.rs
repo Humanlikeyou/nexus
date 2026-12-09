@@ -35,6 +35,8 @@ pub(crate) enum StrapReq {
     LiveUntil(Option<i64>),
     /// Record raw motion frames until this unix second (`None` stops and banks now).
     MotionUntil(Option<i64>),
+    /// Write these commands now, in order, with no reply awaited (buzz, haptic cues, alarm, sync now).
+    Fire(Vec<(Cmd, Vec<u8>)>),
 }
 
 lazy_static::lazy_static! {
@@ -107,6 +109,7 @@ impl Extras {
                 vec![Act::Send(Cmd::StartRawData, vec![1]), Act::Send(Cmd::ToggleImuMode, vec![1])]
             }
             StrapReq::MotionUntil(None) => self.motion_off(now),
+            StrapReq::Fire(cmds) => cmds.into_iter().map(|(c, p)| Act::Send(c, p)).collect(),
         }
     }
 
@@ -235,6 +238,18 @@ pub enum StrapAction {
     StopMotion,
     /// Test Centre strap tests: read-only questions plus about 10 s of live heart rate. Nothing is written.
     SelfTest,
+    /// NOOP's one-shot "Buzz strap" (#921): preset 2 × 3 loops, then RUN_ALARM.
+    Buzz,
+    /// One haptic pulse of `loops` (1–5): breath cues (inhale 1, exhale 2), Haptic Clock, Lucid cue.
+    Haptic { loops: u8 },
+    StopHaptics,
+    /// Pull new history now (NOOP "Sync Now").
+    SyncNow,
+    /// Arm the strap's own alarm at this unix second (it buzzes even when Amara is closed).
+    SetAlarm { at: i64 },
+    DisableAlarm,
+    /// Ask the strap what alarm it has armed (shown raw, like NOOP).
+    ReadAlarm,
 }
 
 #[derive(Debug, Clone, Default, Serialize, specta::Type)]
@@ -372,6 +387,46 @@ pub(crate) fn clamp_secs(s: u32, lo: u32, hi: u32) -> i64 {
     i64::from(s.clamp(lo, hi))
 }
 
+fn fire(tx: &mpsc::UnboundedSender<StrapReq>, cmds: Vec<(Cmd, Vec<u8>)>) -> Result<(), String> {
+    tx.send(StrapReq::Fire(cmds)).map_err(|_| NOT_CONNECTED.to_string())
+}
+
+/// The strap's own alarm can be set up to a day ahead.
+const ALARM_MAX_AHEAD_S: i64 = 24 * 3600;
+const ALARM_FILE: &str = "strap-alarm.json";
+
+fn jst_clock(at: i64) -> String {
+    chrono::DateTime::from_timestamp(at, 0)
+        .map(|d| d.with_timezone(&chrono::FixedOffset::east_opt(9 * 3600).expect("JST")).format("%H:%M").to_string())
+        .unwrap_or_default()
+}
+
+/// The alarm Amara last armed (so Settings can show it); `None` clears it.
+fn save_alarm(at: Option<i64>) {
+    let path = super::score::health_dir().join(ALARM_FILE);
+    match at {
+        Some(t) => {
+            let _ = std::fs::write(&path, serde_json::json!({ "at": t, "setAt": now() }).to_string());
+        }
+        None => {
+            let _ = std::fs::remove_file(&path);
+        }
+    }
+}
+
+pub(crate) fn armed_alarm(now: i64) -> Option<i64> {
+    let text = std::fs::read_to_string(super::score::health_dir().join(ALARM_FILE)).ok()?;
+    let at = serde_json::from_str::<serde_json::Value>(&text).ok()?.get("at")?.as_i64()?;
+    (at > now).then_some(at)
+}
+
+/// The alarm armed on the strap from Amara, if it is still ahead (unix seconds).
+#[tauri::command]
+#[specta::specta]
+pub async fn whoop_strap_alarm() -> Option<i64> {
+    armed_alarm(now())
+}
+
 async fn read_info() -> StrapReply {
     let mut r = StrapReply::default();
     if let Ok((_, b)) = ask(Cmd::GetAdvertisingNameHarvard, &[0]).await {
@@ -443,6 +498,45 @@ pub async fn whoop_strap(app: tauri::AppHandle, action: StrapAction) -> Result<S
             Ok(StrapReply { message: "Recording motion. It stops by itself at the end.".into(), ..Default::default() })
         }
         StrapAction::SelfTest => Ok(self_test(&tx).await),
+        StrapAction::Buzz => {
+            fire(&tx, vec![(Cmd::RunHapticsPattern, p::haptic_payload(3)), (Cmd::RunAlarm, vec![0x01])])?;
+            Ok(StrapReply { message: "Buzzed the strap.".into(), ..Default::default() })
+        }
+        StrapAction::Haptic { loops } => {
+            fire(&tx, vec![(Cmd::RunHapticsPattern, p::haptic_payload(loops))])?;
+            Ok(StrapReply::default())
+        }
+        StrapAction::StopHaptics => {
+            fire(&tx, vec![(Cmd::StopHaptics, vec![0x00])])?;
+            Ok(StrapReply { message: "Stopped the buzz.".into(), ..Default::default() })
+        }
+        StrapAction::SyncNow => {
+            fire(&tx, vec![(Cmd::GetBatteryLevel, vec![0]), (Cmd::SendHistoricalData, vec![0])])?;
+            super::sync::mark_syncing();
+            Ok(StrapReply { message: "Syncing now.".into(), ..Default::default() })
+        }
+        StrapAction::SetAlarm { at } => {
+            let t = now();
+            if at <= t + 30 || at > t + ALARM_MAX_AHEAD_S {
+                return Err("Pick a time in the next 24 hours.".into());
+            }
+            // NOOP: SET_CLOCK (both forms) right before SET_ALARM_TIME so the strap's clock is right.
+            let mut cmds: Vec<(Cmd, Vec<u8>)> = p::set_clock_payloads(t as u32).into_iter().map(|pl| (Cmd::SetClock, pl)).collect();
+            cmds.push((Cmd::SetAlarmTime, p::alarm_payload(at as u32)));
+            fire(&tx, cmds)?;
+            save_alarm(Some(at));
+            let back = ask(Cmd::GetAlarmTime, &[0x01]).await.ok().map(|(_, b)| hex(&b));
+            Ok(StrapReply { message: format!("Alarm set for {}. The strap buzzes then, even if Amara is closed.", jst_clock(at)), raw_hex: back, ..Default::default() })
+        }
+        StrapAction::DisableAlarm => {
+            fire(&tx, vec![(Cmd::DisableAlarm, vec![0x01])])?;
+            save_alarm(None);
+            Ok(StrapReply { message: "Alarm off.".into(), ..Default::default() })
+        }
+        StrapAction::ReadAlarm => Ok(match ask(Cmd::GetAlarmTime, &[0x01]).await {
+            Ok((result, body)) => StrapReply { message: format!("The strap answered (result {result}). Shown raw, as NOOP does."), raw_hex: Some(hex(&body)), ..Default::default() },
+            Err(e) => StrapReply { message: e, ..Default::default() },
+        }),
         StrapAction::StopMotion => {
             tx.send(StrapReq::MotionUntil(None)).map_err(|_| NOT_CONNECTED.to_string())?;
             Ok(StrapReply { message: "Recording stopped and kept.".into(), ..Default::default() })
@@ -501,6 +595,17 @@ mod tests {
         x.raw_frame(&[0]);
         assert_eq!(x.frames.len(), MOTION_MAX_FRAMES);
         assert_eq!(x.tick(201), vec![Act::Send(Cmd::StopRawData, vec![1]), Act::BankMotion { start: 200, end: 201 }]);
+    }
+
+    #[test]
+    fn fire_writes_every_command_in_order_and_waits_for_nothing() {
+        let mut x = Extras::default();
+        let acts = x.request(StrapReq::Fire(vec![(Cmd::RunHapticsPattern, p::haptic_payload(3)), (Cmd::RunAlarm, vec![1])]), 100);
+        assert_eq!(acts, vec![Act::Send(Cmd::RunHapticsPattern, vec![2, 3, 0, 0, 0]), Act::Send(Cmd::RunAlarm, vec![1])]);
+        assert!(x.tick(100 + ASK_TIMEOUT_S + 1).is_empty(), "no waiter was left behind");
+        // NOOP's loop range: a breath cue is 1 or 2 loops; anything out of range is clamped, never 0.
+        assert_eq!(p::haptic_payload(0), vec![2, 1, 0, 0, 0]);
+        assert_eq!(p::haptic_payload(9), vec![2, 5, 0, 0, 0]);
     }
 
     #[test]

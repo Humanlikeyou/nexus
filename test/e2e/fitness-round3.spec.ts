@@ -46,7 +46,8 @@ async function walk(page: Page) {
   const session = f.getByRole("region", { name: "Breathing session" });
   await expect(session).toBeVisible();
   // Taisun's pick: strap-only modes are greyed out until the takeover.
-  await expect(session.getByRole("button", { name: "Resonance" })).toBeDisabled();
+  // Taisun 2026-12-09: Resonance is paced breathing, usable without the strap (only its buzz needs it).
+  await expect(session.getByRole("button", { name: "Resonance" })).toBeEnabled();
   await expect(session.getByRole("button", { name: "Calm me" })).toBeDisabled();
   await expect(session.getByRole("button", { name: "Test buzz" })).toBeDisabled();
   await session.getByRole("button", { name: "Box 4·4·4·4" }).click();

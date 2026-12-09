@@ -9,7 +9,7 @@ export const RAW_WINDOWS = [
 export type RawWindow = (typeof RAW_WINDOWS)[number]["value"];
 
 export const RAW_EMPTY = "No raw strap frames yet. Amara keeps them when it syncs the strap itself, and Import all history brings in any NOOP kept.";
-export const RAW_LIVE_NOTE = "Live 100 Hz motion capture talks to the strap, so it stays off while NOOP owns the strap.";
+export const RAW_LIVE_NOTE = "Live 100 Hz motion capture talks to the strap, so it needs the strap connected to Amara.";
 
 /** Bounded motion recordings (NOOP's Raw Data Collector): the strap streams raw motion until the end, then stops. */
 export const MOTION_LENGTHS = [

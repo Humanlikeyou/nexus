@@ -38,7 +38,7 @@ const TRUST_TONE = { good: "success", fair: "warning", poor: "warning", none: "n
 /** The interactive half: only while Amara owns the strap. Everything here starts from a button. */
 export function LiveControls({ initial, now, onHrv }: { initial: WhoopSyncStatus; now: () => number; onHrv?: () => void }) {
   const [sync, setSync] = useState<WhoopSyncStatus>(initial);
-  const [busy, setBusy] = useState<"connect" | "stream" | null>(null);
+  const [busy, setBusy] = useState<"connect" | "stream" | "buzz" | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const streaming = sync.liveUntil != null;
   const connected = strapConnected(sync);
@@ -88,6 +88,7 @@ export function LiveControls({ initial, now, onHrv }: { initial: WhoopSyncStatus
         <div className="fx-form">
           <Button size="small" variant="secondary" loading={busy === "stream"} onClick={() => { void toggle(); }}>{streaming ? "Stop live stream" : "Start live stream"}</Button>
           {onHrv && <Button size="small" variant="secondary" onClick={onHrv}>Take a seated HRV reading</Button>}
+          <Button size="small" variant="secondary" loading={busy === "buzz"} onClick={() => { setBusy("buzz"); setMsg(null); void bound.whoopStrap({ kind: "buzz" }).then((r) => setMsg(r.message), (e) => setMsg(friendlyError(e, "The strap didn't take the buzz. Check it's on your wrist and nearby, then try again.", "strap buzz"))).finally(() => setBusy(null)); }}>Buzz strap</Button>
         </div>
       </>}
       {msg && <p className="hx-k" role="status">{msg}</p>}

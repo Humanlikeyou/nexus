@@ -61,12 +61,13 @@ export function HealthDataView({ adapter, data }: { adapter?: StandaloneAdapter;
         <div className="fx">
           <TestCentreCard />
           <RawDataCard />
-          <LimitsCard />
+          <LimitsCard strapOn={strapOn === true} />
           <ScoringGuideCard />
           <BuildCard />
           <FusedCard />
           <FusedDayCard />
-          {strapOn ? <><StrapControlsCard strapOn={strapOn} /><AutomationsCard strapOn /></> : (
+          {/* Once Amara owns the strap, the real buzz / sync / alarm controls are Strap controls above. */}
+          {strapOn ? <AutomationsCard strapOn /> : (
             <StrapOnlyPreview><StrapControlsCard strapOn={false} /><AutomationsCard strapOn={false} /></StrapOnlyPreview>
           )}
         </div>

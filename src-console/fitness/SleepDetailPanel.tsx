@@ -61,7 +61,7 @@ export function SleepDetailPanel({ days }: { days: readonly NoopDailyMetric[] })
   return (
     <HpCard title="Sleep stages" domain="sleep" className="hp-stages"
       note={<>{tagged && <SampleTag />}{nights.length > 0 && <Select label="Night to show" hideLabel size="small" variant="menu" value={day} onChange={(e) => setPicked(e.target.value)} options={[{ value: "", label: "Latest night" }, ...nights.map((n) => ({ value: n.day, label: n.label }))]} />}</>}>
-      {!model && <PanelState load={load.state === "live" || load.state === "sample" ? { state: "empty" } : load} what="sleep stages" emptyHint="Stage timing appears once NOOP has stored stages for the night." onRetry={retry} />}
+      {!model && <PanelState load={load.state === "live" || load.state === "sample" ? { state: "empty" } : load} what="sleep stages" emptyHint="Stage timing appears once the night's stages are scored." onRetry={retry} />}
       {model && (
         <>
           <HypnogramChart model={model} hr={hr} />

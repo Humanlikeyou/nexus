@@ -431,6 +431,7 @@ export const BOUND_TABLE: Record<string, Row> = {
   noop_test_centre: () => bound.noopTestCentre(),
   noop_raw_frames: (a) => bound.noopRawFrames((a.minutes ?? null) as never),
   whoop_strap: (a) => bound.whoopStrap(a.action as never),
+  whoop_strap_alarm: () => bound.whoopStrapAlarm(),
   hr_sensor: (a) => bound.hrSensor(a.action as never),
   workout_library: () => bound.workoutLibrary(),
   workout_exercise_save: (a) => bound.workoutExerciseSave(a.exercise as never),

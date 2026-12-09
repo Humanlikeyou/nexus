@@ -48,4 +48,5 @@ export function nameError(name: string): string | null {
 
 export const STRAP_DETAILS_EMPTY = "Shown after Import all history copies NOOP's settings.";
 export const STRAP_DETAILS_FOOTER = "From NOOP's saved settings, read-only. Renaming the strap and reading its live settings talk to the strap, so they stay off while NOOP owns it.";
+export const STRAP_DETAILS_RECONNECT_FOOTER = "Amara has the strap but isn't connected right now. Rename, Read again and the rest come back on their own once it reconnects; keep it on your wrist and nearby.";
 export const STRAP_DETAILS_LIVE_FOOTER = "Name and firmware come from the strap on this connection; the model comes from NOOP's saved settings. Renaming restarts the strap. Feature flags are names only: Amara reads no values and changes none.";

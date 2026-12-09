@@ -542,6 +542,8 @@ export const commands = {
 	whoopSleepDebt: (options?: InvokeOptions) => __TAURI_INVOKE<SleepDebtReport_Serialize>("whoop_sleep_debt", undefined, options),
 	/**  NOOP's daytime stress for a local day (default today): hourly levels, peak, high-stress minutes. */
 	whoopStress: (day: string | null, options?: InvokeOptions) => __TAURI_INVOKE<Value>("whoop_stress", { day }, options),
+	/**  The alarm armed on the strap from Amara, if it is still ahead (unix seconds). */
+	whoopStrapAlarm: (options?: InvokeOptions) => __TAURI_INVOKE<number | null>("whoop_strap_alarm", undefined, options),
 	/**  Bring today's heart rate, R-R and motion in Amara's store up to NOOP's. Returns rows added (0 when gated). */
 	whoopTodayTail: (options?: InvokeOptions) => __TAURI_INVOKE<number>("whoop_today_tail", undefined, options),
 	/**  NOOP's illness watch (IllnessSignalEngine): level, the signals that fired, plain copy. */
@@ -8851,7 +8853,17 @@ export type StrapAction =
 /**  Record raw motion for this many seconds (10–300), then stop and keep it for the Raw data collector. */
 { kind: "recordMotion"; seconds: number } | { kind: "stopMotion" } | 
 /**  Test Centre strap tests: read-only questions plus about 10 s of live heart rate. Nothing is written. */
-{ kind: "selfTest" };
+{ kind: "selfTest" } | 
+/**  NOOP's one-shot "Buzz strap" (#921): preset 2 × 3 loops, then RUN_ALARM. */
+{ kind: "buzz" } | 
+/**  One haptic pulse of `loops` (1–5): breath cues (inhale 1, exhale 2), Haptic Clock, Lucid cue. */
+{ kind: "haptic"; loops: number } | { kind: "stopHaptics" } | 
+/**  Pull new history now (NOOP "Sync Now"). */
+{ kind: "syncNow" } | 
+/**  Arm the strap's own alarm at this unix second (it buzzes even when Amara is closed). */
+{ kind: "setAlarm"; at: number } | { kind: "disableAlarm" } | 
+/**  Ask the strap what alarm it has armed (shown raw, like NOOP). */
+{ kind: "readAlarm" };
 
 export type StrapReply = StrapReply_Serialize | StrapReply_Deserialize;
 

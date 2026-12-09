@@ -17,6 +17,8 @@ import {
   bandHours, BREATHE_KEY, breathState, catmull, dialAngle, dialArc, dialPoint, LENGTHS, lastDays, mean, mmss, outcomeChange,
   PACES, paceBpm, rangeBar, readOutcome, STAGE_WORD, usualBand, weekday, ZONE_TOKENS, type BreatheOutcome, type Pace,
 } from "./round3Model";
+import { strapConnected } from "./strapDevice";
+import { BREATH_LOOPS, buzzStrap, calmStep, CALM, RESONANCE_PACES, resonanceStages, strapAct, strapPulse } from "./strapControl";
 import "./health3.css";
 import "./round4.css";
 
@@ -95,6 +97,63 @@ function chime(ctx: AudioContext | null, kind: "in" | "hold" | "out") {
   o.connect(g).connect(ctx.destination); o.start(); o.stop(ctx.currentTime + 1);
 }
 
+/** NOOP L2 "Calm me": one light strap pulse per beat a few bpm below your live heart rate, re-aimed every 15 s
+ *  so it trails the heart down; stops when you settle at 60, after 3 minutes, or when you end it. Honest outcome. */
+function useCalmMe(connected: boolean, liveBpm: number | null) {
+  const [running, setRunning] = useState(false);
+  const [line, setLine] = useState("Calm me buzzes the strap a little slower than your heart, so you can relax toward it. About 3 minutes.");
+  const hr = useRef<number | null>(liveBpm);
+  useEffect(() => { if (!running) hr.current = liveBpm; }, [liveBpm, running]);
+  const t = useRef<{ start: number; startHr: number | null; timers: number[] } | null>(null);
+  const clear = () => { t.current?.timers.forEach((x) => { window.clearTimeout(x); window.clearInterval(x); }); };
+  const stop = (why: "you" | "settled" | "timeout" | "invalidHR") => {
+    const s = t.current; clear(); t.current = null; setRunning(false);
+    void strapAct({ kind: "stopLiveStream" }).catch(() => undefined);
+    if (!s) return;
+    const end = hr.current;
+    const moved = s.startHr != null && end != null ? `Your heart went from ${Math.round(s.startHr)} to ${Math.round(end)} bpm.` : "";
+    setLine(why === "settled" ? `Settled. ${moved}` : why === "timeout" ? `3 minutes done. ${moved}` : why === "invalidHR" ? "No live heart rate came from the strap, so Calm me stopped. Check the strap is snug, then try again." : `Stopped. ${moved}`);
+  };
+  const start = () => {
+    if (!connected || t.current) return;
+    clear();
+    t.current = { start: Date.now(), startHr: hr.current, timers: [] };
+    setRunning(true);
+    setLine("Starting… waiting for your live heart rate.");
+    const lease = () => void strapAct({ kind: "liveStream", seconds: 60 }).catch(() => undefined);
+    lease();
+    t.current.timers.push(window.setInterval(lease, 30_000));
+    // Fresh live heart rate every 2 s while pacing (a reading older than 10 s doesn't count).
+    hr.current = null;
+    const poll = () => void bound.whoopSyncStatus().then((st) => {
+      const fresh = st.liveBpm != null && st.liveAt != null && Date.now() / 1000 - st.liveAt < 10;
+      hr.current = fresh ? st.liveBpm : null;
+    }, () => undefined);
+    poll();
+    t.current.timers.push(window.setInterval(poll, 2_000));
+    let next: CalmStepRun | null = null;
+    type CalmStepRun = { interval: number; timer: number };
+    const aim = () => {
+      const s = t.current; if (!s) return;
+      if (s.startHr == null) s.startHr = hr.current;
+      const elapsed = (Date.now() - s.start) / 1000;
+      // Give the live stream a few seconds before calling the heart rate missing.
+      if (hr.current == null && elapsed < 12) return;
+      const step = calmStep(hr.current, elapsed);
+      if (step.stop) { stop(step.stopReason ?? "timeout"); return; }
+      setLine(`Pacing at ${Math.round(step.targetBpm!)} · your heart ${Math.round(hr.current!)} bpm. Relax toward the buzz.`);
+      if (next) window.clearInterval(next.timer);
+      const timer = window.setInterval(() => strapPulse(1), step.intervalMs!);
+      next = { interval: step.intervalMs!, timer };
+      s.timers.push(timer);
+    };
+    t.current.timers.push(window.setInterval(aim, CALM.recomputeSeconds * 1000));
+    t.current.timers.push(window.setTimeout(aim, 3_000), window.setTimeout(aim, 8_000), window.setTimeout(aim, 13_000));
+  };
+  useEffect(() => () => clear(), []);
+  return { running, line, start, stop };
+}
+
 export function BreatheStudio() {
   const reduced = useReducedMotion();
   const [mode, setMode] = useState<"breathe" | "resonance" | "calm">("breathe");
@@ -107,10 +166,21 @@ export function BreatheStudio() {
   const [summary, setSummary] = useState<string | null>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const audio = useRef<AudioContext | null>(null);
-  const pace: Pace = PACES.find((p) => p.id === paceId) ?? PACES[0];
+  const [resBpm, setResBpm] = useState<number>(5.5);
+  // Strap buzz with each breath (NOOP BreathPacer: inhale 1 light loop, exhale 2, holds silent). On by default.
+  const [strapCues, setStrapCues] = useState(true);
+  const basePace: Pace = PACES.find((p) => p.id === paceId) ?? PACES[0];
+  const pace: Pace = mode === "resonance"
+    ? { id: "resonance", label: `Resonance ${resBpm}`, sub: "Equal breath at your pace", color: "var(--accent)", stages: resonanceStages(resBpm), edu: "Resonance breathing: an even in and out at about 4.5 to 7 breaths a minute, where your heart rate swings most with each breath. Feel the light buzz to breathe in and the double buzz to breathe out." }
+    : basePace;
   const limit = LENGTHS.find((l) => l.value === length)?.sec ?? null;
   const live = useBreatheLive();
   const owns = live.status?.amaraOwns === true;
+  const connected = strapConnected(live.status);
+  const cueRef = useRef({ on: false });
+  useEffect(() => { cueRef.current.on = strapCues && connected; }, [strapCues, connected]);
+  const calm = useCalmMe(connected, live.status?.liveBpm ?? null);
+  const [buzzMsg, setBuzzMsg] = useState<string | null>(null);
 
   // The orb: requestAnimationFrame sets --b on the stage; React only re-renders when a word or a second changes.
   useEffect(() => {
@@ -124,7 +194,10 @@ export function BreatheStudio() {
       el.style.setProperty("--b", reduced ? "0.5" : s.level.toFixed(4));
       const key = `${s.index}|${s.left}|${s.breaths}|${Math.floor(t)}`;
       if (key !== lastKey) {
-        if (cues && lastKey && lastKey.split("|")[0] !== String(s.index)) chime(audio.current, s.kind);
+        if (lastKey && lastKey.split("|")[0] !== String(s.index)) {
+          if (cues) chime(audio.current, s.kind);
+          if (cueRef.current.on) strapPulse(BREATH_LOOPS[s.kind]);
+        }
         lastKey = key;
         setView({ index: s.index, left: s.left, breaths: s.breaths, elapsed: Math.floor(t) });
       }
@@ -141,7 +214,9 @@ export function BreatheStudio() {
     setSummary(null);
     setView({ index: 0, left: pace.stages[0].sec, breaths: 0, elapsed: 0 });
     setRun({ start: performance.now(), startIso: new Date().toISOString(), rmssdBefore: live.rr?.rmssdMs ?? null });
+    if (cueRef.current.on) strapPulse(BREATH_LOOPS[pace.stages[0].kind]);
   };
+  const testBuzz = () => { setBuzzMsg(null); void buzzStrap().then((r) => setBuzzMsg(r.message), () => setBuzzMsg("The strap didn't take the buzz. Check it's on your wrist and connected, then try again.")); };
   async function stop() {
     const r = run;
     setRun(null);
@@ -177,12 +252,12 @@ export function BreatheStudio() {
       <section className="hp-scene hp-breathe" aria-label="Breathing session" style={css({ "--hp-pace": pace.color, "--b": 0.5 })} ref={stageRef} data-running={run ? "true" : undefined}>
         <div className="hp-breathe__top">
           <div className="hp-pills" role="group" aria-label="Breathing mode">
-            <button type="button" className="hp-pill" aria-pressed={mode === "breathe"} onClick={() => setMode("breathe")}>Breathe</button>
-            <button type="button" className="hp-pill" aria-pressed={mode === "resonance"} disabled={!owns} title={owns ? undefined : "Needs live beats from the strap, after the takeover"} onClick={() => setMode("resonance")}>Resonance</button>
-            <button type="button" className="hp-pill" aria-pressed={mode === "calm"} disabled={!owns} title={owns ? undefined : "Needs live beats from the strap, after the takeover"} onClick={() => setMode("calm")}>Calm me</button>
+            <button type="button" className="hp-pill" aria-pressed={mode === "breathe"} disabled={run != null || calm.running} onClick={() => setMode("breathe")}>Breathe</button>
+            <button type="button" className="hp-pill" aria-pressed={mode === "resonance"} disabled={run != null || calm.running} onClick={() => setMode("resonance")}>Resonance</button>
+            <button type="button" className="hp-pill" aria-pressed={mode === "calm"} disabled={!connected || run != null || calm.running} title={connected ? undefined : "Calm me paces just below your live heart rate, so it needs the strap connected to Amara"} onClick={() => setMode("calm")}>Calm me</button>
           </div>
           <span className="hp-grow" />
-          <span className="hp-status" style={css({ "--sc": owns ? "var(--accent)" : "var(--copper)" })} data-live={owns ? "" : undefined}><i aria-hidden="true" />{owns ? "Strap live" : "NOOP owns the strap"}</span>
+          <span className="hp-status" style={css({ "--sc": connected ? "var(--accent)" : "var(--copper)" })} data-live={connected ? "" : undefined}><i aria-hidden="true" />{connected ? "Strap connected" : owns ? "Strap reconnecting" : "Strap with NOOP"}</span>
           <span className="hp-breathe__clock" aria-label={`Elapsed ${mmss(view.elapsed)}${limit ? ` of ${mmss(limit)}` : ""}`}>{mmss(run ? view.elapsed : 0)}<span>{limit ? `of ${mmss(limit)}` : "open"} · {run ? view.breaths : 0} breaths</span></span>
         </div>
         <div className="hp-stage">
@@ -209,23 +284,32 @@ export function BreatheStudio() {
             ))}
           </div>
           <div className="hp-controls">
-            <div className="hp-pills" role="group" aria-label="Pace">
+            {mode === "breathe" && <div className="hp-pills" role="group" aria-label="Pace">
               {PACES.map((p) => <button type="button" key={p.id} className="hp-pill" data-pace aria-pressed={p.id === pace.id} disabled={run != null} style={css({ "--hp-pace": p.color })} onClick={() => setPaceId(p.id)}>{p.label}</button>)}
-            </div>
+            </div>}
+            {mode === "resonance" && <div className="hp-pills" role="group" aria-label="Resonance pace, breaths a minute">
+              {RESONANCE_PACES.map((b) => <button type="button" key={b} className="hp-pill" aria-pressed={b === resBpm} disabled={run != null} onClick={() => setResBpm(b)}>{b} / min</button>)}
+            </div>}
+            {mode === "calm" && <p className="hp-edu" role="status" aria-live="polite">{calm.line}</p>}
             <div className="hp-controls__row">
               <span className="hp-k">Length</span>
               <div className="hp-pills" role="group" aria-label="Session length">
                 {LENGTHS.map((l) => <button type="button" key={l.value} className="hp-pill" aria-pressed={l.value === length} disabled={run != null} onClick={() => setLength(l.value)}>{l.label}</button>)}
               </div>
               <button type="button" className="hp-pill" aria-pressed={cues} onClick={() => setCues((c) => !c)}>Sound cues</button>
+              <button type="button" className="hp-pill" aria-pressed={strapCues && connected} disabled={!connected} title={connected ? "A light buzz to breathe in, a double buzz to breathe out" : "Needs the strap connected to Amara"} onClick={() => setStrapCues((c) => !c)}>Strap buzz</button>
             </div>
             <div className="hp-controls__row">
-              {run ? <Button className="hp-start" variant="primary" onClick={() => void stop()}>End session</Button>
+              {mode === "calm"
+                ? (calm.running ? <Button className="hp-start" variant="primary" onClick={() => calm.stop("you")}>End Calm me</Button>
+                  : <Button className="hp-start" variant="primary" disabled={!connected} onClick={calm.start}>Start Calm me</Button>)
+                : run ? <Button className="hp-start" variant="primary" onClick={() => void stop()}>End session</Button>
                 : <Button className="hp-start" variant="primary" onClick={start}>Start {pace.label}</Button>}
-              <Button variant="secondary" disabled title="Buzz cues need Amara to own the strap">Test buzz</Button>
+              <Button variant="secondary" disabled={!connected} title={connected ? "Buzz the strap once" : "Needs the strap connected to Amara"} onClick={testBuzz}>Test buzz</Button>
             </div>
             <p className="hp-edu">{pace.edu}{reduced ? " The orb stays still while Reduce motion is on; the words and the count still guide you." : ""}</p>
             {summary && <p className="hp-edu" role="status">{summary}</p>}
+            {buzzMsg && <p className="hp-edu" role="status">{buzzMsg}</p>}
           </div>
         </div>
       </section>
@@ -237,7 +321,7 @@ export function BreatheStudio() {
             <div className="hp-tile"><div className="hp-tile__k">HRV</div><div className="hp-tile__v">{fin(live.rr?.rmssdMs) ? Math.round(live.rr!.rmssdMs!) : "—"}<small>ms</small></div><div className="hp-tile__n">RMSSD</div></div>
           </div>
           {sparkRr.length > 1 ? <div className="hp-chart" style={{ marginTop: 8 }}><Spark values={sparkRr} w={300} h={48} /><div className="hp-axis"><span>{beats.length} beats</span><span>bpm, beat by beat</span></div></div>
-            : <p className="hp-empty">Beat-to-beat data appears here once NOOP has synced recent beats.</p>}
+            : <p className="hp-empty">Beat-to-beat data appears here once the strap has synced recent beats.</p>}
         </HpCard>
         <HpCard title="Last session" note={last ? new Date(last.at).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "Asia/Tokyo" }) : undefined}>
           {last ? <>

@@ -4,6 +4,7 @@ import { valueOf } from "../lib/sampleAdapters";
 import { dateTime } from "../lib/format";
 import type { SystemSnapshot } from "../types";
 import type { StandaloneAdapter } from "./adapters";
+import { friendlyError } from "../lib/friendlyError";
 import { Row, SaCard, Spin, WireNote } from "./parts";
 
 /** Wording for the transition lock (Taisun, 14:59 JST): health sync is part of Amara; only a legacy helper can still hold the strap. */
@@ -25,7 +26,11 @@ export function WhoopPanel({ adapter, data, embedded = false }: { adapter: Stand
   // Polish (Dec 3): greyed strap buttons say why, on hover and under the buttons.
   const strapWhyId = useId();
   const strapWhy = !w ? "Sync, buzz, re-pair and forget switch on once Amara's health sync reports the strap." : locked ? "Sync, buzz, re-pair and forget switch on after Amara takes over the strap." : undefined;
-  const act = async (a: Parameters<StandaloneAdapter["whoopAction"]>[0], ok: string) => { const r = await adapter.whoopAction(a); setNote(r.state === "unwired" ? "That isn't available yet. Nothing changed." : ok); bump((n) => n + 1); };
+  const act = async (a: Parameters<StandaloneAdapter["whoopAction"]>[0], ok: string) => {
+    try { const r = await adapter.whoopAction(a); setNote(r.state === "unwired" ? "That isn't available yet. Nothing changed." : ok); }
+    catch (e) { setNote(friendlyError(e, "The strap didn't respond. Check it's on your wrist and connected, then try again.", `strap ${a}`)); }
+    bump((n) => n + 1);
+  };
   // Live fallback: what the health snapshot already knows (battery, last update), until whoop_status exists.
   const snapBattery = data.noop.battery ? Math.round(data.noop.battery.percentage) : null;
   const battery = w?.batteryPct ?? snapBattery;

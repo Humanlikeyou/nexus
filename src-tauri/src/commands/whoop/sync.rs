@@ -65,6 +65,11 @@ pub struct WhoopSyncStatus {
     pub motion_frames: i64,
 }
 
+/// "Sync now" was asked for: show syncing until the history comes in (HistoryComplete sets live again).
+pub(crate) fn mark_syncing() {
+    set(|s| s.state = "syncing".into());
+}
+
 /// Name and firmware read from the strap (connect handshake, Read again, or a rename that was accepted).
 pub(crate) fn note_identity(name: Option<String>, firmware: Option<String>) {
     set(|s| {

@@ -6,7 +6,7 @@ import { commands as bound } from "../bindings.gen";
 import type { StrapAction, StrapReply_Serialize, WhoopSyncStatus_Serialize } from "../bindings.gen";
 import { friendlyError } from "../lib/friendlyError";
 import { Button, InsetGroup, ListRow, Sheet, TextField } from "../ui";
-import { nameError, STRAP_DETAILS_EMPTY, STRAP_DETAILS_FOOTER, STRAP_DETAILS_LIVE_FOOTER, strapConnected, strapFacts } from "../fitness/strapDevice";
+import { nameError, STRAP_DETAILS_EMPTY, STRAP_DETAILS_FOOTER, STRAP_DETAILS_LIVE_FOOTER, STRAP_DETAILS_RECONNECT_FOOTER, strapConnected, strapFacts } from "../fitness/strapDevice";
 
 type Busy = StrapAction["kind"] | null;
 
@@ -42,7 +42,7 @@ export function StrapDetailsGroup({ settings, sync, onChanged }: { settings: Rec
 
   return (
     <>
-      <InsetGroup title="Strap details" footer={connected ? STRAP_DETAILS_LIVE_FOOTER : STRAP_DETAILS_FOOTER}>
+      <InsetGroup title="Strap details" footer={connected ? STRAP_DETAILS_LIVE_FOOTER : sync?.amaraOwns ? STRAP_DETAILS_RECONNECT_FOOTER : STRAP_DETAILS_FOOTER}>
         {facts.length > 0 ? facts.map((f) => <ListRow key={f.label} title={f.label} subtitle={f.live ? "From the strap" : "From NOOP's settings"} value={f.value} />)
           : <ListRow title="Model and firmware" subtitle={connected ? "The strap hasn't sent them yet. Use Read again." : STRAP_DETAILS_EMPTY} />}
         {connected && (

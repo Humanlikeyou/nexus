@@ -111,7 +111,7 @@ export function SleepR7({ health, days, frame }: { health: NoopHealthSnapshot; d
             </div>
           </div>
         </div>
-        {!model ? <PanelState load={hypLoad.state === "live" || hypLoad.state === "sample" ? { state: "empty" } : hypLoad} what="sleep stages" emptyHint="Stage timing appears once NOOP has stored stages for the night." onRetry={retryHyp} /> : <>
+        {!model ? <PanelState load={hypLoad.state === "live" || hypLoad.state === "sample" ? { state: "empty" } : hypLoad} what="sleep stages" emptyHint="Stage timing appears once the night's stages are scored." onRetry={retryHyp} /> : <>
           <div className="f7-hyp">
             <div className="f7-hyp__rows" aria-hidden="true">{ROWS.map((s) => <span key={s}>{STAGE_LABEL[s]}</span>)}</div>
             <svg viewBox={`0 0 100 ${ROW_H * 4}`} preserveAspectRatio="none" role="img" aria-label={hr ? `${model.summary} Heart rate ${hr.lo} to ${hr.hi} bpm, average ${hr.avg}.` : model.summary}>

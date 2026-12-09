@@ -92,7 +92,7 @@ describe("W2 live adapter: services, whoop, profile, restore preview", () => {
     expect(quiet.value.liveHr).toBe("off");
   });
 
-  it("whoop owner comes from the backend through refreshLive, and strap actions stay unwired with no command sent", async () => {
+  it("whoop owner comes from the backend through refreshLive; Sync and Buzz go to the strap, Forget and Lucid send nothing", async () => {
     mock({ whoop_status: { owner: "legacy", storeFound: true, lastSampleAt: 1, gaps14d: 0 } });
     const { a, live } = await load();
     await live.refreshLive();
@@ -100,7 +100,14 @@ describe("W2 live adapter: services, whoop, profile, restore preview", () => {
     if (w.state !== "live") throw new Error("expected live");
     expect(w.value.owner).toBe("legacy");
     invoke.mockClear();
-    for (const act of ["sync", "buzz", "forget", "take_over", "lucid_on"] as const) expect((await a.whoopAction(act)).state).toBe("unwired");
+    // Taisun 2026-12-09: "the buttons in settings don't work". Sync Now and Buzz Strap send whoop_strap.
+    expect((await a.whoopAction("sync")).state).toBe("live");
+    const sent = () => invoke.mock.calls.filter(([c]) => c === "whoop_strap").map(([, a]) => a);
+    expect(sent()).toEqual([{ action: { kind: "syncNow" } }]);
+    expect((await a.whoopAction("buzz")).state).toBe("live");
+    expect(sent()).toEqual([{ action: { kind: "syncNow" } }, { action: { kind: "buzz" } }]);
+    invoke.mockClear();
+    for (const act of ["forget", "lucid_on"] as const) expect((await a.whoopAction(act)).state).toBe("unwired");
     expect(invoke).not.toHaveBeenCalled();
   });
 

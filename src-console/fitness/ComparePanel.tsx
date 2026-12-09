@@ -77,12 +77,12 @@ export function FusedCard() {
 /** NOOP › Data & App › Automations: strap double-tap, wrist on/off and inactivity buzz. Strap-only, so gated. */
 export function AutomationsCard({ strapOn }: { strapOn: boolean }) {
   return (
-    <Card title="Automations" accessory={<Badge tone="neutral">{strapOn ? "Available" : "Off"}</Badge>}>
-      <p className="fx-muted">{strapOn ? "Strap gestures and buzzes run while Amara owns the strap." : "These react to the strap (double-tap, taking it off, sitting too long), so they stay off while NOOP owns the strap."}</p>
+    <Card title="Automations" accessory={<Badge tone="neutral">{strapOn ? "Coming next" : "Off"}</Badge>}>
+      <p className="fx-muted">{strapOn ? "Not running in Amara yet: these NOOP automations (double-tap, lock when the strap comes off, inactivity buzz) are being brought over next. Nothing here changes the strap today." : "These react to the strap (double-tap, taking it off, sitting too long), so they stay off while NOOP owns the strap."}</p>
       <div className="fx-form" aria-disabled={!strapOn}>
-        <Toggle checked={false} disabled={!strapOn} onCheckedChange={() => undefined}>Double-tap the strap to log a moment</Toggle>
-        <Toggle checked={false} disabled={!strapOn} onCheckedChange={() => undefined}>Lock the Mac when the strap comes off</Toggle>
-        <Toggle checked={false} disabled={!strapOn} onCheckedChange={() => undefined}>Buzz after an hour of sitting</Toggle>
+        <Toggle checked={false} disabled onCheckedChange={() => undefined}>Double-tap the strap to log a moment</Toggle>
+        <Toggle checked={false} disabled onCheckedChange={() => undefined}>Lock the Mac when the strap comes off</Toggle>
+        <Toggle checked={false} disabled onCheckedChange={() => undefined}>Buzz after an hour of sitting</Toggle>
       </div>
     </Card>
   );
