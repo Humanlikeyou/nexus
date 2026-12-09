@@ -75,11 +75,13 @@ test("a Heart session (HRV coherence): live score from Muse PPG, birds and calm 
   await startBody(page, 66);
   await page.clock.runFor(90_000);
   const live = field.locator('[data-area="bio-live"]');
-  await expect(live.locator(".bio-big b")).toHaveText(/^\d+$/);
-  await expect(live.getByText("Muse PPG · estimate")).toBeVisible();
+  // Prompt 33 (mock-up 04): the hero's big number is the heart rate; heart beat to beat is Muse PPG.
+  await expect(live.locator(".nm-hero__big b")).toHaveText(/^\d+$/);
+  await expect(field.getByRole("region", { name: "Heart, beat to beat" })).toContainText("Muse PPG");
+  await expect(field.getByRole("region", { name: "How the sound follows you" }).getByRole("listitem")).toHaveCount(4);
   await shot(page, `bio-heart-${theme}`);
   await setMock(page, "get_muse_state", { connected: true, device_name: "Muse S", streaming: false });
-  await live.getByRole("button", { name: "End session" }).click();
+  await field.getByRole("region", { name: "Session in progress" }).getByRole("button", { name: "End session" }).click();
   await expect(field.getByRole("heading", { name: "Session summary · HRV coherence" })).toBeVisible();
   await expect(field.locator('[data-area="bio-summary"]')).toContainText("Calm time");
   await shot(page, `bio-summary-${theme}`);
@@ -96,6 +98,7 @@ test("Breath is the resonance pacer at your Find my pace pace", async ({ page, t
   await page.clock.runFor(20_000);
   await expect(field.getByRole("heading", { name: "Resonance pacer · Ocean" })).toBeVisible();
   await expect(field.getByRole("img", { name: /Breathing pacer/ })).toBeVisible();
-  await expect(field.getByText(/6 breaths a minute · until you find your resonance rate · in 4\.0 s, out 6\.0 s/)).toBeVisible();
+  await expect(field.locator('[data-area="bio-live"] .nm-hero__big')).toHaveText("6breaths / min · a starting pace");
+  await expect(field.getByText(/^breathe (in|out)$/)).toBeVisible();
   await shot(page, `bio-breath-${theme}`);
 });

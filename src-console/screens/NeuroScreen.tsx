@@ -1,5 +1,5 @@
 import { CalibrationView } from "../neuro/CalibrationView";
-import { BrainCircuit, Bluetooth, Pause, Play, RefreshCw, Square } from "lucide-react";
+import { BrainCircuit, Bluetooth, Play, RefreshCw, Square } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { INITIAL_SNAPSHOT, invokeBound, saveKv } from "../bridge";
 import { parseBodyContext } from "../lib/noop";
@@ -14,8 +14,8 @@ import { NeuroFlow } from "./NeuroFlow";
 import { type MuseScreenProps, museSignalState } from "./muse";
 import { useRecordingsAdapter } from "../neuro/useRecordingsAdapter";
 import { HemisyncSection } from "./HemisyncSection";
-import { SessionFlow, liveSteps, type FlowStep } from "./NeuroCards";
-import { LiveFlowBar, MotionGateSetting, SensorStrip, ViewSeg } from "./FeedbackCards";
+import { SessionFlow, liveSteps } from "./NeuroCards";
+import { MotionGateSetting, SensorStrip, ViewSeg } from "./FeedbackCards";
 import { MindscapeStage } from "./MindscapeStage";
 import { loadView, peekView, resetView, saveView, type FeedbackView } from "../neuro/mindscape/viewPref";
 import { DoubleBlink } from "../neuro/mindscape/scene";
@@ -35,7 +35,7 @@ import "./NeuroScreen.css";
 import { useSessionBands } from "../neuro/useSessionBands";
 import { bioStore, useBio } from "../neuro/bio/bioStore";
 import type { BioConfig } from "../neuro/bio/engine";
-import { BioHowCard, BioLiveCard, BioSummaryCard, clock, migrateKind, restingFrom, useResonance, type SessionKind } from "./BioCards";
+import { BioSummaryCard, clock, migrateKind, restingFrom, useResonance, type SessionKind } from "./BioCards";
 import { useResonancePace } from "../fitness/PaceTest";
 import { useLiveHeartRate } from "../hooks/useLiveHeartRate";
 import { useLastNote } from "./NeuroCards";
@@ -43,6 +43,7 @@ import { RetentionCard } from "./RecordingsPanels";
 import { NmHeader, IdleStrip, NmStartCard, NmRingsCard, normalise, type TileMode, type DotTone } from "./nm/NmHome";
 import { NmSessions, useSessionsModel } from "./nm/NmSessions";
 import { NmBioSetup, NmRawSetup, resetBioDraft, type BioFollow } from "./nm/NmModes";
+import { NmBeatCard, NmBioHero, NmHowCard, NmScapeCard } from "./nm/NmBio";
 import { NmBodyCard, NmLiveBar, NmLiveRingsCard, NmLiveSignal, NmSensorHeader } from "./nm/NmLive";
 import type { NmStep } from "./nm/NmParts";
 import { NmProgress } from "./nm/NmProgress";
@@ -515,10 +516,11 @@ function NeuroMain({ onStartNf, plan = planMemo, setPlan, restStep = "off", onRe
         <SessionFlow label="Session steps" steps={liveSteps({ stage: "after", calibration, elapsed, trainMin: plannedMin, rest: restStep })} />
       )}
       {inSession && !panelView && bio.run && (
-        <LiveFlowBar title={`${feedbackProtocol(bio.run.config.protocol)?.name ?? (bio.run.config.mode === "heart" ? "Heart" : "Breath")} · ${bio.run.config.scape[0].toUpperCase()}${bio.run.config.scape.slice(1)}`}
-          sub={`Feedback · ${bio.run.config.mode === "heart" ? "Heart" : "Breath"} · no calibration needed`} steps={bioSteps(bio.run.config.minutes, bio.run.config.mode === "heart" ? "Follow" : "Breathe")}
+        <NmLiveBar tone="blue" title={`${{ heart: "Heart", breath: "Breath", body: "Body", resonance: "Resonance" }[bio.run.config.mode]} · ${bio.run.config.scape[0].toUpperCase()}${bio.run.config.scape.slice(1)}`}
+          sub="Biofeedback · no calibration needed" steps={bioSteps(bio.run.config.minutes, bio.run.config.mode === "breath" || bio.run.config.mode === "resonance" ? "Breathe" : bio.run.config.mode === "body" ? "Be still" : "Follow")}
           elapsed={clock(bio.run.elapsed)} total={`${bio.run.config.minutes}:00`} view={viewSeg}
-          action={<Button variant="secondary" icon={bio.run.paused ? Play : Pause} onClick={() => (bio.run?.paused ? bioStore.resume() : bioStore.pause())}>{bio.run.paused ? "Resume" : "Pause"}</Button>} />
+          actions={<><button type="button" className="nm-btn" data-size="l" onClick={() => (bio.run?.paused ? bioStore.resume() : bioStore.pause())}>{bio.run.paused ? "Resume" : "Pause"}</button>
+            <button type="button" className="nm-btn" data-size="l" aria-label="End session" onClick={() => bioStore.end()}>End</button></>} />
       )}
       {/* N6: the postcard of the world this session grew (Mindscape), saved with it. */}
       {isDone && postcard && postcard.sessionId === lastSavedId && (
@@ -547,9 +549,13 @@ function NeuroMain({ onStartNf, plan = planMemo, setPlan, restStep = "off", onRe
             heartBpm: bio.run.hr, coherence: bio.run.config.metric === "hrv_coherence" ? bio.run.metric ?? null : null, paused: bio.run.paused, reducedMotion: false }} />
       )}
       {inSession && !panelView && bio.run && (
-        <div className="bio-row">
-          <BioLiveCard run={bio.run} />
-          <BioHowCard run={bio.run} restingHr={restingHr} />
+        <div className="nm-row nm-row--live">
+          <NmBioHero run={bio.run} hrv={ppgHrv(telemetry, nowMs)} paceTested={!!pace} moving={moving} />
+          <div className="nm-col">
+            <NmBeatCard run={bio.run} />
+            <NmHowCard run={bio.run} />
+            <NmScapeCard run={bio.run} />
+          </div>
         </div>
       )}
       {/* Idle (mock-up 01): the Start card beside the brainwave rings. Mock-up 02: each mode's own setup. */}
@@ -622,11 +628,11 @@ function nfLiveSteps({ stage, calibration, trainMin, rest, fitGood }: { stage: s
 }
 
 /** N3: a Heart / Breath session's steps on the live flow bar: Check · Follow (or Breathe) · Done. */
-function bioSteps(minutes: number, title: string): FlowStep[] {
+function bioSteps(minutes: number, title: string): NmStep[] {
   return [
-    { title: "Check", sub: "heart + motion", state: "done" },
-    { title, sub: `${minutes}:00`, state: "now" },
-    { title: "Done", sub: "summary", state: "next" },
+    { title: "Check", sub: "heart + motion", state: "done", tone: "blue" },
+    { title, sub: `${minutes}:00`, state: "now", tone: "blue" },
+    { title: "Done", sub: "", state: "off" },
   ];
 }
 

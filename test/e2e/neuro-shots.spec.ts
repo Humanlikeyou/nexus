@@ -126,4 +126,26 @@ test.describe("neuro shots", () => {
     await page.evaluate(() => { document.querySelectorAll("main, .active-field").forEach((el) => { (el as HTMLElement).scrollTop = 0; }); });
     await fieldShot(page, "03-live-nf");
   });
+  test("04 live biofeedback", async ({ page, theme }) => {
+    test.skip(theme !== "dark", "dark only");
+    test.setTimeout(90_000);
+    await openApp(page, { theme, data: { ...shotData(), start_eeg_recording: "/tmp/m.bin", start_eeg_stream: null, stop_eeg_stream: null, stop_eeg_recording: null, save_session: "/tmp/s.json" } });
+    const field = await toNeuro(page);
+    await field.getByRole("group", { name: "Kind of session" }).getByRole("button", { name: /^Biofeedback/ }).click();
+    await field.getByRole("group", { name: "Follow your" }).getByRole("button", { name: "Breath" }).click();
+    await setMock(page, "get_muse_state", { connected: true, device_name: "Muse S", streaming: true });
+    await field.getByRole("button", { name: "Start biofeedback · 10 min" }).click();
+    await page.evaluate(() => {
+      const w = window as unknown as { __E2E_EMIT: (e: string, p: unknown) => void; __p: number; __ph: number };
+      w.__p = 0; w.__ph = 0;
+      setInterval(() => {
+        const samples = Array.from({ length: 6 }, () => { w.__ph += (62 + 6 * Math.sin(2 * Math.PI * 0.1 * w.__p / 64)) / 60 / 64; w.__p++; const k = w.__ph % 1; return Math.round(100000 + 400 * Math.exp(-((k - 0.15) ** 2) / 0.004) - 120 * k); });
+        w.__E2E_EMIT("muse-ppg", { timestamp: Date.now(), channel: "infrared", sequence: w.__p, samples });
+        w.__E2E_EMIT("muse-motion", { timestamp: Date.now(), sensor: "gyroscope", unit: "deg/s", sequence: w.__p, samples: [[0.4, 0.2, 0.1], [0.3, 0.1, 0.2], [0.4, 0.2, 0.1]] });
+      }, 94);
+    });
+    for (let i = 0; i < 90; i++) await page.clock.runFor(1_000);
+    await page.waitForTimeout(1200);
+    await fieldShot(page, "04-live-bio");
+  });
 });
