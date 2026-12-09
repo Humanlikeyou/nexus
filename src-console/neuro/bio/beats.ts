@@ -14,6 +14,13 @@ const HIGH_HZ = 3.5;
 const MIN_GAP_S = 0.33;
 /** An interval counts when it is within this share of the window's median interval. */
 const CLEAN_SHARE = 0.25;
+/**
+ * The share of kept intervals a window needs before it gives a heart rate. 0.75 (was 0.7), measured 2026-12-09:
+ * on 3000 windows of white noise 27 passed at 0.7 and 4 at 0.75 (none reached 0.8); on the 467 30-second windows
+ * of forehead PPG in Taisun's saved replays (read-only) 0.75 kept 432 of the 434 that 0.7 kept (the 2 lost were in
+ * the two poor-signal recordings), while 0.8 would lose 21 good windows in one recording.
+ */
+export const CLEAN_MIN = 0.75;
 
 type Biquad = { b0: number; b1: number; b2: number; a1: number; a2: number };
 
@@ -54,7 +61,7 @@ export type Beats = {
   times: number[];
   /** Heart rate at each kept interval, bpm, with the time of the beat that closed it. */
   rates: Array<{ t: number; bpm: number }>;
-  /** Share of intervals that were kept (0–1). Under about 0.7 the signal isn't usable. */
+  /** Share of intervals that were kept (0–1). Under CLEAN_MIN the signal isn't usable. */
   clean: number;
 };
 
@@ -84,6 +91,6 @@ export function findBeats(samples: number[], rate = PPG_HZ): Beats | null {
 
 /** Heart rate now: the median of the last few clean beats, or null when the signal isn't usable. */
 export function heartNow(beats: Beats | null, lastBeats = 6): number | null {
-  if (!beats || beats.clean < 0.7 || beats.rates.length < 3) return null;
+  if (!beats || beats.clean < CLEAN_MIN || beats.rates.length < 3) return null;
   return median(beats.rates.slice(-lastBeats).map((r) => r.bpm));
 }
