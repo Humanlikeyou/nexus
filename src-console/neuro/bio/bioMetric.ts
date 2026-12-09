@@ -58,3 +58,25 @@ export class BioMetric {
     return { value: r.value, calm: this.id === "stress_index" ? 1 - r.score : r.score };
   }
 }
+
+/**
+ * N4: one Heart / Breath session's HRV estimates for the Sessions detail, from Muse forehead PPG beats (an
+ * ESTIMATE, never the strap's RR reference): the median of the RMSSD readings (last 60 beats each) and of the
+ * HeartMath-style coherence score (0–1) taken while the session ran.
+ */
+export class SessionPpgEstimates {
+  private rm: number[] = [];
+  private co: number[] = [];
+  add(nn: number[]) {
+    const r = rmssdEstimate(nn.slice(-60));
+    if (r != null && Number.isFinite(r)) this.rm.push(r);
+    const c = coherence(nn);
+    if (c && Number.isFinite(c.score)) this.co.push(c.score);
+  }
+  summary(): { rmssdMs: number | null; coherence: number | null } | null {
+    const mid = (xs: number[]) => { if (!xs.length) return null; const s = [...xs].sort((a, b) => a - b), n = s.length; return n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2; };
+    const r = mid(this.rm), c = mid(this.co);
+    if (r == null && c == null) return null;
+    return { rmssdMs: r == null ? null : Math.round(r), coherence: c == null ? null : Math.round(c * 100) / 100 };
+  }
+}

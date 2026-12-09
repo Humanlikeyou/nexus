@@ -336,6 +336,8 @@ export interface RecordedSession {
   };
   /** Minimised NOOP context captured at Muse session start; absent on older sessions. Parse with parseBodyContext. */
   body_context?: import("./legacy-core/lib/types").BodyContext | null;
+  /** Neuro redesign N4: the Sessions rail / detail summary read from the file's training data (list_sessions). */
+  detail?: import("./bindings.gen").SessionDetail | null;
 }
 
 export interface NoopDailyMetric {

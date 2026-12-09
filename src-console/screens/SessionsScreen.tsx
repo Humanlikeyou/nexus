@@ -10,7 +10,9 @@ import { useRecordingsAdapter } from "../neuro/useRecordingsAdapter";
 import { hemisyncAdapter } from "../neuro/hemisync/live";
 import type { HemisyncAdapter } from "../neuro/hemisync/adapters";
 import { sessionNoteKey } from "../neuro/goals";
-import { RecordingDetail, RecordingsRail, RetentionCard, type Filter, type RecordingContext } from "./RecordingsPanels";
+import { RecordingDetail, RecordingsRail, RetentionCard, useHemiIds, type Filter, type RecordingContext } from "./RecordingsPanels";
+import { useBioRecords } from "../neuro/bio/bioStore";
+import { sessionCard, type SessionCard } from "../neuro/sessionSummary";
 import { NxSection } from "./NeuroCards";
 import "./MindBodyScreen.css";
 import "./NeuroCards.css";
@@ -50,6 +52,14 @@ export function SessionsField({ data, onRetry, onStartSession, adapter: given, i
   const shownItem = open ?? items[0] ?? null;
   const shownOwner = shownItem ? data.sessions.find((s) => s.id === shownItem.id || sameFile(shownItem.replayFile, s.file_path)) : null;
   const shownContext = useRecordingContext(shownItem ? (shownOwner?.id ?? shownItem.id) : null, data, hemisync);
+  // N4: every session's card for the rail and the open session's report.
+  const bio = useBioRecords();
+  const hemiIds = useHemiIds();
+  const cards = new Map<string, SessionCard>(items.map((r) => {
+    const owner = data.sessions.find((s) => s.id === r.sessionId || s.id === r.id || sameFile(r.replayFile, s.file_path)) ?? null;
+    const ids = [r.id, r.sessionId, owner?.id].filter((x): x is string => !!x);
+    return [r.id, sessionCard(r, owner, ids.map((i) => bio.get(i)).find(Boolean) ?? null, ids.some((i) => hemiIds.has(i)) ? {} : null)];
+  }));
 
   if (failed && items.length === 0) {
     return (
@@ -78,12 +88,17 @@ export function SessionsField({ data, onRetry, onStartSession, adapter: given, i
       <NxSection id="nx-sec-sessions" title="Sessions" line={<>{`${items.length} recording${items.length === 1 ? "" : "s"}, ${totalMin} min`} · every mode · newest first {wiredTag(list)}</>} />
       <RetentionCard adapter={adapter} />
       <div className="mb-grid nx-grid nx-hist__grid">
-        <div data-area="list"><RecordingsRail list={list} selectedId={shown?.id ?? null} onOpen={setOpenId} filter={filter} onFilter={setFilter} /></div>
-        <div data-area="detail">{shown && <RecordingDetail key={shown.id} embedded item={shown} adapter={adapter} context={shownContext} onBack={() => { setOpenId(null); onClose?.(); }} />}</div>
+        <div data-area="list"><RecordingsRail list={list} selectedId={shown?.id ?? null} onOpen={setOpenId} filter={filter} onFilter={setFilter} cards={cards} /></div>
+        <div data-area="detail">{shown && <RecordingDetail key={shown.id} embedded item={shown} adapter={adapter} context={shownContext} onBack={() => { setOpenId(null); onClose?.(); }}
+          card={withHemiTitle(cards.get(shown.id) ?? null, shownContext)} noteId={shownOwner?.id ?? shown.id} />}</div>
       </div>
     </section>
   );
 }
+
+/** The open session's card names its Hemi-Sync track (the rail only knows that one was linked). */
+const withHemiTitle = (card: SessionCard | null, ctx: RecordingContext): SessionCard | null =>
+  card && card.mode === "hemisync" && ctx.hemisync ? { ...card, protocolName: ctx.hemisync.title } : card;
 
 /** One recording's Hemi-Sync link, body context and "What helped?" note. Reads only; every part is optional. */
 function useRecordingContext(id: string | null, data: SystemSnapshot, given?: HemisyncAdapter): RecordingContext {

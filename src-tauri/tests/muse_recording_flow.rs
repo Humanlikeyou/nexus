@@ -192,6 +192,7 @@ fn recording_writes_lazy_header_all_streams_and_trailer() {
         },
         body_context: None,
         samples: None,
+        detail: None,
     };
     save_session(
         session("new1", "2026-11-11T00:00:00Z", 0.4),

@@ -101,7 +101,7 @@ export function fooofAlphaPeak(acc: Array<{ spectrum?: number[] }>): number | nu
 export type ConditionResult = {
   condition: Condition; plannedSecs: number; recordedSecs: number; epochsTotal: number; epochsAccepted: number;
   rejected: Partial<Record<RejectReason, number>>; channelQuality: Record<string, number>;
-  features: { relBands: Record<string, number>; alphaPeakHz: number | null; alphaPeakEpochs: number; variability: number | null } | null;
+  features: { relBands: Record<string, number>; alphaPeakHz: number | null; alphaPeakEpochs: number; /** N4: the peak is fooof-lite's "clear" fit. */ alphaPeakClear: boolean; variability: number | null } | null;
 };
 
 /** Summarises one condition's epochs with robust statistics (medians; MAD for variability). */
@@ -117,6 +117,7 @@ export function summarise(condition: Condition, plannedSecs: number, epochs: Epo
     // N3: the fooof-lite peak (aperiodic 1/f removed first) when its quality is "clear"; otherwise the median pick.
     alphaPeakHz: fooof != null ? round(fooof) : peaks.length >= Math.max(3, acc.length / 4) ? round(median(peaks)) : null,
     alphaPeakEpochs: peaks.length,
+    alphaPeakClear: fooof != null,
     variability: acc.length >= 3 ? round(mad(acc.map((e) => e.logPower)), 3) : null,
   } : null;
   return {

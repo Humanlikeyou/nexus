@@ -107,7 +107,7 @@ export function feedbackLevel(state: Pick<TrainingState, "phase" | "stage" | "si
   return state.signal.action === "inhibit" ? .06 : .18;
 }
 
-export type TimelineEntry = { timestamp: number; focus: number; relaxation: number; action: string; gated: boolean };
+export type TimelineEntry = { timestamp: number; focus: number; relaxation: number; action: string; gated: boolean; /** N4: the followed protocol's score this tick (0–1), for the session's score-over-time chart. */ score?: number };
 
 export type TrainingState = {
   phase: "off" | "calibrating" | "training" | "held";
@@ -205,6 +205,8 @@ export class TrainingSession {
   private adjustments: number[] = [];
   private streak = 0;
   private window: boolean[] = [];
+  /** N4: artifact events (the start of each training hold), by reason, for the session detail. */
+  private artifactEvents: Partial<Record<HoldReason, number>> = {};
   private held: Record<HoldReason, number> = { contact: 0, dropout: 0, blink: 0, jaw: 0, movement: 0, noise: 0, frozen: 0, not_live: 0 };
   /** Training-stage ticks: valid (reached the policy) or not, newest last; and each channel's fit tally. */
   /** Recent training ticks with good-or-fair contact on every electrode (the gate's confidence). */
@@ -290,7 +292,10 @@ export class TrainingSession {
   }
 
   private hold(reason: HoldReason, telemetry: MuseTelemetry, now: number, fit: Record<string, ChannelFit>): TrainingState {
-    if (this.stage === "training") this.held[reason] += 1;
+    if (this.stage === "training") {
+      this.held[reason] += 1;
+      if (this.state.hold !== reason) this.artifactEvents[reason] = (this.artifactEvents[reason] ?? 0) + 1;
+    }
     if (this.stage === "baseline-open" || this.stage === "baseline-closed") this.baselineHeld[reason] = (this.baselineHeld[reason] ?? 0) + 1;
     this.note(false);
     this.streak = 0;
@@ -449,7 +454,8 @@ export class TrainingSession {
       signal = { ...signal, action: won ? "reward" : "neutral", intensity: won ? Math.max(0.5, reading?.score ?? 0) : 0, policyDetail: `${this.metric.id} ${won ? "above" : "below"} threshold` };
     }
     if (!signal.gated) this.note(true);
-    this.entries.push({ timestamp: now, focus: bands.focusScore, relaxation: bands.relaxationScore, action: signal.action, gated: signal.gated });
+    const tickScore = this.metric && reading?.score != null && Number.isFinite(reading.score) ? Math.round(reading.score * 1000) / 1000 : null;
+    this.entries.push({ timestamp: now, focus: bands.focusScore, relaxation: bands.relaxationScore, action: signal.action, gated: signal.gated, ...(tickScore != null ? { score: tickScore } : {}) });
     if (this.guided) {
       if (signal.gated) return this.hold("noise", telemetry, now, fit);
       const rewarded = signal.action === "reward";
@@ -531,6 +537,8 @@ export class TrainingSession {
         channel_fit_ticks: Object.fromEntries(Object.entries(this.fitTally).map(([c, t]) => [c, { ...t }])),
       } } : {}),
       data_sources: [...this.sources].sort(),
+      // N4: artifact events by reason (blink, jaw, movement, …) for the Sessions detail.
+      artifact_events: this.guided ? { ...this.artifactEvents } : null,
       // N3: what Feedback · Brain followed, and the soundscape's birds and calm time (stored with the session).
       feedback: this.guided ? {
         follow: "brain" as const,

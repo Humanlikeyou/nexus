@@ -91,6 +91,7 @@ pub mod screen_opens;
 pub mod service_control;
 pub mod service_logs;
 pub mod services_start_all;
+pub mod session_detail;
 pub mod sessions;
 pub mod setup_state;
 pub(crate) mod shared;

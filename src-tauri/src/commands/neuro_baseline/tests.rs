@@ -17,6 +17,7 @@ fn cond(condition: &str, alpha: f64, accepted: u32, total: u32, q: f64) -> Condi
             rel_bands: BTreeMap::from([("alpha".to_string(), alpha), ("beta".to_string(), 20.0)]),
             alpha_peak_hz: Some(10.0),
             alpha_peak_epochs: accepted,
+            alpha_peak_clear: None,
             variability: Some(0.2),
         }),
     }

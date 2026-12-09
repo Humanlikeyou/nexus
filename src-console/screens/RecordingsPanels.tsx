@@ -11,6 +11,8 @@ import { SignalLanes } from "../neuro/SignalLanes";
 import { useBioRecords } from "../neuro/bio/bioStore";
 import type { BioRecord } from "../neuro/bio/engine";
 import { feedbackProtocol } from "../neuro/feedbackProtocols";
+import { cardFacts, sparkPath, type SessionCard } from "../neuro/sessionSummary";
+import { SessionReport } from "./SessionReport";
 import "../neuro/Recordings.css";
 import "./MindBodyScreen.css";
 
@@ -49,7 +51,7 @@ export function kindOf(r: Pick<RecordingListItem, "id" | "protocol" | "sessionId
   // A biofeedback session (decision 0082) is training too: Heart, Breath or Body drove the sound.
   return has(hemi) ? "hemisync" : r.protocol || has(bio) ? "training" : "recording";
 }
-function useHemiIds(): ReadonlySet<string> {
+export function useHemiIds(): ReadonlySet<string> {
   const [ids, setIds] = useState<ReadonlySet<string>>(new Set());
   useEffect(() => { let alive = true; invokeBound<Array<{ id: string }>>("hemisync_sessions").then((r) => { if (alive && Array.isArray(r)) setIds(new Set(r.map((x) => x.id))); }, () => undefined); return () => { alive = false; }; }, []);
   return ids;
@@ -88,7 +90,7 @@ export function RecordingsList({ list, onOpen, filter: given, onFilter }: { list
 }
 
 /** Round 4 mock-up 17: the recordings as a rail beside the open recording (the table stays for its own page). */
-export function RecordingsRail({ list, selectedId, onOpen, filter, onFilter }: { list: Wired<RecordingListItem[]>; selectedId: string | null; onOpen: (id: string) => void; filter: Filter; onFilter: (filter: Filter) => void }) {
+export function RecordingsRail({ list, selectedId, onOpen, filter, onFilter, cards }: { list: Wired<RecordingListItem[]>; selectedId: string | null; onOpen: (id: string) => void; filter: Filter; onFilter: (filter: Filter) => void; /** N4: each session's card (mode, protocol, birds, calm time, clean %, score). */ cards?: ReadonlyMap<string, SessionCard> }) {
   const hemi = useHemiIds();
   const bio = useBioRecords();
   if (list.state === "unwired") return <Card title="Recordings" accessory={wiredTag(list)}><p className="rec-note">Recordings appear here once sessions are saved.</p></Card>;
@@ -100,12 +102,20 @@ export function RecordingsRail({ list, selectedId, onOpen, filter, onFilter }: {
       <ul className="nx-rail__list" aria-label="Recordings">
         {rows.map((r) => {
           const [kind, text] = rawStatus(r);
+          const card = cards?.get(r.id) ?? null;
+          const title = card ? `${card.modeLabel}${card.protocolName ? ` · ${card.protocolName}` : ""}` : r.protocol ?? bioLabel(bio.get(r.sessionId ?? r.id)) ?? "Muse session";
+          const facts = card ? cardFacts(card) : [];
+          const spark = card ? sparkPath(card.score, 64, 21) : "";
           return (
             <li key={r.id}>
-              <button type="button" className="nx-rail__row" aria-pressed={r.id === selectedId} data-old={r.retention === "expiring" ? "" : undefined} onClick={() => onOpen(r.id)}>
-                <span className="nx-rail__t"><b>{dateFmt.format(new Date(r.startedAt))}</b><small>{r.protocol ?? bioLabel(bio.get(r.sessionId ?? r.id)) ?? "Muse session"} · {r.raw === "recording" ? "Recording now" : length(r.durationSecs)} · {r.channels.length} channels</small></span>
-                <span className="nx-rail__v"><span className="nx-rail__chip">{r.timeInTarget != null ? `${Math.round(r.timeInTarget)}% in target` : `calm ${whole(r.avgCalm)}`}</span><StatusText kind={kind}>{text}</StatusText></span>
-                <span className="nx-rail__bar" aria-hidden="true"><span style={{ width: `${Math.max(0, Math.min(100, r.timeInTarget ?? r.avgCalm ?? 0))}%` }} data-kind={r.timeInTarget != null ? "target" : "calm"} /></span>
+              {/* N4 (mock-up 01): mode · protocol, when and how long, the soundscape and signal facts, a tiny score line. */}
+              <button type="button" className="nx-rail__row" aria-pressed={r.id === selectedId} data-old={r.retention === "expiring" ? "" : undefined} data-mode={card?.mode} onClick={() => onOpen(r.id)}>
+                <span className="nx-rail__t"><b>{title}</b><small>{dateFmt.format(new Date(r.startedAt))} · {r.raw === "recording" ? "Recording now" : length(r.durationSecs)} · {r.channels.length} channels</small>
+                  {facts.length > 0 && <small className="nx-rail__facts">{facts.join(" · ")}</small>}</span>
+                <span className="nx-rail__v">
+                  <span className="nx-rail__spark">{spark ? <svg viewBox="0 0 64 21" aria-hidden="true"><path d={spark} /></svg> : null}<span className="nx-rail__score" aria-label={card?.avgScore == null ? "No score" : `${card.scoreKind === "protocol" ? "Score" : "Calm"} ${card.avgScore}`}>{card?.avgScore ?? (r.timeInTarget != null ? `${Math.round(r.timeInTarget)}%` : whole(r.avgCalm))}</span></span>
+                  <StatusText kind={kind}>{text}</StatusText>
+                </span>
               </button>
             </li>
           );
@@ -230,7 +240,7 @@ export type RecordingContext = {
 const NO_CONTEXT: RecordingContext = { hemisync: null, body: null, note: null };
 const num = (v: number | null | undefined, unit = "") => (typeof v === "number" && Number.isFinite(v) ? `${Math.round(v)}${unit}` : "—");
 
-const BIO_MODE: Record<string, string> = { heart: "Heart", breath: "Breath", body: "Body" };
+const BIO_MODE: Record<string, string> = { heart: "Heart", breath: "Breath", body: "Body", resonance: "Resonance" };
 const BIO_SCAPE: Record<string, string> = { rain: "Rain", forest: "Forest", ocean: "Ocean", quiet: "Quiet" };
 const bioLabel = (b: BioRecord | undefined) => (b ? `Feedback · ${BIO_MODE[b.mode] ?? b.mode}` : null);
 const calmText = (s: number) => (s >= 60 ? `${Math.floor(s / 60)} min ${Math.round(s % 60)} s calm` : `${Math.round(s)} s calm`);
@@ -268,13 +278,13 @@ function ContextCard({ item, context }: { item: RecordingListItem; context: Reco
           <div><dt>Sleep before</dt><dd>{typeof body.sleep_minutes === "number" ? hoursMinutes(body.sleep_minutes) : "—"}</dd></div>
         </dl>
       ) : <p className="rec-note">No body context was saved for this session.</p>}
-      {note ? <p className="rec-note" data-testid="rec-note">What helped: {note}</p> : <p className="rec-note">No “What helped?” note for this session.</p>}
     </Card>
   );
 }
 
 /** E2–E6, E8, E11: one recording, every channel stacked, scrub and zoom with a shared playhead. */
-export function RecordingDetail({ item, adapter, onBack, context = NO_CONTEXT, embedded = false }: { item: RecordingListItem; adapter: RecordingsAdapter; onBack: () => void; context?: RecordingContext; /** Round 4: beside the rail, with an h2 and no breadcrumb. */ embedded?: boolean }) {
+export function RecordingDetail({ item, adapter, onBack, context = NO_CONTEXT, embedded = false, card = null, noteId }: { item: RecordingListItem; adapter: RecordingsAdapter; onBack: () => void; context?: RecordingContext; /** Round 4: beside the rail, with an h2 and no breadcrumb. */ embedded?: boolean;
+  /** N4: the session's report (score over time, artifacts, calibration, estimates, label, postcard slot). */ card?: SessionCard | null; /** The id its label (note) is saved under. */ noteId?: string }) {
   const total = Math.max(1, item.durationSecs);
   const [span, setSpan] = useState<WindowSecs>(5);
   const [pos, setPos] = useState(() => Math.min(Math.max(0, total * 0.37), Math.max(0, total - 5)));
@@ -334,6 +344,7 @@ export function RecordingDetail({ item, adapter, onBack, context = NO_CONTEXT, e
         <li className="rec-tile"><span className="rec-tile__k">Contact</span><span className="rec-tile__v">{goodCount == null ? "—" : `${goodCount} of ${item.channels.length} good`}</span><span className="rec-tile__s">{contact.state === "unwired" ? <DataTag kind="wire" /> : five ? "Occipital AUX found automatically" : wiredTag(contact)}</span></li>
       </ul>}
 
+      {card && <SessionReport card={card} noteId={noteId ?? item.sessionId ?? item.id} note={context.note} />}
       <ContextCard item={item} context={context} />
 
       <Card title="Raw EEG · µV" headingLevel={2} className="rec-card" accessory={<span className="rec-acc"><ChannelBadge item={item} />{win.state !== "unwired" && <span className="rec-pills"><SegmentedControl label="Window" size="small" value={String(span)} options={SPANS.map((s) => ({ value: String(s), label: `${s} s` }))} onChange={(v) => setSpan(Number(v) as WindowSecs)} /></span>}{tag}</span>}>

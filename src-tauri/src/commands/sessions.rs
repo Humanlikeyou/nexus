@@ -266,6 +266,10 @@ pub struct RecordedSession {
     /// when that sidecar already exists. Never saved.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub samples: Option<super::recordings::SessionSamples>,
+    /// Neuro redesign N4: the Sessions rail and detail summary from the file's training data, attached by
+    /// `list_sessions` (read-only). Never saved.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub detail: Option<super::session_detail::SessionDetail>,
 }
 
 /// A session file as read from disk: the session plus its raw `data` (an object in current
@@ -315,6 +319,7 @@ pub(crate) fn list_sessions_in(dir: &Path, replays: &Path) -> Vec<RecordedSessio
             let mut session = s.session;
             session.samples =
                 super::recordings::cached_session_samples(replays, &session.file_path);
+            session.detail = super::session_detail::session_detail(&s.data);
             session
         })
         .collect();
@@ -365,6 +370,7 @@ pub(crate) fn save_session_in(
 
     session.summary.score_scale = Some(SCORE_SCALE);
     session.samples = None;
+    session.detail = None;
     if session.body_context.is_none() {
         session.body_context = take_pending_body_context();
     }

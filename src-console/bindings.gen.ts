@@ -2904,6 +2904,11 @@ export type ConditionFeatures_Deserialize = {
 	alphaPeakHz?: number | null,
 	/**  Accepted epochs that had a clear alpha peak. */
 	alphaPeakEpochs?: number,
+	/**
+	 *  N4: true when `alpha_peak_hz` is the fooof-lite fit with quality "clear" (false: the median pick).
+	 *  Absent in reports saved before N4.
+	 */
+	alphaPeakClear?: boolean | null,
 	/**  Epoch-to-epoch spread of log total power (MAD), a measure of signal variability. */
 	variability?: number | null,
 };
@@ -2915,6 +2920,11 @@ export type ConditionFeatures_Serialize = {
 	alphaPeakHz: number | null,
 	/**  Accepted epochs that had a clear alpha peak. */
 	alphaPeakEpochs: number,
+	/**
+	 *  N4: true when `alpha_peak_hz` is the fooof-lite fit with quality "clear" (false: the median pick).
+	 *  Absent in reports saved before N4.
+	 */
+	alphaPeakClear?: boolean,
 	/**  Epoch-to-epoch spread of log total power (MAD), a measure of signal variability. */
 	variability: number | null,
 };
@@ -7573,6 +7583,11 @@ export type RecordedSession_Deserialize = {
 	 *  when that sidecar already exists. Never saved.
 	 */
 	samples?: SessionSamples_Deserialize | null,
+	/**
+	 *  Neuro redesign N4: the Sessions rail and detail summary from the file's training data, attached by
+	 *  `list_sessions` (read-only). Never saved.
+	 */
+	detail?: SessionDetail_Deserialize | null,
 };
 
 export type RecordedSession_Serialize = {
@@ -7591,6 +7606,11 @@ export type RecordedSession_Serialize = {
 	 *  when that sidecar already exists. Never saved.
 	 */
 	samples?: SessionSamples_Serialize,
+	/**
+	 *  Neuro redesign N4: the Sessions rail and detail summary from the file's training data, attached by
+	 *  `list_sessions` (read-only). Never saved.
+	 */
+	detail?: SessionDetail_Serialize,
 };
 
 export type RecordingListItem = RecordingListItem_Serialize | RecordingListItem_Deserialize;
@@ -8315,6 +8335,64 @@ export type ServicesSummary = {
 };
 
 export type Session = Session_Serialize | Session_Deserialize;
+
+export type SessionDetail = SessionDetail_Serialize | SessionDetail_Deserialize;
+
+export type SessionDetail_Deserialize = {
+	/**  The followed protocol (N3 `feedback.protocol_name`), else the legacy protocol's name. */
+	protocol_name?: string | null,
+	/**  `brain` for Feedback · Brain sessions (N3); none before N3. */
+	follow?: string | null,
+	birds?: number | null,
+	calm_seconds?: number | null,
+	/**  Share of training time with a usable signal (decision 0057 `valid_pct`), 0–100. */
+	clean_pct?: number | null,
+	trained_seconds?: number | null,
+	/**  Seconds feedback was held, by reason (`blink`, `jaw`, `movement`, `contact`, …). */
+	held_seconds: { [key in string]: number | null },
+	/**  Artifact events (onsets) by reason, N4 onwards; empty for older sessions. */
+	artifact_events: { [key in string]: number },
+	/**  Calm (relaxation) baseline from the calibration ticks, 0–100. */
+	relaxation_baseline?: number | null,
+	/**  Eyes-closed over eyes-open alpha from the session's own baseline. */
+	alpha_eyes_closed_ratio?: number | null,
+	/**  `protocol` when the timeline carries the followed protocol's score (N4), `calm` for older sessions. */
+	score_kind: string,
+	/**  Score per point, 0–100 (gated ticks left out; none where a point had no valid tick). */
+	score: (number | null)[],
+	/**  Share of valid ticks in the target per point, 0–1 (the calm zones). */
+	in_target: (number | null)[],
+	/**  Seconds from the first to the last timeline tick. */
+	timeline_secs: number | null,
+};
+
+export type SessionDetail_Serialize = {
+	/**  The followed protocol (N3 `feedback.protocol_name`), else the legacy protocol's name. */
+	protocol_name: string | null,
+	/**  `brain` for Feedback · Brain sessions (N3); none before N3. */
+	follow: string | null,
+	birds: number | null,
+	calm_seconds: number | null,
+	/**  Share of training time with a usable signal (decision 0057 `valid_pct`), 0–100. */
+	clean_pct: number | null,
+	trained_seconds: number | null,
+	/**  Seconds feedback was held, by reason (`blink`, `jaw`, `movement`, `contact`, …). */
+	held_seconds: { [key in string]: number | null },
+	/**  Artifact events (onsets) by reason, N4 onwards; empty for older sessions. */
+	artifact_events: { [key in string]: number },
+	/**  Calm (relaxation) baseline from the calibration ticks, 0–100. */
+	relaxation_baseline: number | null,
+	/**  Eyes-closed over eyes-open alpha from the session's own baseline. */
+	alpha_eyes_closed_ratio: number | null,
+	/**  `protocol` when the timeline carries the followed protocol's score (N4), `calm` for older sessions. */
+	score_kind: string,
+	/**  Score per point, 0–100 (gated ticks left out; none where a point had no valid tick). */
+	score: (number | null)[],
+	/**  Share of valid ticks in the target per point, 0–1 (the calm zones). */
+	in_target: (number | null)[],
+	/**  Seconds from the first to the last timeline tick. */
+	timeline_secs: number | null,
+};
 
 export type SessionHrv = SessionHrv_Serialize | SessionHrv_Deserialize;
 

@@ -91,7 +91,8 @@ describe("Neuro › Sessions (was Neuro history): open by id, context, ask, filt
     expect(screen.getByTestId("rec-hemisync")).toHaveTextContent("Advanced Focus 12");
     expect(screen.getByTestId("rec-hemisync")).toHaveTextContent("rated 4 of 5");
     expect(screen.getByLabelText("Body context at the start of this session")).toHaveTextContent("72%");
-    expect(await screen.findByTestId("rec-note")).toHaveTextContent("Counted breaths");
+    // N4: the note is the session's label, editable in its report (a TextField).
+    expect(await screen.findByDisplayValue("Counted breaths")).toHaveAccessibleName("Session label");
   });
 
   it("Ask Amara opens the chat flow with the session facts and a question", () => {

@@ -12,7 +12,7 @@ import { museTelemetry, type MuseTelemetry } from "../telemetryStore";
 import { findBeats, heartNow, PPG_HZ } from "./beats";
 import { bioRecord, initBio, pacer, rateAt, resonanceResult, sessionSeconds, stepBio, RESONANCE_STAGE_S, type BioConfig, type BioRecord, type BioState, type ResonanceResult, type Scape } from "./engine";
 import { createSoundscape } from "./soundscape";
-import { BeatCollector, BioMetric } from "./bioMetric";
+import { BeatCollector, BioMetric, SessionPpgEstimates } from "./bioMetric";
 import { loadSoundPrefs, peekSoundPrefs, saveSoundPrefs } from "../feedbackSoundPrefs";
 
 export const BIO_RECORDS_KEY = "biofeedback-sessions";
@@ -46,13 +46,15 @@ let museSessionId: string | null = null;
 let collector = new BeatCollector();
 let metric: BioMetric | null = null;
 let metricCalm: number | null = null;
+/** N4: the session's PPG HRV estimates, kept with its record. */
+let estimates = new SessionPpgEstimates();
 let lastMetricAt = 0;
 let lastPpgAt = 0;
 
 /** N3: feed new PPG into the beat collector and re-score once a second. */
 function scoreMetric(t: MuseTelemetry, now: number, elapsed: number) {
   if (!metric) return null;
-  if (t.ppg && t.ppg.lastPacketAt !== lastPpgAt && now - t.ppg.lastPacketAt < STALE_MS) { lastPpgAt = t.ppg.lastPacketAt; if (now - lastMetricAt >= 1000) { collector.add(t.ppg.samples, t.ppg.lastPacketAt, PPG_HZ); lastMetricAt = now; metricCalm = metric.update(collector.nn(), elapsed).calm; } }
+  if (t.ppg && t.ppg.lastPacketAt !== lastPpgAt && now - t.ppg.lastPacketAt < STALE_MS) { lastPpgAt = t.ppg.lastPacketAt; if (now - lastMetricAt >= 1000) { collector.add(t.ppg.samples, t.ppg.lastPacketAt, PPG_HZ); lastMetricAt = now; const nn = collector.nn(); metricCalm = metric.update(nn, elapsed).calm; estimates.add(nn); } }
   return metricCalm;
 }
 
@@ -96,7 +98,7 @@ function finish(state: BioState) {
     if (result) void saveKv(RESONANCE_KEY, JSON.stringify(result)).catch(() => undefined);
     set({ run: null, endedTest: { result }, ended: null });
   } else {
-    set({ run: null, ended: bioRecord(state, `bio-${state.startedAt}`, museSessionId), endedTest: null });
+    set({ run: null, ended: { ...bioRecord(state, `bio-${state.startedAt}`, museSessionId), ppgEstimate: estimates.summary() }, endedTest: null });
     void bioStore.keep().catch(() => undefined);
   }
   done?.();
@@ -109,7 +111,7 @@ export const bioStore = {
   start(config: BioConfig, opts: { sessionId: string | null; finished: () => void }) {
     stopLoop();
     museSessionId = opts.sessionId; onFinished = opts.finished;
-    collector = new BeatCollector(); metric = config.metric ? new BioMetric(config.metric) : null; metricCalm = null; lastMetricAt = 0; lastPpgAt = 0;
+    collector = new BeatCollector(); estimates = new SessionPpgEstimates(); metric = config.metric ? new BioMetric(config.metric) : null; metricCalm = null; lastMetricAt = 0; lastPpgAt = 0;
     // N3 fixes: the same saved master volume as Feedback · Brain.
     const volume = peekSoundPrefs()?.volume ?? snap.volume;
     sound.setVolume(volume);

@@ -245,6 +245,8 @@ export type BioRecord = {
   breaths: number; note: string; sessionId: string | null;
   /** N3: the Feedback protocol and the seconds held calm. Absent in older records (still read as before). */
   protocol?: string; calmSeconds?: number;
+  /** N4: HRV RMSSD (ms) and coherence (0–1) for the session, from Muse forehead PPG: estimates. Absent before N4. */
+  ppgEstimate?: { rmssdMs: number | null; coherence: number | null } | null;
 };
 
 /** The summary of a finished (or ended early) session, from what was really measured. */

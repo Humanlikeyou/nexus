@@ -59,6 +59,10 @@ pub struct ConditionFeatures {
     /// Accepted epochs that had a clear alpha peak.
     #[serde(default)]
     pub alpha_peak_epochs: u32,
+    /// N4: true when `alpha_peak_hz` is the fooof-lite fit with quality "clear" (false: the median pick).
+    /// Absent in reports saved before N4.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub alpha_peak_clear: Option<bool>,
     /// Epoch-to-epoch spread of log total power (MAD), a measure of signal variability.
     #[serde(default)]
     pub variability: Option<f64>,
