@@ -1,4 +1,4 @@
-"""Render muse_probe's spoken cues once, in Amara's voice (Amara Voice's Ming-3.0 clone), for `artifacts` mode.
+"""Render muse_probe's spoken cues, and Amara OS's spoken calibration lines, once in Amara's voice (Ming-3.0 clone).
 
     ~/projects/ming-mac/.venv/bin/python scripts/render-probe-cues.py
 
@@ -13,7 +13,15 @@ import wave
 from pathlib import Path
 
 AV = Path.home() / "projects" / "amara-voice"
-OUT = Path.home() / "Library" / "Application Support" / "com.taisun.nexus" / "muse" / "cues"
+DATA = Path.home() / "Library" / "Application Support" / "com.taisun.nexus"
+OUT = DATA / "muse" / "cues"
+APP = DATA / "neuro" / "voice"
+# Amara OS's spoken calibration lines; keep in step with src-console/neuro/amaraVoice.ts VOICE_LINES.
+APP_LINES = {
+    "calibration_open": "I'm listening to your brain signals now. Relax, rest your eyes on one point, and let your mind flow naturally.",
+    "calibration_closed": "Now close your eyes and take a slow, deep breath. I'm still listening. Let your mind flow naturally.",
+    "calibration_done": "That's it. You can open your eyes.",
+}
 # Keep in step with src-tauri/examples/muse_probe.rs (ARTIFACT_PHASES prompts, cue words, and "Done. Thank you.").
 LINES = [
     "Sit still, eyes open, jaw loose. Thirty seconds.",
@@ -41,8 +49,10 @@ def main():
     out_dir = OUT / voice_name
     out_dir.mkdir(parents=True, exist_ok=True)
     voice = MingVoice()
-    for text in LINES:
-        path = out_dir / f"{slug(text)}.wav"
+    app_dir = APP / voice_name
+    app_dir.mkdir(parents=True, exist_ok=True)
+    jobs = [(out_dir / f"{slug(t)}.wav", t) for t in LINES] + [(app_dir / f"{k}.wav", t) for k, t in APP_LINES.items()]
+    for path, text in jobs:
         # Short words come out better as a sentence; a trailing period helps Ming end cleanly.
         spoken = text if len(text.split()) > 2 else f"{text[0].upper()}{text[1:]}."
         pieces = list(voice.synth(spoken))
@@ -53,6 +63,7 @@ def main():
         print(f"{len(audio) / sr:5.2f} s  {path.name}  ({text})")
     # The probe looks in cues/ for the voice currently set; a marker says which one that is.
     (OUT / "voice.txt").write_text(voice_name)
+    (APP / "voice.txt").write_text(voice_name)
     print(f"voice: {voice_name} -> {out_dir}")
 
 

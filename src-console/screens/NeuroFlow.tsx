@@ -14,6 +14,7 @@ import { useMindscapeSound } from "../neuro/mindscape/useMindscapeSound";
 import type { MindscapeInput } from "../neuro/mindscape/sound";
 import type { FeedbackView } from "../neuro/mindscape/viewPref";
 import { MindscapeStage } from "./MindscapeStage";
+import { speakLine } from "../neuro/amaraVoice";
 import { loadSoundPrefs, peekSoundPrefs, saveSoundPrefs } from "../neuro/feedbackSoundPrefs";
 import { useNow } from "../shell/useNow";
 import type { RecordedSession } from "../types";
@@ -235,6 +236,15 @@ export function NeuroFlow({ training, telemetry, sessions, running, action, save
   }, [running, cleanup]);
   useEffect(() => { setMuted(!soundOn); }, [soundOn, setMuted]);
 
+  // Amara says each calibration step (eyes open, eyes closed, done), like the Muse app's narration.
+  const spoken = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    if (spoken.current === stage) return;
+    const from = spoken.current; spoken.current = stage;
+    if (stage === "baseline-open") void speakLine("calibration_open");
+    else if (stage === "baseline-closed") void speakLine("calibration_closed");
+    else if (stage === "training" && from === "baseline-closed") void speakLine("calibration_done");
+  }, [stage]);
   // Bells carry the session when his eyes are closed.
   useEffect(() => {
     if (prev.current !== stage && (prev.current === "baseline-open" || prev.current === "baseline-closed")) {

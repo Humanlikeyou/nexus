@@ -3,6 +3,7 @@ import { invokeBound } from "../bridge";
 import { Button, Card, Select } from "../ui";
 import { CalibrationRun, CHANNELS, DEFAULT_SECS, FEATURE_LABEL, REJECT_LABEL, type CalibrationState, type ConditionResult, type RejectReason } from "./calibration";
 import { useMuseTelemetry } from "./useMuseTelemetry";
+import { speakLine } from "./amaraVoice";
 import { StepStrip, StepTitle, StepsHero, type StepId } from "./NeuroSteps";
 import "../ui/PanelKit.css";
 
@@ -140,6 +141,15 @@ export function CalibrationView({ onDone, call = invokeBound as Call, now = Date
   }, [telemetry]);
   const startCheck = () => { run.current = new CalibrationRun(secs); setSaved(null); setErr(null); setState(run.current.tick(telemetry, now())); };
   const stage = state?.stage;
+  // Amara says each step, like the Muse app's narration (amaraVoice.ts).
+  const spoken = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    if (spoken.current === stage) return;
+    const from = spoken.current; spoken.current = stage;
+    if (stage === "eyes_open") void speakLine("calibration_open");
+    else if (stage === "eyes_closed") void speakLine("calibration_closed");
+    else if (stage === "done" && from === "eyes_closed") void speakLine("calibration_done");
+  }, [stage]);
   const recording = stage === "eyes_open" || stage === "eyes_closed";
   const idle = !state || (stage === "done" && (saved || err));
   const fit = (c: string) => (stage === "check" || recording ? state?.channelFit[c] ?? "none" : null);
