@@ -130,6 +130,36 @@ fn current_gate() -> Option<&'static str> {
     gate(STRAP_SYNC_ENABLED, owns, running)
 }
 
+/// Taisun 2026-12-09: he gave Amara the strap while NOOP was still open. The loop stops while a gate blocks it,
+/// and nothing restarted it once NOOP quit (only Body › Heart's Connect button did). The watcher re-checks
+/// every `WATCH_EVERY` and starts the loop when Amara owns the strap, no gate blocks it and it isn't running.
+const WATCH_EVERY: Duration = Duration::from_secs(15);
+static WATCHING: AtomicBool = AtomicBool::new(false);
+
+/// Pure for tests: start the loop now?
+pub(crate) fn should_start(enabled: bool, owns: bool, loop_running: bool, blocked: bool) -> bool {
+    enabled && owns && !loop_running && !blocked
+}
+
+/// Started once at app setup beside `start_background`. Cheap: the owner file, then (only when Amara owns
+/// the strap and the loop is idle) one process list.
+pub fn start_watch() {
+    if WATCHING.swap(true, Ordering::SeqCst) {
+        return;
+    }
+    std::thread::spawn(|| loop {
+        std::thread::sleep(WATCH_EVERY);
+        let owns = amara_owns(&crate::app_paths::data_dir());
+        if !should_start(STRAP_SYNC_ENABLED, owns, LOOP_RUNNING.load(Ordering::SeqCst), false) {
+            continue;
+        }
+        if should_start(STRAP_SYNC_ENABLED, owns, LOOP_RUNNING.load(Ordering::SeqCst), current_gate().is_some()) {
+            log("gates clear: starting strap sync");
+            start_background();
+        }
+    });
+}
+
 /// Start the in-app background loop once (called from app setup and from Settings). Returns at once.
 pub fn start_background() {
     if let Some(r) = current_gate() {
@@ -487,6 +517,16 @@ pub async fn whoop_give_strap_back() -> Result<WhoopSyncStatus, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn watcher_starts_the_loop_only_when_every_gate_clears() {
+        assert!(should_start(true, true, false, false));
+        // NOOP still open (blocked), loop already running, NOOP owns the strap, build gate off: never.
+        assert!(!should_start(true, true, false, true));
+        assert!(!should_start(true, true, true, false));
+        assert!(!should_start(true, false, false, false));
+        assert!(!should_start(false, true, false, false));
+    }
 
     #[test]
     fn gate_order_and_on_only_with_taisuns_words() {

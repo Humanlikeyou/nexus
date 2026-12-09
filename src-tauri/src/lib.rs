@@ -151,6 +151,8 @@ pub fn run() {
             let _ = terrence_actions::reconcile_interrupted_conversations();
             // NOOP integration: Amara's own WHOOP strap sync, in-app (no LaunchAgent). No-op unless every gate holds.
             commands::whoop::sync::start_background();
+            // Starts it later too, once NOOP quits after the strap was handed to Amara (2026-12-09).
+            commands::whoop::sync::start_watch();
             // design-1202: NOOP's Charge reasons, filled in once a day from a private copy (no LaunchAgent).
             commands::whoop::charge::start_background();
             commands::whoop::refresh::start_background();
