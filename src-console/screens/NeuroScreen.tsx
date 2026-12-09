@@ -26,7 +26,7 @@ import { DoubleBlink } from "../neuro/mindscape/scene";
 import { postcards, useShownPostcard } from "../neuro/mindscape/postcards";
 import { rateAt } from "../neuro/bio/engine";
 import { DEFAULT_FEEDBACK_PREFS, brainMetricFor, feedbackProtocol, loadFeedbackPrefs, peekFeedbackPrefs, resetFeedbackPrefs, saveFeedbackPrefs, setMuseStreamAux, type FeedbackPrefs, type Follow } from "../neuro/feedbackProtocols";
-import { channelFitNow, type ChannelFit } from "../neuro/training";
+import { AUX_PROVEN, channelFitNow, type ChannelFit } from "../neuro/training";
 import { cleanNn, ppgIbis, rmssdEstimate } from "../neuro/bio/biosense";
 import { PPG_HZ } from "../neuro/bio/beats";
 import { useAuxFallback, useMuseBattery } from "../neuro/useMuseBattery";
@@ -173,7 +173,9 @@ function NeuroMain({ onStartNf, plan = planMemo, setPlan, restStep = "off", onRe
   // The brain protocol rides into the next session; Heart / Breath sessions don't use it.
   useEffect(() => { setMetricId?.(kind === "feedback" && follow === "brain" ? brainMetric : null); }, [kind, follow, brainMetric, setMetricId]);
   // F1: AUX streams only while following Brain (the AUX preset); PPG wins everywhere else. Read by muse.rs at stream start.
-  const auxWanted = kind === "feedback" && follow === "brain";
+  // Taisun 2026-12-09 (prompt 31): his headset's 5th electrode streams under both presets but carries no usable
+  // signal yet (railing, ~900 uV steps), so Brain keeps the heart sensor (p50) until AUX_PROVEN is set.
+  const auxWanted = AUX_PROVEN && kind === "feedback" && follow === "brain";
   useEffect(() => { if (sessionStartedAt === null) setMuseStreamAux(auxWanted); }, [auxWanted, sessionStartedAt]);
   const battery = useMuseBattery();
   const auxFellBack = useAuxFallback(sessionStartedAt);
@@ -301,7 +303,7 @@ function NeuroMain({ onStartNf, plan = planMemo, setPlan, restStep = "off", onRe
     ? training.state.fit : Object.fromEntries(["TP9", "AF7", "AF8", "TP10"].map((c) => [c, channelFitNow(telemetry, c, nowMs2)]));
   const stripFollow: Follow | null = kind === "feedback" ? (bio.run ? (bio.run.config.mode === "heart" ? "heart" : "breath") : follow) : null;
   const sensorStrip = inSession && data.muse.streaming ? (
-    <SensorStrip fit={stripFit} quality={telemetry.quality ?? null} follow={stripFollow} auxOn={stripFollow === "brain" && !auxFellBack} auxFellBack={auxFellBack}
+    <SensorStrip fit={stripFit} quality={telemetry.quality ?? null} follow={stripFollow} auxOn={auxWanted && stripFollow === "brain" && !auxFellBack} auxUnproven={!AUX_PROVEN && stripFollow === "brain"} auxFellBack={auxFellBack}
       heartBpm={biofeedback(telemetry, nowMs2, rr).heartRate?.bpm ?? null} hrvMs={ppgHrv(telemetry, nowMs2)}
       moving={telemetry.gyro && nowMs2 - telemetry.gyro.lastPacketAt < 1500 ? headMoved(telemetry.gyro.samples) : null}
       device={data.muse.device_name || "Muse"} battery={battery} />

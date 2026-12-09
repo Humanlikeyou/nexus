@@ -97,8 +97,9 @@ const SENSOR_CH = ["TP9", "AF7", "AF8", "TP10"] as const;
  * Mock-picker 03: four contact dots, the AUX tile (always shown: on only when following Brain, dimmed
  * otherwise), heart from Muse PPG by default, HRV labelled an estimate, motion; the signal chip and its panel.
  */
-export function SensorStrip({ fit, quality, follow, auxOn, auxFellBack = false, heartBpm, hrvMs, moving, device, battery }: {
+export function SensorStrip({ fit, quality, follow, auxOn, auxFellBack = false, auxUnproven = false, heartBpm, hrvMs, moving, device, battery }: {
   fit: Partial<Record<string, ChannelFit>>; quality: SignalQuality | null; follow: Follow | null; auxOn: boolean; auxFellBack?: boolean;
+  /** Following Brain while the 5th electrode isn't proven: it stays off and the heart sensor stays on. */ auxUnproven?: boolean;
   heartBpm: number | null; hrvMs: number | null; moving: boolean | null; device: string; battery: number | null;
 }) {
   const chip = qualityChip(quality, moving);
@@ -113,7 +114,7 @@ export function SensorStrip({ fit, quality, follow, auxOn, auxFellBack = false, 
           return <div key={c} className="fb-sensor" data-tone={tone}><i aria-hidden="true" /><b>{c}</b><small>{muscle ? "muscle" : FIT_WORD[f]}</small></div>;
         })}
         <div className="fb-sensor fb-sensor--aux" data-on={auxOn ? "" : undefined} title={auxOn ? "AUX streams while following Brain" : auxFellBack ? "AUX sent no signal, so the headset went back to EEG + heart sensor" : "AUX is off: the heart sensor (PPG) streams instead"}>
-          <i aria-hidden="true" /><b>AUX</b><small>{auxOn ? "on · Brain" : auxFellBack ? "no signal · PPG on" : `off · ${followTitle}`}</small>
+          <i aria-hidden="true" /><b>AUX</b><small>{auxOn ? "on · Brain" : auxFellBack ? "no signal · PPG on" : auxUnproven ? "off · not proven yet" : `off · ${followTitle}`}</small>
         </div>
         <div className="fb-body">
           {/* Following Brain streams preset p20: AUX on, the heart sensor (PPG) off, so heart and HRV read "—". */}

@@ -65,6 +65,14 @@ describe("N3 Feedback cards (mock-picker 01–03)", () => {
     expect(within(s).queryByText("Muse PPG · default")).toBeNull();
   });
 
+  it("following Brain while the 5th electrode isn't proven: AUX stays off and the heart sensor stays on (prompt 31)", () => {
+    render(strip({ auxOn: false, auxUnproven: true }));
+    const aux = screen.getByText("AUX").closest(".fb-sensor") as HTMLElement;
+    expect(aux).not.toHaveAttribute("data-on");
+    expect(aux).toHaveTextContent("off · not proven yet");
+    expect(within(screen.getByTestId("strip-heart")).getByText("Muse PPG · default")).toBeInTheDocument();
+  });
+
   it("AUX stays visible but dimmed when following Heart or Breath", () => {
     render(strip({ follow: "heart", auxOn: false }));
     const aux = screen.getByText("AUX").closest(".fb-sensor") as HTMLElement;

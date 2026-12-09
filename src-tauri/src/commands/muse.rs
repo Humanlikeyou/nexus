@@ -1010,6 +1010,7 @@ async fn start_eeg_stream_claimed(app: AppHandle) -> Result<(), String> {
     // N3 (F1): h -> s -> preset -> d, the preset from what the session follows (muse_classic::classic_plan).
     let plan = start_plan();
     let mut control_acc = muse_classic::ControlAccumulator::new();
+    let mut battery_logged = false;
     if let Some(control) = control_ch.as_ref() {
         for label in plan.commands.iter().copied() {
             let cmd = muse_cmd(label);
@@ -1034,7 +1035,10 @@ async fn start_eeg_stream_claimed(app: AppHandle) -> Result<(), String> {
                 continue;
             }
             let rc = wait_for_reply(&mut notification_stream, &mut control_acc).await;
-            push_proof_event("muse", "control_reply", &format!("cmd={label} rc={}", rc.map_or("timeout".to_string(), |r| r.to_string()))).await;
+            let rc_text = rc.map_or("timeout".to_string(), |r| r.to_string());
+            // Headset validation (prompt 31) reads this from stdout: did the headset accept the preset?
+            println!("[muse] control_reply cmd={label} rc={rc_text}");
+            push_proof_event("muse", "control_reply", &format!("cmd={label} rc={rc_text}")).await;
         }
         push_proof_event(
             "muse",
@@ -1157,7 +1161,13 @@ async fn start_eeg_stream_claimed(app: AppHandle) -> Result<(), String> {
             }
             if uuid_prefix_match(&notification.uuid, &muse_classic::TELEMETRY_PREFIX) {
                 if let Some(t) = muse_classic::parse_telemetry(&notification.value) {
-                    let _ = app_handle.emit("muse-battery", MuseBattery::from(t));
+                    let battery = MuseBattery::from(t);
+                    // Once per stream on stdout (headset validation); the UI gets every reading.
+                    if !battery_logged {
+                        battery_logged = true;
+                        println!("[muse] battery {:?}", battery);
+                    }
+                    let _ = app_handle.emit("muse-battery", battery);
                 }
                 continue;
             }
