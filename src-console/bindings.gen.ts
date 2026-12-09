@@ -9682,9 +9682,22 @@ export type TerrenceRuntimeHealth_Serialize = {
 /**  Amara's tier as the app reports it. The router's `fast` is shown as `light`. */
 export type Tier = "light" | "deep" | "claude";
 
-export type TimelinePoint = {
+export type TimelinePoint = TimelinePoint_Serialize | TimelinePoint_Deserialize;
+
+export type TimelinePoint_Deserialize = {
 	ts: number,
 	value: number | null,
+	/**  Bucketed points only: the lowest and highest reading inside the bucket (the spread an average hides). */
+	lo?: number | null,
+	hi?: number | null,
+};
+
+export type TimelinePoint_Serialize = {
+	ts: number,
+	value: number | null,
+	/**  Bucketed points only: the lowest and highest reading inside the bucket (the spread an average hides). */
+	lo?: number | null,
+	hi?: number | null,
 };
 
 export type TimelineSeries = TimelineSeries_Serialize | TimelineSeries_Deserialize;
@@ -9698,7 +9711,7 @@ export type TimelineSeries_Deserialize = {
 	/**  The window actually read (clamped to the pan bounds). */
 	windowStart: number,
 	windowEnd: number,
-	points: TimelinePoint[],
+	points: TimelinePoint_Deserialize[],
 	/**  True when the points are raw seconds; false when they are `bucket_seconds` averages. */
 	isRaw: boolean,
 	bucketSeconds: number,
@@ -9725,7 +9738,7 @@ export type TimelineSeries_Serialize = {
 	/**  The window actually read (clamped to the pan bounds). */
 	windowStart: number,
 	windowEnd: number,
-	points: TimelinePoint[],
+	points: TimelinePoint_Serialize[],
 	/**  True when the points are raw seconds; false when they are `bucket_seconds` averages. */
 	isRaw: boolean,
 	bucketSeconds: number,

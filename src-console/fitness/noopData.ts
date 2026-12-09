@@ -68,6 +68,21 @@ const DAILY_COLUMN: Record<NoopMetricKey, string> = {
 };
 const okNum = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
 
+/** Amara's dailyMetric rows for one key (NOOP's own scores since Sep 2026); [] when unreadable. */
+export async function dailyRows(key: NoopMetricKey, days: number): Promise<NoopMetricPoint[]> {
+  try {
+    const rows = await bound.noopMetricAny(DAILY_COLUMN[key], "daily", days);
+    return rows.flatMap((p) => (okNum(p.value) ? [{ day: p.day, value: p.value } as NoopMetricPoint] : []));
+  } catch { return []; }
+}
+/** Merge two day series, `newer` winning on the same day, sorted by day. */
+export function mergeDays(older: readonly NoopMetricPoint[], newer: readonly NoopMetricPoint[]): NoopMetricPoint[] {
+  const byDay = new Map<string, NoopMetricPoint>();
+  for (const p of older) byDay.set(p.day, p);
+  for (const p of newer) byDay.set(p.day, p);
+  return [...byDay.values()].sort((a, b) => a.day.localeCompare(b.day));
+}
+
 /**
  * Round 7 fix (Taisun, 2026-12-05 "insights not wired"): NOOP's metric_series tool reads only the metricSeries
  * table, which holds the WHOOP cloud history (through May 2026) and none of NOOP's own scores since. The

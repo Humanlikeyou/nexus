@@ -248,3 +248,28 @@
 .f7-yn button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .f7-yn button[data-v="yes"][aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--bg-window); }
 .f7-yn button[data-v="no"][aria-pressed="true"] { background: var(--label); border-color: var(--label); color: var(--bg-window); }
+
+/* Strap sync indicator (Taisun 2026-12-09, after NOOP's ChargeSyncIndicator): battery ring at rest, spinner with
+   the chunk count and a "Syncing" label while history comes in. Reduced motion stops the spin (motion.css). */
+.f7-navend { display: flex; align-items: center; gap: var(--space-3); margin-left: auto; flex-wrap: wrap; }
+.f7-sync__live { display: contents; }
+.f7-sync { --sync-c: var(--accent); display: inline-flex; align-items: center; gap: 5px; height: 32px; padding: 0 3px; border-radius: 16px; border: 1px solid var(--f7-hair); background: color-mix(in srgb, black 18%, transparent); color: var(--label); font: 600 11px/1 var(--font-text); }
+.f7-sync:has(.f7-sync__label) { padding-right: 13px; }
+button.f7-sync { cursor: pointer; }
+button.f7-sync:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.f7-sync[data-tone="copper"] { --sync-c: var(--copper); }
+.f7-sync[data-tone="danger"] { --sync-c: var(--tone-danger); }
+.f7-sync[data-tone="off"] { --sync-c: var(--label-secondary); }
+.f7-sync__dial { position: relative; width: 30px; height: 30px; display: grid; place-items: center; flex: none; }
+.f7-sync__ring { position: absolute; inset: 0; width: 30px; height: 30px; }
+.f7-sync__track { fill: none; stroke: currentColor; stroke-opacity: 0.13; stroke-width: 2.4; }
+.f7-sync__arc { fill: none; stroke: var(--sync-c); stroke-width: 3; stroke-linecap: round; transition: stroke-dasharray 0.6s ease; }
+.f7-sync[data-kind="syncing"] .f7-sync__arc { stroke-width: 2.6; }
+.f7-sync[data-kind="syncing"] .f7-sync__ring { animation: f7-sync-spin 1s linear infinite; }
+.f7-sync__num { position: relative; font: 700 11px/1 var(--font-text); font-variant-numeric: tabular-nums; opacity: 0.9; }
+.f7-sync[data-kind="pending"] .f7-sync__num, .f7-sync[data-kind="offline"] .f7-sync__num { opacity: 0.5; font-size: 11px; }
+.f7-sync__bolt { position: absolute; top: -3px; left: 50%; transform: translateX(-50%); color: var(--sync-c); fill: var(--sync-c); }
+.f7-sync__label { white-space: nowrap; overflow: hidden; line-height: 1.4; color: var(--label-secondary); animation: f7-sync-in 0.35s ease both; }
+.f7-sync[data-kind="syncing"] .f7-sync__label { color: var(--label); }
+@keyframes f7-sync-spin { to { transform: rotate(360deg); } }
+@keyframes f7-sync-in { from { opacity: 0; max-width: 0; } to { opacity: 0.92; max-width: 160px; } }

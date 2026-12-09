@@ -54,7 +54,8 @@ const MIN_BEATS_PER_WINDOW: usize = 8;
 const SKIN_TEMP_ANCHOR_RAW: f64 = 826.0;
 const SKIN_TEMP_ANCHOR_C: f64 = 33.0;
 const SKIN_TEMP_SLOPE: f64 = 0.05;
-const SKIN_TEMP_PLAUSIBLE: (f64, f64) = (20.0, 45.0);
+/// NOOP's worn gate (°C): outside it the strap isn't reading skin (loose or off), so the line breaks there.
+const SKIN_TEMP_PLAUSIBLE: (f64, f64) = (28.0, 42.0);
 
 pub const METRICS: &[&str] = &[
     "hr",
@@ -72,6 +73,11 @@ const NOTHING_YET: &str = "Nothing offloaded for this window yet.";
 pub struct TimelinePoint {
     pub ts: i64,
     pub value: f64,
+    /// Bucketed points only: the lowest and highest reading inside the bucket (the spread an average hides).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub lo: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hi: Option<f64>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, specta::Type)]
@@ -235,7 +241,12 @@ pub(crate) fn rolling_rmssd(rr: &[(i64, f64)], window: i64, step: i64) -> Vec<Ti
             continue;
         }
         if let Some(r) = rmssd_gap_aware(&nn, &contiguous) {
-            out.push(TimelinePoint { ts: edge, value: r });
+            out.push(TimelinePoint {
+                lo: None,
+                hi: None,
+                ts: edge,
+                value: r,
+            });
             last = Some(edge);
         }
     }
@@ -245,14 +256,23 @@ pub(crate) fn rolling_rmssd(rr: &[(i64, f64)], window: i64, step: i64) -> Vec<Ti
 /// Mean-bin points onto a `bucket`-second grid (NOOP `downsampleToBuckets`).
 pub(crate) fn downsample(points: &[TimelinePoint], bucket: u32) -> Vec<TimelinePoint> {
     let b = i64::from(bucket.max(1));
-    let mut sums: BTreeMap<i64, (f64, u32)> = BTreeMap::new();
+    let mut sums: BTreeMap<i64, (f64, u32, f64, f64)> = BTreeMap::new();
     for p in points {
-        let e = sums.entry(p.ts.div_euclid(b) * b).or_insert((0.0, 0));
+        let e = sums.entry(p.ts.div_euclid(b) * b).or_insert((
+            0.0,
+            0,
+            f64::INFINITY,
+            f64::NEG_INFINITY,
+        ));
         e.0 += p.value;
         e.1 += 1;
+        e.2 = e.2.min(p.lo.unwrap_or(p.value));
+        e.3 = e.3.max(p.hi.unwrap_or(p.value));
     }
     sums.into_iter()
-        .map(|(ts, (s, n))| TimelinePoint {
+        .map(|(ts, (s, n, lo, hi))| TimelinePoint {
+            lo: (n > 1).then_some(lo),
+            hi: (n > 1).then_some(hi),
             ts,
             value: s / f64::from(n),
         })
@@ -299,6 +319,8 @@ fn hr_series(
         let it = st
             .query_map(params![STRAP, from, to, lo, hi, ROW_CAP], |r| {
                 Ok(TimelinePoint {
+                    lo: None,
+                    hi: None,
                     ts: r.get(0)?,
                     value: r.get::<_, i64>(1)? as f64,
                 })
@@ -307,13 +329,20 @@ fn hr_series(
         return Ok(it.filter_map(Result::ok).collect());
     }
     let mut st = c
-        .prepare("SELECT (ts / ?4) * ?4 AS b, AVG(bpm) FROM hrSample WHERE deviceId = ?1 AND ts >= ?2 AND ts <= ?3 AND bpm BETWEEN ?5 AND ?6 GROUP BY b ORDER BY b")
+        .prepare("SELECT (ts / ?4) * ?4 AS b, AVG(bpm), MIN(bpm), MAX(bpm), COUNT(*) FROM hrSample WHERE deviceId = ?1 AND ts >= ?2 AND ts <= ?3 AND bpm BETWEEN ?5 AND ?6 GROUP BY b ORDER BY b")
         .map_err(|e| e.to_string())?;
     let it = st
         .query_map(params![STRAP, from, to, bucket, lo, hi], |r| {
+            let n: i64 = r.get(4)?;
             Ok(TimelinePoint {
                 ts: r.get(0)?,
                 value: r.get(1)?,
+                lo: (n > 1)
+                    .then(|| r.get::<_, i64>(2).map(|v| v as f64))
+                    .transpose()?,
+                hi: (n > 1)
+                    .then(|| r.get::<_, i64>(3).map(|v| v as f64))
+                    .transpose()?,
             })
         })
         .map_err(|e| e.to_string())?;
@@ -351,8 +380,41 @@ fn rr_rows(c: &Connection, from: i64, to: i64) -> Result<Vec<(i64, f64)>, String
         .collect())
 }
 
-fn skin_temp_c(raw: i64) -> Option<f64> {
-    let c = SKIN_TEMP_ANCHOR_C + (raw as f64 - SKIN_TEMP_ANCHOR_RAW) * SKIN_TEMP_SLOPE;
+/// NOOP `Whoop4SkinTemp.deviceAnchorRaw` (#938): the strap's own worn anchor is the median of in-band raws
+/// (550–2040) over the scoring window, trusted from 100 samples; fewer → the global 826. Taisun 2026-12-09: the
+/// timeline used only the global anchor, so his strap (worn ~770) read ~22 °C overnight against a daily 34 °C.
+const SKIN_WORN_RAW: (i64, i64) = (550, 2040);
+const SKIN_MIN_ANCHOR_SAMPLES: usize = 100;
+const SKIN_ANCHOR_DAYS: i64 = 21;
+
+pub(crate) fn device_anchor_raw(mut raws: Vec<i64>) -> Option<f64> {
+    raws.retain(|r| (SKIN_WORN_RAW.0..=SKIN_WORN_RAW.1).contains(r));
+    if raws.len() < SKIN_MIN_ANCHOR_SAMPLES {
+        return None;
+    }
+    raws.sort_unstable();
+    let n = raws.len();
+    Some(if n % 2 == 1 {
+        raws[n / 2] as f64
+    } else {
+        (raws[n / 2 - 1] + raws[n / 2]) as f64 / 2.0
+    })
+}
+
+/// The anchor learned from the `SKIN_ANCHOR_DAYS` before `to`, one in-band reading a minute (cheap and plenty).
+fn skin_anchor(c: &Connection, to: i64) -> f64 {
+    let raws: Vec<i64> = c
+        .prepare("SELECT raw FROM skinTempSample WHERE deviceId = ?1 AND ts >= ?2 AND ts <= ?3 AND ts % 60 = 0 AND raw BETWEEN ?4 AND ?5")
+        .and_then(|mut st| {
+            st.query_map(params![STRAP, to - SKIN_ANCHOR_DAYS * 86_400, to, SKIN_WORN_RAW.0, SKIN_WORN_RAW.1], |r| r.get(0))
+                .map(|it| it.filter_map(Result::ok).collect())
+        })
+        .unwrap_or_default();
+    device_anchor_raw(raws).unwrap_or(SKIN_TEMP_ANCHOR_RAW)
+}
+
+fn skin_temp_c(raw: i64, anchor: f64) -> Option<f64> {
+    let c = SKIN_TEMP_ANCHOR_C + (raw as f64 - anchor) * SKIN_TEMP_SLOPE;
     (SKIN_TEMP_PLAUSIBLE.0..=SKIN_TEMP_PLAUSIBLE.1)
         .contains(&c)
         .then_some(c)
@@ -395,6 +457,8 @@ fn raw_metric(
                 |r| {
                     let (red, ir): (i64, i64) = (r.get(1)?, r.get(2)?);
                     Ok((ir > 0).then(|| TimelinePoint {
+                        lo: None,
+                        hi: None,
                         ts: r.get(0).unwrap_or_default(),
                         value: red as f64 / ir as f64,
                     }))
@@ -407,13 +471,16 @@ fn raw_metric(
                     "No skin temperature readings in the health store yet.".into()
                 ));
             }
+            let anchor = skin_anchor(c, to);
             rows(
                 c,
                 &format!("SELECT ts, raw FROM skinTempSample {window}"),
                 from,
                 to,
                 |r| {
-                    Ok(skin_temp_c(r.get(1)?).map(|v| TimelinePoint {
+                    Ok(skin_temp_c(r.get(1)?, anchor).map(|v| TimelinePoint {
+                        lo: None,
+                        hi: None,
                         ts: r.get(0).unwrap_or_default(),
                         value: v,
                     }))
@@ -431,6 +498,8 @@ fn raw_metric(
                 to,
                 |r| {
                     Ok(Some(TimelinePoint {
+                        lo: None,
+                        hi: None,
                         ts: r.get(0)?,
                         value: r.get::<_, i64>(1)? as f64,
                     }))
@@ -449,6 +518,8 @@ fn raw_metric(
                 |r| {
                     let (x, y, z): (f64, f64, f64) = (r.get(1)?, r.get(2)?, r.get(3)?);
                     Ok(Some(TimelinePoint {
+                        lo: None,
+                        hi: None,
                         ts: r.get(0)?,
                         value: (x * x + y * y + z * z).sqrt(),
                     }))
@@ -466,6 +537,8 @@ fn raw_metric(
                 to,
                 |r| {
                     Ok(Some(TimelinePoint {
+                        lo: None,
+                        hi: None,
                         ts: r.get(0)?,
                         value: r.get::<_, i64>(1)? as f64,
                     }))
@@ -668,6 +741,87 @@ mod tests {
         tx.execute("UPDATE hrSample SET bpm = 400 WHERE ts = ?1", [s + 6])
             .unwrap();
         tx.commit().unwrap();
+    }
+
+    #[test]
+    fn skin_temp_uses_the_straps_own_worn_anchor_like_noop() {
+        // Fewer than 100 worn readings: NOOP's global anchor.
+        assert_eq!(device_anchor_raw(vec![770; 99]), None);
+        // Doff floor and saturation stay out of the median.
+        let mut raws = vec![770; 150];
+        raws.extend([509, 520, 2047, 2047]);
+        assert_eq!(device_anchor_raw(raws), Some(770.0));
+        assert_eq!(device_anchor_raw(vec![760, 780].repeat(60)), Some(770.0));
+        let c = db();
+        let s = start();
+        for i in 0..200 {
+            c.execute(
+                "INSERT INTO skinTempSample (deviceId, ts, raw) VALUES ('my-whoop', ?1, 770)",
+                [s + i * 60],
+            )
+            .unwrap();
+        }
+        let r = timeline_core(&c, Some(DAY0), "skinTemp", None, None, None, s + 2 * DAY).unwrap();
+        assert!(
+            r.points.iter().all(|p| (p.value - 33.0).abs() < 1e-9),
+            "{:?}",
+            r.points.first()
+        );
+    }
+
+    #[test]
+    fn buckets_carry_their_spread_and_raw_seconds_do_not() {
+        let mut c = db();
+        worn_day(&mut c);
+        // The bucket straddling 11:00 holds 120s and 60s: the line is its average, lo/hi its real spread.
+        let edge = start() + 11 * 3600 - 150;
+        c.execute("UPDATE hrSample SET bpm = 150 WHERE ts = ?1", [edge])
+            .unwrap();
+        let r = timeline_core(&c, Some(DAY0), "hr", None, None, None, start() + 2 * DAY).unwrap();
+        let b = r
+            .points
+            .iter()
+            .find(|p| p.ts == start() + 11 * 3600 - 300)
+            .unwrap();
+        assert_eq!((b.lo, b.hi), (Some(120.0), Some(150.0)));
+        let flat = r.points.iter().find(|p| p.ts == start() + 3600).unwrap();
+        assert_eq!((flat.lo, flat.hi), (Some(60.0), Some(60.0)));
+        let raw = timeline_core(
+            &c,
+            Some(DAY0),
+            "hr",
+            Some(start() + 3600),
+            Some(start() + 3660),
+            None,
+            start() + 2 * DAY,
+        )
+        .unwrap();
+        assert!(raw.is_raw && raw.points.iter().all(|p| p.lo.is_none() && p.hi.is_none()));
+        let d = downsample(
+            &[
+                TimelinePoint {
+                    ts: 0,
+                    value: 1.0,
+                    lo: None,
+                    hi: None,
+                },
+                TimelinePoint {
+                    ts: 10,
+                    value: 3.0,
+                    lo: None,
+                    hi: None,
+                },
+                TimelinePoint {
+                    ts: 70,
+                    value: 5.0,
+                    lo: None,
+                    hi: None,
+                },
+            ],
+            60,
+        );
+        assert_eq!((d[0].value, d[0].lo, d[0].hi), (2.0, Some(1.0), Some(3.0)));
+        assert_eq!((d[1].lo, d[1].hi), (None, None));
     }
 
     #[test]
@@ -884,9 +1038,25 @@ mod tests {
         assert!(m.points.iter().all(|p| (p.value - 1.0).abs() < 1e-9));
         let t =
             timeline_core(&c, Some(DAY0), "skinTemp", Some(s), Some(s + 60), None, now).unwrap();
-        assert_eq!(t.points, vec![TimelinePoint { ts: s, value: 34.0 }]);
+        assert_eq!(
+            t.points,
+            vec![TimelinePoint {
+                lo: None,
+                hi: None,
+                ts: s,
+                value: 34.0
+            }]
+        );
         let o = timeline_core(&c, Some(DAY0), "spo2", Some(s), Some(s + 60), None, now).unwrap();
-        assert_eq!(o.points, vec![TimelinePoint { ts: s, value: 0.5 }]);
+        assert_eq!(
+            o.points,
+            vec![TimelinePoint {
+                lo: None,
+                hi: None,
+                ts: s,
+                value: 0.5
+            }]
+        );
     }
 
     #[test]

@@ -14,6 +14,7 @@ import type { Route } from "../app/routes";
 import { sleepCardModel } from "./sleepModel";
 import type { HealthGo } from "../fitness/HealthRound2";
 import { DeepTimeline } from "../fitness/DeepTimeline";
+import { StrapSyncIndicator } from "../fitness/StrapSyncIndicator";
 import { commands as bound } from "../bindings.gen";
 import { LinkButton } from "../adds/Composer";
 import { rememberSnapshotDays } from "../fitness/noopData";
@@ -278,7 +279,7 @@ function FitnessReady({ health, headerFor, onOpen, initialTab }: { health: NoopH
   const shell = (content: ReactNode, dataTab: string) => (
     <div className="fitness f7" data-state={health.status} data-tab={dataTab}>
       <div className="f7-head" ref={setHeadEl} />
-      <div className="f7-nav">{tabs}<div className="f7-navslot" ref={setNavEl} /></div>
+      <div className="f7-nav">{tabs}<div className="f7-navend"><StrapSyncIndicator onOpen={openHealthData} /><div className="f7-navslot" ref={setNavEl} /></div></div>
       <ImportNotice onOpen={openHealthData} />
       {content}
     </div>

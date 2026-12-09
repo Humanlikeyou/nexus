@@ -80,8 +80,16 @@ fn refresh_if_due() {
 // files are never written. Same gates as the merge: Amara's store exists, Amara doesn't own the strap, and
 // never beside an import (`IMPORT_LOCK`).
 
-/// The tables today's stress reads.
-pub(crate) const TAIL_TABLES: &[&str] = &["hrSample", "rrInterval", "gravitySample"];
+/// The tables today's stress and the Deep Timeline read (all keyed (deviceId, ts, …)).
+pub(crate) const TAIL_TABLES: &[&str] = &[
+    "hrSample",
+    "rrInterval",
+    "gravitySample",
+    "skinTempSample",
+    "spo2Sample",
+    "respSample",
+    "battery",
+];
 /// Never reach back further than this (a stale store is the 3-hour merge's job).
 pub(crate) const TAIL_WINDOW_S: i64 = 36 * 3600;
 

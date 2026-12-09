@@ -12,7 +12,7 @@ import { monotonePath } from "../ui/charts/chartMath";
 import { BaselineChart, SleepSpan, StageStrip, readingDelta } from "./MindBodyCharts";
 import { ChartHeader } from "../ui/charts/TrendChart";
 import { BREATHING_DEF, ReadinessBand } from "./MindBodyTiles";
-import { loadHypnogram } from "../fitness/noopData";
+import { dailyRows, loadHypnogram, mergeDays } from "../fitness/noopData";
 import type { Hypnogram } from "../bridge";
 import { AlsoFace, CompareFace, DriversFace, LoadFace, More, SleepFace, TrendsFace } from "./MindBodyCards";
 import { SleepNightGfx } from "./mindbody3d/SleepNightGfx";
@@ -80,11 +80,15 @@ export async function loadMindBody(): Promise<MindBodyState> {
     if (kind === "spawn_failed") return { status: "inactive", steps: null };
     return { status: "error" };
   }
+  // metric_series holds only WHOOP's cloud history (ends May 2026); NOOP's and Amara's own scores since live in
+  // dailyMetric. Merge those in, day by day (Taisun 2026-12-09, same fix as Fitness › Trends in Round 7).
+  const [dSleep, dHrv, dRec, dRhr, dStrain] = await Promise.all((["sleep_total_min", "hrv", "recovery", "rhr", "strain"] as const).map((k) => dailyRows(k, 365)));
+  const dailyFor: Record<string, NoopMetricPoint[]> = { sleep_total_min: dSleep, hrv: dHrv, recovery: dRec, rhr: dRhr, strain: dStrain };
   try {
     const raw = (snap as { ok: true; value: unknown }).value;
     if (!isSnapshot(raw)) throw new NoopShapeError("health_snapshot");
-    const drivers = Object.fromEntries(driverKeys.map(([name, key], i) => [name, parseMetricSeries(key, (series[i] as { ok: true; value: unknown }).value).points])) as DriverSeries;
-    const optional = (key: "rhr" | "strain", read: typeof rhrRead) => { try { return read.ok ? parseMetricSeries(key, read.value).points : []; } catch { return []; } };
+    const drivers = Object.fromEntries(driverKeys.map(([name, key], i) => [name, mergeDays(parseMetricSeries(key, (series[i] as { ok: true; value: unknown }).value).points, dailyFor[key])])) as DriverSeries;
+    const optional = (key: "rhr" | "strain", read: typeof rhrRead) => { let pts: NoopMetricPoint[] = []; try { pts = read.ok ? parseMetricSeries(key, read.value).points : []; } catch { pts = []; } return mergeDays(pts, dailyFor[key]); };
     return { status: "ready", series: seriesFromSnapshot(raw), drivers, days: snapshotDays(raw), night: raw.latestNight ?? null,
       long: { sleep: drivers.sleep, hrv: drivers.hrv, recovery: drivers.recovery, resting_hr: optional("rhr", rhrRead), strain: optional("strain", strainRead) } };
   } catch {

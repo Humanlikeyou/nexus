@@ -717,6 +717,10 @@ pub struct Roots {
     usr_local_bin: PathBuf,
     /// The folder holding the main executable (`Contents/MacOS/`); the bundled CLI lives there.
     bundle_dir: Option<PathBuf>,
+    /// Amara's own health store (`<data>/health/whoop.sqlite`), canonical. Once Amara owns the strap every
+    /// reader is pointed at it, so it is allowed as that one exact file (Taisun 2026-12-09: the Mind–Body
+    /// overview went blank after "Let Amara own the strap" because this path was refused).
+    amara_store: Option<PathBuf>,
 }
 
 impl Roots {
@@ -724,6 +728,7 @@ impl Roots {
         let home = dirs::home_dir().ok_or("no home directory")?;
         let mut r = Self::with_home(&home);
         r.bundle_dir = current_exe_dir();
+        r.amara_store = super::noop::amara_store_path().canonicalize().ok();
         Ok(r)
     }
     pub(crate) fn with_home(home: &Path) -> Self {
@@ -732,6 +737,7 @@ impl Roots {
             home: canon(home),
             usr_local_bin: canon(Path::new("/usr/local/bin")),
             bundle_dir: None,
+            amara_store: None,
         }
     }
 }
@@ -783,6 +789,13 @@ fn allowlist_root(p: &Path, kind: PathKind, r: &Roots) -> Option<PathBuf> {
                     })
                 })
                 .or_else(|| glob_root(p, &projects, &[]))
+                .or_else(|| {
+                    r.amara_store
+                        .as_deref()
+                        .filter(|a| p == *a)
+                        .and_then(Path::parent)
+                        .map(Path::to_path_buf)
+                })
         }
     }
 }
@@ -838,7 +851,7 @@ pub fn validate_path(raw: &str, kind: PathKind, r: &Roots) -> Result<PathBuf, No
     let Some(root) = allowlist_root(&canon, kind, r) else {
         return bad(match kind {
             PathKind::Binary => "binary must be the bundled sidecar, under ~/projects/*/Packages/NoopLocalAccess/.build/, or under /usr/local/bin/",
-            PathKind::Db => "database must be under ~/Library/Application Support/{OpenWhoop,NOOP}/, the NOOP app container, or ~/projects/*/",
+            PathKind::Db => "database must be under ~/Library/Application Support/{OpenWhoop,NOOP}/, the NOOP app container, ~/projects/*/, or be Amara's own health store",
         });
     };
     if !parents_safe(&canon, &root, uid) {
@@ -1582,6 +1595,31 @@ mod tests {
             self.1.set(self.1.get() + 1);
             self.0
         }
+    }
+
+    #[test]
+    fn amaras_own_store_is_allowed_as_that_one_file_only() {
+        let h = FakeHome::new();
+        let health =
+            h.0.join("Library/Application Support/com.taisun.nexus/health");
+        std::fs::create_dir_all(&health).unwrap();
+        let set = |p: &Path, mode: u32| {
+            std::fs::set_permissions(p, std::os::unix::fs::PermissionsExt::from_mode(mode)).unwrap()
+        };
+        set(&health, 0o700);
+        let store = health.join("whoop.sqlite");
+        std::fs::write(&store, b"x").unwrap();
+        set(&store, 0o644);
+        let other = health.join("other.sqlite");
+        std::fs::write(&other, b"x").unwrap();
+        set(&other, 0o644);
+        let mut r = h.roots();
+        // Before: refused (the blank overview after taking over the strap).
+        assert!(validate_path(store.to_str().unwrap(), PathKind::Db, &r).is_err());
+        r.amara_store = store.canonicalize().ok();
+        assert!(validate_path(store.to_str().unwrap(), PathKind::Db, &r).is_ok());
+        // Only that file: a neighbour in the same folder stays refused.
+        assert!(validate_path(other.to_str().unwrap(), PathKind::Db, &r).is_err());
     }
 
     #[test]

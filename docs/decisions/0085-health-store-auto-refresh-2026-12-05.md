@@ -16,3 +16,19 @@ import (`IMPORT_LOCK`), and never Amara's path pointing at NOOP's own file. Body
 re-scores, every 60 s while the page is visible, and draws NOOP's half-hour steps. On the real store
 (2026-12-09) the three reads are index seeks over ~4.8k rows. Tests: `tail_copies_only_newer_rows_…`
 (source file byte-identical afterwards), `tail_never_reaches_past_its_window_…`.
+
+## Amendment 2026-12-09 (2): strap takeover readiness, sync indicator, Deep Timeline
+
+Taisun: "when i gave Amara the strap the data on the overview page goes blank. Make sure everything is ready
+for amara to take over the app and i want a syncing indicator similar to noop"; "deep timeline should be more
+advanced and detailed".
+- Cause of the blank overview: once Amara owns the strap every reader points at Amara's store, but the
+  `noop_query` database allowlist only took NOOP's folders, so the overview's reads came back `invalid_path`
+  (shown as the setup state). Amara's own store is now allowed as that one exact file. Checked on real data
+  with ownership simulated in a throwaway data folder: snapshot, overview queries, every timeline metric,
+  RR and rhythm all read.
+- The overview's driver series merge NOOP's / Amara's own daily rows (metric_series stops in May 2026).
+- `whoop_today_tail` also covers skinTempSample, spo2Sample, respSample and battery. The Fitness sync
+  indicator runs it once a minute while NOOP owns the strap (never once Amara does).
+- Deep Timeline: buckets carry their min/max; skin temperature uses NOOP's per-strap worn anchor
+  (median of in-band raws over 21 days, #938) and NOOP's 28–42 °C worn gate instead of the global 826 anchor.
