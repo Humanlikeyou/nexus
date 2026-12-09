@@ -31,6 +31,28 @@ pub const DEVICE_ID: &str = "my-whoop";
 const OWNER_MARKER: &str = "whoop-owner";
 const SCAN_FOR: Duration = Duration::from_secs(20);
 const IDLE_LIMIT: Duration = Duration::from_secs(45);
+/// While live and idle, ask the strap for new history this often. Before this, history came in once per
+/// connection (and only during sleep watching, or after 10 fully silent minutes, which the strap's own
+/// events every ~10 min prevented), so Amara's heart-rate rows stopped right after the first offload.
+const LIVE_PULL: Duration = Duration::from_secs(10 * 60);
+/// A live link with nothing at all from the strap (not even the battery answer to the pull above) for this
+/// long is dead, even if the OS never told us it disconnected.
+const SILENT_LIMIT: Duration = Duration::from_secs(LIVE_PULL.as_secs() + 3 * 60);
+/// Re-score at most this often from background pulls (a score run takes over a minute).
+const RESCORE_EVERY: Duration = Duration::from_secs(30 * 60);
+/// Every Bluetooth step has a deadline: a link the OS silently dropped used to hang a write forever, which
+/// froze the sync loop with no error and no reconnect.
+const BLE_STEP: Duration = Duration::from_secs(20);
+const BLE_CONNECT: Duration = Duration::from_secs(45);
+
+/// Run one Bluetooth step with a deadline; a timeout is an error the loop turns into a reconnect.
+async fn step<T, E>(limit: Duration, what: &str, fut: impl std::future::Future<Output = Result<T, E>>) -> Result<T, String> {
+    match tokio::time::timeout(limit, fut).await {
+        Ok(Ok(v)) => Ok(v),
+        Ok(Err(_)) => Err(format!("{what} failed")),
+        Err(_) => Err(format!("{what} timed out; the strap stopped answering")),
+    }
+}
 const RETRY_MIN: Duration = Duration::from_secs(30);
 const RETRY_MAX: Duration = Duration::from_secs(15 * 60);
 
@@ -192,10 +214,16 @@ pub fn start_background() {
                 });
                 break;
             }
+            let began = tokio::time::Instant::now();
             match session().await {
                 Ok(()) => backoff = RETRY_MIN,
                 Err(e) => {
                     log(&format!("session ended: {e}"));
+                    // A link that held for a while is not a failing strap: don't keep the long waits earned by
+                    // earlier misses (the wait only ever grew before, up to 15 minutes).
+                    if began.elapsed() >= Duration::from_secs(120) {
+                        backoff = RETRY_MIN / 2;
+                    }
                     set(|s| {
                         s.state = "waiting".into();
                         s.reason = Some(e);
@@ -249,7 +277,7 @@ impl Link {
     async fn send(&mut self, cmd: Cmd, payload: &[u8]) -> Result<(), String> {
         self.seq = self.seq.wrapping_add(1);
         let f = p::command_frame(self.seq, cmd, payload);
-        self.per.write(&self.write, &f, WriteType::WithResponse).await.map_err(|_| format!("write {cmd:?} failed"))
+        step(BLE_STEP, &format!("write {cmd:?}"), self.per.write(&self.write, &f, WriteType::WithResponse)).await
     }
 }
 
@@ -259,17 +287,20 @@ async fn session() -> Result<(), String> {
         s.reason = None;
         s.chunks_this_session = 0;
     });
-    let per = find_strap().await?;
-    per.connect().await.map_err(|_| "Connecting to the strap failed.".to_string())?;
-    per.discover_services().await.map_err(|_| "The strap's services could not be read.".to_string())?;
+    let per = match tokio::time::timeout(SCAN_FOR + BLE_STEP * 2, find_strap()).await {
+        Ok(found) => found?,
+        Err(_) => return Err("Bluetooth stopped answering while looking for the strap; will retry.".into()),
+    };
+    step(BLE_CONNECT, "Connecting to the strap", per.connect()).await?;
+    step(BLE_STEP, "Reading the strap's services", per.discover_services()).await?;
     let chars = per.characteristics();
     let write = chars.iter().find(|c| c.uuid == p::CMD_WRITE && c.properties.contains(CharPropFlags::WRITE)).cloned().ok_or("Not a WHOOP 4.0 strap.")?;
     for u in [p::CMD_NOTIFY, p::EVENT_NOTIFY, p::DATA_NOTIFY] {
         if let Some(c) = chars.iter().find(|c| c.uuid == u) {
-            per.subscribe(c).await.map_err(|_| "Subscribing to the strap failed.".to_string())?;
+            step(BLE_STEP, "Subscribing to the strap", per.subscribe(c)).await?;
         }
     }
-    let mut notes = per.notifications().await.map_err(|_| "Strap notifications unavailable.".to_string())?;
+    let mut notes = step(BLE_STEP, "Opening strap notifications", per.notifications()).await?;
     let mut link = Link { per: per.clone(), write, seq: 0 };
 
     // NOOP's connect sequence, once per connection.
@@ -305,7 +336,7 @@ async fn session() -> Result<(), String> {
         s.live_until = None;
         s.motion_until = None;
     });
-    let _ = per.disconnect().await;
+    let _ = tokio::time::timeout(Duration::from_secs(5), per.disconnect()).await;
     r
 }
 
@@ -357,6 +388,8 @@ async fn run_link(
     let mut last_note = tokio::time::Instant::now();
     let mut tick = tokio::time::interval(Duration::from_secs(1));
     let mut ticks: u64 = 0;
+    let mut last_pull = tokio::time::Instant::now();
+    let mut last_score: Option<tokio::time::Instant> = None;
 
     loop {
         let n = tokio::select! {
@@ -382,15 +415,26 @@ async fn run_link(
                 if ticks % 5 == 0 && !amara_owns(&crate::app_paths::data_dir()) {
                     return Err("The strap was handed back to NOOP.".into());
                 }
-                let limit = if offloading { IDLE_LIMIT } else { Duration::from_secs(10 * 60) };
-                if last_note.elapsed() >= limit {
-                    if offloading {
+                // CoreBluetooth never ends the notification stream when the strap drops without a
+                // goodbye (out of range, Mac slept), so ask the OS and bail out ourselves.
+                if ticks % 5 == 0 {
+                    let up = tokio::time::timeout(Duration::from_secs(5), link.per.is_connected()).await;
+                    if !matches!(up, Ok(Ok(true))) {
+                        return Err(DISCONNECTED.into());
+                    }
+                }
+                if offloading {
+                    if last_note.elapsed() >= IDLE_LIMIT {
                         return Err("The strap went quiet during sync; will retry.".into());
                     }
-                    // Quiet live link: ask for battery (keep-alive) and pull any new history.
+                } else if last_note.elapsed() >= SILENT_LIMIT {
+                    return Err("The strap went silent; reconnecting.".into());
+                } else if last_pull.elapsed() >= LIVE_PULL {
+                    // Live and idle: battery (keep-alive, proves the link) and any new history.
                     link.send(Cmd::GetBatteryLevel, &[0]).await?;
                     link.send(Cmd::SendHistoricalData, &[0]).await?;
                     offloading = true;
+                    last_pull = tokio::time::Instant::now();
                     last_note = tokio::time::Instant::now();
                 }
                 continue;
@@ -426,9 +470,14 @@ async fn run_link(
                 }
                 Packet::HistoryComplete => {
                     offloading = false;
+                    last_pull = tokio::time::Instant::now();
                     log("history offload complete");
                     // Score the fresh raw with NOOP's own engine (hidden helper), like NOOP does after a sync.
-                    super::score::spawn_background(super::automations::score_days(super::score::DEFAULT_DAYS));
+                    // Right after connecting always; from the 10-minute pulls only every RESCORE_EVERY.
+                    if last_score.is_none_or(|t| t.elapsed() >= RESCORE_EVERY) {
+                        last_score = Some(tokio::time::Instant::now());
+                        super::score::spawn_background(super::automations::score_days(super::score::DEFAULT_DAYS));
+                    }
                     let outs = super::automations::history_complete(&conn, DEVICE_ID, now);
                     let sends = auto_sends(&conn, extras, outs, &mut offloading);
                     send_all(link, sends).await?;
@@ -583,6 +632,16 @@ pub async fn whoop_give_strap_back() -> Result<WhoopSyncStatus, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[tokio::test]
+    async fn a_ble_step_that_never_answers_becomes_an_error_not_a_hang() {
+        let hung = step::<(), ()>(Duration::from_millis(50), "write X", std::future::pending()).await;
+        assert!(hung.unwrap_err().contains("timed out"));
+        let ok = step::<u8, ()>(Duration::from_millis(50), "write X", async { Ok(7) }).await;
+        assert_eq!(ok.unwrap(), 7);
+        let failed = step::<u8, ()>(Duration::from_millis(50), "write X", async { Err(()) }).await;
+        assert_eq!(failed.unwrap_err(), "write X failed");
+    }
 
     #[test]
     fn watcher_starts_the_loop_only_when_every_gate_clears() {
