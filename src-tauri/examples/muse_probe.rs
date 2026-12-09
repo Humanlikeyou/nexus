@@ -16,8 +16,9 @@
 //!   cargo run --example muse_probe -- artifacts
 //!
 //! Artifact tuning (Neuro N3 fixes, prompt 31): on p50, about two minutes: 30 s still, 10 blinks, 5 jaw clenches,
-//! looking left and right 5 times, 30 s eyes closed. Every cue is spoken aloud (macOS `say`, offline) and written
-//! into the capture as `{"event":"cue","label":..,"t_ms":..}`, so the fit knows exactly when each event was asked for.
+//! looking left and right 5 times, 30 s eyes closed. Every cue is spoken aloud in Amara's voice (render it once with
+//! `scripts/render-probe-cues.py`; falls back to macOS `say`, offline either way) and written into the capture as
+//! `{"event":"cue","label":..,"t_ms":..}`, so the fit knows exactly when each event was asked for.
 
 use btleplug::api::{Central, Manager as _, Peripheral as _, ScanFilter, WriteType};
 use btleplug::platform::{Adapter, Manager, Peripheral};
@@ -110,9 +111,31 @@ fn announce(prompt: &str, secs: u64, speak: bool) {
     }
 }
 
-/// Speaks a cue with macOS `say` (offline, no network); silently does nothing where it isn't available.
+/// Speaks a cue in Amara's voice: the line pre-rendered by `scripts/render-probe-cues.py` (Amara Voice's Ming clone)
+/// at `<app data>/muse/cues/<voice>/<slug>.wav`, played with `afplay`. A line without a file falls back to macOS
+/// `say`. Offline either way; silently nothing where neither is available.
 fn say(words: &str) {
-    let _ = std::process::Command::new("say").arg("-r").arg("190").arg(words).spawn();
+    let cues = muse_data_dir().join("cues");
+    let voice = std::fs::read_to_string(cues.join("voice.txt")).unwrap_or_default();
+    let clip = cues.join(voice.trim()).join(format!("{}.wav", slug(words)));
+    if !voice.trim().is_empty() && clip.is_file() {
+        let _ = std::process::Command::new("afplay").arg(&clip).spawn();
+    } else {
+        let _ = std::process::Command::new("say").arg("-r").arg("190").arg(words).spawn();
+    }
+}
+
+/// Same as the render script's slug: lowercase, runs of anything but a-z / 0-9 become `_`, trimmed, 60 chars.
+fn slug(text: &str) -> String {
+    let mut out = String::new();
+    for ch in text.to_lowercase().chars() {
+        if ch.is_ascii_lowercase() || ch.is_ascii_digit() {
+            out.push(ch);
+        } else if !out.ends_with('_') {
+            out.push('_');
+        }
+    }
+    out.trim_matches('_').chars().take(60).collect()
 }
 
 async fn find_muse(adapter: &Adapter) -> Result<Option<Peripheral>, String> {
