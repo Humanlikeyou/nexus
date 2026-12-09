@@ -38,28 +38,31 @@ async function toBio(page: Page, theme: "light" | "dark") {
   const field = activeField(page, "Mind–Body");
   await field.getByRole("radio", { name: "Neuro", exact: true }).click();
   await expect(field.getByRole("heading", { level: 1 })).toHaveText("Neuro");
-  await field.getByRole("group", { name: "Kind of session" }).getByRole("button", { name: /^Feedback/ }).click();
-  await field.getByRole("group", { name: "Follow" }).getByRole("button", { name: "Heart" }).click();
+  // Prompt 33 (mock-up 02): Biofeedback is its own tile again; Follow your Heart / Breath / Body.
+  await field.getByRole("group", { name: "Kind of session" }).getByRole("button", { name: /^Biofeedback/ }).click();
+  await field.getByRole("group", { name: "Follow your" }).getByRole("button", { name: "Heart" }).click();
   return field;
 }
-const follow = (field: ReturnType<typeof activeField>, f: "Brain" | "Heart" | "Breath") => field.getByRole("group", { name: "Follow" }).getByRole("button", { name: f }).click();
+const follow = (field: ReturnType<typeof activeField>, f: "Heart" | "Breath" | "Body") => field.getByRole("group", { name: "Follow your" }).getByRole("button", { name: f }).click();
 
 test("Feedback › Heart and Breath: protocol picker, soundscapes, the Find my pace pace, length", async ({ page, theme }) => {
   const field = await toBio(page, theme);
   await expect(field.getByRole("group", { name: "Soundscape" }).getByRole("button")).toHaveText([/Rain/, /Forest/, /Ocean/, /Quiet/]);
-  await field.getByRole("button", { name: /Protocol/ }).click();
-  await expect(field.getByRole("listbox", { name: "Heart protocols" }).getByRole("option")).toHaveCount(3);
+  await field.getByRole("button", { name: /^Meter/ }).click();
+  await expect(field.getByRole("listbox", { name: "Heart protocols" }).getByRole("option")).toHaveCount(5);
   await page.keyboard.press("Escape");
   await follow(field, "Breath");
-  await field.getByRole("group", { name: "Session length" }).getByRole("button", { name: "5 min", exact: true }).click();
-  await expect(field.getByRole("button", { name: "Start · 5 min" })).toBeVisible();
+  await field.getByRole("group", { name: "Session length" }).getByRole("button", { name: "5", exact: true }).click();
+  await expect(field.getByRole("button", { name: "Start biofeedback · 5 min" })).toBeVisible();
   // The pace comes from Fitness › Breathe › Resonance › Find my pace; no second resonance test here.
   await expect(field.getByRole("group", { name: "Your resonance pace" })).toBeVisible();
   await expect(field.getByRole("group", { name: "Your resonance pace" }).getByRole("button", { name: "Find my pace" })).toBeVisible();
   await expect(field.getByRole("heading", { name: "Find your resonance rate" })).toHaveCount(0);
   await shot(page, `bio-start-${theme}`);
-  // Brain is one click away, with the goal and the plan.
-  await follow(field, "Brain");
+  // Body has no meter and no pace; Neurofeedback is one tile away, with the goal and the plan.
+  await follow(field, "Body");
+  await expect(field.getByRole("button", { name: /^Meter/ })).toHaveCount(0);
+  await field.getByRole("group", { name: "Kind of session" }).getByRole("button", { name: /^Neurofeedback/ }).click();
   await expect(field.getByRole("group", { name: "Goal" })).toBeVisible();
 });
 
@@ -67,8 +70,8 @@ test("a Heart session (HRV coherence): live score from Muse PPG, birds and calm 
   test.setTimeout(90_000);
   const field = await toBio(page, theme);
   await setMock(page, "get_muse_state", { connected: true, device_name: "Muse S", streaming: true });
-  await field.getByRole("button", { name: "Start · 10 min" }).click();
-  await expect(field.getByRole("heading", { name: "HRV coherence · Rain" })).toBeVisible();
+  await field.getByRole("button", { name: "Start biofeedback · 10 min" }).click();
+  await expect(field.getByRole("heading", { name: "HRV coherence · Forest" })).toBeVisible();
   await startBody(page, 66);
   await page.clock.runFor(90_000);
   const live = field.locator('[data-area="bio-live"]');
@@ -88,7 +91,7 @@ test("Breath is the resonance pacer at your Find my pace pace", async ({ page, t
   await follow(field, "Breath");
   await field.getByRole("group", { name: "Soundscape" }).getByRole("button", { name: /Ocean/ }).click();
   await setMock(page, "get_muse_state", { connected: true, device_name: "Muse S", streaming: true });
-  await field.getByRole("button", { name: "Start · 10 min" }).click();
+  await field.getByRole("button", { name: "Start biofeedback · 10 min" }).click();
   await startBody(page, 66);
   await page.clock.runFor(20_000);
   await expect(field.getByRole("heading", { name: "Resonance pacer · Ocean" })).toBeVisible();

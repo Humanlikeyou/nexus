@@ -26,12 +26,13 @@ export const PROTOCOL_WHY: Record<string, { line: string; warn?: boolean }> = {
 };
 
 const TITLE: Record<Follow, string> = { brain: "Brain", heart: "Heart", breath: "Heart" };
-const ASIDE: Record<string, string> = { "brain-experimental": "Weaker signal on a headband", "heart-ready": "Needs the strap", "breath-ready": "Needs the strap" };
+const ASIDE: Record<string, string> = { "brain-experimental": "Weaker signal on a headband", "heart-ready": "Muse PPG · estimate", "breath-ready": "Muse PPG · estimate" };
 
 /** The protocol field: closed it names the choice (and tags it Experimental); open it lists ready, then experimental. */
-export function NmPicker({ follow, value, onChange, disabled, label = "Protocol" }: { follow: Follow; value: string; onChange: (id: string) => void; disabled?: boolean; label?: string }) {
+export function NmPicker({ follow, value, onChange, disabled, label = "Protocol", heartAndBreath = false }: { follow: Follow; value: string; onChange: (id: string) => void; disabled?: boolean; label?: string;
+  /** Biofeedback's meter (mock-up 01-picker-open): every heart-rhythm protocol, Heart and Breath together. */ heartAndBreath?: boolean }) {
   const [open, setOpen] = useState(false);
-  const list = protocolsFor(follow);
+  const list = heartAndBreath ? [...protocolsFor("heart"), ...protocolsFor("breath")].sort((a, b) => Number(a.experimental) - Number(b.experimental)) : protocolsFor(follow);
   const current = feedbackProtocol(value) ?? list[0];
   const id = useId();
   const root = useRef<HTMLDivElement>(null);
@@ -42,7 +43,7 @@ export function NmPicker({ follow, value, onChange, disabled, label = "Protocol"
     document.addEventListener("mousedown", away); document.addEventListener("keydown", esc);
     return () => { document.removeEventListener("mousedown", away); document.removeEventListener("keydown", esc); };
   }, [open]);
-  const title = follow === "brain" ? "Brain" : follow === "heart" ? "Heart" : "Breath";
+  const title = follow === "brain" ? "Brain" : heartAndBreath ? "Heart" : follow === "heart" ? "Heart" : "Breath";
   const groups = (["ready", "experimental"] as const).map((g) => ({ g, items: list.filter((p) => p.experimental === (g === "experimental")) })).filter((x) => x.items.length);
   const why = PROTOCOL_WHY[current.id];
   return (

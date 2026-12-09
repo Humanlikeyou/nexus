@@ -12,6 +12,7 @@ import { hemisyncRanking, type HemiTrackRanking } from "../bridge";
 import { WaveJourney, journeyPosition, trackDoneIds } from "../design1118/WaveJourney";
 import "../ui/PanelKit.css";
 import "./NeuroSections.css";
+import { NmHemiSetup } from "./nm/NmModes";
 
 const day = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: "Asia/Tokyo" });
 const whole = (v: number | null | undefined) => (v == null || !Number.isFinite(v) ? "—" : String(Math.round(v)));
@@ -299,25 +300,7 @@ export function HemisyncSection({ adapter: given, connected, recording, sessionI
   // Decision 0059: after a track, the next one in its wave is offered (never played on its own).
   const next = nextInWave(tracks, picked);
 
-  const setup = (
-    <>
-      <section className={embedded ? "hs-setup" : "mb-section"} aria-labelledby={embedded ? undefined : "hs-title"} aria-label={embedded ? "Hemi-Sync setup" : undefined}>
-        {embedded ? tagOf(lib) : <div className="mb-section__head"><h2 id="hs-title" className="mb-section__title">Hemi-Sync</h2>{tagOf(lib)}</div>}
-        {lib.state === "unwired" ? (
-          <p className="mb-section__lede">Your Hemi-Sync library isn&apos;t connected yet.</p>
-        ) : empty ? (
-          <p className="mb-section__lede">No tracks yet. Import your collection and it stays on this Mac.</p>
-        ) : (
-          <p className="mb-section__lede">{tracks.length} track{tracks.length === 1 ? "" : "s"} across {waves.length} wave{waves.length === 1 ? "" : "s"}. Pick one, press Start, and the Muse records while it plays.</p>
-        )}
-        <ImportBar adapter={adapter} empty={empty || lib.state === "unwired"} onDone={changed} />
-        {lib.state !== "unwired" && lib.value.sourceFolder && <p className="hs-note">Copied from {lib.value.sourceFolder}. That folder is only read, never changed.</p>}
-
-        {tracks.length > 0 && (
-          <>
-            <WaveJourney waves={waves} doneIds={trackDoneIds(waves, valueOf(stats) ?? [])} timesDone={(id) => statsById.get(id)?.sessions ?? 0}
-              connected={connected} pickedId={pickedId} onPick={(t) => { if (!playing) { setPickedId(t.id); setHint(null); } }} onStart={(t) => start(t)} playing={playing} compact={embedded} />
-            <More label="All tracks by wave">
+  const wavesList = (
             <div className="hs-waves">
               {waves.map((w, i) => (
                 <More key={w.wave} label={`Wave ${w.wave} · ${w.waveName} · ${w.tracks.length} track${w.tracks.length === 1 ? "" : "s"}`} open={(recentWave == null ? i === 0 : w.wave === recentWave) || w.tracks.some((t) => t.id === pickedId) || undefined}>
@@ -342,6 +325,27 @@ export function HemisyncSection({ adapter: given, connected, recording, sessionI
                 </More>
               ))}
             </div>
+  );
+  const setup = (
+    <>
+      <section className={embedded ? "hs-setup" : "mb-section"} aria-labelledby={embedded ? undefined : "hs-title"} aria-label={embedded ? "Hemi-Sync setup" : undefined}>
+        {embedded ? tagOf(lib) : <div className="mb-section__head"><h2 id="hs-title" className="mb-section__title">Hemi-Sync</h2>{tagOf(lib)}</div>}
+        {lib.state === "unwired" ? (
+          <p className="mb-section__lede">Your Hemi-Sync library isn&apos;t connected yet.</p>
+        ) : empty ? (
+          <p className="mb-section__lede">No tracks yet. Import your collection and it stays on this Mac.</p>
+        ) : (
+          <p className="mb-section__lede">{tracks.length} track{tracks.length === 1 ? "" : "s"} across {waves.length} wave{waves.length === 1 ? "" : "s"}. Pick one, press Start, and the Muse records while it plays.</p>
+        )}
+        <ImportBar adapter={adapter} empty={empty || lib.state === "unwired"} onDone={changed} />
+        {lib.state !== "unwired" && lib.value.sourceFolder && <p className="hs-note">Copied from {lib.value.sourceFolder}. That folder is only read, never changed.</p>}
+
+        {tracks.length > 0 && (
+          <>
+            <WaveJourney waves={waves} doneIds={trackDoneIds(waves, valueOf(stats) ?? [])} timesDone={(id) => statsById.get(id)?.sessions ?? 0}
+              connected={connected} pickedId={pickedId} onPick={(t) => { if (!playing) { setPickedId(t.id); setHint(null); } }} onStart={(t) => start(t)} playing={playing} compact={embedded} />
+            <More label="All tracks by wave">
+            {wavesList}
             </More>
 
             <div className="hs-start">
@@ -376,11 +380,42 @@ export function HemisyncSection({ adapter: given, connected, recording, sessionI
     </>
   );
   const found = <DoneWithMuse tracks={tracks} waves={waves} stats={stats} sessions={sessions} onRate={(sessionId, title) => setLate({ sessionId, title })} onOpenRecording={onOpenRecording} />;
+  // Prompt 33 (mock-up 02-start-modes): inside the Start card the setup is the wave journey, up next, what the Muse
+  // found, All tracks / Mark done and Play & record. The player, rating sheet and import stay as they are.
+  const doneIds = trackDoneIds(waves, valueOf(stats) ?? []);
+  const upNext = picked ?? journeyPosition(waves, doneIds).next;
+  const nmNotes = (
+    <>
+      {!playing && !connected && (
+        <div className="hs-note" role="status">
+          <p>Connect your Muse first. Start records with the Muse and plays the track together, so it never plays on its own.</p>
+          {onFindMuse && <Button variant="secondary" size="small" onClick={onFindMuse} disabled={operation !== null} loading={operation === "scanning"}>Find Muse</Button>}
+        </div>
+      )}
+      {note && <p className="hs-note" role="status" data-tone="warning">{note}</p>}
+      {run.unsaved && <p className="hs-note" role="status"><DataTag kind="wire" /> This session was recorded, but its Hemi-Sync link isn&apos;t saved yet.</p>}
+    </>
+  );
+  const nmSetup = (
+    <NmHemiSetup waves={waves} doneIds={doneIds} upNext={upNext} stats={valueOf(stats) ?? []} connected={connected} playing={playing} busy={operation === "starting"}
+      onPlay={() => start(upNext)} onMarkDone={upNext ? () => { void markTrack(upNext, true); } : undefined} allTracks={<>{wavesList}{found}</>}
+      empty={lib.state === "unwired" || empty ? <>{tagOf(lib)}<p className="nm-lede">{lib.state === "unwired" ? "Your Hemi-Sync library isn't connected yet." : "No tracks yet. Import your collection and it stays on this Mac."}</p></> : null}
+      emptyAction={<ImportBar adapter={adapter} empty onDone={changed} />}
+      status={playing ? (
+        <div className="hs-playing" role="status">
+          <span>{run.phase === "starting" ? "Starting the Muse and the track…" : `Playing and recording · ${clock(run.position.at)}${run.position.of ? ` of ${clock(run.position.of)}` : ""}`}</span>
+          <div className="hs-import__bar" role="progressbar" aria-label="Track position" aria-valuemin={0} aria-valuemax={100} aria-valuenow={run.position.of ? Math.round((run.position.at / run.position.of) * 100) : 0}><i style={{ transform: `scaleX(${run.position.of ? run.position.at / run.position.of : 0})` }} /></div>
+          {run.phase === "playing" && <PlaybackControls run={run} />}
+          <Button variant="destructive" icon={Square} onClick={run.stop}>Stop</Button>
+        </div>
+      ) : null}
+      notes={nmNotes} />
+  );
   const best = <BestTracks ranking={ranking} tracks={tracks} level={embedded ? 3 : 2} />;
   const part = (node: ReactNode, target: HTMLElement | null | undefined) => (!embedded ? node : target ? createPortal(node, target) : null);
   return (
     <>
-      {part(<>{setup}{best}</>, slots?.setup)}
+      {part(embedded ? nmSetup : <>{setup}{best}</>, slots?.setup)}
       {part(found, slots?.found)}
 
       {late && !run.finished && <RatingSheet key={late.sessionId} title={`${late.title}. Rate how it went.`} onSave={(r, n) => { void rateLate(r, n); }} onSkip={() => setLate(null)} />}

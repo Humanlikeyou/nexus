@@ -287,9 +287,17 @@ describe("Neuro screen", () => {
     fireEvent.click(screen.getByRole("button", { name: /^Biofeedback/ }));
     fireEvent.click(within(screen.getByRole("group", { name: "Follow your" })).getByRole("button", { name: "Breath" }));
     expect(screen.getByText("Your resonance pace")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /^Start · \d+ min$/ })).toBeInTheDocument();
-    // The Breath picker defaults to the resonance pacer ("Find my pace" in its description too).
-    expect(screen.getByRole("button", { name: /Resonance/ })).toHaveAttribute("aria-haspopup", "listbox");
+    expect(screen.getByRole("button", { name: /^Start biofeedback · \d+ min$/ })).toBeInTheDocument();
+    // The meter defaults to the resonance pacer for Breath; it lists every heart-rhythm protocol (mock-up 01-picker-open).
+    const meter = screen.getByRole("button", { name: /^Meter Resonance/ });
+    expect(meter).toHaveAttribute("aria-haspopup", "listbox");
+    fireEvent.click(meter);
+    const list = screen.getByRole("listbox", { name: "Heart protocols" });
+    expect(within(list).getAllByRole("option").map((o) => o.querySelector("b")?.textContent)).toEqual(["HRV coherence", "Resonance pacer", "Vagal share", "LF/HF balance", "Recovery tone"]);
+    // Picking a Heart meter moves Follow to Heart.
+    fireEvent.click(within(list).getByRole("option", { name: /^HRV coherence/ }));
+    expect(within(screen.getByRole("group", { name: "Follow your" })).getByRole("button", { name: "Heart" })).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(within(screen.getByRole("group", { name: "Follow your" })).getByRole("button", { name: "Breath" }));
     fireEvent.click(within(screen.getByRole("group", { name: "Your resonance pace" })).getByRole("button", { name: /^(Find my pace|Retest)$/ }));
     expect(onOpenResonancePace).toHaveBeenCalled();
     expect(screen.queryByRole("button", { name: "Run test" })).toBeNull();
@@ -298,9 +306,20 @@ describe("Neuro screen", () => {
   it("N2: Just record has a length and a label; Session settings belongs to Neurofeedback", () => {
     renderNeuro({ data: snap({ muse: connected }) });
     expect(screen.getByRole("textbox", { name: "Label" })).toBeInTheDocument();
-    fireEvent.click(within(screen.getByRole("group", { name: "Recording length" })).getByRole("button", { name: "10 min" }));
+    fireEvent.click(within(screen.getByRole("group", { name: "Recording length" })).getByRole("button", { name: "10" }));
     expect(screen.getByRole("button", { name: "Record · 10 min" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Session settings" })).toBeNull();
+  });
+
+  it("Biofeedback › Body (mock-up 02) has no meter and no pace; Start runs the stillness session", () => {
+    renderNeuro({ data: snap({ muse: connected }) });
+    fireEvent.click(screen.getByRole("button", { name: /^Biofeedback/ }));
+    fireEvent.click(within(screen.getByRole("group", { name: "Follow your" })).getByRole("button", { name: "Body" }));
+    expect(screen.getByText("Sound eases as you keep still")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Meter/ })).toBeNull();
+    expect(screen.queryByText("Your resonance pace")).toBeNull();
+    expect(within(screen.getByRole("group", { name: "Soundscape" })).getByRole("button", { name: /Forest/ })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "Start biofeedback · 10 min" })).toBeEnabled();
   });
 
   it("Session settings opens in a sheet from the Start card", () => {

@@ -34,13 +34,16 @@ for (const [name, opts] of [
 ] as const) {
   test(`(1112n) Neuro ${name}: sections present, honest tags, axe serious/critical = 0`, async ({ page, theme }) => {
     const field = await openNeuro(page, theme, opts);
-    await expect(field.getByRole("heading", { level: 2, name: "What the Muse found" })).toBeVisible();
+    // Prompt 33 (mock-up 02): the wave journey, up next and what the Muse found sit in the Start card.
+    const setup = field.getByRole("region", { name: "Hemi-Sync setup" });
     await expect(field.getByRole("heading", { level: 2, name: "Focus and calm over time" })).toBeVisible();
     if (opts.sample) {
-      await expect(field.getByText("5 tracks across 3 waves", { exact: false })).toBeVisible();
+      await expect(setup.getByText("Wave 1 of 3 · 2 of 5 tracks")).toBeVisible();
+      await expect(setup.getByText("Up next · Wave I")).toBeVisible();
+      await expect(setup.getByText("Best for you · what the Muse found")).toBeVisible();
+      await setup.getByRole("button", { name: "All tracks" }).click();
       await expect(field.getByText("Sample data").first()).toBeVisible();
       await expect(field.getByRole("table", { name: "Focus and calm by track" })).toBeVisible();
-      await expect(field.getByText("Next track to try: Orientation", { exact: false })).toBeVisible();
     } else {
       await expect(field.getByText("Your Hemi-Sync library isn't connected yet.")).toBeVisible();
       await expect(field.getByText("Not available yet").first()).toBeVisible();
@@ -53,9 +56,9 @@ for (const [name, opts] of [
 
 test("(1112n) sample library: tracks grouped by wave; with no Muse, Start explains and plays nothing", async ({ page, theme }) => {
   const field = await openNeuro(page, theme, { sample: true, connected: false });
-  // design-1118a: the wave journey leads; the full list sits behind "All tracks by wave".
+  // Prompt 33: the wave journey leads; the full list sits behind "All tracks".
   await expect(field.getByTestId("wave-journey")).toBeVisible();
-  await field.getByText("All tracks by wave").click();
+  await field.getByRole("button", { name: "All tracks" }).click();
   // His most recent session is in wave 5, so that wave is open and wave 1 is not.
   // Scope to the list rows (.hs-group): the wave journey above also shows "Choose <track>" buttons, and each row now has a second "Open the recording of ..." button, so anchor on the row's main button.
   const rows = field.locator(".hs-group");
