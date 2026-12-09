@@ -84,7 +84,9 @@ export function TrendsTab({ days, insights, insightIcon }: { days: NoopDailyMetr
                 const r = data[m.key];
                 const slots = r.status === "ready" ? windowSeries(m, r.points, rangeDays, end) : [];
                 const st = metricStats(slots);
-                const note = r.status === "error" ? "Couldn't read" : st.count === 0 ? "No readings" : null;
+                // Real data 2026-12-09: SpO₂ stops 2026-05-26 (NOOP doesn't score it), so say when the last one was.
+                const lastDay = r.status === "ready" ? r.points[r.points.length - 1]?.day : undefined;
+                const note = r.status === "error" ? "Couldn't read" : st.count === 0 ? (lastDay ? `Last ${short(lastDay)}` : "No readings") : null;
                 return (
                   <li key={m.key}>
                     <button type="button" className="f7-metric" aria-pressed={m.key === metric} onClick={() => setMetric(m.key)} style={{ width: "100%" }}>
