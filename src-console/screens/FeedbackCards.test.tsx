@@ -44,15 +44,25 @@ describe("N3 Feedback cards (mock-picker 01–03)", () => {
   });
 
   it("the sensor strip: four contacts, AUX on while following Brain, PPG heart by default and HRV as an estimate", () => {
-    render(strip());
+    render(strip({ follow: "heart", auxOn: false }));
     const s = screen.getByRole("group", { name: "Headset sensors" });
     for (const c of ["TP9", "AF7", "AF8", "TP10", "AUX"]) expect(within(s).getByText(c)).toBeInTheDocument();
-    expect(s.querySelector(".fb-sensor--aux")).toHaveAttribute("data-on");
     expect(within(s).getByText("Muse PPG · default")).toBeInTheDocument();
+    expect(within(s).queryByText("PPG off while 5th electrode is on")).toBeNull();
     expect(within(s).getByText("HRV · estimate")).toBeInTheDocument();
     expect(within(s).getByText("64")).toBeInTheDocument();
     expect(screen.getByRole("status")).toHaveTextContent("Signal clean");
     expect(screen.getByText("Muse 2 · 81%")).toBeInTheDocument();
+  });
+
+  it("following Brain (preset p20) turns PPG off: the heart tile says why it reads a dash", () => {
+    render(strip({ heartBpm: null, hrvMs: null }));
+    const s = screen.getByRole("group", { name: "Headset sensors" });
+    expect(s.querySelector(".fb-sensor--aux")).toHaveAttribute("data-on");
+    const heart = screen.getByTestId("strip-heart");
+    expect(heart).toHaveTextContent("—");
+    expect(within(heart).getByText("PPG off while 5th electrode is on")).toBeInTheDocument();
+    expect(within(s).queryByText("Muse PPG · default")).toBeNull();
   });
 
   it("AUX stays visible but dimmed when following Heart or Breath", () => {

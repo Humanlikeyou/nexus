@@ -13,6 +13,7 @@ import { findBeats, heartNow, PPG_HZ } from "./beats";
 import { bioRecord, initBio, pacer, rateAt, resonanceResult, sessionSeconds, stepBio, RESONANCE_STAGE_S, type BioConfig, type BioRecord, type BioState, type ResonanceResult, type Scape } from "./engine";
 import { createSoundscape } from "./soundscape";
 import { BeatCollector, BioMetric } from "./bioMetric";
+import { loadSoundPrefs, peekSoundPrefs, saveSoundPrefs } from "../feedbackSoundPrefs";
 
 export const BIO_RECORDS_KEY = "biofeedback-sessions";
 export const RESONANCE_KEY = "biofeedback-resonance";
@@ -109,20 +110,24 @@ export const bioStore = {
     stopLoop();
     museSessionId = opts.sessionId; onFinished = opts.finished;
     collector = new BeatCollector(); metric = config.metric ? new BioMetric(config.metric) : null; metricCalm = null; lastMetricAt = 0; lastPpgAt = 0;
-    sound.setVolume(snap.volume);
+    // N3 fixes: the same saved master volume as Feedback · Brain.
+    const volume = peekSoundPrefs()?.volume ?? snap.volume;
+    sound.setVolume(volume);
     sound.start(config.scape);
+    if (volume !== snap.volume) set({ volume });
     set({ run: initBio(config, Date.now()), ended: null, endedTest: null, pending: null });
     timer = window.setInterval(tick, TICK_MS);
   },
-  request(config: BioConfig) { set({ pending: config, ended: null, endedTest: null }); },
+  request(config: BioConfig) { void loadSoundPrefs().catch(() => undefined); set({ pending: config, ended: null, endedTest: null }); },
   cancel() { if (snap.pending) set({ pending: null }); },
   /** The Muse session id arrives a moment after start. */
   setSessionId(id: string | null) { if (id) museSessionId = id; },
-  pause() { if (snap.run) set({ run: { ...snap.run, paused: true, status: "paused" } }); },
-  resume() { if (snap.run) set({ run: { ...snap.run, paused: false, lastAt: Date.now() } }); },
+  /** N3 fixes: Pause (on the live bar) stops the counting, the clock and the sound (a 1.5 s fade); Resume brings them back. */
+  pause() { if (snap.run && !snap.run.paused) { sound.stop(); set({ run: { ...snap.run, paused: true, status: "paused" } }); } },
+  resume() { if (snap.run?.paused) { sound.start(snap.run.config.scape); set({ run: { ...snap.run, paused: false, lastAt: Date.now() } }); } },
   end() { if (snap.run) finish({ ...snap.run, done: true }); },
   setScape(scape: Scape) { if (!snap.run) return; sound.setScape(scape); set({ run: { ...snap.run, config: { ...snap.run.config, scape } } }); },
-  setVolume(volume: number) { sound.setVolume(volume); set({ volume }); },
+  setVolume(volume: number) { sound.setVolume(volume); saveSoundPrefs({ volume }); set({ volume }); },
   preview(scape: Scape) { if (!snap.run) sound.preview(scape, snap.volume); },
   dismiss() { set({ ended: null, endedTest: null }); },
   async saveNote(note: string) {

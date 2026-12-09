@@ -3,6 +3,7 @@
  * live flow bar, the live header's sensor strip with the signal-quality chip and panel, the always-on motion
  * gate and the soundscape's sound controls.
  */
+import { Heart } from "lucide-react";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { FOLLOWS, feedbackProtocol, protocolsFor, type Follow } from "../neuro/feedbackProtocols";
 import { qualityChip, QUALITY_WINDOW_S, type SignalQuality } from "../neuro/signalQuality";
@@ -109,8 +110,9 @@ export function SensorStrip({ fit, quality, follow, auxOn, auxFellBack = false, 
           <i aria-hidden="true" /><b>AUX</b><small>{auxOn ? "on · Brain" : auxFellBack ? "no signal · PPG on" : `off · ${followTitle}`}</small>
         </div>
         <div className="fb-body">
-          <span><b className="nx-num">{heartBpm == null ? "—" : Math.round(heartBpm)}</b> <small>bpm</small><em>Muse PPG · default</em></span>
-          <span><b className="nx-num">{hrvMs == null ? "—" : Math.round(hrvMs)}</b> <small>ms</small><em>HRV · estimate</em></span>
+          {/* Following Brain streams preset p20: AUX on, the heart sensor (PPG) off, so heart and HRV read "—". */}
+          <span data-testid="strip-heart"><b className="nx-num fb-body__heart"><Heart aria-hidden="true" />{heartBpm == null ? "—" : Math.round(heartBpm)}</b><small>bpm</small><em>{auxOn ? "PPG off while 5th electrode is on" : "Muse PPG · default"}</em></span>
+          <span><b className="nx-num">{hrvMs == null ? "—" : Math.round(hrvMs)}</b><small>ms</small><em>HRV · estimate</em></span>
           <span><b>{moving == null ? "—" : moving ? "Moving" : "Still"}</b><em>motion</em></span>
         </div>
       </div>
@@ -118,7 +120,7 @@ export function SensorStrip({ fit, quality, follow, auxOn, auxFellBack = false, 
         <span className="fb-chip" data-tone={chip.tone} role="status"><i aria-hidden="true" />{chip.text}</span>
         <span className="mb-face__note">{device}{battery != null ? ` · ${Math.round(battery)}%` : ""}</span>
       </div>
-      <details className="fb-quality">
+      <details className="fb-quality" open>
         <summary>Signal quality · last {QUALITY_WINDOW_S} s</summary>
         <ul>
           <li data-tone={quality?.blink ? "mid" : undefined}><b>Blink</b> {quality ? `${quality.blinks} removed` : "—"}</li>

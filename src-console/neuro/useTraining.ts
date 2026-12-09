@@ -15,8 +15,12 @@ export function useTraining(readTelemetry: () => MuseTelemetry, active: boolean)
   const [state, setState] = useState(INACTIVE_TRAINING);
   const session = useRef<TrainingSession | null>(null);
   const [finished, setFinished] = useState<ReturnType<TrainingSession["summary"]> | null>(null);
-  const live = useRef({ readTelemetry, active });
-  useEffect(() => { live.current = { readTelemetry, active }; }, [readTelemetry, active]);
+  // N3 fixes: Pause on the live bar. While paused nothing is scored (no ticks), the sound stops and the clock
+  // stands still; `total` is the paused time so far, `since` when the current pause began.
+  const [pause, setPause] = useState<{ since: number | null; total: number }>({ since: null, total: 0 });
+  const paused = pause.since != null;
+  const live = useRef({ readTelemetry, active, paused });
+  useEffect(() => { live.current = { readTelemetry, active, paused }; }, [readTelemetry, active, paused]);
 
   // Decision 0059: per-protocol settings, saved in <data>/neuro. Unreadable or missing means defaults.
   const [saved, setSaved] = useState<SavedSettings>({});
@@ -39,12 +43,13 @@ export function useTraining(readTelemetry: () => MuseTelemetry, active: boolean)
     const settings = protocol ? effectiveSettings(protocol, saved[protocol.id]) : null;
     session.current = protocol && settings ? new TrainingSession(protocol, { guided: true, settings, metric: metricId }) : null;
     setFinished(null);
+    setPause({ since: null, total: 0 });
     setState(session.current?.state ?? INACTIVE_TRAINING);
   }, [protocolId, saved, metricId]);
 
   useEffect(() => {
     const timer = window.setInterval(() => {
-      if (live.current.active && session.current) {
+      if (live.current.active && session.current && !live.current.paused) {
         setState({ ...session.current.tick(live.current.readTelemetry(), Date.now()) });
       }
     }, 500);
@@ -57,8 +62,13 @@ export function useTraining(readTelemetry: () => MuseTelemetry, active: boolean)
     const done = session.current?.summary() ?? null;
     if (done?.guided && done.guided.trained_seconds > 0) setFinished(done);
     session.current = null;
+    setPause({ since: null, total: 0 });
     setState(INACTIVE_TRAINING);
   }, []);
+  const pauseSession = useCallback((now = Date.now()) => setPause((p) => (p.since != null ? p : { ...p, since: now })), []);
+  const resume = useCallback((now = Date.now()) => setPause((p) => (p.since == null ? p : { since: null, total: p.total + Math.max(0, now - p.since) })), []);
+  /** Milliseconds paused so far in this session (the live clock subtracts it). */
+  const pausedMs = (now: number) => pause.total + (pause.since != null ? Math.max(0, now - pause.since) : 0);
   const dismissFinished = useCallback(() => setFinished(null), []);
-  return { protocolId, setProtocolId, metricId, setMetricId, state, begin, advance, summary, finish, finished, dismissFinished, protocols: PROTOCOLS, settingsFor, saveSettings };
+  return { protocolId, setProtocolId, metricId, setMetricId, state, begin, advance, summary, finish, finished, dismissFinished, protocols: PROTOCOLS, settingsFor, saveSettings, paused, pause: pauseSession, resume, pausedMs };
 }

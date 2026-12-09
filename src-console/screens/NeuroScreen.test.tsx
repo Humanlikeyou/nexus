@@ -186,6 +186,27 @@ describe("Neuro screen", () => {
     expect(screen.queryByRole("meter", { name: "Calm" })).toBeNull();
   });
 
+  it("N3 fixes: Pause on the live bar stops the clock (paused time is left out) and Resume continues", () => {
+    live.telemetry = flowing();
+    const base = trainingWith({ phase: "training", stage: "training", label: "In target range", calibrationPercent: 100 }, "alpha");
+    const pause = vi.fn(), resume = vi.fn();
+    const running = { ...base, paused: false, pause, resume, pausedMs: () => 30_000 } as typeof base;
+    const { unmount } = render(<NeuroField data={snap({ muse: streaming })} devices={[]} operation={null} error={null} sessionStartedAt={NOW - 90_000} sessionEndedAt={null}
+      training={running} onScan={vi.fn()} onConnect={vi.fn()} onDisconnect={vi.fn()} onStart={vi.fn()} onStop={vi.fn()} />);
+    const bar = screen.getByRole("region", { name: "Session in progress" });
+    expect(bar.querySelector(".fb-livebar__clock b")).toHaveTextContent("01:00"); // 90 s since start, 30 s of it paused
+    fireEvent.click(within(bar).getByRole("button", { name: "Pause" }));
+    expect(pause).toHaveBeenCalledTimes(1);
+    expect(within(bar).getByRole("button", { name: "Stop session" })).toBeInTheDocument();
+    unmount();
+    render(<NeuroField data={snap({ muse: streaming })} devices={[]} operation={null} error={null} sessionStartedAt={NOW - 90_000} sessionEndedAt={null}
+      training={{ ...running, paused: true } as typeof base} onScan={vi.fn()} onConnect={vi.fn()} onDisconnect={vi.fn()} onStart={vi.fn()} onStop={vi.fn()} />);
+    const bar2 = screen.getByRole("region", { name: "Session in progress" });
+    fireEvent.click(within(bar2).getByRole("button", { name: "Resume" }));
+    expect(resume).toHaveBeenCalledTimes(1);
+    expect(screen.getByText(/· Paused 01:00/)).toBeInTheDocument();
+  });
+
   it("Sessions (was Neuro history, N1): every recording in the rail beside the open one; the route id opens one", () => {
     const session = (id: string, start: string, summary: SystemSnapshot["sessions"][number]["summary"] = {}) => ({ id, device_type: "muse", start, end: start.replace("T21:00", "T21:20"), duration_secs: 1200, data_points: 9000, summary });
     const sessions = [session("new", "2026-10-27T21:00:00+09:00", { calm_pct: 61.6, time_in_target_pct: 40, avg_focus: 52, avg_relaxation: 58 }), session("old", "2026-10-26T21:00:00+09:00", { avg_relaxation: 44 }), ...["21", "22", "23", "24"].map((d) => session(`d${d}`, `2026-10-${d}T21:00:00+09:00`))];

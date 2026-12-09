@@ -1,5 +1,5 @@
 import { CalibrationView } from "../neuro/CalibrationView";
-import { BrainCircuit, Bluetooth, Play, RefreshCw, Square, Unplug } from "lucide-react";
+import { BrainCircuit, Bluetooth, Pause, Play, RefreshCw, Square, Unplug } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { INITIAL_SNAPSHOT, invokeBound, saveKv } from "../bridge";
 import { dateTime } from "../lib/format";
@@ -226,7 +226,8 @@ function NeuroMain({ onStartNf, plan = planMemo, setPlan, restStep = "off", onRe
   const busy = operation !== null;
   const running = sessionStartedAt !== null;
   const pendingSave = sessionEndedAt !== null;
-  const elapsedSeconds = running ? ((sessionEndedAt ?? now.getTime()) - sessionStartedAt) / 1000 : 0;
+  // N3 fixes: a paused session's clock stands still (Pause on the live bar).
+  const elapsedSeconds = running ? Math.max(0, ((sessionEndedAt ?? now.getTime()) - sessionStartedAt - (training.pausedMs?.(sessionEndedAt ?? now.getTime()) ?? 0)) / 1000) : 0;
   const elapsed = mmss(elapsedSeconds);
   const signal = museSignalState(data, telemetry);
   const acquiring = streaming && telemetry.sampleCount < MIN_SAMPLES;
@@ -283,7 +284,7 @@ function NeuroMain({ onStartNf, plan = planMemo, setPlan, restStep = "off", onRe
   const sessionLine = !inSession ? null : bio.run
     ? `${feedbackProtocol(bio.run.config.protocol)?.name ?? (bio.run.config.mode === "heart" ? "Heart" : "Breath")} · ${clock(bio.run.elapsed)} / ${bio.run.config.minutes}:00`
     : kind === "feedback" && training.protocolId !== "off"
-      ? `${goalOf(training.protocolId).title} · ${state.stage === "training" ? "Train" : state.label || "Live"} ${elapsed}`
+      ? `${goalOf(training.protocolId).title} · ${training.paused ? "Paused" : state.stage === "training" ? "Train" : state.label || "Live"} ${elapsed}`
       : `Recording ${elapsed}`;
   const header = (
     <>
@@ -445,7 +446,8 @@ function NeuroMain({ onStartNf, plan = planMemo, setPlan, restStep = "off", onRe
         <LiveFlowBar title={`${idleGoal?.title ?? "Feedback"} · ${feedbackProtocol(brainMetric)?.name ?? idleProtocol?.name ?? ""}`}
           sub={`Feedback · Brain${calibration === "done" ? " · calibrated first" : calibration === "now" ? " · calibrating" : ""}`}
           steps={liveSteps({ stage: state.stage, calibration, elapsed, trainMin: plannedMin, rest: restStep })}
-          elapsed={elapsed} total={plannedMin ? `${plannedMin}:00` : null} action={primary} />
+          elapsed={elapsed} total={plannedMin ? `${plannedMin}:00` : null}
+          action={<>{running && panelView == null && !pendingSave && training.pause && <Button variant="secondary" icon={training.paused ? Play : Pause} onClick={() => (training.paused ? training.resume() : training.pause())} disabled={busy}>{training.paused ? "Resume" : "Pause"}</Button>}{primary}</>} />
       )}
       {kind === "feedback" && !bio.run && !pendingBio && !running && panelView == null && isDone && training.finished && training.protocolId !== "off" && (
         <SessionFlow label="Session steps" steps={liveSteps({ stage: "after", calibration, elapsed, trainMin: plannedMin, rest: restStep })} />
@@ -453,7 +455,8 @@ function NeuroMain({ onStartNf, plan = planMemo, setPlan, restStep = "off", onRe
       {inSession && !panelView && bio.run && (
         <LiveFlowBar title={`${feedbackProtocol(bio.run.config.protocol)?.name ?? (bio.run.config.mode === "heart" ? "Heart" : "Breath")} · ${bio.run.config.scape[0].toUpperCase()}${bio.run.config.scape.slice(1)}`}
           sub={`Feedback · ${bio.run.config.mode === "heart" ? "Heart" : "Breath"} · no calibration needed`} steps={bioSteps(bio.run.config.minutes, bio.run.config.mode === "heart" ? "Follow" : "Breathe")}
-          elapsed={clock(bio.run.elapsed)} total={`${bio.run.config.minutes}:00`} action={null} />
+          elapsed={clock(bio.run.elapsed)} total={`${bio.run.config.minutes}:00`}
+          action={<Button variant="secondary" icon={bio.run.paused ? Play : Pause} onClick={() => (bio.run?.paused ? bioStore.resume() : bioStore.pause())}>{bio.run.paused ? "Resume" : "Pause"}</Button>} />
       )}
       {isDone && bioDone && (
         <div className="bio-row">

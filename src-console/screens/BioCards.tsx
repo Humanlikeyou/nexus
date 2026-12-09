@@ -188,7 +188,6 @@ function Controls({ run }: { run: BioState }) {
           {SCAPES.map((s) => <option key={s.id} value={s.id}>{`Sound: ${s.title}`}</option>)}
         </select>
       </label>
-      <Button variant="secondary" onClick={() => (run.paused ? bioStore.resume() : bioStore.pause())}>{run.paused ? "Resume" : "Pause"}</Button>
       <Button variant="secondary" className="bio-end" onClick={() => bioStore.end()}>End session</Button>
     </div>
   );

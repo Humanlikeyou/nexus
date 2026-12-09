@@ -8,7 +8,7 @@
  * The motion gate (13) is not a choice: it is the always-on switch in Session settings.
  */
 import { loadKv, saveKv } from "../bridge";
-import { PROTOCOL_BY_ID, ProtocolEngine, type BandPowers, type Channel, type NfFrame } from "./adopt/neuroProtocols";
+import { PROTOCOL_BY_ID, ProtocolEngine, gate, type BandPowers, type Channel, type NfFrame } from "./adopt/neuroProtocols";
 
 export type Follow = "brain" | "heart" | "breath";
 export const FOLLOWS: Array<{ id: Follow; title: string }> = [{ id: "brain", title: "Brain" }, { id: "heart", title: "Heart" }, { id: "breath", title: "Breath" }];
@@ -20,7 +20,7 @@ export const FEEDBACK_PROTOCOLS: FeedbackProtocol[] = [
   { id: "faa", follow: "brain", name: "Frontal alpha asymmetry", line: "Balance between left and right front alpha.", experimental: false },
   { id: "beta_suppression", follow: "brain", name: "Beta calm", line: "Quiet frontal beta against your own baseline.", experimental: false },
   { id: "frontal_theta", follow: "brain", name: "Frontal theta", line: "Steady frontal theta while staying focused.", experimental: false },
-  { id: "composite", follow: "brain", name: "Overall calm", line: "One 0–100 blend of relaxation, theta, FAA, beta calm and SMR.", experimental: false },
+  { id: "composite", follow: "brain", name: "Overall calm", line: "Relaxation, theta, FAA, beta calm and SMR, each against your own baseline, averaged.", experimental: false },
   { id: "smr", follow: "brain", name: "Low-beta calm", line: "Calm, ready focus (beta over the temples).", experimental: true },
   { id: "gamma_proxy", follow: "brain", name: "Frontal gamma", line: "Fast frontal activity. Off by default, jaw-gated.", experimental: true },
   { id: "hrv_coherence", follow: "heart", name: "HRV coherence", line: "How much of your heart rhythm sits in one slow wave.", experimental: false },
@@ -104,6 +104,72 @@ export function nfFrame(tSec: number, perChannel: Partial<Record<Channel, Rel>>,
   };
 }
 
+/** Running mean / sd for one component. The sd has a floor (5 % of the mean, or `absFloor`), so a still, clean
+ *  calibration cannot make every later tick saturate. */
+class Welford {
+  private n = 0; private mean = 0; private m2 = 0;
+  constructor(private readonly absFloor: number) {}
+  update(x: number) { this.n += 1; const d = x - this.mean; this.mean += d / this.n; this.m2 += d * (x - this.mean); }
+  get ready() { return this.n >= CalmComposite.WARMUP; }
+  z(x: number) { const sd = this.n > 1 ? Math.sqrt(this.m2 / this.n) : 0; return (x - this.mean) / Math.max(sd, Math.abs(this.mean) * 0.05, this.absFloor, 1e-9); }
+}
+
+/**
+ * "Overall calm" (protocol 7), rebuilt for N3 fixes. The adopted blend mixed raw relative bands, so a pure alpha
+ * rise pushed relative theta and SMR down and the composite FELL as he settled. Now every component is its own
+ * z-score against its own frozen baseline, read so a pure alpha change cannot move the non-alpha parts:
+ *  - relaxation: ln(frontal alpha / frontal beta)            (up = calmer)
+ *  - theta:      frontal theta as a share of non-alpha power (up = calmer, the original's sign)
+ *  - beta calm:  frontal beta as a share of non-alpha power  (down = calmer, so inverted)
+ *  - SMR:        temporal SMR as a share of non-alpha power  (up = calmer, approximate on a headband)
+ *  - FAA:        ln(AF8 alpha) − ln(AF7 alpha)               (up, the original's sign)
+ * The score is the plain average of the available z-scores, mapped −2…+2 → 0…1. Gated ticks (motion, blink, jaw)
+ * neither move the smoothed values nor teach the baseline.
+ */
+export class CalmComposite {
+  static readonly WARMUP = 30;
+  private readonly parts = (["relaxation", "theta", "betaCalm", "smr", "faa"] as const).map((key) => ({
+    // The log components sit near 0, so a share-of-mean floor means nothing there: 0.05 (a 5 % ratio change) instead.
+    key, invert: key === "betaCalm", base: new Welford(key === "relaxation" || key === "faa" ? 0.05 : 0), e: null as number | null,
+  }));
+  private frozen = false;
+  freeze() { this.frozen = true; }
+  /** The raw components this frame (null where a band is missing). Exported for tests. */
+  static components(f: NfFrame): Record<"relaxation" | "theta" | "betaCalm" | "smr" | "faa", number | null> {
+    const mean = (chs: Channel[], k: keyof BandPowers) => {
+      const v = chs.map((c) => f.bands[c]?.[k]).filter((x): x is number => typeof x === "number" && Number.isFinite(x));
+      return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null;
+    };
+    const fa = mean(["AF7", "AF8"], "alpha"), fb = mean(["AF7", "AF8"], "beta"), ft = mean(["AF7", "AF8"], "theta");
+    const ta = mean(["TP9", "TP10"], "alpha"), ts = mean(["TP9", "TP10"], "smr");
+    const share = (x: number | null, alpha: number | null) => (x == null || alpha == null || alpha >= 1 ? null : x / (1 - alpha));
+    const l = f.bands.AF7?.alpha, r = f.bands.AF8?.alpha;
+    return {
+      relaxation: fa != null && fb != null && fa > 0 && fb > 0 ? Math.log(fa / fb) : null,
+      theta: share(ft, fa),
+      betaCalm: share(fb, fa),
+      smr: share(ts, ta),
+      faa: typeof l === "number" && typeof r === "number" && l > 0 && r > 0 ? Math.log(r) - Math.log(l) : null,
+    };
+  }
+  /** 0–1 (null while any baseline warms up and none is ready). */
+  update(f: NfFrame): number | null {
+    const raw = CalmComposite.components(f), held = gate(f);
+    const zs: number[] = [];
+    for (const p of this.parts) {
+      const x = raw[p.key];
+      if (!held && x != null) p.e = p.e == null ? x : 0.2 * x + 0.8 * p.e;
+      if (!held && !this.frozen && x != null) p.base.update(x);
+      if (p.e == null || !p.base.ready) continue;
+      const z = p.base.z(p.e);
+      zs.push(p.invert ? -z : z);
+    }
+    if (!zs.length) return null;
+    const meanZ = zs.reduce((a, b) => a + b, 0) / zs.length;
+    return Math.min(1, Math.max(0, (meanZ + 2) / 4));
+  }
+}
+
 /**
  * One brain protocol's score (0–1, higher is the trained direction) and reward. The baseline stages feed it;
  * at the end of the baseline its z-score baselines freeze and its reward threshold starts at the baseline mean
@@ -112,18 +178,21 @@ export function nfFrame(tSec: number, perChannel: Partial<Record<Channel, Rel>>,
 export class BrainMetric {
   readonly id: string;
   private engine: ProtocolEngine;
+  /** N3 fixes: Overall calm is scored here (CalmComposite), not by the adopted blend. */
+  private calm: CalmComposite | null;
   private baseline: number[] = [];
   private scores: number[] = [];
   threshold: number | null = null;
   constructor(id: string) {
     this.id = feedbackProtocol(id)?.follow === "brain" ? id : "composite";
-    this.engine = new ProtocolEngine([this.id]);
+    this.engine = new ProtocolEngine(this.id === "composite" ? [] : [this.id]);
+    this.calm = this.id === "composite" ? new CalmComposite() : null;
   }
   get name() { return feedbackProtocol(this.id)?.name ?? this.id; }
   /** The score this tick (null while warming up). */
   update(frame: NfFrame): { value: number | null; score: number | null } {
+    if (this.calm) { const score = this.calm.update(frame); return { value: score == null ? null : Math.round(score * 1000) / 10, score }; }
     const out = this.engine.update(frame);
-    if (this.id === "composite") return { value: out.composite, score: out.composite == null ? null : out.composite / 100 };
     const r = out.readings[this.id];
     return { value: r?.value ?? null, score: r?.score ?? null };
   }
@@ -131,6 +200,7 @@ export class BrainMetric {
   /** End of the baseline: freeze and set the starting threshold. */
   finishBaseline() {
     this.engine.freezeBaselines();
+    this.calm?.freeze();
     const spec = { min: 0.05, max: 0.95, step: 0.01, default: 0.5 };
     // AdaptiveThreshold's baseline rule: the baseline mean, 5 % on the hard side.
     // The scorers' own baselines settle during the first ticks, so only the later half of the baseline counts.

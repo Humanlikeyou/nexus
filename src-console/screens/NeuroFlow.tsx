@@ -10,6 +10,7 @@ import { cueFor } from "../neuro/feedbackAudio";
 import type { MuseTelemetry } from "../neuro/telemetryStore";
 import type { useTraining } from "../neuro/useTraining";
 import { useFeedbackSoundscape } from "../neuro/useFeedbackSoundscape";
+import { loadSoundPrefs, peekSoundPrefs, saveSoundPrefs } from "../neuro/feedbackSoundPrefs";
 import { useNow } from "../shell/useNow";
 import type { RecordedSession } from "../types";
 import { Button, Figure, Figures, SegmentedControl, Sparkline, TextArea } from "../ui";
@@ -115,11 +116,12 @@ function TrainingStep({ training, soundOn, onSound, action, volume, onVolume }: 
   const visual = training.settingsFor?.(training.protocolId)?.visualFeedback ?? true;
   const level = visual ? feedbackLevel(state) : 0;
   const held = state.phase === "held";
+  const paused = !!training.paused;
   return (
-    <section className="nf-live" aria-label="Live feedback" data-held={held || undefined}>
-      <Lens state="speaking" level={level} />
-      <p className="nf-live__label" role="status" aria-live="polite">{held ? "Feedback held" : state.label}</p>
-      <p className="nf-live__sub">{state.hold ? HOLD_COPY[state.hold] : protocol ? suggestedStrategy(protocol) : ""}</p>
+    <section className="nf-live" aria-label="Live feedback" data-held={held || paused || undefined}>
+      <Lens state="speaking" level={paused ? 0 : level} />
+      <p className="nf-live__label" role="status" aria-live="polite">{paused ? "Paused" : held ? "Feedback held" : state.label}</p>
+      <p className="nf-live__sub">{paused ? "Scoring, sound and the clock are paused. Resume when you are ready." : state.hold ? HOLD_COPY[state.hold] : protocol ? suggestedStrategy(protocol) : ""}</p>
       <dl className="nf-readout">
         <div><dt>In target</dt><dd>{state.targetPercent == null ? "—" : `${Math.round(state.targetPercent)}%`}</dd></div>
         <div><dt>Delay</dt><dd>{state.delayMs == null ? "—" : `${(state.delayMs / 1000).toFixed(1)} s`}</dd></div>
@@ -183,19 +185,27 @@ export function NeuroFlow({ training, telemetry, sessions, running, action, save
   const { notes, add } = useNotes();
   const { init, setMode, cleanup, setMuted, playBell, applyCue } = useAudioFeedback();
   const protocol = training.protocols.find((item) => item.id === training.protocolId);
-  const [soundOn, setSoundOn] = useState(false);
+  const [soundOn, setSoundOnState] = useState(false);
+  const armedRef = useRef(false);
+  // N3 fixes: the master volume and on/off are kept in settings and come back next session.
+  const [soundPrefs, setSoundPrefs] = useState(() => peekSoundPrefs());
+  useEffect(() => { let alive = true; void loadSoundPrefs().then((p) => { if (alive) setSoundPrefs(p); }); return () => { alive = false; }; }, []);
+  const setSoundOn = (on: boolean) => { setSoundOnState(on); setSoundPrefs(saveSoundPrefs({ on })); };
+  // Settings that arrive after Start still win over the protocol's default.
+  const savedOn = soundPrefs?.on ?? null;
+  useEffect(() => { if (savedOn != null && armedRef.current) setSoundOnState(savedOn); }, [savedOn]);
   const stage = running ? state.stage : undefined;
   const prev = useRef(stage);
   const strategy = protocol ? suggestedStrategy(protocol) : "";
 
   // Sound can only start from his click, which is the session's Start button.
-  const armed = useRef(false);
+  const armed = armedRef;
   const audioOn = useRef(false);
   useEffect(() => {
     if (!running) return;
     if (!armed.current) {
       armed.current = true;
-      setSoundOn(!!protocol?.eyesClosed);
+      setSoundOnState(peekSoundPrefs()?.on ?? !!protocol?.eyesClosed);
     }
     // Recording only (and Hemi-Sync, which switches to it) makes no sound: init() starts a continuous drone and 432 Hz tone.
     // A protocol that changes to a real one mid-run starts audio then; back to "off" tears it down.
@@ -226,11 +236,10 @@ export function NeuroFlow({ training, telemetry, sessions, running, action, save
     prev.current = stage;
   }, [stage, playBell]);
   // Decision 0059: one cue per state. Held (gated, paused) has its own quiet sound, never the reward cue.
-  const cue = running ? cueFor({ stage, phase: state.phase, signal: state.signal }) : "off";
-  const savedVolume = training.settingsFor?.(training.protocolId)?.volume ?? 0.7;
-  const [liveVolume, setLiveVolume] = useState<number | null>(null);
-  const volume = liveVolume ?? savedVolume;
-  const scapeOn = running && stage === "training" && soundOn && (training.settingsFor?.(training.protocolId)?.sound ?? "soundscape") === "soundscape";
+  const cue = running && !training.paused ? cueFor({ stage, phase: state.phase, signal: state.signal }) : "off";
+  const volume = soundPrefs?.volume ?? training.settingsFor?.(training.protocolId)?.volume ?? 0.7;
+  const setLiveVolume = (v: number) => setSoundPrefs(saveSoundPrefs({ volume: v }));
+  const scapeOn = running && stage === "training" && soundOn && !training.paused && (training.settingsFor?.(training.protocolId)?.sound ?? "soundscape") === "soundscape";
   useFeedbackSoundscape(state.sound, scapeOn, volume);
   useEffect(() => {
     try { applyCue(cue, volume); } catch { /* the light still works */ }
@@ -243,11 +252,11 @@ export function NeuroFlow({ training, telemetry, sessions, running, action, save
   useEffect(() => {
     if (stage !== "training") { trainingSince.current = null; rang.current = false; return; }
     trainingSince.current ??= Date.now();
-    if (!rang.current && plannedMin != null && Date.now() - trainingSince.current >= plannedMin * 60_000) {
+    if (!rang.current && plannedMin != null && Date.now() - trainingSince.current - (training.pausedMs?.(Date.now()) ?? 0) >= plannedMin * 60_000) {
       rang.current = true;
       try { playBell("end"); } catch { /* the words still show */ }
     }
-  }, [stage, state, plannedMin, playBell]);
+  }, [stage, state, plannedMin, playBell, training]);
 
   if (training.finished && !running) return <SummaryStep training={training} sessions={sessions} lastStrategy={strategy} onNote={(note) => {
     add({ at: new Date().toISOString(), protocol: training.finished!.protocol_name, targetPercent: training.finished!.time_in_target_pct, strategy, note, ...(savedSessionId ? { sessionId: savedSessionId } : {}) });
@@ -259,6 +268,6 @@ export function NeuroFlow({ training, telemetry, sessions, running, action, save
   }
   if (state.stage === "fit") return <FitStep fit={state.fit ?? {}} ready={!!state.fitReady} onContinue={training.advance} aux={aux} action={action} />;
   if (state.stage !== "training") return <BaselineStep closed={state.stage === "baseline-closed"} percent={state.calibrationPercent} hold={state.hold ? HOLD_COPY[state.hold] : null} action={action} />;
-  return <TrainingStep training={training} soundOn={soundOn} onSound={() => setSoundOn((on) => !on)} action={action} volume={volume} onVolume={setLiveVolume} />;
+  return <TrainingStep training={training} soundOn={soundOn} onSound={() => setSoundOn(!soundOn)} action={action} volume={volume} onVolume={setLiveVolume} />;
 }
 

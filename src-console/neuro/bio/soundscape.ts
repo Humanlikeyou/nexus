@@ -9,7 +9,8 @@
 import type { Scape } from "./engine";
 import { masterGain } from "../feedbackSound";
 
-const RAMP_S = 1.5;
+/** N3 fixes: every gain (and filter) change glides over at least this long: no step, no click. */
+export const RAMP_S = 1.5;
 
 type Ctx = AudioContext;
 type Voice = { stop: () => void; set: (level: number, swell: number | null) => void };
@@ -34,7 +35,16 @@ function noiseSource(ctx: Ctx): AudioBufferSourceNode {
   return src;
 }
 
-const ramp = (p: AudioParam, v: number, ctx: Ctx) => p.setTargetAtTime(v, ctx.currentTime, RAMP_S / 3);
+/** Glide from wherever the param is now to `v`, linearly over `seconds` (≥ RAMP_S). A new call restarts from the
+ *  current value, so a stream of updates is one smooth curve. */
+export function ramp(p: AudioParam, v: number, ctx: Ctx, seconds = RAMP_S) {
+  const t = ctx.currentTime, s = Math.max(RAMP_S, seconds);
+  if (typeof p.cancelAndHoldAtTime === "function") p.cancelAndHoldAtTime(t);
+  else { const now = p.value; p.cancelScheduledValues(t); p.setValueAtTime(now, t); }
+  p.linearRampToValueAtTime(v, t + s);
+}
+/** A voice's fade-out before its source stops (RAMP_S, then a little margin). */
+const fadeOut = (g: GainNode, ctx: Ctx) => { ramp(g.gain, 0, ctx); return ctx.currentTime + RAMP_S + 0.1; };
 
 function rain(ctx: Ctx, out: AudioNode): Voice {
   const src = noiseSource(ctx), hp = ctx.createBiquadFilter(), lp = ctx.createBiquadFilter(), g = ctx.createGain();
@@ -53,7 +63,7 @@ function rain(ctx: Ctx, out: AudioNode): Voice {
   drop();
   return {
     set(l, swell) { level = l; ramp(g.gain, (0.12 + 0.5 * l) * (swell == null ? 1 : 0.55 + 0.45 * swell), ctx); ramp(lp.frequency, 1800 + 5000 * l, ctx); },
-    stop() { alive = false; g.gain.setTargetAtTime(0, ctx.currentTime, 0.3); src.stop(ctx.currentTime + 1.2); },
+    stop() { alive = false; src.stop(fadeOut(g, ctx)); },
   };
 }
 
@@ -64,7 +74,7 @@ function wind(ctx: Ctx, out: AudioNode): Voice {
   src.connect(bp).connect(g).connect(out); src.start(); lfo.start();
   return {
     set(l, swell) { ramp(g.gain, (0.1 + 0.55 * l) * (swell == null ? 1 : 0.5 + 0.5 * swell), ctx); ramp(bp.frequency, 350 + 600 * l, ctx); ramp(bp.Q, 0.8 + 2 * l, ctx); },
-    stop() { g.gain.setTargetAtTime(0, ctx.currentTime, 0.3); src.stop(ctx.currentTime + 1.2); lfo.stop(ctx.currentTime + 1.2); },
+    stop() { const end = fadeOut(g, ctx); src.stop(end); lfo.stop(end); },
   };
 }
 
@@ -75,7 +85,7 @@ function ocean(ctx: Ctx, out: AudioNode): Voice {
   src.connect(lp).connect(swellGain).connect(g).connect(out); src.start(); lfo.start();
   return {
     set(l, swell) { ramp(g.gain, (0.18 + 0.5 * l) * (swell == null ? 1 : 0.5 + 0.5 * swell), ctx); ramp(lp.frequency, 500 + 1400 * l, ctx); ramp(depth.gain, 0.15 + 0.4 * l, ctx); },
-    stop() { g.gain.setTargetAtTime(0, ctx.currentTime, 0.3); src.stop(ctx.currentTime + 1.2); lfo.stop(ctx.currentTime + 1.2); },
+    stop() { const end = fadeOut(g, ctx); src.stop(end); lfo.stop(end); },
   };
 }
 
@@ -85,7 +95,7 @@ function quiet(ctx: Ctx, out: AudioNode): Voice {
   o.connect(g).connect(out); o.start();
   return {
     set(l, swell) { ramp(g.gain, (0.05 + 0.06 * (1 - l)) * (swell == null ? 1 : 0.4 + 0.6 * swell), ctx); ramp(o.frequency, 174 + (swell ?? 0) * 22, ctx); },
-    stop() { g.gain.setTargetAtTime(0, ctx.currentTime, 0.3); o.stop(ctx.currentTime + 1.2); },
+    stop() { o.stop(fadeOut(g, ctx)); },
   };
 }
 
@@ -151,7 +161,8 @@ export function createSoundscape(): Soundscape {
   const ensure = () => {
     const Ctor = audioCtor();
     if (!Ctor) return null;
-    if (!ctx) { ctx = new Ctor(); master = ctx.createGain(); master.gain.value = masterGain(volume, duck); master.connect(ctx.destination); }
+    // The master starts silent and glides up: the first sound never clicks in.
+    if (!ctx) { ctx = new Ctor(); master = ctx.createGain(); master.gain.value = 0; master.connect(ctx.destination); ramp(master.gain, masterGain(volume, duck), ctx); }
     if (ctx.state === "suspended") void ctx.resume();
     return ctx;
   };
@@ -166,8 +177,8 @@ export function createSoundscape(): Soundscape {
     start: play,
     setScape(s) { if (s !== scape || !voice) play(s); },
     set(l, sw) { level = l; swell = sw; voice?.set(l, sw); },
-    setVolume(v) { volume = Math.min(1, Math.max(0, v)); if (ctx && master) master.gain.setTargetAtTime(masterGain(volume, duck), ctx.currentTime, 0.1); },
-    setDuck(d) { duck = Math.min(1, Math.max(0, d)); if (ctx && master) master.gain.setTargetAtTime(masterGain(volume, duck), ctx.currentTime, 0.05); },
+    setVolume(v) { volume = Math.min(1, Math.max(0, v)); if (ctx && master) ramp(master.gain, masterGain(volume, duck), ctx); },
+    setDuck(d) { const next = Math.min(1, Math.max(0, d)); if (Math.abs(next - duck) < 0.01) return; duck = next; if (ctx && master) ramp(master.gain, masterGain(volume, duck), ctx); },
     reward() { if (!ctx || !master) return; (scape === "quiet" ? bell : scape === "ocean" ? gullCall : birdCall)(ctx, master); },
     stop() { previewTimers.forEach((t) => window.clearTimeout(t)); previewTimers = []; voice?.stop(); voice = null; },
     preview(s, v) {

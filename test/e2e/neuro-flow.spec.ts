@@ -1,10 +1,33 @@
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { activeField, expect, navButton, openApp, openMore, setMock, test } from "./fixtures/tauri-mock";
 import { responses } from "./fixtures/snapshot";
 
 /** Neurofeedback end to end, on mocked EEG only. NEURO_SHOTS=<dir> saves screenshots. */
 const SHOTS = process.env.NEURO_SHOTS;
 const shot = async (page: Page, name: string) => { if (SHOTS) await page.screenshot({ path: `${SHOTS}/${name}.png` }); };
+
+/**
+ * N3 fixes (mock-picker 03): the live header. The sensor strip (contacts, AUX, heart, HRV, motion) and the signal
+ * chip sit at the top, beside the 40 px "Neuro" headline. Scrolls back to the top first: the live view scrolls the
+ * flow into view, so a plain page shot used to miss the header. Saves `neuro-live-header-<theme>` with NEURO_SHOTS.
+ */
+async function liveHeader(page: Page, field: Locator, theme: string) {
+  await page.evaluate(() => { window.scrollTo(0, 0); document.querySelectorAll("main, .active-field").forEach((el) => { (el as HTMLElement).scrollTop = 0; }); });
+  const hero = field.locator(".r3-hero").first();
+  const title = hero.getByRole("heading", { level: 1, name: "Neuro" });
+  const sensors = hero.getByRole("group", { name: "Headset sensors" });
+  await expect(title).toBeInViewport();
+  await expect(sensors).toBeInViewport();
+  await expect(title).toHaveCSS("font-size", "40px");
+  for (const c of ["TP9", "AF7", "AF8", "TP10", "AUX"]) await expect(sensors.getByText(c, { exact: true })).toBeVisible();
+  await expect(sensors.getByText("HRV · estimate")).toBeVisible();
+  await expect(hero.getByRole("status").filter({ hasText: /Signal|paused|clench|Moving/ })).toBeVisible();
+  // Beside the headline, at the top: to its right, and starting no lower than the headline ends.
+  const t = (await title.boundingBox())!, s = (await sensors.boundingBox())!;
+  expect(s.x).toBeGreaterThan(t.x + t.width);
+  expect(s.y).toBeLessThan(t.y + t.height);
+  if (SHOTS) await hero.screenshot({ path: `${SHOTS}/neuro-live-header-${theme}.png` });
+}
 
 const museData = () => ({
   ...responses(),
@@ -66,7 +89,7 @@ async function toFit(page: Page, theme: "light" | "dark", protocol?: string) {
 test("the whole session: goal, fit, baseline, training, summary", async ({ page, theme, consoleErrors }) => {
   test.setTimeout(60_000);
   // Beta calm rises when alpha takes over the spectrum, which is what the mock headset does below. (Overall calm,
-  // the Settle default, blends relative theta and SMR too, so a pure alpha boost does not lift it.)
+  // the Settle default, now rises with a pure alpha boost too: each part is z-scored against its own baseline.)
   const field = await toFit(page, theme, "Beta calm");
   await expect(field.getByRole("button", { name: "Begin baseline" })).toBeEnabled();
   await expect(field.getByRole("list", { name: "Sensor contact" }).getByText("Good contact")).toHaveCount(4);
@@ -86,6 +109,7 @@ test("the whole session: goal, fit, baseline, training, summary", async ({ page,
   const level = await field.locator(".nf-lens .amara-lens").evaluate((el) => Number((el as HTMLElement).style.getPropertyValue("--lens-level")));
   expect(level).toBeGreaterThan(.4);
   await shot(page, `neuro-training-${theme}`);
+  await liveHeader(page, field, theme);
 
   // A dropped sensor holds the light and says why.
   await setHeadset(page, { silent: ["TP10"] });

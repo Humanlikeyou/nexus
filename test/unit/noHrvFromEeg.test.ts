@@ -1,8 +1,13 @@
 // @vitest-environment node
-// Decision 0059/0061: HRV needs beat-to-beat (RR) intervals from a heart sensor. The only source is the WHOOP strap's RR
-// intervals in NOOP, read in Rust (noop_rr.rs). Nothing in the NEUROSENSE console code may compute HRV, least of all
-// from EEG or from a PPG heart-rate estimate. This scans every non-test
-// source under src-console/neuro for an HRV statistic or an hrv value assigned from a calculation.
+// Decision 0059/0061: HRV needs beat-to-beat (RR) intervals from a heart sensor. The reference source is the WHOOP
+// strap's RR intervals in NOOP, read in Rust (noop_rr.rs). Nothing in the console's neuro code may compute HRV from
+// EEG, ever: brainwaves carry no heartbeat timing, so any "HRV" from them would be invented.
+// ONE approved exception (Taisun, 2026-12-09, N3, mock-picker 03): the Muse 2's forehead PPG is a real heart sensor,
+// its beats give real (noisier) intervals, and Feedback · Heart / Breath need HRV from it while the strap is elsewhere.
+// So bio/biosense.ts and bio/bioMetric.ts, and only those two, may compute HRV, only from PPG beats, and every value
+// they produce is labelled "estimate" in the UI. The second test below pins that: both files must say "estimate" and
+// "PPG", and may import nothing that reads EEG. Everything else under src-console/neuro is scanned for an HRV
+// statistic or an hrv value assigned from a calculation.
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 import { describe, expect, it } from "vitest";

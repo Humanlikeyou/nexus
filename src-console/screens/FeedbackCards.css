@@ -69,3 +69,21 @@
 
 .fb-gate { display: grid; gap: 5px; padding: 13px 0 13px; border-bottom: 1px solid var(--nx-line, rgba(255,255,255,.1)); margin-bottom: 13px; }
 .fb-done-counts { display: flex; gap: 21px; flex-wrap: wrap; }
+
+/* N3 fixes (mock-picker 03): in a session the sensor strip sits at the top, beside the 40 px headline; the chip row
+   and the quality panel hang under it on the right. Value and unit share a line ("♥ 61 bpm"), the label sits below. */
+.neuro > .r3-hero:has(.fb-hero-strip) { align-items: flex-start; }
+.neuro > .r3-hero:has(.fb-hero-strip) .r3-hero__text { padding-top: var(--space-5); }
+.nx-hero__actions.fb-hero-strip { align-self: flex-start; }
+.fb-body > span { grid-template-columns: auto 1fr; column-gap: 3px; align-items: baseline; }
+.fb-body > span > em { grid-column: 1 / -1; }
+.fb-body__heart { display: inline-flex; align-items: center; gap: 3px; }
+.fb-body__heart svg { width: 13px; height: 13px; fill: currentColor; }
+@media (min-width: 1600px) {
+  /* The tab bar stays level with the title on the right (tabs.css): live, the strip starts just under it instead
+     of the header keeping 560 px clear, so the strip still sits beside the headline. */
+  :root:root:root:root .active-field:has(> .neuro > .r3-hero .fb-hero-strip) { --tabs-clear: 0px; }
+  .neuro > .r3-hero:has(.nx-hero__actions.fb-hero-strip) { flex-wrap: nowrap; }
+  .neuro > .r3-hero:has(.fb-hero-strip) .r3-hero__text { max-width: none; flex: 0 1 auto; }
+  .neuro > .r3-hero .nx-hero__actions.fb-hero-strip { margin-top: 89px; }
+}
