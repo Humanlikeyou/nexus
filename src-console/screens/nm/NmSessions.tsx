@@ -78,9 +78,10 @@ export function FourWeeks({ cards, now }: { cards: SessionCard[]; now: number })
   );
 }
 
-export function SessionRail({ model, filter, onFilter, selectedId, onOpen, now, onManage, expiring = 0 }: {
+export function SessionRail({ model, filter, onFilter, selectedId, onOpen, now, onManage, expiring = 0, weeks = true }: {
   model: SessionsModel; filter: RailFilter; onFilter: (f: RailFilter) => void; selectedId: string | null; onOpen: (id: string) => void; now: number; onManage?: () => void;
   /** Recordings past 90 days waiting for an OK (the retention review sits in Session settings). */ expiring?: number;
+  /** The last-4-weeks grid (mock-up 01; mock-up 05's rail has none). */ weeks?: boolean;
 }) {
   const all = model.items.map((r) => ({ r, c: model.cards.get(r.id)! })).filter((x) => x.c);
   const want = FILTER_KIND[filter];
@@ -89,7 +90,7 @@ export function SessionRail({ model, filter, onFilter, selectedId, onOpen, now, 
     <NmCard label="Sessions list" className="nm-rail" as="div">
       <NmSeg size="s" label="Show sessions" value={filter} onChange={onFilter}
         options={[{ value: "all", label: "All" }, { value: "neuro", label: "Neuro" }, { value: "bio", label: "Bio" }, { value: "hemi", label: "Hemi-Sync" }, { value: "raw", label: "Raw" }]} />
-      <FourWeeks cards={all.map((x) => x.c)} now={now} />
+      {weeks && <FourWeeks cards={all.map((x) => x.c)} now={now} />}
       <ul className="nm-list" aria-label="Recordings">
         {shown.map(({ r, c }) => {
           const s = railScore(c);
@@ -209,8 +210,9 @@ export function usualTargetOf(model: SessionsModel, item: RecordingListItem, car
 }
 
 /** Sessions: heading, rail and the open session. `full` is the full detail (mock-up 05), drawn by the caller. */
-export function NmSessions({ data, model, openId, onOpen, now, onManage, full, expiring = 0 }: {
+export function NmSessions({ data, model, openId, onOpen, now, onManage, full, expiring = 0, done = false }: {
   data: SystemSnapshot; model: SessionsModel; openId: string | null; onOpen: (id: string | null) => void; now: number; onManage?: () => void; expiring?: number;
+  /** Mock-up 05: right after a session, no section heading, a narrow rail and the full detail. */ done?: boolean;
   full?: (item: RecordingListItem, card: SessionCard, ctx: RecordingContext, owner: RecordedSession | null, close: () => void) => ReactNode;
 }) {
   const [filter, setFilter] = useState<RailFilter>("all");
@@ -225,12 +227,12 @@ export function NmSessions({ data, model, openId, onOpen, now, onManage, full, e
   const isFull = !!shown && (expanded === shown.id || (!!openId && !!open && expanded !== `closed:${shown.id}`));
   return (
     <section className="nm-sec sessions" id="nx-sec-sessions" aria-labelledby="nm-sessions-t">
-      <div className="nm-sec__head"><h2 id="nm-sessions-t" className="nm-sec__title">Sessions</h2><span className="nm-sec__line">Every session, all modes — open one to replay it</span></div>
+      <div className="nm-sec__head" hidden={done}><h2 id="nm-sessions-t" className="nm-sec__title">Sessions</h2><span className="nm-sec__line">Every session, all modes — open one to replay it</span></div>
       {model.items.length === 0 ? (
         <NmCard title="Your Muse sessions will appear here" as="div"><p className="nm-mute">Every session saves the raw signal from each sensor on this Mac, so you can scroll back through it later.</p></NmCard>
       ) : (
-        <div className="nm-row nm-row--sessions">
-          <SessionRail model={model} filter={filter} onFilter={setFilter} selectedId={shown?.id ?? null} onOpen={(id) => { setExpanded(null); onOpen(id); }} now={now} onManage={onManage} expiring={expiring} />
+        <div className={done || isFull ? "nm-row nm-row--done" : "nm-row nm-row--sessions"}>
+          <SessionRail model={model} filter={filter} onFilter={setFilter} selectedId={shown?.id ?? null} onOpen={(id) => { setExpanded(null); onOpen(id); }} now={now} onManage={onManage} expiring={expiring} weeks={!done} />
           {shown && card && (isFull && full
             ? full(shown, card, ctx, owner, () => { setExpanded(`closed:${shown.id}`); })
             : <CompactDetail item={shown} card={card} cards={cards} ctx={ctx} now={now} onOpen={() => setExpanded(shown.id)} usualTarget={usualTargetOf(model, shown, card)} />)}

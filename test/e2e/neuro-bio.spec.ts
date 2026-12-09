@@ -82,8 +82,10 @@ test("a Heart session (HRV coherence): live score from Muse PPG, birds and calm 
   await shot(page, `bio-heart-${theme}`);
   await setMock(page, "get_muse_state", { connected: true, device_name: "Muse S", streaming: false });
   await field.getByRole("region", { name: "Session in progress" }).getByRole("button", { name: "End session" }).click();
-  await expect(field.getByRole("heading", { name: "Session summary · HRV coherence" })).toBeVisible();
-  await expect(field.locator('[data-area="bio-summary"]')).toContainText("Calm time");
+  // Prompt 33 (mock-up 05): the saved bar says what the session did.
+  const saved = field.getByRole("status", { name: "Session saved" });
+  await expect(saved).toBeVisible();
+  await expect(saved).toContainText(/\d+ birds?/);
   await shot(page, `bio-summary-${theme}`);
 });
 

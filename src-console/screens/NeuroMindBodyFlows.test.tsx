@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { INITIAL_SNAPSHOT } from "../bridge";
 import { createSampleRecordings } from "../neuro/recordings";
@@ -51,16 +51,22 @@ describe("Neuro: search, saved session, last session (GAP 5, 2, 14, 3)", () => {
     expect(h.onScan).toHaveBeenCalledTimes(1);
   });
 
-  it("after Stop: a Session saved card with minutes, focus/calm, body context, Open recording and Done", () => {
-    const onOpenRecording = vi.fn(), onDismissSaved = vi.fn();
-    neuro({ data: snap({ sessions: [session("s1")], muse: { ...INITIAL_SNAPSHOT.muse, connected: true, device_name: "Muse S", streaming: false } }), lastSavedId: "s1", onOpenRecording, onDismissSaved });
-    const card = screen.getByRole("status", { name: "Session saved" });
-    expect(card).toHaveTextContent("12 min · focus 61 · calm 48");
-    expect(card).toHaveTextContent("recovery that day 72%");
-    expect(card).toHaveTextContent("Neuro take is updating");
-    fireEvent.click(within(card).getByRole("button", { name: "Open recording ›" }));
-    expect(onOpenRecording).toHaveBeenCalledWith("s1");
-    fireEvent.click(within(card).getByRole("button", { name: "Done" }));
+  it("after Stop (prompt 33, mock-up 05): the saved bar with How did it feel?, the session open in full, Done", async () => {
+    const onDismissSaved = vi.fn();
+    neuro({ data: snap({ sessions: [session("s1")], muse: { ...INITIAL_SNAPSHOT.muse, connected: true, device_name: "Muse S", streaming: false } }), lastSavedId: "s1", onDismissSaved });
+    const bar = screen.getByRole("status", { name: "Session saved" });
+    expect(bar).toHaveTextContent("✓ Saved · 12 min");
+    expect(within(bar).getAllByRole("listitem").map((li) => li.querySelector("b")?.textContent)).toEqual(["Check", "Calibrate", "Train", "Rest & compare"]);
+    // How did it feel? is saved with the session.
+    fireEvent.click(within(within(bar).getByRole("group", { name: "How did it feel?" })).getByRole("button", { name: "Good" }));
+    expect(within(bar).getByRole("button", { name: "Good" })).toHaveAttribute("aria-pressed", "true");
+    await waitFor(() => expect(kv.saved).toContainEqual(["neurofeedback-feel:s1", "Good"]));
+    // The session itself, in full under the bar: six numbers, body that morning, the note; no Progress until Done.
+    const detail = screen.getByRole("list", { name: "Session numbers" });
+    expect(within(detail).getAllByRole("listitem")).toHaveLength(6);
+    expect(screen.getByText("Recovery 72%")).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { level: 2, name: "Progress" })).toBeNull();
+    fireEvent.click(within(bar).getByRole("button", { name: "Done" }));
     expect(onDismissSaved).toHaveBeenCalled();
   });
 
@@ -75,7 +81,10 @@ describe("Neuro: search, saved session, last session (GAP 5, 2, 14, 3)", () => {
     expect(screen.getByRole("img", { name: /^Last 4 weeks: sessions on \d+ of 28 days$/ })).toBeInTheDocument();
     expect(screen.getByRole("list", { name: "Session numbers" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Open session" }));
-    expect(screen.getByRole("heading", { level: 2, name: /^Recording · / })).toBeInTheDocument();
+    // Mock-up 05: the full detail has six numbers, band power, the replay and Export.
+    expect(within(screen.getByRole("list", { name: "Session numbers" })).getAllByRole("listitem")).toHaveLength(6);
+    expect(screen.getByRole("heading", { level: 4, name: "Replay · raw EEG, heart and motion" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Export" })).toBeInTheDocument();
   });
 });
 

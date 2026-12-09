@@ -125,6 +125,11 @@ test.describe("neuro shots", () => {
     await page.waitForTimeout(1500);
     await page.evaluate(() => { document.querySelectorAll("main, .active-field").forEach((el) => { (el as HTMLElement).scrollTop = 0; }); });
     await fieldShot(page, "03-live-nf");
+    await setMock(page, "get_muse_state", { connected: true, device_name: "Muse S", streaming: false });
+    await field.getByRole("button", { name: "End session" }).click();
+    await page.clock.runFor(3_000);
+    await page.waitForTimeout(800);
+    await fieldShot(page, "05-done");
   });
   test("04 live biofeedback", async ({ page, theme }) => {
     test.skip(theme !== "dark", "dark only");
@@ -147,5 +152,12 @@ test.describe("neuro shots", () => {
     for (let i = 0; i < 90; i++) await page.clock.runFor(1_000);
     await page.waitForTimeout(1200);
     await fieldShot(page, "04-live-bio");
+  });
+  test("05 full detail", async ({ page, theme }) => {
+    test.skip(theme !== "dark", "dark only");
+    await openApp(page, { theme, data: shotData() });
+    const field = await toNeuro(page);
+    await field.getByRole("button", { name: "Open session" }).click();
+    await fieldShot(page, "05-full");
   });
 });

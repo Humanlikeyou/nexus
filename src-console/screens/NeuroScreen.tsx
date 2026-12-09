@@ -2,7 +2,6 @@ import { CalibrationView } from "../neuro/CalibrationView";
 import { BrainCircuit, Bluetooth, Play, RefreshCw, Square } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { INITIAL_SNAPSHOT, invokeBound, saveKv } from "../bridge";
-import { parseBodyContext } from "../lib/noop";
 import { MIN_SAMPLES } from "../neuro/bandHistory";
 import { useMuseTelemetry } from "../neuro/useMuseTelemetry";
 import type { useTraining } from "../neuro/useTraining";
@@ -14,7 +13,6 @@ import { NeuroFlow } from "./NeuroFlow";
 import { type MuseScreenProps, museSignalState } from "./muse";
 import { useRecordingsAdapter } from "../neuro/useRecordingsAdapter";
 import { HemisyncSection } from "./HemisyncSection";
-import { SessionFlow, liveSteps } from "./NeuroCards";
 import { MotionGateSetting, SensorStrip, ViewSeg } from "./FeedbackCards";
 import { MindscapeStage } from "./MindscapeStage";
 import { loadView, peekView, resetView, saveView, type FeedbackView } from "../neuro/mindscape/viewPref";
@@ -35,20 +33,21 @@ import "./NeuroScreen.css";
 import { useSessionBands } from "../neuro/useSessionBands";
 import { bioStore, useBio } from "../neuro/bio/bioStore";
 import type { BioConfig } from "../neuro/bio/engine";
-import { BioSummaryCard, clock, migrateKind, restingFrom, useResonance, type SessionKind } from "./BioCards";
+import { clock, migrateKind, restingFrom, useResonance, type SessionKind } from "./BioCards";
 import { useResonancePace } from "../fitness/PaceTest";
 import { useLiveHeartRate } from "../hooks/useLiveHeartRate";
 import { useLastNote } from "./NeuroCards";
 import { RetentionCard } from "./RecordingsPanels";
 import { NmHeader, IdleStrip, NmStartCard, NmRingsCard, normalise, type TileMode, type DotTone } from "./nm/NmHome";
-import { NmSessions, useSessionsModel } from "./nm/NmSessions";
+import { NmSessions, settledMinute, useSessionsModel } from "./nm/NmSessions";
 import { NmBioSetup, NmRawSetup, resetBioDraft, type BioFollow } from "./nm/NmModes";
 import { NmBeatCard, NmBioHero, NmHowCard, NmScapeCard } from "./nm/NmBio";
 import { NmBodyCard, NmLiveBar, NmLiveRingsCard, NmLiveSignal, NmSensorHeader } from "./nm/NmLive";
 import type { NmStep } from "./nm/NmParts";
+import type { SessionSamples } from "../neuro/sessionSamples";
 import { NmProgress } from "./nm/NmProgress";
 import { NfSetup as NmNfSetup, NmPicker, nmPlanSteps } from "./nm/NmSetup";
-import { RecordingDetail } from "./RecordingsPanels";
+import { FullDetail, NmSavedBanner } from "./nm/NmDone";
 
 /** Decision 0082 / N2 / N3: the Start card's mode (one of three tiles) survives leaving the page. N2's "neuro" and "bio" read as Feedback. */
 let kindMemo: SessionKind | null = null;
@@ -66,7 +65,6 @@ let bioFollowMemo: BioFollow | null = null;
 let protocolBeforeBio: string | null = null;
 
 const MUSE_COMMAND = "get_muse_state";
-const DASH = "—";
 
 const BUSY_LABEL = { scanning: "Searching…", connecting: "Connecting…", starting: "Starting…", stopping: "Stopping…", disconnecting: "Disconnecting…" } as const;
 
@@ -78,7 +76,6 @@ export function rssiText(rssi: number | null | undefined) {
   if (rssi == null) return "Signal strength unavailable";
   return rssi > -65 ? "Strong signal" : rssi > -80 ? "Fair signal" : "Weak signal";
 }
-const whole = (value: number | null | undefined) => (typeof value === "number" && Number.isFinite(value) ? Math.round(value) : null);
 
 export type NeuroFieldProps = MuseScreenProps & {
   /** The route's view: "neuro", or "neuro/sessions[/<id>]" to open Sessions (and one recording) on the page.
@@ -196,6 +193,7 @@ function NeuroMain({ onStartNf, plan = planMemo, setPlan, restStep = "off", onRe
   const strapHeart = useLiveHeartRate();
   const lastNote = useLastNote();
   const model = useSessionsModel(data, recordings);
+  const shownPostcard = useShownPostcard();
   // Prompt 33 (mock-up 02): Biofeedback follows Heart, Breath or Body (Body is the engine's stillness mode, back as in the mock-up).
   const [bioFollow, setBioFollowState] = useState<BioFollow>(() => bioFollowMemo ?? (prefs.follow === "breath" ? "breath" : "heart"));
   const setBioFollow = (f: BioFollow) => { bioFollowMemo = f; setBioFollowState(f); if (f !== "body") setPrefs({ follow: f }); };
@@ -218,7 +216,6 @@ function NeuroMain({ onStartNf, plan = planMemo, setPlan, restStep = "off", onRe
   }, [blinkCount, liveView, brainLive, bioLive, training]);
   // N6: the Mindscape postcard is stored with the session once it is saved.
   useEffect(() => { if (lastSavedId && postcards.hasPending()) void postcards.saveFor(lastSavedId); }, [lastSavedId]);
-  const postcard = useShownPostcard();
   const [hemiPlaying, setHemiPlaying] = useState(false);
   const [hemiEl, setHemiEl] = useState<HTMLDivElement | null>(null);
   const foundEl: HTMLDivElement | null = null;
@@ -373,7 +370,6 @@ function NeuroMain({ onStartNf, plan = planMemo, setPlan, restStep = "off", onRe
   const liveAux = recordings.liveAux();
   const sinceLastPacket = telemetry.lastPacketAt ? Math.max(0, Math.round((now.getTime() - telemetry.lastPacketAt) / 1000)) : null;
   const saved = lastSavedId && !running ? data.sessions.find((s) => s.id === lastSavedId) ?? null : null;
-  const savedBody = saved ? parseBodyContext(saved.body_context) : null;
   const lastSession = sessions[0] ?? withBands[0] ?? null;
   // Live band power for the "Now" ring: only while Muse is really streaming (no second BLE connection; same telemetry as the readings below).
   // Decision 0057: bands are a reading only when all four channels have a second of samples; otherwise a dash, never 0 %.
@@ -417,6 +413,18 @@ function NeuroMain({ onStartNf, plan = planMemo, setPlan, restStep = "off", onRe
   const bioDone = bio.ended != null || bio.endedTest != null;
   const dismissDone = () => { onDismissSaved?.(); onResetFlow?.(); postcards.dismiss(); if (training.finished) training.dismissFinished(); if (bioDone) bioStore.dismiss(); };
   const viewSeg = <ViewSeg value={liveView} onChange={setView} />;
+  // Prompt 33 (mock-up 05): the saved bar's id, headline and steps.
+  const doneId = bio.ended?.sessionId ?? lastSavedId ?? null;
+  const doneItem = doneId ? model.items.find((r) => r.id === doneId || r.sessionId === doneId) ?? null : null;
+  const doneCard = doneItem ? model.cards.get(doneItem.id) ?? null : null;
+  const doneSettled = doneCard ? settledMinute(doneCard) : null;
+  const doneHeadline = doneSettled != null ? `Nice — you settled by minute ${doneSettled}.`
+    : bio.ended ? `${bio.ended.birds} bird${bio.ended.birds === 1 ? "" : "s"}${bio.ended.calmSeconds != null ? ` · ${clock(bio.ended.calmSeconds)} calm` : ""}. Saved on this Mac.`
+      : saved ? "Saved on this Mac." : lastSavedId ? "Saved on this Mac. Reading it back…" : "Your session has ended.";
+  const doneSteps: NmStep[] = bio.ended
+    ? [{ title: "Check", sub: "heart + motion", state: "done", tone: "blue" }, { title: bio.ended.mode === "breath" ? "Breathe" : bio.ended.mode === "body" ? "Be still" : "Follow", sub: clock(bio.ended.seconds), state: "done", tone: "blue" }, { title: "Done", sub: "saved", state: "done", tone: "blue" }]
+    : [{ title: "Check", sub: "fit", state: "done" }, { title: "Calibrate", sub: calibration === "done" ? "2:00" : "skipped", state: calibration === "done" ? "done" : "skipped" },
+      { title: "Train", sub: plannedMin ? `${plannedMin}:00` : elapsed, state: "done" }, { title: "Rest & compare", sub: "2:00", state: restStep === "done" ? "done" : "off" }];
   // Prompt 33: End is the live bar's Stop (Retry Save while a save is pending).
   const endAction = pendingSave
     ? <button type="button" className="nm-btn" data-size="l" onClick={onStop} disabled={busy}>{operation === "stopping" ? BUSY_LABEL.stopping : "Retry Save"}</button>
@@ -482,27 +490,12 @@ function NeuroMain({ onStartNf, plan = planMemo, setPlan, restStep = "off", onRe
         </Card>
       )}
 
-      {/* Done (mock-up 05): the saved bar, then the session itself under Sessions below. */}
-      {isDone && !bioDone && (
-        <Card className="neuro__alert nx-done" role="status" title="Session saved" headingLevel={2}>
-          <p className="neuro__callout">
-            {saved ? <>{Math.max(1, Math.round(saved.duration_secs / 60))} min · focus {whole(saved.summary.avg_focus) ?? DASH} · calm {whole(saved.summary.avg_relaxation) ?? DASH}</> : lastSavedId ? "Saved on this Mac. Reading it back…" : "Your session has ended."}
-            {savedBody ? <> · recovery that day {savedBody.recovery != null ? `${Math.round(savedBody.recovery)}%` : DASH}{savedBody.hrv_ms != null ? ` · HRV ${Math.round(savedBody.hrv_ms)} ms` : ""}</> : null}
-          </p>
-          {training.finished?.feedback && (
-            <p className="neuro__callout fb-done-counts" data-testid="done-sound">
-              <span>{training.finished.feedback.birds} bird{training.finished.feedback.birds === 1 ? "" : "s"}</span>
-              <span>calm {clock(training.finished.feedback.calm_seconds)}</span>
-              {training.finished.feedback.protocol_name && <span>{training.finished.feedback.protocol_name}</span>}
-            </p>
-          )}
-          {lastSavedId && <p className="neuro__footnote">Amara&apos;s Neuro take is updating with this session. It appears below the headline when it is ready.</p>}
-          <div className="neuro__actions">
-            {lastSavedId && onOpenRecording && <Button variant="plain" size="small" onClick={() => onOpenRecording(lastSavedId)}>Open recording ›</Button>}
-            {restStep !== "done" && <Button variant="secondary" size="small" onClick={onOpenAfterRest} disabled={busy || !connected}>Record a 2-minute rest</Button>}
-            <Button variant="primary" size="small" onClick={dismissDone}>Done</Button>
-          </div>
-        </Card>
+      {/* Done (prompt 33, mock-up 05): the saved bar; the session itself opens in full under it. */}
+      {isDone && (
+        <NmSavedBanner sessionId={doneId} minutes={saved ? Math.max(1, Math.round(saved.duration_secs / 60)) : bio.ended ? Math.max(1, Math.round(bio.ended.seconds / 60)) : null}
+          headline={doneHeadline} steps={doneSteps} postcard={shownPostcard && shownPostcard.sessionId === lastSavedId ? shownPostcard.url : null}
+          actions={<>{!bioDone && restStep !== "done" && <button type="button" className="nm-btn" data-size="s" onClick={onOpenAfterRest} disabled={busy || !connected}>Record a 2-minute rest</button>}
+            <button type="button" className="nm-btn" data-size="s" onClick={dismissDone}>Done</button></>} />
       )}
       {/* N2: one 3-step line, Calibrate · Train · Rest & compare (mock-ups 03, 05). */}
       {kind === "feedback" && !bio.run && !pendingBio && (running || panelView != null) && training.protocolId !== "off" && (
@@ -512,9 +505,6 @@ function NeuroMain({ onStartNf, plan = planMemo, setPlan, restStep = "off", onRe
           elapsed={elapsed} total={plannedMin ? `${plannedMin}:00` : null} view={running && panelView == null ? viewSeg : undefined}
           actions={<>{running && panelView == null && !pendingSave && training.pause && <button type="button" className="nm-btn" data-size="l" onClick={() => (training.paused ? training.resume() : training.pause())} disabled={busy}>{training.paused ? "Resume" : "Pause"}</button>}{endAction}</>} />
       )}
-      {kind === "feedback" && !bio.run && !pendingBio && !running && panelView == null && isDone && training.finished && training.protocolId !== "off" && (
-        <SessionFlow label="Session steps" steps={liveSteps({ stage: "after", calibration, elapsed, trainMin: plannedMin, rest: restStep })} />
-      )}
       {inSession && !panelView && bio.run && (
         <NmLiveBar tone="blue" title={`${{ heart: "Heart", breath: "Breath", body: "Body", resonance: "Resonance" }[bio.run.config.mode]} · ${bio.run.config.scape[0].toUpperCase()}${bio.run.config.scape.slice(1)}`}
           sub="Biofeedback · no calibration needed" steps={bioSteps(bio.run.config.minutes, bio.run.config.mode === "breath" || bio.run.config.mode === "resonance" ? "Breathe" : bio.run.config.mode === "body" ? "Be still" : "Follow")}
@@ -522,24 +512,6 @@ function NeuroMain({ onStartNf, plan = planMemo, setPlan, restStep = "off", onRe
           actions={<><button type="button" className="nm-btn" data-size="l" onClick={() => (bio.run?.paused ? bioStore.resume() : bioStore.pause())}>{bio.run.paused ? "Resume" : "Pause"}</button>
             <button type="button" className="nm-btn" data-size="l" aria-label="End session" onClick={() => bioStore.end()}>End</button></>} />
       )}
-      {/* N6: the postcard of the world this session grew (Mindscape), saved with it. */}
-      {isDone && postcard && postcard.sessionId === lastSavedId && (
-        <figure className="mb-section nx-card ms-postcard" aria-label="Mindscape postcard">
-          <img src={postcard.url} alt="Mindscape postcard: the last scene of this session" />
-          <figcaption className="mb-face__note">Your Mindscape postcard, saved with this session. It is also in the session&apos;s detail under Sessions.</figcaption>
-        </figure>
-      )}
-      {isDone && bioDone && (
-        <div className="bio-row">
-          {bio.ended && <BioSummaryCard key={bio.ended.id} record={bio.ended} onOpenRecording={onOpenRecording} onDone={dismissDone} />}
-        </div>
-      )}
-      {isDone && !bioDone && training.finished && (
-        <div className="mb-section nx-card nx-flow nx-flow--done">
-          <NeuroFlow training={training} telemetry={telemetry} sessions={data.sessions} running={false} action={primary} savedSessionId={lastSavedId} />
-        </div>
-      )}
-
       {/* Live (mock-up 03): calibration and the after-session rest are steps of the session, in place. */}
       {inSession && panelView && <div className="nx-card nx-panel">{panelView}</div>}
       {inSession && !panelView && bio.run && liveView === "mindscape" && (
@@ -593,12 +565,16 @@ function NeuroMain({ onStartNf, plan = planMemo, setPlan, restStep = "off", onRe
 
       {/* Sessions (was the Neuro history tab): every recording, the open one beside the rail. */}
       {!inSession && (
-        <NmSessions data={data} model={model} openId={railPick ?? openSessionId ?? (isDone ? lastSavedId : null)} onOpen={(id) => { setRailPick(id); if (!id) onCloseRecording?.(); }} now={nowMs} onManage={() => setSettingsOpen(true)} expiring={(() => { const r = recordings.retention(); return r.state === "unwired" ? 0 : r.value.expiring.length; })()}
-          full={(item, _card, ctx, owner, close) => <RecordingDetail key={item.id} embedded item={item} adapter={recordings} context={ctx} onBack={() => { close(); onCloseRecording?.(); }} card={_card} noteId={owner?.id ?? item.id} />} />
+        <NmSessions data={data} model={model} openId={railPick ?? openSessionId ?? (isDone ? doneId : null)} onOpen={(id) => { setRailPick(id); if (!id) onCloseRecording?.(); }} now={nowMs} onManage={() => setSettingsOpen(true)} expiring={(() => { const r = recordings.retention(); return r.state === "unwired" ? 0 : r.value.expiring.length; })()}
+          done={isDone}
+          full={(item, card, ctx, owner, close) => <FullDetail key={item.id} item={item} card={card} ctx={ctx} model={model} adapter={recordings} now={nowMs}
+            samples={(withBands.find((x) => x.id === (owner?.id ?? item.id)) as { samples?: SessionSamples | null } | undefined)?.samples ?? null} onClose={isDone ? undefined : () => { close(); onCloseRecording?.(); }}
+            remember={isDone && card.id === doneCard?.id && card.mode === "brain" ? { protocol: card.protocolName ?? "", targetPercent: doneItem?.timeInTarget ?? null } : undefined}
+            onNote={bio.ended && bio.ended.sessionId === (owner?.id ?? item.id) ? (t) => { void bioStore.saveNote(t); } : undefined} />} />
       )}
 
 
-      {!inSession && <NmProgress sessions={museSessions} cards={[...model.cards.values()]} baseline={baseline} now={nowMs} />}
+      {idle && <NmProgress sessions={museSessions} cards={[...model.cards.values()]} baseline={baseline} now={nowMs} />}
 
       {/* Hemi-Sync stays mounted here so a playing track survives page states; it draws its setup into the
           Start card's Hemi-Sync tile and What the Muse found into Progress. */}

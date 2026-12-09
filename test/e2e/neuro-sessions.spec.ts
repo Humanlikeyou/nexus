@@ -33,10 +33,10 @@ test("N4 / prompt 33: the Sessions rail lists every session with its score, and 
   await expect(short.getByRole("list", { name: "Session numbers" })).toContainText("Score");
   await expect(short.getByRole("img", { name: /^Score per minute, 19 minutes/ })).toBeVisible();
   await short.getByRole("button", { name: "Open session" }).click();
-  const report = field.getByRole("region", { name: "Feedback · Brain · Overall calm" });
-  await expect(report).toBeVisible();
-  const tiles = report.getByRole("list", { name: "How the session went" });
-  for (const t of ["Clean time93%", "Jaw2", "Blink9", "Motion1", "Birds4", "Calm time5 min 12 s"]) await expect(tiles).toContainText(t);
+  // Mock-up 05: the full detail, six numbers and how it ran from the saved summary.
+  const report = field.getByRole("region", { name: "Neurofeedback · Overall calm session" });
+  await expect(report.getByRole("list", { name: "Session numbers" }).getByRole("listitem")).toHaveCount(6);
+  await expect(report).toContainText("Overall calm · 93% clean · 4 birds · 5 min 12 s calm · jaw 2 · blink 9 · motion 1");
   // The rail filter: Raw shows only Just record.
   await field.getByRole("group", { name: "Show sessions" }).getByRole("button", { name: "Raw" }).click();
   await expect(cards).toHaveCount(1);

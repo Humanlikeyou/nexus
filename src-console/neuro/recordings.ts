@@ -13,7 +13,7 @@ import { BLOCK_POINTS, BLOCK_SECS, type RecordingsCache } from "./recordingsCach
 export type EegChannel = "TP9" | "AF7" | "AF8" | "TP10" | "AUX";
 export type Contact = "good" | "fair" | "poor" | "none";
 export type Retention = "kept" | "expiring";
-export type WindowSecs = 2 | 5 | 10 | 30;
+export type WindowSecs = 2 | 5 | 8 | 10 | 30;
 export const RETENTION_DAYS = 90;
 export const EEG_CHANNELS: readonly EegChannel[] = ["TP9", "AF7", "AF8", "TP10"];
 /** Taisun, 18:08 JST: the 5th electrode is always at the back of the head. */
