@@ -18,7 +18,8 @@ import {
   PACES, paceBpm, rangeBar, readOutcome, STAGE_WORD, usualBand, weekday, ZONE_TOKENS, type BreatheOutcome, type Pace,
 } from "./round3Model";
 import { strapConnected } from "./strapDevice";
-import { BREATH_LOOPS, buzzStrap, calmStep, CALM, RESONANCE_PACES, resonanceStages, strapAct, strapPulse } from "./strapControl";
+import { BREATH_LOOPS, buzzStrap, calmStep, CALM, paceTestMinutes, RESONANCE_PACES, resonanceStages, strapAct, strapPulse } from "./strapControl";
+import { usePaceTest } from "./PaceTest";
 import "./health3.css";
 import "./round4.css";
 
@@ -181,6 +182,11 @@ export function BreatheStudio() {
   useEffect(() => { cueRef.current.on = strapCues && connected; }, [strapCues, connected]);
   const calm = useCalmMe(connected, live.status?.liveBpm ?? null);
   const [buzzMsg, setBuzzMsg] = useState<string | null>(null);
+  // Find my pace: each candidate restarts the breath cleanly; the test ends the session itself.
+  const paceTest = usePaceTest({
+    onPace: (b) => { setResBpm(b); setRun((r) => (r ? { ...r, start: performance.now() } : r)); },
+    onEnd: () => setRun(null),
+  });
 
   // The orb: requestAnimationFrame sets --b on the stage; React only re-renders when a word or a second changes.
   useEffect(() => {
@@ -220,6 +226,7 @@ export function BreatheStudio() {
   async function stop() {
     const r = run;
     setRun(null);
+    if (paceTest.running) { paceTest.cancel(); return; }
     if (!r) return;
     const seconds = Math.round((performance.now() - r.start) / 1000);
     let rmssdEnd: number | null = null;
@@ -290,6 +297,16 @@ export function BreatheStudio() {
             {mode === "resonance" && <div className="hp-pills" role="group" aria-label="Resonance pace, breaths a minute">
               {RESONANCE_PACES.map((b) => <button type="button" key={b} className="hp-pill" aria-pressed={b === resBpm} disabled={run != null} onClick={() => setResBpm(b)}>{b} / min</button>)}
             </div>}
+            {mode === "resonance" && <div className="hp-controls__row">
+              <span className="hp-k">Find my pace</span>
+              <div className="hp-pills" role="group" aria-label="Find my pace">
+                {(["quick", "full"] as const).map((k) => <button type="button" key={k} className="hp-pill" aria-pressed={paceTest.kind === k} disabled={!connected || run != null} title={connected ? "Breathe at each pace for 2 minutes; Amara scores which one your heart follows best" : "Needs the strap connected to Amara"} onClick={() => { paceTest.start(k); start(); }}>{k === "quick" ? "Quick" : "Full"} · {paceTestMinutes(k)} min</button>)}
+              </div>
+            </div>}
+            {mode === "resonance" && (paceTest.running || paceTest.line || paceTest.locked) && <p className="hp-edu" role="status" aria-live="polite">
+              {paceTest.running ? `Pace test: ${resBpm} a minute, ${paceTest.index + 1} of ${paceTest.total}, ${mmss(paceTest.left)} left. Breathe with the orb and keep still.`
+                : paceTest.line ?? `Your pace: ${paceTest.locked!.bpm} a minute${paceTest.locked!.at ? `, found ${new Date(paceTest.locked!.at * 1000).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "Asia/Tokyo" })}` : ""}.`}
+            </p>}
             {mode === "calm" && <p className="hp-edu" role="status" aria-live="polite">{calm.line}</p>}
             <div className="hp-controls__row">
               <span className="hp-k">Length</span>

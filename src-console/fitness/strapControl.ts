@@ -63,3 +63,24 @@ export function calmStep(currentHR: number | null, elapsed: number, c: CalmConfi
 /** Resonance breathing (NOOP L1): equal inhale and exhale at `bpm` breaths a minute, 4.5–7 (NOOP's sweep range). */
 export const RESONANCE_PACES = [4.5, 5, 5.5, 6, 6.5, 7] as const;
 export const resonanceStages = (bpm: number) => { const half = Math.round((60 / bpm / 2) * 10) / 10; return [{ kind: "in" as const, sec: half }, { kind: "out" as const, sec: half }]; };
+
+// ── Finding your resonance pace (NOOP BiofeedbackController.startSweep + ResonanceEngine, scored in Rust) ──
+/** NOOP's sweeps: every candidate is paced for 2 minutes; the strap's beats in each window are scored afterwards. */
+export const PACE_TEST = { quick: [4.5, 5.5, 6.5], full: [4.5, 5, 5.5, 6, 6.5, 7], secondsPerPace: 120 } as const;
+export type PaceTestKind = "quick" | "full";
+export const paceTestMinutes = (k: PaceTestKind) => (PACE_TEST[k].length * PACE_TEST.secondsPerPace) / 60;
+/** Where a test is `elapsedS` in: which pace, seconds left in it, and whether all paces are done. */
+export function paceTestStep(elapsedS: number, paces: number): { index: number; left: number; done: boolean } {
+  const e = Math.max(0, elapsedS);
+  const i = Math.floor(e / PACE_TEST.secondsPerPace);
+  return { index: Math.min(i, paces - 1), left: Math.ceil(PACE_TEST.secondsPerPace - (e % PACE_TEST.secondsPerPace)), done: i >= paces };
+}
+/** The paced windows, back to back from `startTs` (unix seconds). */
+export const paceWindows = (startTs: number, paces: readonly number[]) =>
+  paces.map((bpm, i) => ({ bpm, startTs: startTs + i * PACE_TEST.secondsPerPace, endTs: startTs + (i + 1) * PACE_TEST.secondsPerPace }));
+export function sweepLine(r: { didLock: boolean; lockedBpm: number | null; scores: { bpm: number | null; rsaAmplitude: number | null }[] }): string {
+  const scored = r.scores.filter((s) => s.rsaAmplitude != null);
+  if (!r.didLock) return `Not enough clean beats to tell (${scored.length} of ${r.scores.length} paces scored), so Breathe stays at 5.5 a minute, NOOP's fallback. Sit still with the strap snug and try again.`;
+  const best = scored.find((s) => s.bpm === r.lockedBpm);
+  return `Your resonance pace is ${r.lockedBpm} breaths a minute: your heart rate swung most with each breath there${best?.rsaAmplitude != null ? ` (${best.rsaAmplitude.toFixed(1)} bpm)` : ""}.`;
+}
