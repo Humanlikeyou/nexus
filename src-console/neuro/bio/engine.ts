@@ -52,7 +52,6 @@ export const BODY_BIRD_S = 20;
 export const HEART_SETTLE_S = 60;
 export const HEART_GOAL_DROP = 5;
 export const DEFAULT_RATE = 6;
-export const DEFAULT_SWING_GOAL = 6;
 export const RESONANCE_RATES = [4.5, 5, 5.5, 6, 6.5, 7] as const;
 export const RESONANCE_STAGE_S = 120;
 const RESONANCE_SETTLE_S = 30;

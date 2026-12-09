@@ -3,20 +3,17 @@ import { invokeBound } from "../bridge";
 import { Button, Card, Select, Toggle } from "../ui";
 import type { NfProtocol } from "../legacy-core/lib/types";
 import { describeFeature, PROTOCOL_SET_VERSION, targetFeatures, type ProtocolSettings, type ProtocolSound } from "./protocolConfig";
-import { biofeedback, type Biofeedback, type RrStatus } from "./biofeedback";
-import { headMoved } from "./headMotion";
-import { TrendsCard } from "./TrendsCard";
-import { useMuseTelemetry } from "./useMuseTelemetry";
-import { StepStrip, StepTitle, StepsHero, type StepId } from "./NeuroSteps";
+import type { Biofeedback } from "./biofeedback";
 import type { TrainingState } from "./training";
 import "../ui/PanelKit.css";
 import { friendlyError } from "../lib/friendlyError";
 
 /**
  * Decision 0059: Neuro › Training (design boundary lifted for this view only, as 0058 did for Calibration).
- * Protocol settings and their exact target features; later steps add the session records and trends.
+ * Protocol settings and their exact target features, the session records and trends. N5: the old standalone
+ * Training view (and its live cards) are gone; these cards live on the Neuro page.
  */
-export const NOT_A_STATE = "These are measurements of the EEG signal. They are not measures of emotion, attention, stress or relaxation, and a change during one session does not show a lasting change.";
+const NOT_A_STATE = "These are measurements of the EEG signal. They are not measures of emotion, attention, stress or relaxation, and a change during one session does not show a lasting change.";
 
 const DURATIONS = [5, 10, 15, 20, 25, 30, 45, 60].map((m) => ({ value: String(m), label: `${m} minutes` }));
 const RATES = [40, 45, 50, 55, 60, 65, 70, 75, 80].map((p) => ({ value: String(p / 100), label: `${p}% of clean time` }));
@@ -140,74 +137,5 @@ export function BodyNowCard({ read, moving }: { read: Biofeedback; moving: boole
       </div>
       <p className="mb-face__note">Body signals never change the brain feedback. For a session where they drive the sound, use Biofeedback on the Start card.</p>
     </Card>
-  );
-}
-
-/** Mock-up 18: feedback, live. The light and the numbers while a guided session trains; at rest, what will happen. */
-export function FeedbackLiveCard({ state, running }: { state?: TrainingState; running: boolean }) {
-  const training = running && state?.stage === "training";
-  const rewarded = training && state?.signal?.action === "reward" && !state.signal.gated;
-  return (
-    <Card title="Feedback, live" accessory={<span className="nx-st" data-tone={rewarded ? "good" : training ? "mid" : "none"}><i aria-hidden="true" />{rewarded ? "In your target" : training ? state!.label : "Starts with a session"}</span>}>
-      <div className="nx-fb">
-        <div className="nx-fb__orb" data-on={rewarded ? "" : undefined} aria-hidden="true" />
-        <div className="nx-fb__side">
-          <div className="nx-tiles nx-tiles--2">
-            <div className="nx-tile"><span className="mb-face__note">In target so far</span><b className="nx-num nx-num--mid">{training && state?.targetPercent != null ? `${Math.round(state.targetPercent)}%` : "—"}</b></div>
-            <div className="nx-tile"><span className="mb-face__note">Held</span><b className="nx-num nx-num--mid">{training && state?.hold ? state.hold : training ? "Nothing" : "—"}</b></div>
-          </div>
-          <p className="pk-note">When your protocol&apos;s target is reached, Amara&apos;s light rises and the tone rewards you. A blink, a jaw clench or movement holds the light; nothing is counted against you.</p>
-        </div>
-      </div>
-    </Card>
-  );
-}
-
-export function LiveBiofeedback() {
-  const telemetry = useMuseTelemetry();
-  // A once-a-second clock, so a sensor that stops sending reads as not available without new telemetry.
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => { const id = window.setInterval(() => setNow(Date.now()), 1000); return () => window.clearInterval(id); }, []);
-  // Decision 0061: NOOP's beat-to-beat data from the WHOOP strap (read once; it changes only when the strap syncs).
-  const [rr, setRr] = useState<RrStatus | null>(null);
-  useEffect(() => { let alive = true; invokeBound<RrStatus>("noop_rr_status").then((s) => { if (alive) setRr(s); }, () => {}); return () => { alive = false; }; }, []);
-  return <BiofeedbackCard read={biofeedback(telemetry, now, rr)} />;
-}
-
-export function TrainingView({ training, running = false, onDone, onRecordAfter, onStep }: { training: TrainingApi; running?: boolean; onDone?: () => void; onRecordAfter?: () => void; onStep?: (id: StepId) => void }) {
-  const telemetry = useMuseTelemetry();
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => { const id = window.setInterval(() => setNow(Date.now()), 1000); return () => window.clearInterval(id); }, []);
-  const [rr, setRr] = useState<RrStatus | null>(null);
-  useEffect(() => { let alive = true; invokeBound<RrStatus>("noop_rr_status").then((x) => { if (alive) setRr(x); }, () => {}); return () => { alive = false; }; }, []);
-  const read = biofeedback(telemetry, now, rr);
-  const moving = telemetry.gyro && now - telemetry.gyro.lastPacketAt < 1500 ? headMoved(telemetry.gyro.samples) : null;
-  return (
-    <div className="nx-v">
-      {/* Round 4 mock-up 18 (decision 0081, fix pass): steps 2 and 3 during a session, then 4 and 5 after it. */}
-      <StepsHero eyebrow="Mind–Body › Neuro · every session" />
-      <StepStrip lit={["neurofeedback", "biofeedback", "record"]} onStep={onStep} />
-      <StepTitle id="tr-nf" tone="nf" eyebrow="Step 2 · during · brain" title="Neurofeedback" line="Your protocol names the EEG features to train. When they reach your target, Amara's light rises and the tone rewards you; the threshold adapts so the target stays reachable but not easy." />
-      <div className="mb-grid nx-grid nx-v__grid nx-tr">
-        <div data-area="tr-protocol" data-tone="nf"><ProtocolSettingsCard training={training} disabled={running} /></div>
-        <div data-area="tr-live"><FeedbackLiveCard state={training.state} running={running} /></div>
-      </div>
-      <StepTitle id="tr-bf" tone="bf" eyebrow="Step 3 · during · body" title="Biofeedback" line="Body signals, kept apart from neurofeedback. Only the sensors really arriving now are shown as available; nothing is assumed to be connected." />
-      <div className="mb-grid nx-grid nx-v__grid nx-tr">
-        <div data-area="tr-bio" data-tone="bf"><BiofeedbackCard read={read} /></div>
-        <div data-area="tr-body"><BodyNowCard read={read} moving={moving} /></div>
-      </div>
-      <StepTitle id="tr-after" tone="none" eyebrow="Steps 4 and 5 · after" title="Before and after, and the record" line="An optional rest recording after the session, compared with this morning's calibration. A measured change, never a verdict." />
-      <div className="mb-grid nx-grid nx-v__grid nx-tr">
-        <div data-area="tr-ba">
-          <Card title="Before and after" accessory={onRecordAfter ? <Button variant="secondary" disabled={running} onClick={onRecordAfter}>Record an after-session rest</Button> : undefined}>
-            <p className="pk-note">Optional. Make a resting recording in Calibration before a session and another after it, and the two are compared feature by feature. It shows a measured change in the signal, not an improvement.</p>
-          </Card>
-        </div>
-        <div data-area="tr-records"><TrainingRecordsCard protocols={training.protocols} /></div>
-        <div data-area="tr-trends"><TrendsCard protocols={training.protocols} /></div>
-      </div>
-      {onDone && <div className="pk-actions"><Button variant="plain" onClick={onDone}>Back to Neuro</Button></div>}
-    </div>
   );
 }

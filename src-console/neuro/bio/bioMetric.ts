@@ -4,7 +4,7 @@
  * coherence and breathing come from biosense.ts. From the forehead these are ESTIMATES.
  */
 import { HrvCoherenceScorer, RecoveryScorer, StressScorer, VagalShareScorer, type Scorer } from "../adopt/neuroProtocols";
-import { cleanNn, coherence, freqHrv, ppgIbis, rmssdEstimate, rsaBreathing } from "./biosense";
+import { cleanNn, coherence, freqHrv, ppgIbis, rmssdEstimate } from "./biosense";
 
 export type BioMetricId = "hrv_coherence" | "stress_index" | "recovery_score" | "cardiac_coherence_ratio";
 export const BIO_METRICS: BioMetricId[] = ["hrv_coherence", "stress_index", "recovery_score", "cardiac_coherence_ratio"];
@@ -28,12 +28,6 @@ export class BeatCollector {
     if (this.beats.length && this.beats[0].at < cutoff) this.beats = this.beats.filter((b) => b.at >= cutoff);
   }
   nn(): number[] { return cleanNn(this.beats.map((b) => b.ibi)); }
-}
-
-/** HRV (RMSSD) and breathing estimates from one PPG trace: the live header's "HRV · estimate". */
-export function heartEstimates(nn: number[]): { rmssdMs: number | null; breathsPerMin: number | null } {
-  const rsa = rsaBreathing(nn);
-  return { rmssdMs: rmssdEstimate(nn.slice(-60)), breathsPerMin: rsa && rsa.peakRatio > 4 ? rsa.rateBpm : null };
 }
 
 /**

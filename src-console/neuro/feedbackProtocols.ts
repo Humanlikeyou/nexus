@@ -8,7 +8,7 @@
  * The motion gate (13) is not a choice: it is the always-on switch in Session settings.
  */
 import { loadKv, saveKv } from "../bridge";
-import { PROTOCOL_BY_ID, ProtocolEngine, gate, type BandPowers, type Channel, type NfFrame } from "./adopt/neuroProtocols";
+import { ProtocolEngine, gate, type BandPowers, type Channel, type NfFrame } from "./adopt/neuroProtocols";
 
 export type Follow = "brain" | "heart" | "breath";
 export const FOLLOWS: Array<{ id: Follow; title: string }> = [{ id: "brain", title: "Brain" }, { id: "heart", title: "Heart" }, { id: "breath", title: "Breath" }];
@@ -217,6 +217,3 @@ export class BrainMetric {
   get baselineTicks() { return this.baseline.length; }
   get meanScore() { return this.scores.length ? this.scores.reduce((a, b) => a + b, 0) / this.scores.length : null; }
 }
-
-export const metricIsExperimental = (id: string) => !!feedbackProtocol(id)?.experimental;
-export const adoptStatus = (id: string) => PROTOCOL_BY_ID[id]?.status ?? null;

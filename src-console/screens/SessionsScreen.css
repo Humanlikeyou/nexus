@@ -13,10 +13,6 @@
 
 /* design-1110c C15–C20: Neuro history graphs. */
 .ns-badge { display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px; border-radius: 999px; background: color-mix(in srgb, var(--copper) 16%, transparent); color: var(--copper-text); font: 600 11px/16px var(--font-text); letter-spacing: .02em; white-space: nowrap; }
-.ns-tag { margin-left: 5px; padding: 0 5px; border-radius: 4px; box-shadow: inset 0 0 0 1px var(--copper); color: var(--copper-text); font: 600 11px/16px var(--font-text); }
-.ns-banner { display: flex; align-items: flex-start; gap: var(--space-3, 13px); padding: 13px 13px; border-radius: 12px; background: color-mix(in srgb, var(--copper) 10%, var(--bg-content)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--copper) 40%, transparent); }
-.ns-banner p { margin: 0; color: var(--label); font: var(--type-callout); }
-.ns-sample { display: grid; gap: var(--space-4, 13px); }
 .ns-empty { display: grid; gap: 5px; margin-top: var(--space-4, 13px); padding: 13px 13px; border-radius: 12px; background: var(--fill-quaternary, rgba(120, 120, 128, .08)); }
 .ns-empty p { margin: 0; color: var(--label-secondary); font: var(--type-callout); }
 .ns-empty .ns-empty__title { color: var(--label); font-weight: 600; }
@@ -41,8 +37,7 @@
 .ns-head__dot { fill: var(--accent); stroke: var(--bg-content); stroke-width: 1.5; }
 .ns-head__dot[data-contact="fair"] { fill: var(--copper); }
 .ns-head__label { fill: var(--label-secondary); font: 600 11px/1 var(--font-text); }
-.ns-across { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-5, 21px); }
 @media (max-width: 1120px) {
-  .ns-summary, .ns-across { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ns-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .ns-sensors__body { grid-template-columns: minmax(0, 1fr); }
 }

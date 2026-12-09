@@ -12,9 +12,7 @@ import { SETTINGS_LIMITS } from "../neuro/protocolConfig";
 import { score, type SessionWithSamples } from "../neuro/sessionSamples";
 import type { useTraining } from "../neuro/useTraining";
 import { loadKv } from "../bridge";
-import { dateTime } from "../lib/format";
 import { parseBodyContext } from "../lib/noop";
-import { hoursMinutes } from "../lib/mindBodyDeep";
 import { TextField } from "../ui";
 import "../neuro/Recordings.css";
 import "./MindBodyScreen.css";
@@ -24,55 +22,13 @@ import "./NeuroCards.css";
    the headset, the protocol settings, saved sessions or NOOP; with no reading a card says so instead of showing one. */
 
 type Training = ReturnType<typeof useTraining>;
-const DASH = "—";
-/** A protocol's reward band label → the display band it falls in (SMR 12–15 Hz and both Betas are Beta). */
-const REWARD_BAND: Record<string, BandKey> = { Alpha: "alpha", Theta: "theta", SMR: "beta", "Low Beta": "beta", "High Beta": "beta" };
 const minutes = (secs: number) => Math.max(1, Math.round(secs / 60));
-const pct = (v: number | null) => (v == null ? DASH : `${Math.round(v)}%`);
-const whole = (v: number | null | undefined) => (typeof v === "number" && Number.isFinite(v) ? Math.round(v) : null);
-
-/** Bands the chosen protocol rewards (none for "Just record"). */
-export function trainedBands(training: Training): BandKey[] {
-  const p = training.protocols.find((x) => x.id === training.protocolId);
-  return p ? [...new Set((p.rewardBands ?? []).map((b) => REWARD_BAND[b.label]).filter((k): k is BandKey => !!k))] : [];
-}
 
 /** Three planned lengths around the protocol default, inside the allowed range, plus the saved one. */
 export function lengthOptions(defaultMin: number, current: number | null): number[] {
   const [lo, hi] = SETTINGS_LIMITS.durationMin;
   const clamp = (v: number) => Math.min(hi, Math.max(lo, v));
   return [...new Set([clamp(defaultMin - 5), clamp(defaultMin), clamp(defaultMin + 10), ...(current != null ? [clamp(current)] : [])])].sort((a, b) => a - b);
-}
-
-/** The headline number of one session: time in target when it trained, else calm. */
-export function sessionScore(s: SessionWithSamples): { value: number | null; kind: "target" | "calm" } {
-  const target = s.summary.time_in_target_pct;
-  if (typeof target === "number" && Number.isFinite(target)) return { value: target, kind: "target" };
-  const calm = s.summary.calm_pct ?? score(s.summary.avg_relaxation, s.summary.score_scale);
-  return { value: typeof calm === "number" && Number.isFinite(calm) ? calm : null, kind: "calm" };
-}
-
-/** Calm per minute (mean of the session's calm series inside each minute). */
-export function calmByMinute(s: SessionWithSamples): number[] {
-  const smp = s.samples;
-  if (!smp || !(smp.stepSecs > 0) || smp.calm.length < 2) return [];
-  const per = Math.max(1, Math.round(60 / smp.stepSecs));
-  const out: number[] = [];
-  for (let i = 0; i < smp.calm.length; i += per) {
-    const xs = smp.calm.slice(i, i + per);
-    out.push(xs.reduce((a, b) => a + b, 0) / xs.length);
-  }
-  return out;
-}
-
-/** A small tile: the value and where it sits against his usual (middle half of his last sessions). Never invents a range. */
-function UsualTile({ label, value, usual }: { label: string; value: number | null; usual: { lo: number; hi: number } | null }) {
-  const v = value == null ? null : Math.round(value);
-  const mark = v == null || !usual ? "" : v > usual.hi ? "▲ " : v < usual.lo ? "▼ " : "";
-  return (
-    <div className="nx-tile nx-utile"><span className="mb-face__note">{label}</span>
-      <b className="nx-num">{v ?? DASH} <small className="mb-face__note">{usual ? `${mark}usual ${Math.round(usual.lo)}–${Math.round(usual.hi)}` : "usual after 3 sessions"}</small></b></div>
-  );
 }
 
 /** The newest "What helped?" note (the same list Neuro's summary step writes). */
@@ -263,101 +219,6 @@ export function RawSetup({ minutes, onMinutes, label, onLabel, busy, action, hin
   );
 }
 
-export function LastSessionCard({ session, sessions, onOpen, onOpenHistory }: { session: SessionWithSamples | null; sessions: SessionWithSamples[]; onOpen?: (id: string) => void; onOpenHistory?: () => void }) {
-  if (!session) {
-    return (
-      <section className="mb-section nx-card" data-area="last" aria-labelledby="nx-last">
-        <div className="mb-section__head"><h2 id="nx-last" className="mb-section__title">Last session</h2></div>
-        <p className="mb-face__note">Your first completed session will appear here.</p>
-      </section>
-    );
-  }
-  const { value, kind } = sessionScore(session);
-  const bars = calmByMinute(session);
-  const max = Math.max(1, ...bars);
-  const mins = minutes(session.duration_secs);
-  const settled = bars.findIndex((v, i) => i > 0 && v >= 0.8 * max);
-  const focus = score(session.summary.avg_focus, session.summary.score_scale);
-  const calm = score(session.summary.avg_relaxation, session.summary.score_scale);
-  const body = parseBodyContext(session.body_context);
-  const bodyTiles: Array<[string, string | null]> = [
-    ["Recovery that day", whole(body?.recovery) == null ? null : `${whole(body?.recovery)}%`],
-    ["HRV", whole(body?.hrv_ms) == null ? null : `${whole(body?.hrv_ms)} ms`],
-    ["Resting HR", whole(body?.resting_hr) == null ? null : `${whole(body?.resting_hr)} bpm`],
-    ["Sleep before", body?.sleep_minutes != null ? hoursMinutes(body.sleep_minutes) : null],
-  ];
-  return (
-    <section className="mb-section nx-card" data-area="last" aria-labelledby="nx-last">
-      <div className="mb-section__head"><h2 id="nx-last" className="mb-section__title">Last session</h2><span className="mb-face__aside">{dateTime(session.start)} · {mins} min</span></div>
-      <div className="nx-last__top">
-        <div><p className="nx-big"><span className="nx-big__n">{value == null ? DASH : Math.round(value)}</span>{value != null && <span className="nx-big__u">%</span>}</p>
-          <span className="mb-face__k">{kind === "target" ? `of ${mins} min in target` : `calm across ${mins} min · recording`}</span></div>
-        <div className="nx-last__chips">
-          <UsualTile label="Focus" value={focus} usual={usualSummary(sessions, (x) => score(x.summary.avg_focus, x.summary.score_scale), session.id)} />
-          <UsualTile label="Calm" value={calm} usual={usualSummary(sessions, (x) => score(x.summary.avg_relaxation, x.summary.score_scale), session.id)} />
-        </div>
-      </div>
-      {bars.length > 1 ? (
-        <>
-          <div className="nx-strip" role="img" aria-label={`Calm minute by minute, ${bars.length} minutes`} style={{ gridTemplateColumns: `repeat(${bars.length}, minmax(0, 1fr))` }}>
-            {bars.map((v, i) => <span key={i} style={{ height: `${Math.max(6, (v / max) * 100)}%` }} data-hi={v >= 0.6 * max ? "" : undefined} />)}
-          </div>
-          <div className="nx-strip__axis"><span>Start</span>{settled > 0 && <span>Settled by minute {settled + 1}</span>}<span>End</span></div>
-        </>
-      ) : <p className="mb-face__note">Minute-by-minute calm appears once the recording is read.</p>}
-      {body ? (
-        <div className="nx-tiles" aria-label="Body context at the start of this session">
-          {bodyTiles.map(([k, v]) => <div key={k} className="nx-tile"><span className="mb-face__note">{k}</span><b className="nx-num">{v ?? DASH}</b></div>)}
-        </div>
-      ) : <p className="mb-face__note">No body context was saved for this session.</p>}
-      <div className="nx-links">{onOpen && <button type="button" className="nx-link" onClick={() => onOpen(session.id)}>Open recording ›</button>}{onOpenHistory && <button type="button" className="nx-link" onClick={onOpenHistory}>Session history ›</button>}</div>
-    </section>
-  );
-}
-
-
-export function RecentSessionsCard({ sessions, failed, onOpenHistory, selectedId, onSelect }: { sessions: SessionWithSamples[]; failed: boolean; onOpenHistory?: () => void; selectedId: string | null; onSelect: (id: string) => void }) {
-  return (
-    <section className="mb-section nx-card" data-area="recent" aria-labelledby="nx-recent">
-      <div className="mb-section__head"><h2 id="nx-recent" className="mb-section__title">Recent sessions</h2>{onOpenHistory && <button type="button" className="nx-link" onClick={onOpenHistory}>Neuro history ›</button>}</div>
-      {failed ? <p className="mb-face__note">Saved sessions couldn&apos;t be read.</p> : sessions.length === 0 ? <p className="mb-face__note">Your first completed session will appear here.</p> : (
-        <ul className="nx-recent">
-          {sessions.slice(0, 5).map((s) => {
-            const { value, kind } = sessionScore(s);
-            return (
-              <li key={s.id}>
-                <button type="button" className="nx-recent__row" aria-pressed={s.id === selectedId} onClick={() => onSelect(s.id)}>
-                  <span className="nx-recent__t"><span className="nx-recent__name">{kind === "target" ? "Training" : "Recording"} · {minutes(s.duration_secs)} min</span><span className="mb-face__k">{dateTime(s.start)}</span></span>
-                  <span className="nx-recent__bar" aria-hidden="true"><span data-kind={kind} style={{ width: `${Math.min(100, Math.max(0, value ?? 0))}%` }} /></span>
-                  <span className="nx-recent__v" aria-label={value == null ? "No score" : `${Math.round(value)}% ${kind === "target" ? "in target" : "calm"}`}>{pct(value)}</span>
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-      )}
-      {sessions.length > 0 && <p className="mb-face__note">Bars: time in target for training sessions, calm for recordings. Pick one to see its summary.</p>}
-    </section>
-  );
-}
-
-/** The selected session's summary, beside Recent sessions (the old summary panel, in the card style). */
-export function SessionSummaryCard({ session, onOpen }: { session: SessionWithSamples | null; onOpen?: (id: string) => void }) {
-  if (!session) return null;
-  const s = session.summary;
-  const tiles: Array<[string, number | null, string]> = [["In target", whole(s.time_in_target_pct), "%"], ["Calm (beta)", whole(s.calm_pct), "%"], ["Avg focus", whole(score(s.avg_focus, s.score_scale)), ""], ["Avg calm", whole(score(s.avg_relaxation, s.score_scale)), ""]];
-  const secs = Math.max(0, Math.round(session.duration_secs));
-  return (
-    <section className="mb-section nx-card" data-area="summary" aria-labelledby="nx-summary">
-      <div className="mb-section__head"><h2 id="nx-summary" className="mb-section__title">Session summary</h2><span className="mb-face__aside">{dateTime(session.start)} · {String(Math.floor(secs / 60)).padStart(2, "0")}:{String(secs % 60).padStart(2, "0")}</span></div>
-      <div className="nx-tiles nx-tiles--2">
-        {tiles.map(([k, v, u]) => <div key={k} className="nx-tile"><span className="mb-face__note">{k}</span><b className="nx-num nx-num--mid">{v == null ? DASH : `${v}${u}`}</b></div>)}
-      </div>
-      <p className="mb-face__note"><span className="nx-num">{session.data_points.toLocaleString()}</span> samples recorded on this Mac.</p>
-      {onOpen && <button type="button" className="nx-link" onClick={() => onOpen(session.id)}>Open recording ›</button>}
-    </section>
-  );
-}
 
 const ringWhen = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: "Asia/Tokyo" });
 const chipDay = new Intl.DateTimeFormat("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "Asia/Tokyo" });

@@ -6,7 +6,7 @@
  */
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Button } from "../ui";
-import { bioStore, loadRecords, loadResonance, useBio } from "../neuro/bio/bioStore";
+import { bioStore, loadResonance, useBio } from "../neuro/bio/bioStore";
 import {
   BODY_BIRD_S, BREATHS_PER_BIRD, DEFAULT_RATE, HEART_BIRD_S, HEART_GOAL_DROP, METRIC_BIRD_S, METRIC_GOAL, RESONANCE_RATES, RESONANCE_STAGE_S,
   levelWord, pacer, rateAt, sessionSeconds, type BioConfig, type BioMode, type BioRecord, type BioState, type ResonanceResult, type Scape,
@@ -316,30 +316,6 @@ export function BioSummaryCard({ record, onOpenRecording, onDone }: { record: Bi
         {record.sessionId && onOpenRecording && <Button variant="secondary" onClick={() => onOpenRecording(record.sessionId as string)}>Open recording</Button>}
         <Button variant="plain" onClick={() => { bioStore.dismiss(); onDone?.(); }}>Done</Button>
       </div>
-    </section>
-  );
-}
-
-/** Recent biofeedback sessions, newest first (saved on this Mac). */
-export function BioRecentCard({ onOpenRecording }: { onOpenRecording?: (id: string) => void }) {
-  const { ended } = useBio();
-  const [list, setList] = useState<BioRecord[] | null>(null);
-  useEffect(() => { let alive = true; const t = window.setTimeout(() => { void loadRecords().then((l) => { if (alive) setList(l); }); }, ended ? 300 : 0); return () => { alive = false; window.clearTimeout(t); }; }, [ended]);
-  const DT = new Intl.DateTimeFormat("en-GB", { weekday: "short", hour: "2-digit", minute: "2-digit" });
-  return (
-    <section className="mb-section nx-card bio-recent" data-area="bio-recent" aria-labelledby="bio-recent">
-      <div className="mb-section__head"><h2 id="bio-recent" className="mb-section__title">Heart and breath sessions</h2><span className="mb-face__note">newest first</span></div>
-      {list == null ? <p className="mb-face__note">Reading…</p> : !list.length ? <p className="mb-face__note">Your first biofeedback session will appear here.</p> : (
-        <ul className="bio-recent__list">
-          {list.slice(0, 5).map((r) => (
-            <li key={r.id} className="nx-tile bio-recent__row">
-              <span><b>{titleOf(r)} · {SCAPE_TITLE[r.scape]}</b><span className="mb-face__note"> · {DT.format(new Date(r.at))} · {clock(r.seconds)}</span></span>
-              <span className="mb-face__note">{[r.hrStart != null && r.hrEnd != null ? `${r.hrStart} → ${r.hrEnd} bpm` : null, r.goodPct != null ? `${r.goodPct}% ${r.mode === "body" ? "still" : r.mode === "breath" ? "in rhythm" : "calm"}` : null, `${r.birds} ${r.scape === "ocean" ? "gulls" : r.scape === "quiet" ? "bells" : "birds"}`, r.note ? `“${r.note}”` : null].filter(Boolean).join(" · ")}</span>
-              {r.sessionId && onOpenRecording && <button type="button" className="nx-link nx-link--inline" onClick={() => onOpenRecording(r.sessionId as string)}>Open recording ›</button>}
-            </li>
-          ))}
-        </ul>
-      )}
     </section>
   );
 }

@@ -1,15 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { PROTOCOLS } from "../legacy-core/lib/neurofeedback/protocols";
-import type { useTraining } from "../neuro/useTraining";
-import type { SessionWithSamples } from "../neuro/sessionSamples";
 import { render, screen } from "@testing-library/react";
-import { SessionFlow, calmByMinute, lengthOptions, liveSteps, planSteps, sessionScore, trainedBands } from "./NeuroCards";
+import { SessionFlow, lengthOptions, liveSteps, planSteps } from "./NeuroCards";
 import { fireEvent } from "@testing-library/react";
 import { vi } from "vitest";
 
-const base = (summary: SessionWithSamples["summary"], samples?: SessionWithSamples["samples"]): SessionWithSamples =>
-  ({ id: "s", device_type: "muse", start: "2026-11-19T08:01:41Z", end: "2026-11-19T08:38:10Z", duration_secs: 2189, data_points: 1, summary, samples });
-const training = (protocolId: string) => ({ protocolId, protocols: PROTOCOLS }) as unknown as ReturnType<typeof useTraining>;
 
 describe("Neuro mock-up 14 helpers", () => {
   it("lengths: three around the protocol default inside 5–60 min, plus a saved one", () => {
@@ -18,25 +12,6 @@ describe("Neuro mock-up 14 helpers", () => {
     expect(lengthOptions(5, null)).toEqual([5, 15]);
     expect(lengthOptions(15, 45)).toEqual([10, 15, 25, 45]);
     expect(lengthOptions(58, null)).toEqual([53, 58, 60]);
-  });
-
-  it("score: time in target when the session trained, else its calm; nothing is never 0", () => {
-    expect(sessionScore(base({ time_in_target_pct: 3.5, calm_pct: 73 }))).toEqual({ value: 3.5, kind: "target" });
-    expect(sessionScore(base({ time_in_target_pct: null, calm_pct: 10.8 }))).toEqual({ value: 10.8, kind: "calm" });
-    expect(sessionScore(base({ avg_relaxation: 44.6, score_scale: 100 }))).toEqual({ value: 44.6, kind: "calm" });
-    expect(sessionScore(base({}))).toEqual({ value: null, kind: "calm" });
-  });
-
-  it("calm by minute averages the calm series inside each minute", () => {
-    const samples = { stepSecs: 30, bands: { delta: [], theta: [], alpha: [], beta: [], gamma: [] }, focus: [], calm: [10, 30, 50, 70, 90] };
-    expect(calmByMinute(base({}, samples))).toEqual([20, 60, 90]);
-    expect(calmByMinute(base({}))).toEqual([]);
-  });
-
-  it("trained bands follow the protocol's reward bands; Just record trains none", () => {
-    expect(trainedBands(training("calm"))).toEqual(["alpha"]);
-    expect(trainedBands(training("focus"))).toEqual(["beta"]);
-    expect(trainedBands(training("off"))).toEqual([]);
   });
 
   it("N2 session steps: one 3-step line, Calibrate · Train · Rest & compare; the current step marked, elapsed on Train", () => {

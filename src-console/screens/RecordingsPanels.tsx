@@ -56,38 +56,6 @@ export function useHemiIds(): ReadonlySet<string> {
   useEffect(() => { let alive = true; invokeBound<Array<{ id: string }>>("hemisync_sessions").then((r) => { if (alive && Array.isArray(r)) setIds(new Set(r.map((x) => x.id))); }, () => undefined); return () => { alive = false; }; }, []);
   return ids;
 }
-/** `filter` / `onFilter` let the page keep the channel filter while a recording is open (Back returns to the same list). */
-export function RecordingsList({ list, onOpen, filter: given, onFilter }: { list: Wired<RecordingListItem[]>; onOpen: (id: string) => void; filter?: Filter; onFilter?: (filter: Filter) => void }) {
-  const [own, setOwn] = useState<Filter>("all");
-  const filter = given ?? own;
-  const setFilter = (next: Filter) => { setOwn(next); onFilter?.(next); };
-  if (list.state === "unwired") return <Card title="Recordings" accessory={wiredTag(list)}><p className="rec-note">Recordings appear here once sessions are saved.</p></Card>;
-  const rows = list.value.filter((r) => filter === "all" || String(r.channels.length) === filter);
-  return (
-    <Card title="Recordings" headingLevel={2} className="rec-card" accessory={<span className="rec-acc"><span className="rec-pills"><SegmentedControl label="Channels" size="small" value={filter} options={[{ value: "all", label: "All" }, { value: "4", label: "4 channels" }, { value: "5", label: "5 channels" }]} onChange={(v) => setFilter(v as Filter)} /></span>{wiredTag(list)}</span>}>
-      <table className="rec-table" aria-label="Recordings">
-        <thead><tr><th scope="col">Started</th><th scope="col">Length</th><th scope="col">Protocol</th><th scope="col">Channels</th><th scope="col" className="rec-num">Focus</th><th scope="col" className="rec-num">Calm</th><th scope="col">Raw signals</th></tr></thead>
-        <tbody>
-          {rows.map((r) => {
-            const [kind, text] = rawStatus(r);
-            return (
-              <tr key={r.id} {...(r.retention === "expiring" ? { "data-old": "" } : {})}>
-                <td><button type="button" className="rec-open" onClick={() => onOpen(r.id)}>{dateFmt.format(new Date(r.startedAt))}</button></td>
-                <td>{r.raw === "recording" ? "Recording now" : length(r.durationSecs)}</td>
-                <td>{r.protocol ?? "Muse session"}</td>
-                <td><ChannelBadge item={r} /></td>
-                <td className="rec-num">{whole(r.avgFocus)}</td>
-                <td className="rec-num">{whole(r.avgCalm)}</td>
-                <td><StatusText kind={kind}>{text}</StatusText></td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-      <p className="rec-note">Open a recording to see every channel. 5 channels means the back-of-head (occipital) electrode was detected automatically.</p>
-    </Card>
-  );
-}
 
 /** Round 4 mock-up 17: the recordings as a rail beside the open recording (the table stays for its own page). */
 export function RecordingsRail({ list, selectedId, onOpen, filter, onFilter, cards }: { list: Wired<RecordingListItem[]>; selectedId: string | null; onOpen: (id: string) => void; filter: Filter; onFilter: (filter: Filter) => void; /** N4: each session's card (mode, protocol, birds, calm time, clean %, score). */ cards?: ReadonlyMap<string, SessionCard> }) {

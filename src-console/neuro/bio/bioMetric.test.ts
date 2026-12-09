@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BeatCollector, BioMetric, heartEstimates, isBioMetric } from "./bioMetric";
+import { BeatCollector, BioMetric, isBioMetric, SessionPpgEstimates } from "./bioMetric";
 
 const rsa = (hz: number, amp: number, secs: number) => { const out: number[] = []; let t = 0; while (t < secs) { const rr = 1000 + amp * Math.sin(2 * Math.PI * hz * t); out.push(rr); t += rr / 1000; } return out; };
 
@@ -18,7 +18,15 @@ describe("Feedback · Heart and Breath metrics", () => {
   });
   it("too few beats gives no reading", () => {
     expect(new BioMetric("cardiac_coherence_ratio").update([1000, 1000], 0).calm).toBeNull();
-    expect(heartEstimates([]).rmssdMs).toBeNull();
+    expect(new SessionPpgEstimates().summary()).toBeNull();
+  });
+  it("N4: a session's PPG estimates are the medians of its readings (RMSSD ms, coherence 0–1)", () => {
+    const e = new SessionPpgEstimates();
+    for (let i = 0; i < 5; i++) e.add(rsa(0.1, 50, 120));
+    const s = e.summary()!;
+    expect(s.rmssdMs).toBeGreaterThan(5);
+    expect(s.coherence).toBeGreaterThan(0.5);
+    expect(s.coherence).toBeLessThanOrEqual(1);
   });
   it("collects beats across overlapping 30 s PPG snapshots without duplicates", () => {
     const fs = 64, ppg = (n: number, off: number) => Array.from({ length: n }, (_, i) => Math.max(0, Math.sin((2 * Math.PI * (i + off)) / fs)) ** 3 * 100);

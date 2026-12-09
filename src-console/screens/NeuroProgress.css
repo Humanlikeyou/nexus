@@ -1,0 +1,20 @@
+/* Neuro redesign N5: Progress, four small charts (mock-up 01). Tokens only; lines, dots and bars, no rings. */
+.np { display: flex; flex-direction: column; gap: var(--space-3); }
+.np__range { display: flex; justify-content: flex-end; }
+.np__grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-3); align-items: stretch; }
+.np__found { grid-column: 1 / -1; min-width: 0; }
+@media (max-width: 1199px) { .np__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 699px) { .np__grid { grid-template-columns: 1fr; } }
+
+.np-tile { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
+.np-tile__title { margin: 0; display: flex; align-items: center; gap: var(--space-2); font: 600 var(--text-headline)/1.3 var(--font-text); color: var(--label); }
+.np-tile__v { margin: 0; color: var(--label); }
+.np-tile__v b { font: 600 var(--text-title1)/1.1 var(--font-text); }
+.np-tile__v small { color: var(--label-secondary); font: var(--type-subheadline); }
+.np-tag { padding: 1px var(--space-2); border-radius: var(--radius-pill); border: 1px solid color-mix(in srgb, var(--label) 18%, transparent); color: var(--label-secondary); font: 500 var(--text-badge)/1.4 var(--font-text); }
+
+.np-chart { display: block; width: 100%; height: 55px; border-radius: var(--radius-sm, 8px); background: color-mix(in srgb, var(--label) 3%, transparent); overflow: visible; }
+.np-chart--empty { border: 1px dashed color-mix(in srgb, var(--label) 12%, transparent); background: none; }
+.np-chart__line { fill: none; stroke: var(--tone-accent-text); stroke-width: 1.5; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.np-chart__dot { fill: var(--tone-accent-text); }
+.np-chart__bar { fill: color-mix(in srgb, var(--tone-accent-text) 70%, transparent); }

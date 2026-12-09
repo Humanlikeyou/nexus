@@ -4,24 +4,12 @@
 
 /* Start card: full width when Biofeedback is chosen. */
 .nx-card[data-area="bio-start"] { grid-column: span 12; gap: var(--space-5); }
-:root:root:root:root:root:root:root:root .nx-start.bio-start { background: linear-gradient(160deg, color-mix(in srgb, var(--accent) 14%, transparent), transparent 60%), var(--card-sheen), var(--card-bg); }
-
-.bio-kind { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); }
-.bio-kind button, .bio-modes button { display: flex; flex-direction: column; align-items: flex-start; gap: 5px; padding: var(--space-3); border-radius: 16px; border: 1px solid color-mix(in srgb, var(--label) 10%, transparent); background: color-mix(in srgb, var(--label) 4%, transparent); color: var(--label); font: inherit; text-align: left; cursor: pointer; }
-.bio-kind b { font: 600 var(--text-title2)/var(--lh-title2) var(--font-text); }
-.bio-kind__k[data-tone="brain"] { color: var(--tone-accent-text); }
-.bio-kind__k[data-tone="body"] { color: var(--bio-sky); }
-.bio-kind button[data-on] { border-color: color-mix(in srgb, var(--bio-sky) 60%, transparent); background: color-mix(in srgb, var(--bio-sky) 12%, transparent); }
-.bio-kind button[data-on]:not([data-tone="body"]) { border-color: color-mix(in srgb, var(--accent) 60%, transparent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
-.bio-modes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2); }
-.bio-modes button { padding: var(--space-3); border-radius: var(--radius-lg); border-color: color-mix(in srgb, var(--label) 8%, transparent); background: color-mix(in srgb, var(--label) 3.5%, transparent); }
-.bio-modes b, .bio-scapes b { font: 600 var(--text-title2)/var(--lh-title2) var(--font-text); }
-.bio-modes button[data-on] { border-color: color-mix(in srgb, var(--bio-sky) 55%, transparent); background: color-mix(in srgb, var(--bio-sky) 10%, transparent); }
+.bio-scapes b { font: 600 var(--text-title2)/var(--lh-title2) var(--font-text); }
 .bio-scapes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-2); }
 .bio-scapes button { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: var(--space-3) var(--space-2); border-radius: var(--radius-lg); border: 1px solid color-mix(in srgb, var(--label) 8%, transparent); background: color-mix(in srgb, var(--label) 3.5%, transparent); color: var(--label); font: inherit; cursor: pointer; }
 .bio-scapes button[data-on] { border-color: color-mix(in srgb, var(--tone-accent-text) 55%, transparent); background: color-mix(in srgb, var(--tone-accent-text) 10%, transparent); }
-.bio-kind button:disabled, .bio-modes button:disabled, .bio-scapes button:disabled { cursor: default; opacity: .6; }
-.bio-kind button:focus-visible, .bio-modes button:focus-visible, .bio-scapes button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.bio-scapes button:disabled { cursor: default; opacity: .6; }
+.bio-scapes button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .bio-vol { margin-top: var(--space-2); }
 .bio-range { width: 100%; accent-color: var(--bio-sky); }
 :root:root:root .nx-go .bio-go { background: var(--bio-sky); border-color: var(--bio-sky); color: var(--bio-sky-ink); }
@@ -33,7 +21,7 @@
 .bio-row > [data-area="bio-live"] { grid-column: span 8; }
 .bio-row > [data-area="bio-side"], .bio-row > [data-area="bio-summary"] { grid-column: span 4; }
 .bio-row > [data-area="bio-summary"] + [data-area="bio-side"], .bio-row > [data-area="bio-side"]:only-child { grid-column: span 4; }
-@media (max-width: 1199px) { .bio-row > * { grid-column: span 12 !important; } .bio-modes, .bio-kind { grid-template-columns: 1fr; } .bio-scapes { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 1199px) { .bio-row > * { grid-column: span 12 !important; } .bio-scapes { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .bio-stage { position: relative; display: flex; flex-direction: column; align-items: center; gap: var(--space-5); padding: var(--space-8); border-radius: var(--radius-xl); overflow: hidden; min-width: 0;
   background: radial-gradient(700px 420px at 50% 35%, color-mix(in srgb, var(--bio-sky) 18%, transparent), transparent 70%), var(--card-sheen), var(--card-bg);
   box-shadow: var(--card-shadow), inset 0 0 0 1px color-mix(in srgb, var(--bio-sky) 25%, transparent); }
@@ -82,20 +70,11 @@
 .bio-side { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
 :root:root:root .bio-side .mb-section__title { font: 600 var(--text-title2)/var(--lh-title2) var(--font-text); color: var(--label); }
 .bio-side .nx-tile b { font: 600 var(--text-title2)/var(--lh-title2) var(--font-text); }
-.bio-res__line { font-size: var(--text-body); }
-.bio-res__bars { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--space-3); align-items: end; height: 89px; padding: 0 var(--space-2); }
-.bio-res__bars span { display: block; border-radius: 5px; background: var(--bio-sky); opacity: .7; }
-.bio-res__bars span[data-best] { background: var(--tone-accent-text); opacity: 1; }
-.bio-res__axis { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); text-align: center; color: var(--label-secondary); font: var(--type-subheadline); }
-.bio-res__axis span[data-best] { color: var(--tone-accent-text); }
-:root:root:root .bio-res__rate { color: var(--tone-accent-text); font-size: var(--text-title1); }
 .bio-note { min-height: 55px; border-radius: var(--radius-lg); border: 1px solid color-mix(in srgb, var(--label) 12%, transparent); background: color-mix(in srgb, var(--label) 4%, transparent); color: var(--label); padding: var(--space-2) var(--space-3); font: 400 var(--text-body)/1.4 var(--font-text); resize: vertical; }
 
 /* Idle row: summary 4 | resonance 4 | recent fills the rest. */
 .bio-row > [data-area="bio-recent"] { grid-column: span 8; }
 .bio-row > [data-area="bio-summary"] ~ [data-area="bio-recent"] { grid-column: span 4; }
-.bio-recent__list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
-.bio-recent__row { gap: 3px; }
 :root:root:root .bio-controls .ui-button { min-height: 44px; padding: 0 var(--space-5); border-radius: var(--radius-lg); font: 600 var(--text-body)/1.2 var(--font-text); }
 
 /* Neuro redesign N2 (mock-up 02): Biofeedback's setup in the Start card; the pace comes from Find my pace. */

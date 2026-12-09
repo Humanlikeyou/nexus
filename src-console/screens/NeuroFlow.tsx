@@ -199,12 +199,11 @@ export function NeuroFlow({ training, telemetry, sessions, running, action, save
   const strategy = protocol ? suggestedStrategy(protocol) : "";
 
   // Sound can only start from his click, which is the session's Start button.
-  const armed = armedRef;
   const audioOn = useRef(false);
   useEffect(() => {
     if (!running) return;
-    if (!armed.current) {
-      armed.current = true;
+    if (!armedRef.current) {
+      armedRef.current = true;
       setSoundOnState(peekSoundPrefs()?.on ?? !!protocol?.eyesClosed);
     }
     // Recording only (and Hemi-Sync, which switches to it) makes no sound: init() starts a continuous drone and 432 Hz tone.
@@ -223,7 +222,7 @@ export function NeuroFlow({ training, telemetry, sessions, running, action, save
   useEffect(() => () => { if (audioOn.current) { audioOn.current = false; try { cleanup(); } catch { /* nothing to close */ } } }, [cleanup]);
   useEffect(() => {
     if (running) return;
-    armed.current = false;
+    armedRef.current = false;
     if (audioOn.current) { audioOn.current = false; try { cleanup(); } catch { /* nothing to close */ } }
   }, [running, cleanup]);
   useEffect(() => { setMuted(!soundOn); }, [soundOn, setMuted]);

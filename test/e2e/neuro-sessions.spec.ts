@@ -45,3 +45,28 @@ test("N4: the Sessions rail lists every session with its facts, and a card opens
   if (SHOTS) await rail.screenshot({ path: `${SHOTS}/neuro-sessions-rail-${theme}.png` });
   expect(consoleErrors.filter((e) => !/^\[(scheduler|continuity)\]/.test(e))).toEqual([]);
 });
+
+const CAL = [{ id: "c1", createdAt: "2026-10-27T21:30:00+09:00", kind: "pre_meditation", source: "live", method: { version: "v", epochSecs: 2, fft: "", rejection: "" }, protocol: null, sessionId: null,
+  conditions: [{ condition: "eyes_closed", plannedSecs: 60, recordedSecs: 60, epochsTotal: 30, epochsAccepted: 27, rejected: {}, channelQuality: {}, features: { relBands: { alpha: 41 }, alphaPeakHz: 10.2, alphaPeakEpochs: 20, alphaPeakClear: true, variability: null } }] }];
+
+test("N5: Progress shows four small charts over 7 / 30 / 90 days, with What the Muse found in the same section", async ({ page, theme }) => {
+  await openApp(page, { theme, data: { ...responses(), list_sessions: SESS, get_muse_state: { connected: true, device_name: "Muse 2", streaming: false }, load_kv: null, save_kv: null, neuro_calibration_list: CAL, hemisync_sessions: [] } });
+  await navButton(page, "Mind–Body").click();
+  const field = activeField(page, "Mind–Body");
+  await field.getByRole("radio", { name: "Neuro", exact: true }).click();
+  const progress = field.getByRole("region", { name: "Progress" });
+  await expect(progress).toBeVisible();
+  const win = progress.getByRole("group", { name: "Progress window" });
+  await expect(win.getByRole("button", { name: "30 days" })).toHaveAttribute("aria-pressed", "true");
+  for (const t of ["Alpha peak", "Calm time and birds", "Clean time", /^Heart rhythm\s*estimate$/]) await expect(progress.getByRole("heading", { level: 3, name: t })).toBeVisible();
+  await expect(progress.getByRole("region", { name: "Alpha peak" })).toContainText("10.2 Hz");
+  await expect(progress.getByRole("region", { name: "Clean time" })).toContainText("93%");
+  await expect(progress.getByRole("region", { name: "Calm time and birds" })).toContainText("5.2 min calm a session");
+  await expect(progress.getByRole("img", { name: /Individual alpha peak, Hz: 1 point/ })).toBeVisible();
+  await expect(progress.getByRole("region", { name: /Heart rhythm/ })).toContainText("Shows after a Feedback · Heart or Breath session.");
+  await expect(progress.locator(".np__found .nx-found")).toHaveCount(1);
+  // A shorter window drops the October points (the page's clock is Oct 28, 2026; 7 days still holds them).
+  await win.getByRole("button", { name: "7 days" }).click();
+  await expect(progress.getByRole("region", { name: "Alpha peak" })).toContainText("10.2 Hz");
+  if (SHOTS) await progress.screenshot({ path: `${SHOTS}/neuro-progress-${theme}.png` });
+});

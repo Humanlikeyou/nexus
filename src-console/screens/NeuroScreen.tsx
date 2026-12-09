@@ -17,6 +17,7 @@ import { LiveSignal } from "../neuro/LiveSignal";
 import { useRecordingsAdapter } from "../neuro/useRecordingsAdapter";
 import { HemisyncSection } from "./HemisyncSection";
 import { NeuroTrends } from "./NeuroTrends";
+import { NeuroProgress } from "./NeuroProgress";
 import { BrainRingsCard, NfSetup, NxSection, RawSetup, SessionFlow, StartCard, liveSteps, planSteps, type FlowStep } from "./NeuroCards";
 import { FollowSeg, LiveFlowBar, MotionGateSetting, ProtocolPicker, SensorStrip } from "./FeedbackCards";
 import { DEFAULT_FEEDBACK_PREFS, brainMetricFor, feedbackProtocol, loadFeedbackPrefs, peekFeedbackPrefs, resetFeedbackPrefs, saveFeedbackPrefs, setMuseStreamAux, type FeedbackPrefs, type Follow } from "../neuro/feedbackProtocols";
@@ -527,10 +528,12 @@ function NeuroMain({ onStartNf, plan = planMemo, setPlan, restStep = "off", onRe
       )}
 
 
-      {/* Progress: one place for change over time, the resting baseline and the records. */}
+      {/* Progress (N5, mock-up 01): the four small charts over 7 / 30 / 90 days, then change over time, the resting
+          baseline and the records. What the Muse found (Hemi-Sync draws into it) sits in the same grid. */}
       {!inSession && (
         <section className="nx-group" aria-labelledby="nx-sec-progress">
-          <NxSection id="nx-sec-progress" title="Progress" line="Each point is one session's average, against your resting baseline. Not a medical measurement." />
+          <NxSection id="nx-sec-progress" title="Progress" line="Each point is one session or calibration, from what was saved. Not a medical measurement." />
+          <NeuroProgress sessions={museSessions} now={nowMs} found={<div className="nx-hemi nx-found" ref={setFoundEl} />} />
           <div className="nx-time"><NeuroTrends recordings={recordings} /></div>
           <div className="mb-grid nx-grid nx-train">
             <div data-area="baseline" className="nx-baseline">
@@ -540,8 +543,6 @@ function NeuroMain({ onStartNf, plan = planMemo, setPlan, restStep = "off", onRe
             <div data-area="records"><TrainingRecordsCard protocols={training.protocols} /></div>
             <div data-area="trends"><TrendsCard protocols={training.protocols} /></div>
           </div>
-          {/* N2: What the Muse found (per Hemi-Sync track) is progress; the Hemi-Sync setup is in the Start card. */}
-          <div className="nx-hemi nx-found" ref={setFoundEl} />
         </section>
       )}
 

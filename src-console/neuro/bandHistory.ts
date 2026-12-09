@@ -76,4 +76,3 @@ export function createBandHistory(source: Source = museTelemetry, windowMs = HIS
   };
 }
 
-export type BandHistory = ReturnType<typeof createBandHistory>;

@@ -66,17 +66,6 @@ export function sessionStats(s: SessionSamples) {
 /** mm:ss from the start of the session, for the time axis. */
 export const clockAt = (i: number, step: number) => { const t = Math.round(i * step); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}`; };
 
-/**
- * C20: sample sessions exist only in dev (`vite`) and under the e2e/capture mock. A production build
- * talking to the real backend never shows them, and they are never merged into the real list.
- */
-export function sampleMode(): boolean {
-  const env = (import.meta as ImportMeta & { env?: { DEV?: boolean; MODE?: string } }).env;
-  if (env?.MODE === "test") return false;
-  if (env?.DEV) return true;
-  return typeof window !== "undefined" && "__E2E_DATA" in window;
-}
-
 /* ---------- seeded sample generator (sample data only, labelled everywhere it shows) ---------- */
 const rng = (seed: number) => () => {
   seed |= 0; seed = (seed + 0x6d2b79f5) | 0;

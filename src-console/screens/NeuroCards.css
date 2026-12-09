@@ -41,12 +41,7 @@
 .nx-hero__actions .neuro__actions { margin: 0; }
 
 /* The session path: calibration (sand), neurofeedback (mint), biofeedback (blue), after. */
-.nx-path { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
-.nx-path > li { display: inline-flex; align-items: center; padding: 5px var(--space-2); border-radius: var(--radius-pill); background: color-mix(in srgb, var(--label) 8%, transparent); font: 600 var(--text-badge)/1.3 var(--font-text); color: var(--label); }
-.nx-path > li:not(:last-child)::after { content: "→"; margin: 0 calc(var(--space-2) * -1) 0 var(--space-3); color: var(--label-secondary); font-weight: 500; transform: translateX(-5px); }
-.nx-path > li[data-tone="cal"] { background: color-mix(in srgb, var(--copper) 18%, transparent); color: var(--copper-text); }
-.nx-path > li[data-tone="nf"] { background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--tone-success-text); }
-.nx-path > li[data-tone="bf"] { background: color-mix(in srgb, var(--band-theta) 18%, transparent); }
+
 .nx-try { display: flex; gap: var(--space-3); align-items: flex-start; padding: var(--space-3); border-radius: var(--radius-md); background: color-mix(in srgb, var(--copper) 9%, transparent); border: 1px solid color-mix(in srgb, var(--copper) 25%, transparent); font: var(--type-subheadline); font-size: var(--text-body); color: var(--label); }
 .nx-try__k { color: var(--copper-text); padding-top: 3px; white-space: nowrap; }
 .nx-try__last { color: var(--label-secondary); }
@@ -54,15 +49,13 @@
 .nx-seg[data-size="small"] button { min-height: 34px; font-size: var(--text-badge); }
 
 /* Last session. */
-.nx-last__top { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--space-3); }
-.nx-last__chips { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+
 .nx-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-2); }
 .nx-tiles--2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .nx-tile { display: flex; flex-direction: column; gap: 3px; padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); background: color-mix(in srgb, var(--label) 4%, transparent); border: 1px solid color-mix(in srgb, var(--label) 7%, transparent); min-width: 0; }
 .nx-num { font-variant-numeric: tabular-nums; letter-spacing: -.01em; color: var(--label); }
 .nx-num--mid { font: 600 var(--text-large-title)/1.15 var(--font-text); }
-.nx-links { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-3); }
-@media (max-width: 899px) { .nx-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } .nx-path { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 899px) { .nx-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
 /* Rings, visualizer and the journey. */
 .nx-rings__body { display: grid; grid-template-columns: minmax(0, 1.618fr) minmax(0, 1fr); gap: var(--space-5); align-items: center; }
@@ -77,8 +70,6 @@
 
 /* Live signal card keeps its own card; it fills its column. */
 .nx-signal > * { height: 100%; box-sizing: border-box; }
-.nx-band__spark { width: 120px; }
-
 
 :root:root:root:root:root:root:root:root .nx-start { background: linear-gradient(160deg, color-mix(in srgb, var(--accent) 14%, transparent), transparent 60%), var(--card-sheen), var(--card-bg); box-shadow: var(--card-shadow), inset 0 0 0 1px color-mix(in srgb, var(--accent) 25%, transparent); }
 :root:root:root:root:root:root:root:root .nx-start .nx-start__title { font: 600 var(--text-title1)/1.3 var(--font-text); }
@@ -86,7 +77,6 @@
 
 .nx-sensors { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-2); }
 .nx-sensor { display: flex; flex-direction: column; align-items: center; gap: 5px; padding: var(--space-3) var(--space-2); border-radius: var(--radius-md); background: color-mix(in srgb, var(--label) 4%, transparent); border: 1px solid color-mix(in srgb, var(--label) 6%, transparent); }
-.nx-sensors__src { margin-top: calc(var(--space-3) * -1); }
 
 .nx-pick { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: var(--space-5); }
 .nx-pick__col { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
@@ -103,46 +93,13 @@
 :root:root .nx-go .nx-go__btn { min-height: 55px; padding: 0 var(--space-8); border-radius: var(--radius-lg); font: 700 var(--text-title2)/1.3 var(--font-text); }
 
 /* Last session. */
-.nx-big { margin: 0; display: flex; align-items: baseline; gap: 3px; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
-.nx-big__n { font: 600 var(--page-statement)/1 var(--font-text); color: var(--label); }
-.nx-big__u { font: 600 var(--text-large-title)/1 var(--font-text); color: var(--label-secondary); }
-.nx-strip { display: grid; gap: 3px; align-items: end; height: 55px; }
-.nx-strip > span { display: block; border-radius: 2px; background: color-mix(in srgb, var(--accent) 45%, transparent); }
-.nx-strip > span[data-hi] { background: var(--accent); }
-.nx-strip__axis { display: flex; justify-content: space-between; gap: var(--space-2); color: var(--label-secondary); font: var(--type-subheadline); }
 
 .nx-link { align-self: flex-start; padding: var(--space-2) 0; border: 0; background: none; color: var(--accent); font: 600 var(--text-body)/1.3 var(--font-text); cursor: pointer; }
 .mb-section__head .nx-link { align-self: auto; }
 
 /* Band powers. */
-.nx-live { display: inline-flex; align-items: center; gap: 5px; }
-.nx-live i { width: 8px; height: 8px; border-radius: 50%; background: var(--label-tertiary); }
-.nx-live[data-live] i { background: var(--tone-success); box-shadow: 0 0 0 3px color-mix(in srgb, var(--tone-success) 25%, transparent); }
-.nx-bands { display: flex; flex-direction: column; gap: var(--space-3); }
-.nx-band { display: grid; grid-template-columns: 89px minmax(0, 1fr) 120px 55px; gap: var(--space-3); align-items: center; }
-.nx-band__name { font-weight: 500; }
-.nx-band__v { text-align: right; color: var(--label-secondary); font-variant-numeric: tabular-nums; }
-.nx-track { position: relative; height: 21px; border-radius: var(--radius-sm); background: color-mix(in srgb, var(--label) 6%, transparent); overflow: hidden; }
-.nx-track > span { position: absolute; inset: 0 auto 0 0; border-radius: var(--radius-sm); }
-.nx-band[data-band="delta"] .nx-track > span { background: var(--band-delta); }
-.nx-band[data-band="theta"] .nx-track > span { background: var(--band-theta); }
-.nx-band[data-band="alpha"] .nx-track > span { background: var(--band-alpha); }
-.nx-band[data-band="beta"] .nx-track > span { background: var(--band-beta); }
-.nx-band[data-band="gamma"] .nx-track > span { background: var(--band-gamma); }
-.nx-band[data-trained] .nx-band__name, .nx-band[data-trained] .nx-band__v { color: var(--accent); font-weight: 600; }
-.nx-band[data-trained] .nx-track { outline: 1px solid color-mix(in srgb, var(--accent) 40%, transparent); }
 
 /* Recent sessions. */
-.nx-recent { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 5px; }
-.nx-recent__row { display: grid; grid-template-columns: minmax(0, 1fr) 89px 44px; gap: var(--space-3); align-items: center; width: 100%; padding: var(--space-2) var(--space-3); border: 0; border-radius: var(--radius-md); background: color-mix(in srgb, var(--label) 3%, transparent); color: inherit; font: inherit; text-align: left; }
-button.nx-recent__row { cursor: pointer; }
-button.nx-recent__row:hover { background: color-mix(in srgb, var(--label) 6%, transparent); }
-.nx-recent__t { display: flex; flex-direction: column; min-width: 0; }
-.nx-recent__name { font-weight: 500; }
-.nx-recent__bar { height: 8px; border-radius: 8px; background: color-mix(in srgb, var(--label) 8%, transparent); overflow: hidden; }
-.nx-recent__bar > span { display: block; height: 100%; border-radius: 8px; background: var(--copper); }
-.nx-recent__bar > span[data-kind="target"] { background: var(--accent); }
-.nx-recent__v { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
 
 /* Tabs beside the headline on a wide window, as on Overview. */
 :root main.command-surface > .active-field:has(> .neuro .r3-hero) > .subview-bar[data-host="mindbody"] .ui-segmented { gap: 3px; padding: 3px; border: 1px solid color-mix(in srgb, var(--label) 6%, transparent); border-radius: 13px; background: color-mix(in srgb, var(--label) 6%, transparent); }
@@ -170,7 +127,6 @@ button.nx-recent__row:hover { background: color-mix(in srgb, var(--label) 6%, tr
 .nx-steps > li { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-3); border-radius: var(--radius-lg); background: color-mix(in srgb, var(--label) 4%, transparent); border: 1px solid color-mix(in srgb, var(--label) 7%, transparent); min-width: 0; }
 .nx-steps > li > b { flex: none; display: grid; place-items: center; width: 27px; height: 27px; border-radius: 50%; background: color-mix(in srgb, var(--label) 10%, transparent); font: 700 var(--text-body)/1 var(--font-text); color: var(--label); }
 .nx-steps > li > span { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
-.nx-steps__t { font: 600 var(--text-body)/1.3 var(--font-text); color: var(--label); }
 .nx-steps small { font: var(--type-subheadline); color: var(--label-secondary); }
 .nx-steps > li[data-state="done"] { background: color-mix(in srgb, var(--accent) 10%, transparent); border-color: color-mix(in srgb, var(--accent) 35%, transparent); }
 .nx-steps > li[data-state="done"] > b { background: var(--accent); color: var(--label-on-accent, var(--background)); }
@@ -183,10 +139,7 @@ button.nx-recent__row:hover { background: color-mix(in srgb, var(--label) 6%, tr
 .nx-session > [data-area="side"] { grid-column: span 4; }
 .nx-side { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
 .nx-side .nx-card[data-area="bands"] { grid-column: auto; }
-.nx-side .nx-band { grid-template-columns: 70px minmax(0, 1fr) 55px; }
-.nx-side .nx-band__spark { display: none; }
 .nx-now.neuro__hero { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); }
-.nx-bio .nx-tile { gap: 3px; }
 .nx-now .neuro__calm { grid-column: 1 / -1; order: 5; }
 
 /* Mock-up 18: Calibration (step 1) and Training (steps 2 and 3) as pages in the same language. */
@@ -224,8 +177,6 @@ button.nx-recent__row:hover { background: color-mix(in srgb, var(--label) 6%, tr
 .nx-rail__t small, .nx-rail__v { font: var(--type-subheadline); color: var(--label-secondary); }
 .nx-rail__v { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-2); }
 .rec-detail { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
-.rec-detail__head { display: flex; flex-direction: column; gap: 5px; }
-.rec-detail__head .rec-hero-line { margin: 0; color: var(--label-secondary); font-size: var(--text-body); }
 @media (max-width: 1199px) { .nx-hist__grid > [data-area] { grid-column: span 12 !important; position: static; } }
 :root main.command-surface > .active-field:has(> .sessions > .r3-hero) > .subview-bar[data-host="mindbody"] .ui-segmented { gap: 3px; padding: 3px; border: 1px solid color-mix(in srgb, var(--label) 6%, transparent); border-radius: 13px; background: color-mix(in srgb, var(--label) 6%, transparent); }
 :root main.command-surface > .active-field:has(> .sessions > .r3-hero) > .subview-bar[data-host="mindbody"] .ui-segmented__segment { min-height: 34px; padding: 0 var(--space-3); border-radius: 10px; font-size: var(--text-headline); }
@@ -241,9 +192,6 @@ button.nx-recent__row:hover { background: color-mix(in srgb, var(--label) 6%, tr
 /* Fix pass to mock-up 15. */
 .nx-go__hint { margin: calc(var(--space-2) * -1) 0 0; color: var(--label-secondary); font: var(--type-subheadline); font-size: var(--text-body); }
 .nx-link--inline { display: inline; padding: 0; }
-.nx-utile { padding: var(--space-2) var(--space-3); }
-.nx-utile b small { font-weight: 500; }
-.nx-last__top { justify-content: flex-start; gap: var(--space-5); }
 .nx-rings__body { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-8); }
 .nx-rings__pair.d18-muse__rings { display: contents; }
 .nx-rings__chips { display: flex; flex-wrap: wrap; gap: 5px; }
@@ -263,18 +211,13 @@ button.nx-recent__row:hover { background: color-mix(in srgb, var(--label) 6%, tr
    card titles 17 px semibold (21 px for Brainwave rings and for the calibration / training cards),
    section titles 34 px in the step views, regular buttons 44 px, small buttons and switches 34 px. */
 :root:root:root:root:root:root:root:root :is(.neuro, .sessions) :is(.mb-section__title, .ui-card__title):not(.nx-start__title) { font: 600 var(--text-title2)/var(--lh-title2) var(--font-text); color: var(--label); letter-spacing: 0; text-transform: none; }
-:root:root:root:root:root:root:root:root .neuro .nx-card[data-area="rings"] .mb-section__title,
-:root:root:root:root:root:root:root:root .neuro .nx-v :is(.mb-section__title, .ui-card__title) { font: 600 var(--text-title1)/var(--lh-title1) var(--font-text); }
+:root:root:root:root:root:root:root:root .neuro .nx-card[data-area="rings"] .mb-section__title, :root:root:root:root:root:root:root:root .neuro .nx-v :is(.mb-section__title, .ui-card__title) { font: 600 var(--text-title1)/var(--lh-title1) var(--font-text); }
 :root:root:root:root:root:root:root:root .neuro .nx-v .nx-vcard.nx-cond .ui-card__title { font: 600 var(--text-title2)/var(--lh-title2) var(--font-text); }
 :root:root:root:root .neuro .nx-v .nx-sec__title { font-size: var(--text-display); line-height: var(--lh-display); }
 :root:root:root:root :is(.neuro, .sessions) .ui-button[data-size="regular"]:not(.nx-go__btn) { min-height: 44px; padding: 0 var(--space-5); border-radius: var(--radius-lg); font: 600 var(--text-body)/1.2 var(--font-text); }
 :root:root:root:root :is(.neuro, .sessions) .ui-button[data-size="small"] { min-height: 34px; padding: 0 var(--space-3); border-radius: var(--radius-md); font: 600 var(--text-body)/1.2 var(--font-text); }
 :root:root:root:root :is(.neuro, .sessions) .ui-segmented .ui-segmented__segment { min-height: 34px; padding: 0 var(--space-3); }
 /* Mock-up 15: Focus and Calm sit beside the big number, never under it. */
-.nx-last__top { flex-wrap: nowrap; align-items: flex-start; }
-.nx-last__top > :first-child { flex: none; }
-.nx-last__chips { flex-wrap: nowrap; min-width: 0; }
-.nx-last__chips > * { min-width: 0; }
 
 /* Mock-up 18 fix pass: the five-step strip, step titles, Calibration and Training laid out as drawn. */
 .nx-steps5 { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--space-2); }
@@ -337,11 +280,7 @@ button.nx-recent__row:hover { background: color-mix(in srgb, var(--label) 6%, tr
 .nx-sensor-rows .nx-st { flex: none; }
 .nx-tiles--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .nx-tiles--3 .nx-num--mid small { font: 500 var(--text-body)/1 var(--font-text); color: var(--label-secondary); }
-.nx-fb { display: grid; grid-template-columns: 144px minmax(0, 1fr); gap: var(--space-5); align-items: center; }
-.nx-fb__orb { width: 144px; height: 144px; border-radius: 50%; background: radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--copper) 55%, var(--label)) 0%, color-mix(in srgb, var(--copper) 35%, transparent) 35%, color-mix(in srgb, var(--accent) 30%, transparent) 62%, transparent 72%); opacity: .45; transition: opacity 1.2s var(--ease-standard, ease), transform 1.2s var(--ease-standard, ease); }
-.nx-fb__orb[data-on] { opacity: 1; transform: scale(1.05); }
-.nx-fb__side { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
-@media (max-width: 899px) { .nx-fb { grid-template-columns: 1fr; } .nx-tiles--3 { grid-template-columns: 1fr; } }
+@media (max-width: 899px) { .nx-tiles--3 { grid-template-columns: 1fr; } }
 :root:root:root .neuro .nx-v .pk-note { font-size: var(--text-body); line-height: 1.45; }
 /* Mock-up 17: rail rows with the score chip on the right and a bar under; the open recording's summary card. */
 .nx-rail__row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: var(--space-3); row-gap: var(--space-2); }

@@ -253,7 +253,6 @@ export function createMuseTelemetryStore() {
   };
 }
 
-export type MuseTelemetryStore = ReturnType<typeof createMuseTelemetryStore>;
 
 /** App-wide store instance. */
 export const museTelemetry = createMuseTelemetryStore();
