@@ -387,7 +387,7 @@ pub async fn noop_lucid_checkin(lucid: bool, woke_from_cue: Option<bool>, dream_
 // ── NOOP settings (UserDefaults) → Amara, secrets excluded ──
 
 const KEEP_PREFIXES: &[&str] = &[
-    "lucidDream.", "behavior.", "inactivity.", "notif.", "profile.", "units.", "sleep.", "today.", "windDown.",
+    "lucidDream.", "behavior.", "inactivity.", "notif.", "biofeedback.", "profile.", "units.", "sleep.", "today.", "windDown.",
     "caffeine.", "journal.", "breathe.", "noop.hydration", "noopAutoDetectWorkouts", "noopPowerSaving",
     "clockFormatPreference", "theme.appearance", "chart.style", "selectedWhoopModel", "noopRhythm",
     // Scoring inputs the NOOP helper reads (baseline epochs, engine flags, dismissed spans).

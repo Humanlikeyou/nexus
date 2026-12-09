@@ -218,12 +218,12 @@ export function LimitsCard({ strapOn = false }: { strapOn?: boolean }) {
     <Card title="What Amara can and can't do yet">
       <ul className="fx-legend fx-legend--list">
         {strapOn
-          ? <li>Amara owns the strap: it syncs it, scores the data with NOOP&apos;s own code, buzzes it, sets its alarm and paces Breathe on it.</li>
+          ? <li>Amara owns the strap: it syncs it, scores the data with NOOP&apos;s own code, buzzes it, sets its alarm (with a smart wake window), runs NOOP&apos;s automations and Lucid cues, and paces Breathe on it.</li>
           : <li>Amara reads the copy of NOOP&apos;s health data it imported and keeps it caught up while NOOP owns the strap.</li>}
         <li>Scores come from NOOP&apos;s own code bundled inside Amara, so the numbers match NOOP.</li>
         {strapOn
-          ? <li>Not in Amara yet: NOOP&apos;s automations (inactivity buzz, double-tap actions, lock on walk-away, wrist alerts), Lucid dream cues and the smart wake window.</li>
-          : <li>Live heart rate, buzzes and the strap alarm need the strap, so they start when you hand it to Amara.</li>}
+          ? <li>Restart strap is left out on purpose: NOOP&apos;s own restart command doesn&apos;t work on a WHOOP 4.0.</li>
+          : <li>Live heart rate, buzzes, the strap alarm, automations and Lucid cues need the strap, so they start when you hand it to Amara.</li>}
         <li>Coach, Mi Band and anything needing the internet are left out on purpose.</li>
       </ul>
     </Card>

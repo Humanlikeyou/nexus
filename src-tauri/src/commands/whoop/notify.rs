@@ -52,6 +52,8 @@ pub async fn health_notify(app: tauri::AppHandle, id: String, title: String, bod
     })?;
     if sent {
         super::super::unified_log::log_line("health_notify", super::super::unified_log::Level::Info, &format!("sent kind={id}"));
+        // Wrist alert (NOOP's master switch): one buzz on the strap too, when Amara owns and is linked to it.
+        super::automations::wrist_alert();
     }
     Ok(sent)
 }

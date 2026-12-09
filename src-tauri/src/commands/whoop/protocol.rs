@@ -326,7 +326,8 @@ pub enum Packet {
     HistoryEnd { unix: i64, ack: [u8; 8] },
     HistoryComplete,
     Battery { soc: f64, mv: Option<i64>, charging: Option<bool> },
-    Event { kind: u8 },
+    /// `ts`: the strap's own event time (u32 at offset 8), when present.
+    Event { kind: u8, ts: Option<i64> },
     Other { ptype: u8 },
 }
 
@@ -409,7 +410,7 @@ pub fn decode(f: &[u8]) -> Packet {
                     charging: Some(body[26] & 1 == 1),
                 };
             }
-            Packet::Event { kind }
+            Packet::Event { kind, ts: u32le(body, 8).map(i64::from) }
         }
         _ => Packet::Other { ptype },
     }
@@ -466,7 +467,7 @@ mod tests {
     #[test]
     fn metadata_event_and_failed_battery() {
         assert_eq!(decode(&hex(META_START)), Packet::HistoryStart);
-        assert_eq!(decode(&hex(EVENT46)), Packet::Event { kind: 46 });
+        assert_eq!(decode(&hex(EVENT46)), Packet::Event { kind: 46, ts: Some(0x677e_d619) });
         assert!(matches!(decode(&hex(BATT_FAIL)), Packet::Response { cmd: 26, result: 0, .. }));
     }
 

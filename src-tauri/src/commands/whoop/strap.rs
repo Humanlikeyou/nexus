@@ -245,8 +245,13 @@ pub enum StrapAction {
     StopHaptics,
     /// Pull new history now (NOOP "Sync Now").
     SyncNow,
-    /// Arm the strap's own alarm at this unix second (it buzzes even when Amara is closed).
-    SetAlarm { at: i64 },
+    /// Arm the strap's own alarm at this unix second (it buzzes even when Amara is closed). With `window`
+    /// (5-60 min) Amara also watches for light sleep inside the window and wakes you then (smart wake).
+    SetAlarm {
+        at: i64,
+        #[serde(default)]
+        window: Option<u32>,
+    },
     DisableAlarm,
     /// Ask the strap what alarm it has armed (shown raw, like NOOP).
     ReadAlarm,
@@ -391,6 +396,11 @@ fn fire(tx: &mpsc::UnboundedSender<StrapReq>, cmds: Vec<(Cmd, Vec<u8>)>) -> Resu
     tx.send(StrapReq::Fire(cmds)).map_err(|_| NOT_CONNECTED.to_string())
 }
 
+/// Sends frames on the live link (strap automations); refused unless Amara owns and is linked to the strap.
+pub(crate) fn fire_cmds(cmds: Vec<(Cmd, Vec<u8>)>) -> Result<(), String> {
+    fire(&sender()?, cmds)
+}
+
 /// The strap's own alarm can be set up to a day ahead.
 const ALARM_MAX_AHEAD_S: i64 = 24 * 3600;
 const ALARM_FILE: &str = "strap-alarm.json";
@@ -401,12 +411,12 @@ fn jst_clock(at: i64) -> String {
         .unwrap_or_default()
 }
 
-/// The alarm Amara last armed (so Settings can show it); `None` clears it.
-fn save_alarm(at: Option<i64>) {
+/// The alarm Amara last armed (so Settings can show it) and its smart-wake window; `None` clears it.
+fn save_alarm(at: Option<i64>, window: Option<i64>) {
     let path = super::score::health_dir().join(ALARM_FILE);
     match at {
         Some(t) => {
-            let _ = std::fs::write(&path, serde_json::json!({ "at": t, "setAt": now() }).to_string());
+            let _ = std::fs::write(&path, serde_json::json!({ "at": t, "setAt": now(), "window": window }).to_string());
         }
         None => {
             let _ = std::fs::remove_file(&path);
@@ -414,10 +424,22 @@ fn save_alarm(at: Option<i64>) {
     }
 }
 
-pub(crate) fn armed_alarm(now: i64) -> Option<i64> {
+fn read_alarm() -> Option<serde_json::Value> {
     let text = std::fs::read_to_string(super::score::health_dir().join(ALARM_FILE)).ok()?;
-    let at = serde_json::from_str::<serde_json::Value>(&text).ok()?.get("at")?.as_i64()?;
+    serde_json::from_str::<serde_json::Value>(&text).ok()
+}
+
+pub(crate) fn armed_alarm(now: i64) -> Option<i64> {
+    let at = read_alarm()?.get("at")?.as_i64()?;
     (at > now).then_some(at)
+}
+
+/// (deadline, window minutes) when the armed alarm has a smart-wake window and is still ahead.
+pub(crate) fn armed_smart_alarm(now: i64) -> Option<(i64, i64)> {
+    let v = read_alarm()?;
+    let at = v.get("at")?.as_i64()?;
+    let w = v.get("window")?.as_i64()?;
+    (at > now && w > 0).then_some((at, w))
 }
 
 /// The alarm armed on the strap from Amara, if it is still ahead (unix seconds).
@@ -425,6 +447,13 @@ pub(crate) fn armed_alarm(now: i64) -> Option<i64> {
 #[specta::specta]
 pub async fn whoop_strap_alarm() -> Option<i64> {
     armed_alarm(now())
+}
+
+/// The smart-wake window (minutes) of the armed alarm, if it has one.
+#[tauri::command]
+#[specta::specta]
+pub async fn whoop_strap_alarm_window() -> Option<u32> {
+    armed_smart_alarm(now()).map(|(_, w)| w as u32)
 }
 
 async fn read_info() -> StrapReply {
@@ -515,22 +544,32 @@ pub async fn whoop_strap(app: tauri::AppHandle, action: StrapAction) -> Result<S
             super::sync::mark_syncing();
             Ok(StrapReply { message: "Syncing now.".into(), ..Default::default() })
         }
-        StrapAction::SetAlarm { at } => {
+        StrapAction::SetAlarm { at, window } => {
             let t = now();
             if at <= t + 30 || at > t + ALARM_MAX_AHEAD_S {
                 return Err("Pick a time in the next 24 hours.".into());
             }
+            let window = window.map(|w| i64::from(w).clamp(super::automations::WAKE_WINDOW_MIN, super::automations::WAKE_WINDOW_MAX));
             // NOOP: SET_CLOCK (both forms) right before SET_ALARM_TIME so the strap's clock is right.
             let mut cmds: Vec<(Cmd, Vec<u8>)> = p::set_clock_payloads(t as u32).into_iter().map(|pl| (Cmd::SetClock, pl)).collect();
             cmds.push((Cmd::SetAlarmTime, p::alarm_payload(at as u32)));
             fire(&tx, cmds)?;
-            save_alarm(Some(at));
+            save_alarm(Some(at), window);
             let back = ask(Cmd::GetAlarmTime, &[0x01]).await.ok().map(|(_, b)| hex(&b));
-            Ok(StrapReply { message: format!("Alarm set for {}. The strap buzzes then, even if Amara is closed.", jst_clock(at)), raw_hex: back, ..Default::default() })
+            let message = match window {
+                Some(w) => format!(
+                    "Smart wake set: between {} and {}, in light sleep. The strap buzzes at {} regardless, even if Amara is closed.",
+                    jst_clock(at - w * 60),
+                    jst_clock(at),
+                    jst_clock(at)
+                ),
+                None => format!("Alarm set for {}. The strap buzzes then, even if Amara is closed.", jst_clock(at)),
+            };
+            Ok(StrapReply { message, raw_hex: back, ..Default::default() })
         }
         StrapAction::DisableAlarm => {
             fire(&tx, vec![(Cmd::DisableAlarm, vec![0x01])])?;
-            save_alarm(None);
+            save_alarm(None, None);
             Ok(StrapReply { message: "Alarm off.".into(), ..Default::default() })
         }
         StrapAction::ReadAlarm => Ok(match ask(Cmd::GetAlarmTime, &[0x01]).await {

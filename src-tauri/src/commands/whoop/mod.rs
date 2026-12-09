@@ -3,6 +3,10 @@
 //! See tasks/NOOP-PARITY.md.
 
 pub mod refresh;
+pub mod automations;
+pub mod lucid;
+pub mod resonance;
+pub mod sedentary;
 pub mod calibration;
 pub mod charge;
 pub mod export;

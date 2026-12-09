@@ -61,7 +61,7 @@ describe("compare / data cards", () => {
     expect(screen.getByText(/2.4 GB/)).toBeInTheDocument();
   });
   it("Automations stay off while the strap switch is off", () => {
-    render(<AutomationsCard strapOn={false} />);
+    render(<AutomationsCard />);
     for (const t of screen.getAllByRole("switch")) expect(t).toBeDisabled();
   });
 });

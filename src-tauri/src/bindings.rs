@@ -39,6 +39,7 @@
 //! | ActivityArchiveReport.scanned/selected/archived/skipped/kept/months (continuity.rs) | usize | c: number (file counts) |
 //! | SystemInfo.uptime_secs/timestamp (system.rs); LlmUsageRecord.timestamp/latency_ms (llm_router.rs); ReplayFileInfo.size_bytes (replay.rs); CatchUpStatus.idle_secs (goal_roadmap.rs); restart_services arg `deadline_ms` (restart_services.rs) | u64 / i64 / Option<u64> | c: number (epoch, ms, bytes, seconds) |
 //! | TelegramMessage.id/date; TelegramUpdate.update_id/message_id/date (telegram.rs) | i64 | c: number (Telegram ids and epoch s, far below 2^53) |
+//! | AutomationStatus.*_at/last_inactivity_minutes/wake_*/wake_samples (whoop/automations.rs); PaceWindow.start_ts/end_ts (whoop/resonance.rs) | i64 / Option<i64> | c: number (epoch s, bpm, counts) |
 //! | serde_json::Value payloads (ArmStrategy.config, CrewToolGrant.pending_request, TerrenceAction.parameters, ContextItem.metadata, RecordedSession data, voice turns) | Value | exported as the recursive JSON `Value` type (specta feature `serde_json`); its numbers are `number` under the same rule |
 //!
 //! Other notes: `f64` is exported by specta as `number | null` (NaN serialises as JSON null); the hand-written
@@ -402,6 +403,10 @@ pub(crate) fn builder() -> Builder<tauri::Wry> {
             crate::commands::whoop::score::whoop_sleep_debt,
             crate::commands::whoop::features::whoop_stress,
             crate::commands::whoop::strap::whoop_strap_alarm,
+            crate::commands::whoop::strap::whoop_strap_alarm_window,
+            crate::commands::whoop::automations::strap_automation_status,
+            crate::commands::whoop::automations::whoop_lucid_test_cue,
+            crate::commands::whoop::resonance::whoop_resonance_sweep,
             crate::commands::whoop::refresh::whoop_today_tail,
             crate::commands::whoop::features::whoop_illness,
             crate::commands::whoop::features::whoop_sleep_extras,

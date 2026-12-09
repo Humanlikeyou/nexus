@@ -435,7 +435,7 @@ pub async fn noop_fused_day(day: String) -> Result<Vec<FusedRow>, String> {
 
 /// Keys NOOP's Settings screen lets the user change (profile, units, notifications, sleep, lucid).
 /// Secrets never pass: `extra::keep_key` must also accept the key.
-pub(crate) const EDITABLE_PREFIXES: &[&str] = &["profile.", "units.", "notif.", "sleep.", "lucidDream.", "strain.", "hydration.", "caffeine."];
+pub(crate) const EDITABLE_PREFIXES: &[&str] = &["profile.", "units.", "notif.", "sleep.", "lucidDream.", "strain.", "hydration.", "caffeine.", "inactivity.", "behavior.", "biofeedback."];
 
 pub(crate) fn settings_set_core(path: &Path, key: &str, value: serde_json::Value) -> Result<(), String> {
     if !EDITABLE_PREFIXES.iter().any(|p| key.starts_with(p)) || !super::extra::keep_key(key) {

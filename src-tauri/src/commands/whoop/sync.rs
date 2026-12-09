@@ -105,6 +105,11 @@ fn log(msg: &str) {
     super::super::unified_log::log_line("whoop_sync", super::super::unified_log::Level::Info, msg);
 }
 
+/// Amara owns the strap right now (the marker), for checks outside the link.
+pub(crate) fn amara_owns_now() -> bool {
+    amara_owns(&crate::app_paths::data_dir())
+}
+
 pub(crate) fn amara_owns(data: &std::path::Path) -> bool {
     std::fs::read_to_string(data.join(OWNER_MARKER)).map(|s| s.trim() == "amara").unwrap_or(false)
 }
@@ -289,8 +294,12 @@ async fn session() -> Result<(), String> {
     let (req_tx, mut req_rx) = tokio::sync::mpsc::unbounded_channel();
     super::strap::set_sender(Some(req_tx));
     let mut extras = super::strap::Extras::default();
+    super::automations::link_up(chrono::Utc::now().timestamp());
     let r = run_link(&mut link, &mut notes, &mut req_rx, &mut extras).await;
     super::strap::set_sender(None);
+    // Only a real disconnect (the notification stream ended) can mean the strap walked out of range.
+    let dropped = matches!(&r, Err(e) if e == DISCONNECTED);
+    super::automations::link_down(chrono::Utc::now().timestamp(), dropped);
     extras.close();
     set(|s| {
         s.live_until = None;
@@ -366,6 +375,9 @@ async fn run_link(
                 let acts = extras.tick(chrono::Utc::now().timestamp());
                 let sends = settle(&conn, extras, acts);
                 send_all(link, sends).await?;
+                let outs = super::automations::tick(&conn, chrono::Utc::now().timestamp());
+                let sends = auto_sends(&conn, extras, outs, &mut offloading);
+                    send_all(link, sends).await?;
                 // Handing the strap back ends the link within seconds, not at the next disconnect.
                 if ticks % 5 == 0 && !amara_owns(&crate::app_paths::data_dir()) {
                     return Err("The strap was handed back to NOOP.".into());
@@ -416,7 +428,10 @@ async fn run_link(
                     offloading = false;
                     log("history offload complete");
                     // Score the fresh raw with NOOP's own engine (hidden helper), like NOOP does after a sync.
-                    super::score::spawn_background(super::score::DEFAULT_DAYS);
+                    super::score::spawn_background(super::automations::score_days(super::score::DEFAULT_DAYS));
+                    let outs = super::automations::history_complete(&conn, DEVICE_ID, now);
+                    let sends = auto_sends(&conn, extras, outs, &mut offloading);
+                    send_all(link, sends).await?;
                     set(|s| {
                         s.state = "live".into();
                         s.last_sync_at = Some(now);
@@ -430,6 +445,9 @@ async fn run_link(
                             s.live_bpm = Some(bpm);
                             s.live_at = Some(at);
                         });
+                        let outs = super::automations::realtime(bpm, at);
+                        let sends = auto_sends(&conn, extras, outs, &mut offloading);
+                    send_all(link, sends).await?;
                     }
                     if !rr_ms.is_empty() {
                         let _ = store::bank_live_rr(&conn, DEVICE_ID, at, &rr_ms);
@@ -444,8 +462,11 @@ async fn run_link(
                     let _ = store::bank_battery(&conn, DEVICE_ID, now, soc, mv, charging);
                     set(|s| s.battery_pct = Some(soc));
                 }
-                Packet::Event { kind } => {
+                Packet::Event { kind, ts } => {
                     let _ = store::bank_event(&conn, DEVICE_ID, now, kind);
+                    let outs = super::automations::event(kind, ts);
+                    let sends = auto_sends(&conn, extras, outs, &mut offloading);
+                    send_all(link, sends).await?;
                 }
                 Packet::Response { cmd, result, body, .. } => {
                     if cmd == Cmd::GetAdvertisingNameHarvard as u8 {
@@ -463,7 +484,41 @@ async fn run_link(
             }
         }
     }
-    Err("The strap disconnected; reconnecting.".into())
+    Err(DISCONNECTED.into())
+}
+
+const DISCONNECTED: &str = "The strap disconnected; reconnecting.";
+
+/// Performs what the strap automations asked for (synchronously, so no store borrow lives across an
+/// await) and returns the frames to send on this link, in order.
+fn auto_sends(conn: &rusqlite::Connection, extras: &mut super::strap::Extras, outs: Vec<super::automations::Out>, offloading: &mut bool) -> Vec<(Cmd, Vec<u8>)> {
+    use super::automations::{self as auto, Out};
+    let mut sends = Vec::new();
+    for o in outs {
+        match o {
+            Out::Send(cmd, payload) => sends.push((cmd, payload)),
+            Out::Live(until) => {
+                let now = chrono::Utc::now().timestamp();
+                let keep = extras.live_until.map_or(until, |t| t.max(until));
+                let acts = extras.request(super::strap::StrapReq::LiveUntil(Some(keep)), now);
+                sends.extend(settle(conn, extras, acts));
+            }
+            Out::SyncNow => {
+                if !*offloading {
+                    sends.push((Cmd::SendHistoricalData, vec![0]));
+                    *offloading = true;
+                    mark_syncing();
+                }
+            }
+            Out::Lock(reason) => auto::lock_mac(reason),
+            Out::HapticClock { hour, minute, is24h } => auto::haptic_clock(hour, minute, is24h),
+            Out::Moment(ts) => auto::bank_moment(conn, DEVICE_ID, ts),
+            Out::LucidLog(v) => auto::append_lucid(&v),
+            Out::KeepAwake => auto::keep_awake(),
+            Out::Log(m) => log(&m),
+        }
+    }
+    sends
 }
 
 // ── Tauri commands ──

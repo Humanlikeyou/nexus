@@ -544,6 +544,17 @@ export const commands = {
 	whoopStress: (day: string | null, options?: InvokeOptions) => __TAURI_INVOKE<Value>("whoop_stress", { day }, options),
 	/**  The alarm armed on the strap from Amara, if it is still ahead (unix seconds). */
 	whoopStrapAlarm: (options?: InvokeOptions) => __TAURI_INVOKE<number | null>("whoop_strap_alarm", undefined, options),
+	/**  The smart-wake window (minutes) of the armed alarm, if it has one. */
+	whoopStrapAlarmWindow: (options?: InvokeOptions) => __TAURI_INVOKE<number | null>("whoop_strap_alarm_window", undefined, options),
+	/**  What the strap automations are doing now. */
+	strapAutomationStatus: (options?: InvokeOptions) => __TAURI_INVOKE<AutomationStatus_Serialize>("strap_automation_status", undefined, options),
+	/**  NOOP's "Test haptic cue": one Lucid cue now, logged as `manual_test_sent`. */
+	whoopLucidTestCue: (options?: InvokeOptions) => __TAURI_INVOKE<string>("whoop_lucid_test_cue", undefined, options),
+	/**
+	 *  Score a finished sweep from the beats the strap streamed during each paced window, and keep a real lock
+	 *  as `biofeedback.resonanceBpm` (dated) in Amara's settings. A fallback is reported but not saved.
+	 */
+	whoopResonanceSweep: (windows: PaceWindow[], options?: InvokeOptions) => __TAURI_INVOKE<SweepResult_Serialize>("whoop_resonance_sweep", { windows }, options),
 	/**  Bring today's heart rate, R-R and motion in Amara's store up to NOOP's. Returns rows added (0 when gated). */
 	whoopTodayTail: (options?: InvokeOptions) => __TAURI_INVOKE<number>("whoop_today_tail", undefined, options),
 	/**  NOOP's illness watch (IllnessSignalEngine): level, the signals that fired, plain copy. */
@@ -589,7 +600,7 @@ export const commands = {
 	 *  CSV of that much of the newest raw data (capped at 6 hours and 6 MB of frames). Read-only.
 	 */
 	noopRawFrames: (minutes: number | null, options?: InvokeOptions) => __TAURI_INVOKE<RawFrames_Serialize>("noop_raw_frames", { minutes }, options),
-	whoopStrap: (action: StrapAction, options?: InvokeOptions) => __TAURI_INVOKE<StrapReply_Serialize>("whoop_strap", { action }, options),
+	whoopStrap: (action: StrapAction_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<StrapReply_Serialize>("whoop_strap", { action }, options),
 	/**
 	 *  Other heart-rate monitors (NOOP #23, decision 0072). Every action starts from a button in
 	 *  Settings › Health data › Other heart-rate monitors; read-only to the sensor.
@@ -1268,6 +1279,56 @@ export type AuditTrail_Serialize = {
 	recommendations: RecommendationDetail_Serialize[],
 	/**  Ledger executions that name the record (`execution:<id>` refs in outcomes, or the target). */
 	executions: ExecutionRecord_Serialize[],
+};
+
+export type AutomationStatus = AutomationStatus_Serialize | AutomationStatus_Deserialize;
+
+export type AutomationStatus_Deserialize = {
+	/**  The strap link is up (Amara owns the strap and is connected). */
+	running: boolean,
+	worn?: boolean | null,
+	wristAlerts: boolean,
+	lastInactivityBuzzAt?: number | null,
+	lastInactivityMinutes?: number | null,
+	lastTapAt?: number | null,
+	lastTapAction?: string | null,
+	lastWrist?: string | null,
+	lastWristAt?: number | null,
+	lastLockAt?: number | null,
+	lastLockReason?: string | null,
+	lucidState: string,
+	lucidStatus: string,
+	lucidLastCueAt?: number | null,
+	wakeFrom?: number | null,
+	wakeBy?: number | null,
+	wakeSamples: number,
+	wakeTrough?: number | null,
+	wakeFiredAt?: number | null,
+	keepingAwake: boolean,
+};
+
+export type AutomationStatus_Serialize = {
+	/**  The strap link is up (Amara owns the strap and is connected). */
+	running: boolean,
+	worn: boolean | null,
+	wristAlerts: boolean,
+	lastInactivityBuzzAt: number | null,
+	lastInactivityMinutes: number | null,
+	lastTapAt: number | null,
+	lastTapAction: string | null,
+	lastWrist: string | null,
+	lastWristAt: number | null,
+	lastLockAt: number | null,
+	lastLockReason: string | null,
+	lucidState: string,
+	lucidStatus: string,
+	lucidLastCueAt: number | null,
+	wakeFrom: number | null,
+	wakeBy: number | null,
+	wakeSamples: number,
+	wakeTrough: number | null,
+	wakeFiredAt: number | null,
+	keepingAwake: boolean,
 };
 
 /**  The back-of-head electrode verdict that goes in the trailer. */
@@ -6897,6 +6958,33 @@ export type OutcomeRow_Serialize = {
 
 export type Owner = "user" | "supervisor" | "transition";
 
+export type PaceScore = PaceScore_Serialize | PaceScore_Deserialize;
+
+export type PaceScore_Deserialize = {
+	bpm: number | null,
+	/**  Mean per-breath heart-rate swing (bpm), or none when the pace had too few clean beats or cycles. */
+	rsaAmplitude?: number | null,
+	rmssd?: number | null,
+	cleanBeats: number,
+	scoredCycles: number,
+};
+
+export type PaceScore_Serialize = {
+	bpm: number | null,
+	/**  Mean per-breath heart-rate swing (bpm), or none when the pace had too few clean beats or cycles. */
+	rsaAmplitude: number | null,
+	rmssd: number | null,
+	cleanBeats: number,
+	scoredCycles: number,
+};
+
+/**  One paced candidate: the window it was paced over (unix seconds). */
+export type PaceWindow = {
+	bpm: number | null,
+	startTs: number,
+	endTs: number,
+};
+
 export type PackageInfo = {
 	path: string,
 	size_mb: number | null,
@@ -8839,7 +8927,9 @@ export type StoreTable = {
 	rows: number,
 };
 
-export type StrapAction = 
+export type StrapAction = StrapAction_Serialize | StrapAction_Deserialize;
+
+export type StrapAction_Deserialize = 
 /**  Re-read the strap's name and firmware. */
 { kind: "readInfo" } | 
 /**  Rename the strap (asks for approval first; the strap restarts to apply it). */
@@ -8860,8 +8950,40 @@ export type StrapAction =
 { kind: "haptic"; loops: number } | { kind: "stopHaptics" } | 
 /**  Pull new history now (NOOP "Sync Now"). */
 { kind: "syncNow" } | 
-/**  Arm the strap's own alarm at this unix second (it buzzes even when Amara is closed). */
-{ kind: "setAlarm"; at: number } | { kind: "disableAlarm" } | 
+/**
+ *  Arm the strap's own alarm at this unix second (it buzzes even when Amara is closed). With `window`
+ *  (5-60 min) Amara also watches for light sleep inside the window and wakes you then (smart wake).
+ */
+{ kind: "setAlarm"; at: number; window?: number | null } | { kind: "disableAlarm" } | 
+/**  Ask the strap what alarm it has armed (shown raw, like NOOP). */
+{ kind: "readAlarm" };
+
+export type StrapAction_Serialize = 
+/**  Re-read the strap's name and firmware. */
+{ kind: "readInfo" } | 
+/**  Rename the strap (asks for approval first; the strap restarts to apply it). */
+{ kind: "rename"; name: string } | 
+/**  Ask the strap for its body-location/status reply (a diagnostic NOOP shows raw). */
+{ kind: "bodyLocation" } | 
+/**  Read the feature-flag names the strap's firmware knows (names only, nothing written). */
+{ kind: "featureFlags" } | 
+/**  Keep the live heart-rate and beat stream on for this many seconds (10–120); a screen renews it. */
+{ kind: "liveStream"; seconds: number } | { kind: "stopLiveStream" } | 
+/**  Record raw motion for this many seconds (10–300), then stop and keep it for the Raw data collector. */
+{ kind: "recordMotion"; seconds: number } | { kind: "stopMotion" } | 
+/**  Test Centre strap tests: read-only questions plus about 10 s of live heart rate. Nothing is written. */
+{ kind: "selfTest" } | 
+/**  NOOP's one-shot "Buzz strap" (#921): preset 2 × 3 loops, then RUN_ALARM. */
+{ kind: "buzz" } | 
+/**  One haptic pulse of `loops` (1–5): breath cues (inhale 1, exhale 2), Haptic Clock, Lucid cue. */
+{ kind: "haptic"; loops: number } | { kind: "stopHaptics" } | 
+/**  Pull new history now (NOOP "Sync Now"). */
+{ kind: "syncNow" } | 
+/**
+ *  Arm the strap's own alarm at this unix second (it buzzes even when Amara is closed). With `window`
+ *  (5-60 min) Amara also watches for light sleep inside the window and wakes you then (smart wake).
+ */
+{ kind: "setAlarm"; at: number; window: number | null } | { kind: "disableAlarm" } | 
 /**  Ask the strap what alarm it has armed (shown raw, like NOOP). */
 { kind: "readAlarm" };
 
@@ -9008,6 +9130,20 @@ export type SupervisorInfo_Serialize = {
 	events: number,
 	ticks: number,
 	lastTickMs: number | null,
+};
+
+export type SweepResult = SweepResult_Serialize | SweepResult_Deserialize;
+
+export type SweepResult_Deserialize = {
+	scores: PaceScore_Deserialize[],
+	lockedBpm: number | null,
+	didLock: boolean,
+};
+
+export type SweepResult_Serialize = {
+	scores: PaceScore_Serialize[],
+	lockedBpm: number | null,
+	didLock: boolean,
 };
 
 export type SystemInfo = {

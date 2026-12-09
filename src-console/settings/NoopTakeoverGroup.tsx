@@ -5,6 +5,7 @@ import { Button, InsetGroup, ListRow } from "../ui";
 import { scoreSummary, syncLabel } from "../fitness/noopMore";
 import { plainKey } from "../fitness/noopPagesModel";
 import { StrapDetailsGroup } from "./StrapDetailsGroup";
+import { StrapAutomationsGroup } from "./StrapAutomationsGroup";
 import { StrapControlsGroup } from "./StrapControlsGroup";
 
 /** Plain labels for NOOP setting groups (keys are NOOP's UserDefaults names; secrets never reach this list). */
@@ -19,6 +20,9 @@ const GROUPS: { prefix: string; title: string }[] = [
   { prefix: "today.", title: "Today page" },
   { prefix: "windDown.", title: "Wind-down" },
 ];
+
+/** Shown as live controls under Strap automations once Amara owns the strap, so not listed read-only too. */
+const LIVE_PREFIXES = ["behavior.", "inactivity.", "notif."];
 
 const human = (k: string) => plainKey(k.replace(/^[a-zA-Z]+\./, ""));
 const show = (v: unknown) => (typeof v === "boolean" ? (v ? "On" : "Off") : typeof v === "number" ? String(Math.round(v * 100) / 100) : typeof v === "string" ? (v.length > 40 ? "Saved" : v) : "Saved");
@@ -83,7 +87,8 @@ export function NoopTakeoverGroup() {
       {message && <p role="status" className="settings__save-state">{message}</p>}
       <StrapDetailsGroup settings={settings} sync={sync} onChanged={() => { void bound.whoopSyncStatus().then(setSync, () => undefined); }} />
       <StrapControlsGroup sync={sync} onChanged={() => { void bound.whoopSyncStatus().then(setSync, () => undefined); }} />
-      {keys.length > 0 && GROUPS.map((g) => {
+      <StrapAutomationsGroup sync={sync} />
+      {keys.length > 0 && GROUPS.filter((g) => !(sync?.amaraOwns && LIVE_PREFIXES.includes(g.prefix))).map((g) => {
         const ks = keys.filter((k) => k.startsWith(g.prefix));
         if (!ks.length) return null;
         return (
