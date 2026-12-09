@@ -94,10 +94,10 @@ describe("Neuro screen", () => {
     const h = renderNeuro({ training, data: snap({ muse: connected, noop: { ...INITIAL_SNAPSHOT.noop, today: { ...(INITIAL_SNAPSHOT.noop.today ?? {}), recovery: 74 } as SystemSnapshot["noop"]["today"] } }) });
     expect(screen.getByText("Muse S · Connected")).toBeInTheDocument();
     expect(screen.getByText("Recovery now 74%")).toBeInTheDocument();
-    // Neuro redesign N2 (mock-up 01): four mode tiles; "Recording only" opens on Just record.
+    // N3 (Feedback merge): three mode tiles; "Recording only" opens on Just record.
     const tiles = within(screen.getByRole("group", { name: "Kind of session" })).getAllByRole("button");
-    expect(tiles.map((b) => b.querySelector("b")?.textContent)).toEqual(["Neurofeedback", "Biofeedback", "Hemi-Sync", "Just record"]);
-    expect(tiles[3]).toHaveAttribute("aria-pressed", "true");
+    expect(tiles.map((b) => b.querySelector("b")?.textContent)).toEqual(["Feedback", "Hemi-Sync", "Just record"]);
+    expect(tiles[2]).toHaveAttribute("aria-pressed", "true");
     fireEvent.click(screen.getByRole("button", { name: "Record" }));
     expect(h.onStart).toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Disconnect" }));
@@ -145,9 +145,10 @@ describe("Neuro screen", () => {
     expect(h.onStop).toHaveBeenCalled();
     expect(screen.queryByRole("button", { name: "Disconnect" })).toBeNull();
     expect(document.querySelector(".neuro__session-time .ui-stat__value")).toHaveTextContent("01:05");
-    expect(screen.getByText("27%")).toBeInTheDocument(); // alpha 27.4
-    expect(screen.getByRole("meter", { name: "Alpha relative power" })).toHaveAttribute("aria-valuenow", "27");
-    expect(screen.getByText(/Relative power, 1–45 Hz/)).toBeInTheDocument();
+    // N3: band powers left the live view; the header carries the sensor strip (mock-picker 03).
+    expect(screen.queryByRole("meter", { name: "Alpha relative power" })).toBeNull();
+    expect(screen.queryByText(/Relative power, 1–45 Hz/)).toBeNull();
+    expect(screen.getByRole("group", { name: "Headset sensors" })).toBeInTheDocument();
     // Mock-up 16: Right now beside the step, with the strap and forehead body readings.
     expect(screen.getByRole("region", { name: "Right now" })).toBeInTheDocument();
     // Neuro redesign N1: the body readings live in "Your body, this session" under the live grid.
@@ -157,11 +158,12 @@ describe("Neuro screen", () => {
     for (const seg of within(field("Protocol")).getAllByRole("radio")) expect(seg).toBeDisabled();
   });
 
-  it("streaming with fewer than 256 samples shows Acquiring…", () => {
+  it("N3: streaming with fewer than 256 samples shows no band powers (they left Live) but the sensor strip", () => {
     live.telemetry = flowing({ sampleCount: 120 });
     renderNeuro({ data: snap({ muse: streaming }), sessionStartedAt: NOW - 2_000 });
-    expect(screen.getAllByText("Acquiring signal…")).toHaveLength(1);
+    expect(screen.queryByText("Acquiring signal…")).toBeNull();
     expect(screen.queryByRole("meter", { name: "Alpha relative power" })).toBeNull();
+    expect(screen.getByRole("group", { name: "Headset sensors" })).toBeInTheDocument();
   });
 
   it("signal interrupted (>2.5 s since a packet) shows a red badge", () => {
@@ -172,7 +174,7 @@ describe("Neuro screen", () => {
     expect(badge).toHaveAttribute("data-tone", "danger");
   });
 
-  it("training: calibration meter, held badge with label, Calm ring (Beta)", () => {
+  it("training: calibration meter, held badge with label; N3: no Calm ring, the protocol's score is a tile", () => {
     live.telemetry = flowing();
     const { unmount } = render(<NeuroField data={snap({ muse: streaming })} devices={[]} operation={null} error={null} sessionStartedAt={NOW - 3_000} sessionEndedAt={null}
       training={trainingWith({ phase: "calibrating", label: "Calibrating", calibrationPercent: 40 }, "alpha")}
@@ -181,9 +183,7 @@ describe("Neuro screen", () => {
     unmount();
     renderNeuro({ data: snap({ muse: streaming }), sessionStartedAt: NOW - 90_000, training: trainingWith({ phase: "held", label: "Movement detected", calibrationPercent: 100, calmPercent: 62.4, focus: null, relaxation: null }, "alpha") });
     expect(screen.getByText("Movement detected")).toHaveAttribute("data-tone", "warning");
-    expect(screen.getByRole("meter", { name: "Calm" })).toHaveAttribute("aria-valuenow", "62");
-    expect(screen.getByText("62%")).toBeInTheDocument();
-    expect(screen.getAllByText("Beta").length).toBeGreaterThan(0);
+    expect(screen.queryByRole("meter", { name: "Calm" })).toBeNull();
   });
 
   it("Sessions (was Neuro history, N1): every recording in the rail beside the open one; the route id opens one", () => {
@@ -229,13 +229,16 @@ describe("Neuro screen", () => {
     expect(screen.queryByRole("region", { name: "Start a session" })).toBeNull();
   });
 
-  it("N2: Biofeedback uses the pace from Find my pace, and Retest opens it", () => {
+  it("N3: Feedback › Follow Breath is the resonance pacer, uses the pace from Find my pace, and Retest opens it", () => {
     const onOpenResonancePace = vi.fn();
     renderNeuro({ data: snap({ muse: connected }), onOpenResonancePace });
-    fireEvent.click(screen.getByRole("button", { name: /^Biofeedback/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^Feedback/ }));
+    fireEvent.click(within(screen.getByRole("group", { name: "Follow" })).getByRole("button", { name: "Breath" }));
     expect(screen.getByText("Your resonance pace")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /^Start biofeedback · \d+ min$/ })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: /Find my pace|Retest/ }));
+    expect(screen.getByRole("button", { name: /^Start · \d+ min$/ })).toBeInTheDocument();
+    // The Breath picker defaults to the resonance pacer ("Find my pace" in its description too).
+    expect(screen.getByRole("button", { name: /Resonance/ })).toHaveAttribute("aria-haspopup", "listbox");
+    fireEvent.click(within(screen.getByRole("group", { name: "Your resonance pace" })).getByRole("button", { name: /^(Find my pace|Retest)$/ }));
     expect(onOpenResonancePace).toHaveBeenCalled();
     expect(screen.queryByRole("button", { name: "Run test" })).toBeNull();
   });

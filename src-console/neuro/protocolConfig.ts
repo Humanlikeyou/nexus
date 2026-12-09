@@ -79,7 +79,7 @@ export const SETTINGS_LIMITS = { durationMin: [5, 60], targetRewardRate: [0.4, 0
  */
 export function defaultSettings(protocol: NfProtocol): ProtocolSettings {
   const [lo, hi] = SETTINGS_LIMITS.durationMin;
-  return { durationMin: Math.min(hi, Math.max(lo, protocol.defaultDurationMin)), targetRewardRate: TARGET_REWARD_RATE, sound: "tone", visualFeedback: true, volume: 0.7 };
+  return { durationMin: Math.min(hi, Math.max(lo, protocol.defaultDurationMin)), targetRewardRate: TARGET_REWARD_RATE, sound: "soundscape", visualFeedback: true, volume: 0.7 };
 }
 
 /** Saved settings when valid, else the protocol's defaults. Never lets a bad value reach training. */

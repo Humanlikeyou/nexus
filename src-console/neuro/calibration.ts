@@ -10,6 +10,7 @@ import { assessChannel } from "../legacy-core/hooks/useSignalQuality";
 import { detectAllArtifacts } from "../legacy-core/lib/artifactDetection";
 import { removeLineNoise } from "../legacy-core/lib/lineNoise";
 import { FFT_SIZE, powerSpectrum, relativeBandPowers, SAMPLE_RATE } from "./fft";
+import { fitAlphaPeak } from "./adopt/fooofLite";
 import type { MuseTelemetry } from "./telemetryStore";
 
 export const CALIBRATION_VERSION = "calibration-v1-0058";
@@ -23,13 +24,13 @@ const AMPLITUDE_UV = 150;
 export const METHOD = {
   version: CALIBRATION_VERSION,
   epochSecs: FFT_SIZE / SAMPLE_RATE,
-  fft: "Per channel, non-overlapping 1 s epochs (256 samples at 256 Hz nominal), mean removed, mains hum removed, Hann window; relative power of delta 1-4, theta 4-8, alpha 8-13, beta 13-30, gamma 30-45 Hz averaged over the four channels",
+  fft: "Per channel, non-overlapping 1 s epochs (256 samples at 256 Hz nominal), mean removed, mains hum removed, Hann window; relative power of delta 1-4, theta 4-8, alpha 8-13, beta 13-30, gamma 30-45 Hz averaged over the four channels; alpha peak by fooof-lite on the mean spectrum when clear, else the median 7-13 Hz pick",
   rejection: "Epoch rejected if any channel is stale, frozen, poor contact, flat, over 150 uV, or a blink, jaw or movement artifact is detected",
 };
 
 export type Condition = "eyes_open" | "eyes_closed";
 export type RejectReason = "dropout" | "frozen" | "contact" | "flat" | "amplitude" | "blink" | "jaw" | "movement";
-export type EpochResult = { accepted: true; bands: Record<string, number>; logPower: number; alphaPeak: number | null } | { accepted: false; reason: RejectReason };
+export type EpochResult = { accepted: true; bands: Record<string, number>; logPower: number; alphaPeak: number | null; /** N3: the averaged power spectrum (1 Hz bins), in memory only, for the fooof-lite alpha peak. Never stored. */ spectrum?: number[] } | { accepted: false; reason: RejectReason };
 
 /** Alpha peak: the 7–13 Hz maximum of the averaged spectrum, refined between bins, only when it clearly stands out. */
 export function alphaPeak(spectrum: Float64Array): number | null {
@@ -74,12 +75,28 @@ export function epoch(windows: Record<string, number[]>, frozen: boolean, now: n
   for (const sp of spectra) for (let i = 0; i < avg.length; i++) avg[i] += sp[i] / spectra.length;
   let total = 0;
   for (let i = 1; i < avg.length && i * (SAMPLE_RATE / FFT_SIZE) < 45; i++) total += avg[i];
-  return { accepted: true, bands, logPower: Math.log10(Math.max(total, 1e-12)), alphaPeak: alphaPeak(avg) };
+  return { accepted: true, bands, logPower: Math.log10(Math.max(total, 1e-12)), alphaPeak: alphaPeak(avg), spectrum: Array.from(avg) };
 }
 
 const median = (xs: number[]) => { if (!xs.length) return null; const s = [...xs].sort((a, b) => a - b); const n = s.length; return n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2; };
 const mad = (xs: number[]) => { const m = median(xs); return m == null ? null : median(xs.map((x) => Math.abs(x - m))); };
 const round = (v: number | null, d = 2) => (v == null ? null : Math.round(v * 10 ** d) / 10 ** d);
+
+/**
+ * N3: the individual alpha peak by fooof-lite (adopt/fooofLite.ts, after fooof, Apache-2.0) on the mean spectrum
+ * of the accepted epochs. Only a "clear" fit counts; anything weaker returns null and the median pick stands.
+ */
+export function fooofAlphaPeak(acc: Array<{ spectrum?: number[] }>): number | null {
+  const spectra = acc.map((e) => e.spectrum).filter((s): s is number[] => !!s && s.length > 0);
+  if (spectra.length < 3) return null;
+  const n = spectra[0].length, bin = SAMPLE_RATE / FFT_SIZE;
+  const mean = Array.from({ length: n }, (_, i) => spectra.reduce((sum, s) => sum + (s[i] ?? 0), 0) / spectra.length);
+  const freqs = mean.map((_, i) => i * bin);
+  try {
+    const fit = fitAlphaPeak(freqs, mean);
+    return fit.quality === "clear" && fit.iafHz != null && fit.iafHz >= 7 && fit.iafHz <= 13 ? fit.iafHz : null;
+  } catch { return null; }
+}
 
 export type ConditionResult = {
   condition: Condition; plannedSecs: number; recordedSecs: number; epochsTotal: number; epochsAccepted: number;
@@ -93,10 +110,12 @@ export function summarise(condition: Condition, plannedSecs: number, epochs: Epo
   const rejected: Partial<Record<RejectReason, number>> = {};
   for (const e of epochs) if (!e.accepted) rejected[e.reason] = (rejected[e.reason] ?? 0) + 1;
   const peaks = acc.map((e) => e.alphaPeak).filter((p): p is number => p != null);
+  const fooof = fooofAlphaPeak(acc);
   const features = acc.length ? {
     relBands: Object.fromEntries(["delta", "theta", "alpha", "beta", "gamma"].map((k) => [k, round(median(acc.map((e) => e.bands[k])))!])),
     // A peak needs at least a quarter of the accepted epochs to show one; otherwise it is not estimable.
-    alphaPeakHz: peaks.length >= Math.max(3, acc.length / 4) ? round(median(peaks)) : null,
+    // N3: the fooof-lite peak (aperiodic 1/f removed first) when its quality is "clear"; otherwise the median pick.
+    alphaPeakHz: fooof != null ? round(fooof) : peaks.length >= Math.max(3, acc.length / 4) ? round(median(peaks)) : null,
     alphaPeakEpochs: peaks.length,
     variability: acc.length >= 3 ? round(mad(acc.map((e) => e.logPower)), 3) : null,
   } : null;

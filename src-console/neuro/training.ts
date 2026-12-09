@@ -10,6 +10,8 @@ import type { MuseTelemetry } from "./useMuseTelemetry";
 import { headMoved } from "./headMotion";
 import { estimateHeartRate, heartRateSummary } from "./heartRate";
 import { PROTOCOL_SET_VERSION, targetFeatures, type ProtocolSettings } from "./protocolConfig";
+import { BrainMetric, feedbackProtocol, nfFrame } from "./feedbackProtocols";
+import { initFeedbackSound, stepFeedbackSound, type FeedbackSoundState } from "./feedbackSound";
 
 const CHANNELS = ["TP9", "AF7", "AF8", "TP10"];
 const CALIBRATION_TICKS = 10;
@@ -129,6 +131,10 @@ export type TrainingState = {
   targetPercent?: number | null;
   /** The Myndlift electrode is the signal source. Only ever true with real AUX samples. */
   auxSource?: boolean;
+  /** N3: the brain protocol followed (Feedback · Brain): its value, 0–1 score and reward threshold. */
+  metric?: { id: string; name: string; value: number | null; score: number | null; threshold: number | null } | null;
+  /** N3: the soundscape's level, duck and counts; `bird` is true on the tick a bird should sing. */
+  sound?: FeedbackSoundState & { bird: boolean };
 };
 
 export const INACTIVE_TRAINING: TrainingState = { phase: "off", label: "Recording only", calibrationPercent: 0, signal: null, focus: null, relaxation: null, calmPercent: null };
@@ -172,6 +178,14 @@ export function alphaRatio(open: FrequencyBandPowers[], closed: FrequencyBandPow
   return a && b ? b / a : null;
 }
 
+/** One electrode's contact now (the fit step's rule); the live header's contact dots read it too. */
+export function channelFitNow(telemetry: MuseTelemetry, channel: string, now: number): ChannelFit {
+  const at = telemetry.channelLastPacketAt[channel];
+  const samples = telemetry.channels[channel] ?? [];
+  if (!at || now - at > STALE_MS || samples.length < 256) return "none";
+  return samples.some((value) => !Number.isFinite(value)) ? "poor" : assessChannel(samples.slice(-256));
+}
+
 export class TrainingSession {
   private baseline: FrequencyBandPowers[] = [];
   private thresholds: InZoneThresholds | null = null;
@@ -209,12 +223,15 @@ export class TrainingSession {
   /** Decision 0059: every threshold change, with its reason (auditable training rules). */
   private thresholdLog: ThresholdChange[] = [];
   private trainingStartedAt: number | null = null;
+  /** N3: the followed brain protocol (null = the legacy band thresholds decide reward). */
+  private readonly metric: BrainMetric | null;
+  private sound: FeedbackSoundState = initFeedbackSound();
   state: TrainingState = { ...INACTIVE_TRAINING };
 
   /** Decision 0059: the settings this session ran with (null = the built-in defaults). */
   readonly settings: ProtocolSettings | null;
 
-  constructor(readonly protocol: NfProtocol, options: { guided?: boolean; aux?: boolean; settings?: ProtocolSettings } = {}) {
+  constructor(readonly protocol: NfProtocol, options: { guided?: boolean; aux?: boolean; settings?: ProtocolSettings; /** N3: a Feedback · Brain protocol id. */ metric?: string | null } = {}) {
     resetOutputEngine();
     resetPolicyState();
     this.guided = options.guided ?? false;
@@ -222,6 +239,7 @@ export class TrainingSession {
     const rate = options.settings?.targetRewardRate;
     this.targetRewardRate = rate != null && Number.isFinite(rate) && rate >= 0.4 && rate <= 0.8 ? rate : TARGET_REWARD_RATE;
     this.auxAllowed = options.aux ?? AUX_PROVEN;
+    this.metric = this.guided && options.metric && feedbackProtocol(options.metric)?.follow === "brain" ? new BrainMetric(options.metric) : null;
     this.state = { ...INACTIVE_TRAINING, phase: "calibrating", label: "Calibrating" };
     if (this.guided) this.state = { ...this.state, label: "Checking the fit", stage: "fit", fit: {}, fitReady: false };
   }
@@ -235,10 +253,7 @@ export class TrainingSession {
   }
 
   private channelFit(telemetry: MuseTelemetry, channel: string, now: number): ChannelFit {
-    const at = telemetry.channelLastPacketAt[channel];
-    const samples = telemetry.channels[channel] ?? [];
-    if (!at || now - at > STALE_MS || samples.length < 256) return "none";
-    return samples.some((value) => !Number.isFinite(value)) ? "poor" : assessChannel(samples.slice(-256));
+    return channelFitNow(telemetry, channel, now);
   }
 
   /** Thresholds from the baseline this protocol trains in: eyes closed for eyes-closed goals. */
@@ -251,11 +266,14 @@ export class TrainingSession {
       inhibitMax: Object.fromEntries(this.protocol.inhibitBands.map((band) => [band.label, Math.max(0.01, average(band.label) * 0.9)])),
     };
     this.thresholds = this.baseThresholds;
+    this.metric?.finishBaseline();
     this.stage = "training";
     this.trainingStartedAt = now;
     const condition = this.protocol.eyesClosed ? "eyes-closed" : "eyes-open";
     this.thresholdLog.push({ at_s: 0, event: "baseline", window_reward_rate: null, scale_before: 1, scale_after: 1,
-      reason: `set from the ${condition} baseline (${source.length} clean half-second ticks): reward above x1.1, inhibit above x0.9 of its mean`,
+      reason: this.metric
+        ? `set from the ${condition} baseline (${this.metric.baselineTicks} scored half-second ticks): reward when ${this.metric.name} beats ${Math.round((this.metric.threshold ?? 0) * 100)}% (baseline mean, 5% harder)`
+        : `set from the ${condition} baseline (${source.length} clean half-second ticks): reward above x1.1, inhibit above x0.9 of its mean`,
       reward_min: { ...this.baseThresholds.rewardMin }, inhibit_max: { ...this.baseThresholds.inhibitMax } });
   }
 
@@ -276,8 +294,26 @@ export class TrainingSession {
     if (this.stage === "baseline-open" || this.stage === "baseline-closed") this.baselineHeld[reason] = (this.baselineHeld[reason] ?? 0) + 1;
     this.note(false);
     this.streak = 0;
+    this.stepSound(null, false, true);
     this.state = { ...this.state, phase: "held", label: HOLD_COPY[reason], stage: this.stage, hold: reason, fit, signal: null, focus: null, relaxation: null, streak: 0, delayMs: telemetry.lastPacketAt ? now - telemetry.lastPacketAt + FFT_WINDOW_DELAY_MS : null };
     return this.state;
+  }
+
+  /** N3: the soundscape steps only in training (it is silent through the fit and the baseline). */
+  private stepSound(calm: number | null, inTarget: boolean, held: boolean) {
+    if (this.stage !== "training") return;
+    const { state, bird } = stepFeedbackSound(this.sound, { calm, inTarget, held, dtS: TICK_MS / 1000 });
+    this.sound = state;
+    this.state = { ...this.state, sound: { ...state, bird } };
+  }
+
+  /** N3: per-electrode bands → the followed protocol's score. */
+  private scoreMetric(windows: Record<string, number[]>, aux: number[] | null, now: number, moved: boolean, telemetry: MuseTelemetry) {
+    if (!this.metric) return null;
+    const rel = (w: number[]) => { const b = bandFeatures([w]); return { delta: b.delta / 100, theta: b.theta / 100, alpha: b.alpha / 100, beta: b.beta / 100, gamma: b.gamma / 100, smr: b.smr / 100 }; };
+    const per = Object.fromEntries([...CHANNELS.map((c) => [c, rel(windows[c])]), ...(aux ? [["AUX", rel(aux)]] : [])]);
+    const q = telemetry.quality;
+    return this.metric.update(nfFrame(now / 1000, per, { moved, blink: !!q?.blink, jaw: !!q?.jaw }));
   }
 
   /** The gyroscope is optional: without a fresh stream, this gate stays out of the way. */
@@ -355,6 +391,12 @@ export class TrainingSession {
       this.state = { ...this.state, phase: "held", label: "Movement detected", signal: null, focus: null, relaxation: null, calibrationPercent: this.thresholds ? 100 : 0 };
       return this.state;
     }
+    // N3: the streaming blink / jaw detector (signalQuality.ts, synthetic-tuned thresholds) also holds feedback.
+    const quality = telemetry.quality;
+    if (this.guided && quality && (quality.jaw || quality.blink)) {
+      if (now - this.lastArtifactAt >= 1000) { this.artifacts.push(now); this.lastArtifactAt = now; }
+      return this.hold(quality.jaw ? "jaw" : "blink", telemetry, now, fit);
+    }
     const jawPower = (computeJawPower(windows.AF7) + computeJawPower(windows.AF8)) / 2;
     if (!this.thresholds) this.jawBaseline = this.jawBaseline ? this.jawBaseline * 0.9 + jawPower * 0.1 : jawPower;
     // Preserve the established frontal-electrode metrics without averaging phases.
@@ -364,8 +406,11 @@ export class TrainingSession {
     const frontal = (auxSource ? ["AUX"] : ["AF7", "AF8"]).map((channel) => removeLineNoise((channel === "AUX" ? (telemetry.aux as NonNullable<MuseTelemetry["aux"]>).samples : telemetry.channels[channel]).slice(-256)));
     // Decision 0060: one window, power averaged across the electrodes, then relative (as the display and calibration).
     const bands: FrequencyBandPowers = bandFeatures(frontal);
+    const reading = this.scoreMetric(windows, auxLive ? removeLineNoise((telemetry.aux as NonNullable<MuseTelemetry["aux"]>).samples.slice(-256)) : null, now, moved, telemetry);
+    if (reading && this.metric) this.state = { ...this.state, metric: { id: this.metric.id, name: this.metric.name, value: reading.value, score: reading.score, threshold: this.metric.threshold } };
     if (this.guided && !this.thresholds) {
       const eyes = this.stage === "baseline-closed" ? "closed" : "open";
+      if (eyes === (this.protocol.eyesClosed ? "closed" : "open")) this.metric?.addBaseline(reading?.score ?? null);
       this.baselines[eyes].push(bands);
       if (this.baselines[eyes].length >= BASELINE_TICKS) {
         if (eyes === "open") this.stage = "baseline-closed";
@@ -397,13 +442,19 @@ export class TrainingSession {
     const confidence = this.recentFit.length ? this.recentFit.filter(Boolean).length / this.recentFit.length : 1;
     // Frozen channels already held above; passed again so the engine's own gate agrees (defence in depth).
     const frozen = CHANNELS.some((c) => telemetry.continuity?.[c]?.frozen === true);
-    const signal = computeFeedbackSignal(bands, this.protocol, this.thresholds, confidence, worst, this.artifacts.length, frozen);
+    let signal = computeFeedbackSignal(bands, this.protocol, this.thresholds, confidence, worst, this.artifacts.length, frozen);
+    // N3: with a followed brain protocol, its score against its adaptive threshold decides reward (the gate still applies).
+    if (this.metric && !signal.gated) {
+      const won = this.metric.rewarded(reading?.score ?? null, this.scale);
+      signal = { ...signal, action: won ? "reward" : "neutral", intensity: won ? Math.max(0.5, reading?.score ?? 0) : 0, policyDetail: `${this.metric.id} ${won ? "above" : "below"} threshold` };
+    }
     if (!signal.gated) this.note(true);
     this.entries.push({ timestamp: now, focus: bands.focusScore, relaxation: bands.relaxationScore, action: signal.action, gated: signal.gated });
     if (this.guided) {
       if (signal.gated) return this.hold("noise", telemetry, now, fit);
       const rewarded = signal.action === "reward";
       this.streak = rewarded ? this.streak + 1 : 0;
+      this.stepSound(this.metric ? reading?.score ?? null : Math.min(1, Math.max(0, bands.relaxationScore / 100)), rewarded, false);
       this.window.push(rewarded);
       if (this.window.length >= ADAPT_TICKS) {
         const rate = this.window.filter(Boolean).length / this.window.length;
@@ -480,6 +531,14 @@ export class TrainingSession {
         channel_fit_ticks: Object.fromEntries(Object.entries(this.fitTally).map(([c, t]) => [c, { ...t }])),
       } } : {}),
       data_sources: [...this.sources].sort(),
+      // N3: what Feedback · Brain followed, and the soundscape's birds and calm time (stored with the session).
+      feedback: this.guided ? {
+        follow: "brain" as const,
+        protocol_id: this.metric?.id ?? null, protocol_name: this.metric?.name ?? null,
+        experimental: this.metric ? !!feedbackProtocol(this.metric.id)?.experimental : null,
+        threshold: this.metric?.threshold ?? null, avg_score: this.metric?.meanScore ?? null,
+        birds: this.sound.birds, calm_seconds: Math.round(this.sound.calmS),
+      } : null,
       method: TRAINING_METHOD,
       protocol_calibration: this.protocolCalibration(),
       progress_record: this.progressRecord(),

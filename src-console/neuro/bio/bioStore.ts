@@ -12,6 +12,7 @@ import { museTelemetry, type MuseTelemetry } from "../telemetryStore";
 import { findBeats, heartNow, PPG_HZ } from "./beats";
 import { bioRecord, initBio, pacer, rateAt, resonanceResult, sessionSeconds, stepBio, RESONANCE_STAGE_S, type BioConfig, type BioRecord, type BioState, type ResonanceResult, type Scape } from "./engine";
 import { createSoundscape } from "./soundscape";
+import { BeatCollector, BioMetric } from "./bioMetric";
 
 export const BIO_RECORDS_KEY = "biofeedback-sessions";
 export const RESONANCE_KEY = "biofeedback-resonance";
@@ -40,6 +41,19 @@ let timer: number | null = null;
 let unsubscribe: (() => void) | null = null;
 let onFinished: (() => void) | null = null;
 let museSessionId: string | null = null;
+/** N3: beats for the scored Heart / Breath protocols, and the protocol itself. */
+let collector = new BeatCollector();
+let metric: BioMetric | null = null;
+let metricCalm: number | null = null;
+let lastMetricAt = 0;
+let lastPpgAt = 0;
+
+/** N3: feed new PPG into the beat collector and re-score once a second. */
+function scoreMetric(t: MuseTelemetry, now: number, elapsed: number) {
+  if (!metric) return null;
+  if (t.ppg && t.ppg.lastPacketAt !== lastPpgAt && now - t.ppg.lastPacketAt < STALE_MS) { lastPpgAt = t.ppg.lastPacketAt; if (now - lastMetricAt >= 1000) { collector.add(t.ppg.samples, t.ppg.lastPacketAt, PPG_HZ); lastMetricAt = now; metricCalm = metric.update(collector.nn(), elapsed).calm; } }
+  return metricCalm;
+}
 
 /** Heart and motion from one telemetry snapshot. */
 export function readBody(t: MuseTelemetry, now: number) {
@@ -55,7 +69,8 @@ function tick() {
   const run = snap.run;
   if (!run) return;
   const now = Date.now();
-  const { state, bird } = stepBio(run, { now, ...readBody(museTelemetry.getSnapshot(), now) });
+  const t = museTelemetry.getSnapshot();
+  const { state, bird } = stepBio(run, { now, ...readBody(t, now), metric: scoreMetric(t, now, run.elapsed) });
   if (bird) sound.reward();
   const swell = state.config.mode === "breath" || state.config.mode === "resonance"
     ? pacer(rateAt(state.config, state.elapsed), state.elapsed, state.config.mode === "resonance" ? Math.floor(state.elapsed / RESONANCE_STAGE_S) * RESONANCE_STAGE_S : 0).size
@@ -93,6 +108,7 @@ export const bioStore = {
   start(config: BioConfig, opts: { sessionId: string | null; finished: () => void }) {
     stopLoop();
     museSessionId = opts.sessionId; onFinished = opts.finished;
+    collector = new BeatCollector(); metric = config.metric ? new BioMetric(config.metric) : null; metricCalm = null; lastMetricAt = 0; lastPpgAt = 0;
     sound.setVolume(snap.volume);
     sound.start(config.scape);
     set({ run: initBio(config, Date.now()), ended: null, endedTest: null, pending: null });

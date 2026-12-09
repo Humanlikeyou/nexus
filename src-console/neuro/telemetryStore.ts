@@ -3,6 +3,7 @@ import type { EegSample, EegSource } from "../types";
 import { relativeChannelBandPowers, type FrequencyBands } from "./fft";
 import { GYRO_BUFFER } from "./headMotion";
 import { PPG_BUFFER } from "./heartRate";
+import { createArtifactMonitor, type SignalQuality } from "./signalQuality";
 
 /**
  * Muse EEG telemetry as an external store (useSyncExternalStore). Raw samples
@@ -40,6 +41,8 @@ export interface MuseTelemetry {
   source?: EegSource | null;
   /** Per channel: frozen (the same packet values repeated), packets missed (from the headset counter). */
   continuity?: Record<string, ChannelContinuity>;
+  /** N3: blink, jaw and eye-movement flags and counts from the live EEG (signalQuality.ts). Live data only. */
+  quality?: SignalQuality | null;
 }
 
 export type ChannelContinuity = { packets: number; missedPackets: number; repeatedPackets: number; frozen: boolean };
@@ -67,6 +70,7 @@ const emptyTelemetry = (): MuseTelemetry => ({
   bandsValid: false,
   source: null,
   continuity: {},
+  quality: null,
 });
 
 export function createMuseTelemetryStore() {
@@ -83,6 +87,7 @@ export function createMuseTelemetryStore() {
   let source: EegSource | null = null;
   let continuity: Record<string, ChannelContinuity & { lastSeq: number | null; last: number[] | null; run: number }> = {};
   let snapshot: MuseTelemetry = emptyTelemetry();
+  const artifacts = createArtifactMonitor();
   let publishedPackets = 0;
   /** Heart (PPG) and gyroscope packets: they also refresh the snapshot, so biofeedback never reads a stale heart or motion buffer. */
   let bodyPackets = 0;
@@ -114,6 +119,7 @@ export function createMuseTelemetryStore() {
       gyro: gyro && { samples: [...gyro.samples], lastPacketAt: gyro.lastPacketAt },
       ppg: ppg && { samples: [...ppg.samples], lastPacketAt: ppg.lastPacketAt },
       trace: Object.fromEntries(Object.entries(trace).map(([c, v]) => [c, [...v]])),
+      quality: source === "live" ? artifacts.read() : null,
     };
     emit();
   };
@@ -152,6 +158,7 @@ export function createMuseTelemetryStore() {
       aux = null;
       trace = {};
       continuity = {};
+      artifacts.reset();
     }
     source = next;
     track(payload);
@@ -163,6 +170,7 @@ export function createMuseTelemetryStore() {
     if (!CHANNELS.includes(payload.channel as (typeof CHANNELS)[number])) return;
     buffers[payload.channel] = [...(buffers[payload.channel] ?? []), ...payload.samples].slice(-MAX_BUFFER);
     keepTrace(payload.channel, payload.samples);
+    if (next === "live") artifacts.push(payload.channel, payload.samples);
     packetCount += 1;
     sampleCount += payload.samples.length;
     channelSamples[payload.channel] += payload.samples.length;
@@ -208,6 +216,7 @@ export function createMuseTelemetryStore() {
       trace = {};
       source = null;
       continuity = {};
+      artifacts.reset();
       snapshot = emptyTelemetry();
       emit();
     },

@@ -10,6 +10,8 @@ type SavedSettings = Record<string, Partial<ProtocolSettings>>;
 /** `readTelemetry` is read on each 500 ms tick (no React subscription to live data). */
 export function useTraining(readTelemetry: () => MuseTelemetry, active: boolean) {
   const [protocolId, setProtocolId] = useState("calm");
+  /** N3: Feedback · Brain's protocol (feedbackProtocols.ts); null = the legacy band thresholds. */
+  const [metricId, setMetricId] = useState<string | null>(null);
   const [state, setState] = useState(INACTIVE_TRAINING);
   const session = useRef<TrainingSession | null>(null);
   const [finished, setFinished] = useState<ReturnType<TrainingSession["summary"]> | null>(null);
@@ -35,10 +37,10 @@ export function useTraining(readTelemetry: () => MuseTelemetry, active: boolean)
   const begin = useCallback(() => {
     const protocol = PROTOCOLS.find((item) => item.id === protocolId);
     const settings = protocol ? effectiveSettings(protocol, saved[protocol.id]) : null;
-    session.current = protocol && settings ? new TrainingSession(protocol, { guided: true, settings }) : null;
+    session.current = protocol && settings ? new TrainingSession(protocol, { guided: true, settings, metric: metricId }) : null;
     setFinished(null);
     setState(session.current?.state ?? INACTIVE_TRAINING);
-  }, [protocolId, saved]);
+  }, [protocolId, saved, metricId]);
 
   useEffect(() => {
     const timer = window.setInterval(() => {
@@ -58,5 +60,5 @@ export function useTraining(readTelemetry: () => MuseTelemetry, active: boolean)
     setState(INACTIVE_TRAINING);
   }, []);
   const dismissFinished = useCallback(() => setFinished(null), []);
-  return { protocolId, setProtocolId, state, begin, advance, summary, finish, finished, dismissFinished, protocols: PROTOCOLS, settingsFor, saveSettings };
+  return { protocolId, setProtocolId, metricId, setMetricId, state, begin, advance, summary, finish, finished, dismissFinished, protocols: PROTOCOLS, settingsFor, saveSettings };
 }

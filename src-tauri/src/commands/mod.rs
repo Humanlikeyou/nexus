@@ -58,6 +58,7 @@ pub mod money_entries;
 pub mod money_import_pick;
 pub mod money_summary;
 pub mod muse;
+pub mod muse_classic;
 pub mod n8n_status;
 pub(crate) mod neuro_baseline;
 pub(crate) mod neuro_protocols;

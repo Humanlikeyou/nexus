@@ -21,7 +21,8 @@ describe("Audio follows the protocol mid-run", () => {
     expect(audio.init).not.toHaveBeenCalled();
     rerender(ui("calm"));
     expect(audio.init).toHaveBeenCalledTimes(1);
-    expect(audio.setMode).toHaveBeenCalledWith("tone");
+    // N3: the default sound is the soundscape, played by useFeedbackSoundscape; the legacy engine runs silent (bells only).
+    expect(audio.setMode).toHaveBeenCalledWith("silent");
     rerender(ui("calm"));
     expect(audio.init).toHaveBeenCalledTimes(1);
     rerender(ui("off"));
@@ -45,10 +46,16 @@ describe("Audio follows the protocol mid-run", () => {
 });
 
 describe("decision 0059: the protocol's settings drive the sound", () => {
+  it("a non-soundscape choice still goes to the legacy engine", () => {
+    const t = { ...training("calm"), settingsFor: () => ({ durationMin: 10, targetRewardRate: 0.6, sound: "tone", visualFeedback: false, volume: 0.4 }) } as unknown as ReturnType<typeof useTraining>;
+    render(<NeuroFlow training={t} telemetry={telemetry} sessions={[]} running action={null} />);
+    expect(audio.setMode).toHaveBeenCalledWith("tone");
+  });
   it("plays the chosen sound, and stays silent on the held cue outside training", () => {
     const t = { ...training("calm"), settingsFor: () => ({ durationMin: 10, targetRewardRate: 0.6, sound: "soundscape", visualFeedback: false, volume: 0.4 }) } as unknown as ReturnType<typeof useTraining>;
     render(<NeuroFlow training={t} telemetry={telemetry} sessions={[]} running action={null} />);
-    expect(audio.setMode).toHaveBeenCalledWith("soundscape");
+    // N3: "soundscape" is the Web Audio soundscape (useFeedbackSoundscape); the legacy engine keeps only the bells.
+    expect(audio.setMode).toHaveBeenCalledWith("silent");
     expect(audio.applyCue).toHaveBeenLastCalledWith("off", 0.4);
   });
 });

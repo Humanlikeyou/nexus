@@ -7,6 +7,7 @@
  * ramps over seconds. `swell` (0–1, Breath only) is the pacer: the sound rises as you breathe in.
  */
 import type { Scape } from "./engine";
+import { masterGain } from "../feedbackSound";
 
 const RAMP_S = 1.5;
 
@@ -132,6 +133,8 @@ export type Soundscape = {
   setScape: (scape: Scape) => void;
   set: (level: number, swell: number | null) => void;
   setVolume: (volume: number) => void;
+  /** N3: duck (0–1) on a jaw clench or motion; 1 is no duck. Always under the master cap. */
+  setDuck: (duck: number) => void;
   reward: () => void;
   stop: () => void;
   /** About 8 s: the sound easing from heavy to light, with one reward halfway. */
@@ -144,11 +147,11 @@ const audioCtor = (): AudioCtor | null => (typeof window !== "undefined" ? (wind
 /** A soundscape player. Without Web Audio (tests, an old WebView) every call is a no-op. */
 export function createSoundscape(): Soundscape {
   let ctx: Ctx | null = null, master: GainNode | null = null, voice: Voice | null = null, scape: Scape = "rain";
-  let volume = 0.6, level = 0.6, swell: number | null = null;
+  let volume = 0.6, level = 0.6, swell: number | null = null, duck = 1;
   const ensure = () => {
     const Ctor = audioCtor();
     if (!Ctor) return null;
-    if (!ctx) { ctx = new Ctor(); master = ctx.createGain(); master.gain.value = volume; master.connect(ctx.destination); }
+    if (!ctx) { ctx = new Ctor(); master = ctx.createGain(); master.gain.value = masterGain(volume, duck); master.connect(ctx.destination); }
     if (ctx.state === "suspended") void ctx.resume();
     return ctx;
   };
@@ -163,7 +166,8 @@ export function createSoundscape(): Soundscape {
     start: play,
     setScape(s) { if (s !== scape || !voice) play(s); },
     set(l, sw) { level = l; swell = sw; voice?.set(l, sw); },
-    setVolume(v) { volume = Math.min(1, Math.max(0, v)); if (ctx && master) master.gain.setTargetAtTime(volume, ctx.currentTime, 0.1); },
+    setVolume(v) { volume = Math.min(1, Math.max(0, v)); if (ctx && master) master.gain.setTargetAtTime(masterGain(volume, duck), ctx.currentTime, 0.1); },
+    setDuck(d) { duck = Math.min(1, Math.max(0, d)); if (ctx && master) master.gain.setTargetAtTime(masterGain(volume, duck), ctx.currentTime, 0.05); },
     reward() { if (!ctx || !master) return; (scape === "quiet" ? bell : scape === "ocean" ? gullCall : birdCall)(ctx, master); },
     stop() { previewTimers.forEach((t) => window.clearTimeout(t)); previewTimers = []; voice?.stop(); voice = null; },
     preview(s, v) {

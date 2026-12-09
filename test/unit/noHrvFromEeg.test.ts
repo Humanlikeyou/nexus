@@ -4,7 +4,7 @@
 // from EEG or from a PPG heart-rate estimate. This scans every non-test
 // source under src-console/neuro for an HRV statistic or an hrv value assigned from a calculation.
 import { readdirSync, readFileSync, statSync } from "node:fs";
-import { join } from "node:path";
+import { join, relative, sep } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const NEURO = join(__dirname, "../../src-console/neuro");
@@ -20,6 +20,15 @@ export const HRV_CALCULATION = new RegExp([
   "\\b(?:rmssd|sdnn|pnn50|hrv)\\w*\\s*:\\s*(?:-?\\d|Math\\.|[A-Za-z_][\\w.]*\\()",
 ].join("|"), "i");
 
+/** Taisun 2026-12-09 (N3, mock-picker 03, approved): Muse forehead PPG is the default heart source in Feedback and its
+ *  HRV is shown labelled "estimate". These two files, and only these, may compute it, and only from PPG beats: each must
+ *  call itself an estimate and import nothing but each other and the adopted protocol scorers (no EEG module).
+ *  The strap's RR intervals in Rust (noop_rr.rs) stay the HRV reference; EEG-derived HRV stays blocked everywhere. */
+const PPG_ESTIMATE = new Map([
+  ["bio/biosense.ts", new Set<string>()],
+  ["bio/bioMetric.ts", new Set(["./biosense", "../adopt/neuroProtocols"])],
+]);
+
 function sources(dir: string): string[] {
   return readdirSync(dir).flatMap((f) => {
     const p = join(dir, f);
@@ -32,7 +41,22 @@ describe("decision 0059: no HRV from EEG or heart-rate estimates", () => {
   it("no neuro module computes HRV", () => {
     const files = sources(NEURO);
     expect(files.length).toBeGreaterThan(20);
-    for (const f of files) expect(readFileSync(f, "utf8"), f).not.toMatch(HRV_CALCULATION);
+    for (const f of files) {
+      const rel = relative(NEURO, f).split(sep).join("/");
+      if (PPG_ESTIMATE.has(rel)) continue;
+      expect(readFileSync(f, "utf8"), f).not.toMatch(HRV_CALCULATION);
+    }
+  });
+
+  it("the PPG HRV estimate (N3) stays in its two files, says it is an estimate and reads no EEG", () => {
+    for (const [rel, allowed] of PPG_ESTIMATE) {
+      const text = readFileSync(join(NEURO, rel), "utf8");
+      expect(text, rel).toMatch(/estimate/i);
+      expect(text, rel).toMatch(/PPG/);
+      const imports = [...text.matchAll(/^import[^;]*from\s+"([^"]+)"/gm)].map((m) => m[1]);
+      for (const i of imports) expect(allowed.has(i), `${rel} imports ${i}`).toBe(true);
+      expect(text, rel).not.toMatch(/\b(?:eeg|bandFeatures|TP9|AF7|AF8|TP10)\b/i);
+    }
   });
 
   it("the check catches a real calculation (fail-before proof)", () => {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { PROTOCOLS } from "../legacy-core/lib/neurofeedback/protocols";
-import { alphaPeak, CalibrationRun, epoch, METHOD, summarise } from "./calibration";
+import { alphaPeak, CalibrationRun, epoch, METHOD, summarise, fooofAlphaPeak } from "./calibration";
 import { FFT_SIZE, powerSpectrum } from "./fft";
 import type { MuseTelemetry } from "./telemetryStore";
 import { BASELINE_TICKS, TrainingSession } from "./training";
@@ -109,5 +109,22 @@ describe("protocol calibration stays separate", () => {
     expect(pc.thresholds.rewardMin).toBeTruthy();
     expect(pc.method.version).toMatch(/training/);
     expect(s.summary().protocol_calibration).toEqual(pc);
+  });
+});
+
+describe("N3: fooof-lite individual alpha peak", () => {
+  const spectrum = (peakHz: number | null, amp = 3) => ({ spectrum: Array.from({ length: 128 }, (_, i) => {
+    const f = Math.max(i, 0.5);
+    return 100 / f ** 1.2 * (1 + (peakHz == null ? 0 : amp * Math.exp(-((i - peakHz) ** 2) / (2 * 1.2 ** 2))));
+  }) });
+  it("uses the aperiodic-corrected peak when the fit is clear", () => {
+    const hz = fooofAlphaPeak([spectrum(9.6), spectrum(9.6), spectrum(9.6), spectrum(9.6)]);
+    expect(hz).not.toBeNull();
+    expect(Math.abs(hz! - 9.6)).toBeLessThan(0.4);
+  });
+  it("falls back (null) with no peak or too few epochs", () => {
+    expect(fooofAlphaPeak([spectrum(null), spectrum(null), spectrum(null)])).toBeNull();
+    expect(fooofAlphaPeak([spectrum(9.6), spectrum(9.6)])).toBeNull();
+    expect(fooofAlphaPeak([{}, {}, {}])).toBeNull();
   });
 });

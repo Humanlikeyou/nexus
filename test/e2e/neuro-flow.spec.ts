@@ -40,7 +40,7 @@ async function startHeadset(page: Page) {
 }
 const setHeadset = (page: Page, patch: Record<string, unknown>) => page.evaluate((p) => { Object.assign((window as unknown as { __eeg: object }).__eeg, p); }, patch);
 
-async function toFit(page: Page, theme: "light" | "dark") {
+async function toFit(page: Page, theme: "light" | "dark", protocol?: string) {
   await openApp(page, { theme, data: museData() });
   await navButton(page, "Mind–Body").click();
   const field = activeField(page, "Mind–Body");
@@ -48,6 +48,11 @@ async function toFit(page: Page, theme: "light" | "dark") {
   await expect(field.getByRole("heading", { level: 1 })).toHaveText("Neuro");
   await expect(field.getByRole("group", { name: "Goal" })).toBeVisible();
   await shot(page, `neuro-setup-${theme}`);
+  // N3: Feedback › Follow Brain picks a protocol per goal (mock-picker 01).
+  if (protocol) {
+    await field.getByRole("button", { name: /Protocol/ }).click();
+    await field.getByRole("listbox", { name: "Brain protocols" }).getByRole("option", { name: new RegExp(`^${protocol}`) }).click();
+  }
   await setMock(page, "get_muse_state", { connected: true, device_name: "Muse 2", streaming: true });
   // Neuro redesign N2: Calibrate is the first of three steps; switch it off to start training right away.
   await field.getByRole("button", { name: "Calibrate first" }).click();
@@ -60,7 +65,9 @@ async function toFit(page: Page, theme: "light" | "dark") {
 
 test("the whole session: goal, fit, baseline, training, summary", async ({ page, theme, consoleErrors }) => {
   test.setTimeout(60_000);
-  const field = await toFit(page, theme);
+  // Beta calm rises when alpha takes over the spectrum, which is what the mock headset does below. (Overall calm,
+  // the Settle default, blends relative theta and SMR too, so a pure alpha boost does not lift it.)
+  const field = await toFit(page, theme, "Beta calm");
   await expect(field.getByRole("button", { name: "Begin baseline" })).toBeEnabled();
   await expect(field.getByRole("list", { name: "Sensor contact" }).getByText("Good contact")).toHaveCount(4);
   await shot(page, `neuro-fit-${theme}`);

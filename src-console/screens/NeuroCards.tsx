@@ -6,7 +6,7 @@ import { glOk } from "../design1118/three/stage";
 import { NeuroWave, UsualChip } from "../design1118/MuseJourney";
 import "../design1118/design1118.css";
 import { GOALS, NOTES_KEY, SENSORS, goalOf, parseNotes, suggestedStrategy, type NfNote } from "../neuro/goals";
-import { BAND_KEYS, type BandKey } from "../neuro/bandHistory";
+import type { BandKey } from "../neuro/bandHistory";
 import { FIT_LABEL, type ChannelFit } from "../neuro/training";
 import { SETTINGS_LIMITS } from "../neuro/protocolConfig";
 import { score, type SessionWithSamples } from "../neuro/sessionSamples";
@@ -15,7 +15,7 @@ import { loadKv } from "../bridge";
 import { dateTime } from "../lib/format";
 import { parseBodyContext } from "../lib/noop";
 import { hoursMinutes } from "../lib/mindBodyDeep";
-import { Sparkline, TextField } from "../ui";
+import { TextField } from "../ui";
 import "../neuro/Recordings.css";
 import "./MindBodyScreen.css";
 import "./NeuroCards.css";
@@ -25,8 +25,6 @@ import "./NeuroCards.css";
 
 type Training = ReturnType<typeof useTraining>;
 const DASH = "—";
-const BAND_NAME: Record<BandKey, string> = { delta: "Delta", theta: "Theta", alpha: "Alpha", beta: "Beta", gamma: "Gamma" };
-const BAND_SYMBOL: Record<BandKey, string> = { delta: "δ", theta: "θ", alpha: "α", beta: "β", gamma: "γ" };
 /** A protocol's reward band label → the display band it falls in (SMR 12–15 Hz and both Betas are Beta). */
 const REWARD_BAND: Record<string, BandKey> = { Alpha: "alpha", Theta: "theta", SMR: "beta", "Low Beta": "beta", "High Beta": "beta" };
 const minutes = (secs: number) => Math.max(1, Math.round(secs / 60));
@@ -156,14 +154,14 @@ export function planSteps({ calibrate, rest, trainMin, trainLine, onCalibrate, o
   ];
 }
 
-export const START_MODES: Array<{ id: "neuro" | "bio" | "hemi" | "raw"; title: string; line: string }> = [
-  { id: "neuro", title: "Neurofeedback", line: "Brain → tone & light" },
-  { id: "bio", title: "Biofeedback", line: "Heart · breath · stillness" },
+/** N3: three modes. Feedback merged Neurofeedback and Biofeedback (Follow: Brain / Heart / Breath inside it). */
+export const START_MODES: Array<{ id: "feedback" | "hemi" | "raw"; title: string; line: string }> = [
+  { id: "feedback", title: "Feedback", line: "Brain, heart or breath → sound" },
   { id: "hemi", title: "Hemi-Sync", line: "Guided audio" },
   { id: "raw", title: "Just record", line: "Raw EEG, no feedback" },
 ];
 
-/** The Start card (mock-ups 01, 02): four mode tiles, then the chosen mode's own setup. */
+/** The Start card (mock-ups 01, 02; N3: three tiles): the mode tiles, then the chosen mode's own setup. */
 export function StartCard({ mode, onMode, modeLines, modesDisabled, deviceName, connected, onSettings, children, devices }: {
   mode: (typeof START_MODES)[number]["id"]; onMode: (m: (typeof START_MODES)[number]["id"]) => void;
   /** Overrides a tile's second line (e.g. Hemi-Sync's current wave). */ modeLines?: Partial<Record<(typeof START_MODES)[number]["id"], string>>;
@@ -195,8 +193,10 @@ export function StartCard({ mode, onMode, modeLines, modesDisabled, deviceName, 
 }
 
 /** Neurofeedback's setup: sensor contact, goal, session type, length, the 3-step plan, Try this and Start. */
-export function NfSetup({ training, last, busy, steps, action, hint }: {
+export function NfSetup({ training, last, busy, steps, action, hint, picker }: {
   training: Training; last: SessionWithSamples | null; busy: boolean; steps: FlowStep[]; action: ReactNode; hint?: ReactNode;
+  /** N3: Feedback · Brain's protocol picker. With it, the old per-goal "Session type" is not shown. */
+  picker?: ReactNode;
 }) {
   const protocol = training.protocols.find((p) => p.id === training.protocolId) ?? null;
   const goal = protocol ? goalOf(protocol.id) : null;
@@ -205,7 +205,7 @@ export function NfSetup({ training, last, busy, steps, action, hint }: {
   const lengths = protocol ? lengthOptions(protocol.defaultDurationMin, settings?.durationMin ?? null) : [];
   const setLength = (m: number) => { if (protocol && settings) void training.saveSettings(protocol.id, { ...settings, durationMin: m }); };
   const lastNote = useLastNote();
-  const variants = goal && goal.protocolIds.length > 1 ? goal.protocolIds.map((id) => ({ value: id, label: training.protocols.find((p) => p.id === id)?.name ?? id })) : null;
+  const variants = !picker && goal && goal.protocolIds.length > 1 ? goal.protocolIds.map((id) => ({ value: id, label: training.protocols.find((p) => p.id === id)?.name ?? id })) : null;
   return (
     <div className="nx-setup">
       <div className="nx-sensors" role="group" aria-label={`Sensor contact${source ? `, ${source.toLowerCase()}` : ""}`}>
@@ -223,6 +223,7 @@ export function NfSetup({ training, last, busy, steps, action, hint }: {
             : <p className="mb-face__note nx-pick__none">Pick a goal</p>}
         </div>
       </div>
+      {picker}
       {variants && protocol && (
         <div className="nx-pick__col"><span className="mb-face__k">Session type</span>
           <Seg small label="Session type" disabled={busy} value={protocol.id} options={variants} onChange={training.setProtocolId} />
@@ -314,35 +315,6 @@ export function LastSessionCard({ session, sessions, onOpen, onOpenHistory }: { 
   );
 }
 
-export function BandPowersCard({ bands, live, acquiring, sincePacket, trained, goalTitle, history }: {
-  bands: Record<BandKey, number> | null; live: boolean; acquiring: boolean; sincePacket: number | null; trained: BandKey[]; goalTitle: string | null;
-  history?: Partial<Record<BandKey, number[]>>;
-}) {
-  const status = live && bands ? `Live · last packet ${sincePacket ?? 0}s ago` : acquiring ? "Acquiring signal…" : "Not streaming";
-  const trainedNames = trained.map((k) => BAND_NAME[k]).join(" and ");
-  return (
-    <section className="mb-section nx-card" data-area="bands" aria-labelledby="nx-bands">
-      <div className="mb-section__head"><h2 id="nx-bands" className="mb-section__title">Band powers</h2><span className="mb-face__aside nx-live" data-live={live && bands ? "" : undefined}><i aria-hidden="true" />{status}</span></div>
-      <div className="nx-bands">
-        {BAND_KEYS.map((k) => {
-          const v = bands ? bands[k] : null;
-          const on = trained.includes(k);
-          return (
-            <div key={k} className="nx-band" data-band={k} data-trained={on ? "" : undefined}>
-              <span className="nx-band__name"><span aria-hidden="true">{BAND_SYMBOL[k]} </span>{BAND_NAME[k]}</span>
-              {v == null
-                ? <div className="nx-track" role="img" aria-label={`${BAND_NAME[k]} relative power: no reading`} />
-                : <div className="nx-track" role="meter" aria-label={`${BAND_NAME[k]} relative power`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(v)} aria-valuetext={`${Math.round(v)}%`}><span style={{ width: `${Math.min(100, Math.max(0, v))}%` }} /></div>}
-              <Sparkline className="nx-band__spark" values={history?.[k] ?? []} label={`${BAND_NAME[k]}, last 60 s`} format={(x) => `${Math.round(x)}%`} />
-              <span className="nx-band__v">{pct(v)}</span>
-            </div>
-          );
-        })}
-      </div>
-      <p className="mb-face__note">{trained.length && goalTitle ? `${goalTitle} trains ${trainedNames}: its bar is highlighted. ` : ""}Relative power, 1–45 Hz, with the last 60 seconds beside each band. Not a medical measurement.</p>
-    </section>
-  );
-}
 
 export function RecentSessionsCard({ sessions, failed, onOpenHistory, selectedId, onSelect }: { sessions: SessionWithSamples[]; failed: boolean; onOpenHistory?: () => void; selectedId: string | null; onSelect: (id: string) => void }) {
   return (

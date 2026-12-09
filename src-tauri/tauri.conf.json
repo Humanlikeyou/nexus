@@ -47,7 +47,12 @@
     "resources": {
       "resources/third-party/noop/NOTICE": "third-party/noop/NOTICE",
       "resources/third-party/noop/ATTRIBUTION.md": "third-party/noop/ATTRIBUTION.md",
-      "resources/third-party/noop/LICENSE": "third-party/noop/LICENSE"
+      "resources/third-party/noop/LICENSE": "third-party/noop/LICENSE",
+      "resources/third-party/neuro/NOTICES.md": "third-party/neuro/NOTICES.md",
+      "resources/third-party/neuro/LICENSE-muse-rs": "third-party/neuro/LICENSE-muse-rs",
+      "resources/third-party/neuro/LICENSE-meditations": "third-party/neuro/LICENSE-meditations",
+      "resources/third-party/neuro/LICENSE-fooof": "third-party/neuro/LICENSE-fooof",
+      "resources/third-party/neuro/LICENSE-ruv-neural": "third-party/neuro/LICENSE-ruv-neural"
     },
     "category": "Productivity",
     "shortDescription": "Local intelligence and sensing workspace",

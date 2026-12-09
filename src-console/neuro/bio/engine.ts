@@ -17,6 +17,8 @@
  *   counted. The rate with the biggest average swing is the result.
  */
 
+import type { BioMetricId } from "./bioMetric";
+
 export type BioMode = "heart" | "breath" | "body" | "resonance";
 export type Scape = "rain" | "forest" | "ocean" | "quiet";
 export type BioStatus = "starting" | "settling" | "calm" | "held" | "in rhythm" | "finding rhythm" | "still" | "moving" | "paused";
@@ -31,12 +33,20 @@ export type BioConfig = {
   rate: number;
   /** Heart swing per breath (bpm) that counts as in rhythm. Fixed for the session. */
   swingGoal: number;
+  /** N3 Feedback: the picked Heart / Breath protocol (feedbackProtocols.ts). Absent in older sessions. */
+  protocol?: string;
+  /** N3: a scored protocol (HRV coherence, LF/HF balance, Recovery tone, Vagal share) decides calm and birds. */
+  metric?: BioMetricId | null;
 };
 
 export type Beat = { at: number; bpm: number };
-export type BioInput = { now: number; hr: number | null; beats: Beat[]; moved: boolean | null };
+export type BioInput = { now: number; hr: number | null; beats: Beat[]; moved: boolean | null; /** N3: the scored protocol's calm, 0–1 (higher is calmer), or null while it warms up. */ metric?: number | null };
 
 export const HEART_BIRD_S = 10;
+/** N3: a scored protocol counts as calm at or above this (fixed for the session, like every goal here). A guess. */
+export const METRIC_GOAL = 0.5;
+/** N3: one bird per this many seconds held at or above the goal. */
+export const METRIC_BIRD_S = 10;
 export const BREATHS_PER_BIRD = 3;
 export const BODY_BIRD_S = 20;
 export const HEART_SETTLE_S = 60;
@@ -80,6 +90,8 @@ export type BioState = {
   beats: Beat[];
   /** Resonance test: swings per rate, in RESONANCE_RATES order. */
   stageSwings: number[][];
+  /** N3: the scored protocol's latest calm (0–1). */
+  metric?: number | null;
 };
 
 export function initBio(config: BioConfig, now: number): BioState {
@@ -152,6 +164,20 @@ export function stepBio(s: BioState, input: BioInput): { state: BioState; bird: 
     n.hr = input.hr;
     if (input.hr != null && Math.floor(n.elapsed / TRACE_EVERY_S) > Math.floor(s.elapsed / TRACE_EVERY_S)) n.trace = [...n.trace, { t: Math.round(n.elapsed), bpm: input.hr }];
     if (input.hr == null) { n.status = "held"; n.heldS += dt; }
+    else if (c.metric) {
+      // N3: a scored protocol. The pacer (Breath) still runs below; the calm score sets the sound and the birds.
+      const m = input.metric ?? null;
+      n.metric = m;
+      if (m == null) { n.status = "settling"; }
+      else {
+        n.countedS += dt;
+        n.level += (clamp(1 - m) - n.level) * LEVEL_EASE;
+        if (m >= METRIC_GOAL) {
+          n.goodS += dt; n.runS += dt; n.status = "calm";
+          if (n.runS >= METRIC_BIRD_S) { n.runS -= METRIC_BIRD_S; n.birds += 1; bird = true; }
+        } else { n.runS = 0; n.status = "settling"; }
+      }
+    }
     else if (c.mode === "heart") {
       if (n.goalHr == null && n.elapsed >= HEART_SETTLE_S && n.trace.length) {
         const first = median(n.trace.map((p) => p.bpm)) as number;
@@ -169,7 +195,7 @@ export function stepBio(s: BioState, input: BioInput): { state: BioState; bird: 
         } else { n.runS = 0; n.status = "settling"; }
       }
     }
-    if (c.mode === "breath" || c.mode === "resonance") {
+    if ((c.mode === "breath" && !c.metric) || c.mode === "resonance") {
       // A breath closes on each pacer boundary; its swing is read from the beats inside it.
       const stageFrom = c.mode === "resonance" ? Math.floor(Math.min(n.elapsed, total - 1e-6) / RESONANCE_STAGE_S) * RESONANCE_STAGE_S : 0;
       const rate = rateAt(c, Math.min(n.elapsed, total - 1e-6));
@@ -217,6 +243,8 @@ export type BioRecord = {
   id: string; mode: Exclude<BioMode, "resonance">; scape: Scape; at: string; minutes: number; seconds: number;
   hrStart: number | null; hrEnd: number | null; goalHr: number | null; goodPct: number | null; birds: number;
   breaths: number; note: string; sessionId: string | null;
+  /** N3: the Feedback protocol and the seconds held calm. Absent in older records (still read as before). */
+  protocol?: string; calmSeconds?: number;
 };
 
 /** The summary of a finished (or ended early) session, from what was really measured. */
@@ -230,5 +258,6 @@ export function bioRecord(s: BioState, id: string, sessionId: string | null): Bi
     hrStart: s.config.mode === "body" ? null : round(median(firstMin)), hrEnd: s.config.mode === "body" ? null : round(median(lastMin)),
     goalHr: s.goalHr, goodPct: s.countedS >= 10 ? Math.round((100 * s.goodS) / s.countedS) : null, birds: s.birds, breaths: s.breaths,
     note: "", sessionId,
+    ...(s.config.protocol ? { protocol: s.config.protocol } : {}), calmSeconds: Math.round(s.goodS),
   };
 }

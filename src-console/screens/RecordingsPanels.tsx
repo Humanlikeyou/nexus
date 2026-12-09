@@ -10,6 +10,7 @@ import { RETENTION_DAYS, type BandName, type RecordingListItem, type RecordingsA
 import { SignalLanes } from "../neuro/SignalLanes";
 import { useBioRecords } from "../neuro/bio/bioStore";
 import type { BioRecord } from "../neuro/bio/engine";
+import { feedbackProtocol } from "../neuro/feedbackProtocols";
 import "../neuro/Recordings.css";
 import "./MindBodyScreen.css";
 
@@ -231,19 +232,22 @@ const num = (v: number | null | undefined, unit = "") => (typeof v === "number" 
 
 const BIO_MODE: Record<string, string> = { heart: "Heart", breath: "Breath", body: "Body" };
 const BIO_SCAPE: Record<string, string> = { rain: "Rain", forest: "Forest", ocean: "Ocean", quiet: "Quiet" };
-const bioLabel = (b: BioRecord | undefined) => (b ? `Biofeedback · ${BIO_MODE[b.mode] ?? b.mode}` : null);
-/** Decision 0082: what a biofeedback session measured, in one line. */
+const bioLabel = (b: BioRecord | undefined) => (b ? `Feedback · ${BIO_MODE[b.mode] ?? b.mode}` : null);
+const calmText = (s: number) => (s >= 60 ? `${Math.floor(s / 60)} min ${Math.round(s % 60)} s calm` : `${Math.round(s)} s calm`);
+/** Decision 0082: what a heart/breath Feedback session measured, in one line. N3 records name their protocol and
+ *  calm time; older records (no protocol) read as before. */
 export function bioLine(b: BioRecord): string {
-  const good = b.goodPct == null ? null : `${b.goodPct}% ${b.mode === "body" ? "still" : b.mode === "breath" ? "of breaths in rhythm" : "at or under the goal"}`;
+  const proto = b.protocol ? feedbackProtocol(b.protocol)?.name ?? null : null;
+  const good = b.goodPct == null || proto ? null : `${b.goodPct}% ${b.mode === "body" ? "still" : b.mode === "breath" ? "of breaths in rhythm" : "at or under the goal"}`;
   const reward = b.scape === "ocean" ? "gull" : b.scape === "quiet" ? "bell" : "bird";
-  return [`${BIO_MODE[b.mode] ?? b.mode} · ${BIO_SCAPE[b.scape] ?? b.scape}`, b.hrStart != null && b.hrEnd != null ? `heart ${b.hrStart} → ${b.hrEnd} bpm` : null, b.goalHr != null ? `goal ${b.goalHr} bpm` : null, good, `${b.birds} ${reward}${b.birds === 1 ? "" : "s"}`].filter(Boolean).join(" · ");
+  return [`${BIO_MODE[b.mode] ?? b.mode} · ${proto ? `${proto} · ` : ""}${BIO_SCAPE[b.scape] ?? b.scape}`, typeof b.calmSeconds === "number" ? calmText(b.calmSeconds) : null, b.hrStart != null && b.hrEnd != null ? `heart ${b.hrStart} → ${b.hrEnd} bpm` : null, b.goalHr != null ? `goal ${b.goalHr} bpm` : null, good, `${b.birds} ${reward}${b.birds === 1 ? "" : "s"}`].filter(Boolean).join(" · ");
 }
 
 function ContextCard({ item, context }: { item: RecordingListItem; context: RecordingContext }) {
   const { hemisync, body, note } = context;
   const bio = useBioRecords().get(item.sessionId ?? item.id) ?? null;
   const chips = [
-    ...(bio ? [{ label: "Biofeedback", value: bioLine(bio) }, ...(bio.note ? [{ label: "What helped (biofeedback)", value: bio.note }] : [])] : []),
+    ...(bio ? [{ label: "Feedback", value: bioLine(bio) }, ...(bio.note ? [{ label: "What helped (feedback)", value: bio.note }] : [])] : []),
     { label: "Focus", value: whole(item.avgFocus) }, { label: "Calm", value: whole(item.avgCalm) }, { label: "Length", value: length(item.durationSecs) },
     ...(hemisync ? [{ label: "Hemi-Sync", value: hemisync.title }, ...(hemisync.rating != null ? [{ label: "Rating", value: `${hemisync.rating}/5` }] : [])] : []),
     ...(body?.recovery != null ? [{ label: "Recovery that day", value: `${Math.round(body.recovery)}%` }] : []),
@@ -255,7 +259,7 @@ function ContextCard({ item, context }: { item: RecordingListItem; context: Reco
       {hemisync ? (
         <p className="rec-note" data-testid="rec-hemisync">Hemi-Sync: <b>{hemisync.title}</b>{hemisync.wave ? ` · ${hemisync.wave}` : ""} · {hemisync.rating == null ? "not rated yet" : `rated ${hemisync.rating} of 5`}{hemisync.note ? `. “${hemisync.note}”` : ""}</p>
       ) : <p className="rec-note">No Hemi-Sync track was linked to this session.</p>}
-      {bio && <p className="rec-note" data-testid="rec-bio">Biofeedback: <b>{bioLine(bio)}</b>{bio.note ? `. “${bio.note}”` : ""}</p>}
+      {bio && <p className="rec-note" data-testid="rec-bio">Feedback: <b>{bioLine(bio)}</b>{bio.note ? `. “${bio.note}”` : ""}</p>}
       {body ? (
         <dl className="mb-also" aria-label="Body context at the start of this session">
           <div><dt>Recovery</dt><dd>{num(body.recovery, "%")}</dd></div>

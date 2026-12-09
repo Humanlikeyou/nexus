@@ -10,6 +10,7 @@ use tokio::sync::Mutex;
 use uuid::Uuid;
 
 use super::ble_common::{push_proof_event, BleState};
+use super::muse_classic;
 use super::replay;
 
 // Muse BLE Service UUID
@@ -988,24 +989,32 @@ async fn start_eeg_stream_claimed(app: AppHandle) -> Result<(), String> {
 
     subscribe_optional_streams(&peripheral).await;
 
+    // N3 (F3/F4, Muse 2 Classic): the control characteristic answers each command with a JSON `rc`, and
+    // 273e000b carries the battery. Both are best effort: if either won't subscribe, we fall back to the
+    // fixed waits and simply show no battery.
+    let control_ch = chars.iter().find(|c| uuid_prefix_match(&c.uuid, &MUSE_CONTROL_PREFIX)).cloned();
+    let replies_on = match &control_ch {
+        Some(ch) => matches!(tokio::time::timeout(OPTIONAL_SUBSCRIBE_TIMEOUT, peripheral.subscribe(ch)).await, Ok(Ok(()))),
+        None => false,
+    };
+    if let Some(ch) = chars.iter().find(|c| uuid_prefix_match(&c.uuid, &muse_classic::TELEMETRY_PREFIX)) {
+        let ok = matches!(tokio::time::timeout(OPTIONAL_SUBSCRIBE_TIMEOUT, peripheral.subscribe(ch)).await, Ok(Ok(())));
+        push_proof_event("muse", if ok { "telemetry_subscribed" } else { "telemetry_subscribe_failed" }, &format!("uuid={}", ch.uuid)).await;
+    }
+
     // 250ms settle time after subscriptions before sending commands
     tokio::time::sleep(Duration::from_millis(250)).await;
 
     // Send start commands to Muse control characteristic (prefix match).
     // Commands MUST be length-prefixed: [len, ...ascii, 0x0a].
-    // Sequence: p50 (Muse 2 preset) → s (start) → d (data delivery).
-    if let Some(control) = chars
-        .iter()
-        .find(|c| uuid_prefix_match(&c.uuid, &MUSE_CONTROL_PREFIX))
-    {
-        let commands: &[(&str, Vec<u8>)] = &[
-            ("p50", muse_cmd("p50")), // Muse 2 EEG preset (p21 for 2016, p50 for Muse 2/S)
-            ("s", muse_cmd("s")),     // Resume/start streaming
-            ("d", muse_cmd("d")),     // Start data delivery
-        ];
-        for (label, cmd) in commands {
+    // N3 (F1): h -> s -> preset -> d, the preset from what the session follows (muse_classic::classic_plan).
+    let plan = start_plan();
+    let mut control_acc = muse_classic::ControlAccumulator::new();
+    if let Some(control) = control_ch.as_ref() {
+        for label in plan.commands.iter().copied() {
+            let cmd = muse_cmd(label);
             peripheral
-                .write(control, cmd, WriteType::WithoutResponse)
+                .write(control, &cmd, WriteType::WithoutResponse)
                 .await
                 .map_err(|e| format!("write {label} failed: {e}"))?;
             println!(
@@ -1013,14 +1022,31 @@ async fn start_eeg_stream_claimed(app: AppHandle) -> Result<(), String> {
                 control.uuid,
                 label,
                 cmd.len(),
-                hex::encode(cmd)
+                hex::encode(&cmd)
             );
-            tokio::time::sleep(Duration::from_millis(150)).await;
+            // Wait for the reply, not a fixed sleep. Never wait after `d`: data may follow at once and the
+            // notification loop must see it. Without replies, keep the old 150 ms pause.
+            if label == "d" {
+                continue;
+            }
+            if !replies_on {
+                tokio::time::sleep(Duration::from_millis(150)).await;
+                continue;
+            }
+            let rc = wait_for_reply(&mut notification_stream, &mut control_acc).await;
+            push_proof_event("muse", "control_reply", &format!("cmd={label} rc={}", rc.map_or("timeout".to_string(), |r| r.to_string()))).await;
         }
         push_proof_event(
             "muse",
             "commands_sent",
-            &format!("uuid={} cmds=p50,s,d (length-prefixed)", control.uuid),
+            &format!(
+                "uuid={} cmds={} (length-prefixed) aux={} ppg={}{}",
+                control.uuid,
+                plan.commands.join(","),
+                plan.delivers_aux,
+                plan.delivers_ppg,
+                plan.dropped.map(|d| format!(" dropped={d}")).unwrap_or_default()
+            ),
         )
         .await;
     } else {
@@ -1057,6 +1083,10 @@ async fn start_eeg_stream_claimed(app: AppHandle) -> Result<(), String> {
         let mut silent_since = std::time::Instant::now();
         let mut last_eeg_at = std::time::Instant::now();
         let mut ended: Option<&'static str> = None;
+        // F1 isolation: count AUX packets; if p20 promised AUX and none came, move back to p50 once.
+        let mut aux_packets: u64 = 0;
+        let mut aux_fallback_done = false;
+        let mut first_eeg_at: Option<std::time::Instant> = None;
 
         loop {
             // Check streaming flag
@@ -1111,11 +1141,33 @@ async fn start_eeg_stream_claimed(app: AppHandle) -> Result<(), String> {
             };
 
             if let Some(stream) = optional_stream(&notification.uuid) {
+                if matches!(stream, OptionalStream::Aux(_)) && notification.value.len() >= MUSE_PACKET_BYTES {
+                    aux_packets += 1;
+                }
                 emit_optional(&app_handle, stream, &notification.value).await;
+                continue;
+            }
+            // N3: control replies and battery telemetry are not EEG; they must not reset the silence timer.
+            if is_control_characteristic(&notification.uuid) {
+                if let Some(json) = control_acc.push_raw(&notification.value) {
+                    let rc = muse_classic::reply_rc(&json);
+                    push_proof_event("muse", "control_reply", &format!("late rc={rc:?}")).await;
+                }
+                continue;
+            }
+            if uuid_prefix_match(&notification.uuid, &muse_classic::TELEMETRY_PREFIX) {
+                if let Some(t) = muse_classic::parse_telemetry(&notification.value) {
+                    let _ = app_handle.emit("muse-battery", MuseBattery::from(t));
+                }
                 continue;
             }
             silent_since = std::time::Instant::now();
             last_eeg_at = std::time::Instant::now();
+            let since_first = first_eeg_at.get_or_insert_with(std::time::Instant::now).elapsed();
+            if muse_classic::aux_fallback_due(plan.delivers_aux, aux_packets, since_first, aux_fallback_done) {
+                aux_fallback_done = true;
+                aux_fallback(&app_handle).await;
+            }
 
             if !got_first {
                 got_first = true;
@@ -1441,6 +1493,67 @@ async fn emit_optional(app: &AppHandle, stream: OptionalStream, data: &[u8]) {
     }
 }
 
+/// N3 (F1): the start plan for this session. Reads the console's choice from kv (`muse.stream_aux`):
+/// "1" when the session follows Brain (EEG + AUX, `p20`); anything else, or no value, keeps EEG + PPG (`p50`).
+fn start_plan() -> muse_classic::StartPlan {
+    let saved = super::kv::load_kv_internal(muse_classic::STREAM_AUX_KEY).ok().flatten();
+    muse_classic::classic_plan(muse_classic::wanted_from_kv(saved.as_deref()))
+}
+
+/// N3 (F3): read notifications until the control reply's object closes, or `REPLY_TIMEOUT`. Before `d`
+/// nothing but replies (and the odd telemetry packet) should arrive; anything else is dropped here.
+async fn wait_for_reply<S>(stream: &mut S, acc: &mut muse_classic::ControlAccumulator) -> Option<i64>
+where
+    S: futures::Stream<Item = btleplug::api::ValueNotification> + Unpin,
+{
+    let deadline = tokio::time::Instant::now() + muse_classic::REPLY_TIMEOUT;
+    loop {
+        let next = tokio::time::timeout_at(deadline, stream.next()).await.ok()??;
+        if is_control_characteristic(&next.uuid) {
+            if let Some(json) = acc.push_raw(&next.value) {
+                return muse_classic::reply_rc(&json);
+            }
+        }
+    }
+}
+
+/// N3 (F1 fallback): `p20` gave no AUX packets, so move the running stream back to `p50` (EEG + PPG, the
+/// N2 behaviour) and tell the console. NEEDS A HEADSET CHECK: the halt/restart order is muse-rs's.
+async fn aux_fallback(app: &AppHandle) {
+    push_proof_event("muse", "aux_fallback", "no AUX packets under p20; re-sending p50").await;
+    let peripheral = MUSE_PERIPHERAL.lock().await.clone();
+    if let Some(p) = peripheral {
+        if let Some(control) = p.characteristics().iter().find(|c| uuid_prefix_match(&c.uuid, &MUSE_CONTROL_PREFIX)) {
+            for label in muse_classic::FALLBACK_COMMANDS {
+                let _ = tokio::time::timeout(Duration::from_secs(2), p.write(control, &muse_cmd(label), WriteType::WithoutResponse)).await;
+                tokio::time::sleep(Duration::from_millis(150)).await;
+            }
+        }
+    }
+    let _ = app.emit("muse-aux-fallback", AuxFallback { preset: "p50".to_string() });
+}
+
+/// `muse-battery`: the headset's telemetry (Classic `273e000b`).
+#[derive(Serialize, Clone, Debug, PartialEq, specta::Type)]
+pub struct MuseBattery {
+    pub battery_pct: f64,
+    pub fuel_gauge_mv: f64,
+    pub temperature_raw: u16,
+    pub sequence: u16,
+}
+
+impl From<muse_classic::Telemetry> for MuseBattery {
+    fn from(t: muse_classic::Telemetry) -> Self {
+        Self { battery_pct: t.battery_pct, fuel_gauge_mv: t.fuel_gauge_mv, temperature_raw: t.temperature_raw, sequence: t.sequence }
+    }
+}
+
+/// `muse-aux-fallback`: AUX did not stream, so the session is back on EEG + PPG.
+#[derive(Serialize, Clone, Debug, PartialEq, specta::Type)]
+pub struct AuxFallback {
+    pub preset: String,
+}
+
 pub fn muse_cmd(cmd: &str) -> Vec<u8> {
     let cmd_bytes = cmd.as_bytes();
     let len = (cmd_bytes.len() + 1) as u8; // +1 for trailing 0x0a
@@ -1638,6 +1751,30 @@ mod tests {
             assert_eq!(decode_optional(stream, &[0; 19], 0.0), None);
             assert_eq!(decode_optional(stream, &[], 0.0), None);
         }
+    }
+
+    #[test]
+    fn n3_battery_and_fallback_payloads_keep_their_field_names() {
+        let t = muse_classic::parse_telemetry(&[0, 7, 0xAE, 0x00, 0x03, 0x20, 0, 0, 0x01, 0x41]).unwrap();
+        let b = MuseBattery::from(t);
+        assert_eq!(b.battery_pct, 87.0);
+        let v = serde_json::to_value(&b).unwrap();
+        for k in ["battery_pct", "fuel_gauge_mv", "temperature_raw", "sequence"] {
+            assert!(v.get(k).is_some(), "{k}");
+        }
+        assert_eq!(
+            serde_json::to_value(AuxFallback { preset: "p50".into() }).unwrap(),
+            serde_json::json!({"preset": "p50"})
+        );
+    }
+
+    #[test]
+    fn n3_telemetry_and_control_are_not_eeg_data() {
+        let telemetry = uuid("273e000b-4c4d-454d-96be-f03bac821358");
+        assert!(uuid_prefix_match(&telemetry, &muse_classic::TELEMETRY_PREFIX));
+        assert!(!is_data_characteristic(&telemetry));
+        assert!(optional_stream(&telemetry).is_none());
+        assert!(!is_data_characteristic(&uuid("273e0001-4c4d-454d-96be-f03bac821358")));
     }
 
     #[test]

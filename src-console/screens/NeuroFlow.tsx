@@ -9,6 +9,7 @@ import { AUX_PROVEN, FIT_LABEL, HOLD_COPY, feedbackLevel, type ChannelFit } from
 import { cueFor } from "../neuro/feedbackAudio";
 import type { MuseTelemetry } from "../neuro/telemetryStore";
 import type { useTraining } from "../neuro/useTraining";
+import { useFeedbackSoundscape } from "../neuro/useFeedbackSoundscape";
 import { useNow } from "../shell/useNow";
 import type { RecordedSession } from "../types";
 import { Button, Figure, Figures, SegmentedControl, Sparkline, TextArea } from "../ui";
@@ -107,7 +108,7 @@ function BaselineStep({ closed, percent, hold, action }: { closed: boolean; perc
   );
 }
 
-function TrainingStep({ training, soundOn, onSound, action }: { training: Training; soundOn: boolean; onSound: () => void; action: ReactNode }) {
+function TrainingStep({ training, soundOn, onSound, action, volume, onVolume }: { training: Training; soundOn: boolean; onSound: () => void; action: ReactNode; volume: number; onVolume: (v: number) => void }) {
   const { state } = training;
   const protocol = training.protocols.find((item) => item.id === training.protocolId);
   // Decision 0059: visual feedback can be switched off in Neuro › Training (it is on by default).
@@ -123,9 +124,14 @@ function TrainingStep({ training, soundOn, onSound, action }: { training: Traini
         <div><dt>In target</dt><dd>{state.targetPercent == null ? "—" : `${Math.round(state.targetPercent)}%`}</dd></div>
         <div><dt>Delay</dt><dd>{state.delayMs == null ? "—" : `${(state.delayMs / 1000).toFixed(1)} s`}</dd></div>
         {state.auxSource && <div><dt>Source</dt><dd>Myndlift electrode</dd></div>}
+        {state.metric && <div><dt>{state.metric.name}</dt><dd>{state.metric.score == null ? "—" : `${Math.round(state.metric.score * 100)}%`}</dd></div>}
+        {state.sound && <div><dt>Birds</dt><dd>{state.sound.birds}</dd></div>}
       </dl>
       <div className="nf-actions nf-actions--center">
         <Button variant="plain" size="small" icon={soundOn ? Volume2 : VolumeX} aria-pressed={soundOn} onClick={onSound}>{soundOn ? "Sound on" : "Sound off"}</Button>
+        <label className="nf-vol"><span className="sr-only">Volume</span>
+          <input className="bio-range" type="range" min={0} max={100} value={Math.round(volume * 100)} disabled={!soundOn} aria-label="Volume" aria-valuetext={`${Math.round(volume * 100)}% (capped master)`} onChange={(e) => onVolume(Number(e.target.value) / 100)} />
+        </label>
         {action}
       </div>
     </section>
@@ -144,13 +150,15 @@ function SummaryStep({ training, sessions, onNote, lastStrategy }: { training: T
   const ratio = guided.alpha_eyes_closed_ratio;
   return (
     <section className="nf-step" aria-label="Session summary">
-      <h2 className="nf-step__title">{done.protocol_name}</h2>
+      <h2 className="nf-step__title">{done.feedback?.protocol_name ?? done.protocol_name}</h2>
       <p className="nf-summary__figure">{target == null ? "—" : `${Math.round(target)}%`}<span>of clean time in your target</span></p>
       <Figures>
         <Figure label="Trained" value={seconds(guided.trained_seconds)} />
         <Figure label="Held" value={seconds(held)} />
         <Figure label="Threshold" value={`${Math.round(guided.reward_schedule.threshold_scale * 100)}%`} />
         {done.heart_rate && <Figure label="Heart rate (estimate)" value={`${done.heart_rate.bpm} bpm`} />}
+        {done.feedback && <Figure label="Birds" value={String(done.feedback.birds)} />}
+        {done.feedback && <Figure label="Calm time" value={seconds(done.feedback.calm_seconds)} />}
       </Figures>
       {held > 0 && worst[1] > 0 && <p className="nf-meta">Most of the held time was {worst[0] === "blink" ? "blinks" : worst[0] === "jaw" ? "jaw tension" : worst[0] === "movement" ? "movement" : worst[0] === "dropout" ? "signal dropouts" : "poor contact"}. Held time is never counted.</p>}
       {ratio !== null && <p className="nf-meta">{ratio >= 1.2 ? `Alpha rose ${ratio.toFixed(1)}× with your eyes closed, a good sign the signal was clean.` : "Alpha barely changed with your eyes closed, so the fit may have been loose."}</p>}
@@ -194,7 +202,9 @@ export function NeuroFlow({ training, telemetry, sessions, running, action, save
     if (protocol && !audioOn.current) {
       audioOn.current = true;
       // Decision 0059: the protocol's chosen sound (it was always the tone before).
-      try { init(); setMode(training.settingsFor?.(protocol.id)?.sound ?? "tone"); } catch { /* no audio on this machine: the light still works */ }
+      // N3: "Soundscape" is the Muse-style rain/wind + birds (useFeedbackSoundscape); the old engine only rings bells then.
+      const chosen = training.settingsFor?.(protocol.id)?.sound ?? "soundscape";
+      try { init(); setMode(chosen === "soundscape" ? "silent" : chosen); } catch { /* no audio on this machine: the light still works */ }
     } else if (!protocol && audioOn.current) {
       audioOn.current = false;
       try { cleanup(); } catch { /* nothing to close */ }
@@ -217,7 +227,11 @@ export function NeuroFlow({ training, telemetry, sessions, running, action, save
   }, [stage, playBell]);
   // Decision 0059: one cue per state. Held (gated, paused) has its own quiet sound, never the reward cue.
   const cue = running ? cueFor({ stage, phase: state.phase, signal: state.signal }) : "off";
-  const volume = training.settingsFor?.(training.protocolId)?.volume ?? 0.7;
+  const savedVolume = training.settingsFor?.(training.protocolId)?.volume ?? 0.7;
+  const [liveVolume, setLiveVolume] = useState<number | null>(null);
+  const volume = liveVolume ?? savedVolume;
+  const scapeOn = running && stage === "training" && soundOn && (training.settingsFor?.(training.protocolId)?.sound ?? "soundscape") === "soundscape";
+  useFeedbackSoundscape(state.sound, scapeOn, volume);
   useEffect(() => {
     try { applyCue(cue, volume); } catch { /* the light still works */ }
   }, [cue, volume, applyCue]);
@@ -245,6 +259,6 @@ export function NeuroFlow({ training, telemetry, sessions, running, action, save
   }
   if (state.stage === "fit") return <FitStep fit={state.fit ?? {}} ready={!!state.fitReady} onContinue={training.advance} aux={aux} action={action} />;
   if (state.stage !== "training") return <BaselineStep closed={state.stage === "baseline-closed"} percent={state.calibrationPercent} hold={state.hold ? HOLD_COPY[state.hold] : null} action={action} />;
-  return <TrainingStep training={training} soundOn={soundOn} onSound={() => setSoundOn((on) => !on)} action={action} />;
+  return <TrainingStep training={training} soundOn={soundOn} onSound={() => setSoundOn((on) => !on)} action={action} volume={volume} onVolume={setLiveVolume} />;
 }
 

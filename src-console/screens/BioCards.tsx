@@ -8,21 +8,22 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Button } from "../ui";
 import { bioStore, loadRecords, loadResonance, useBio } from "../neuro/bio/bioStore";
 import {
-  BODY_BIRD_S, BREATHS_PER_BIRD, DEFAULT_RATE, HEART_BIRD_S, HEART_GOAL_DROP, RESONANCE_RATES, RESONANCE_STAGE_S,
+  BODY_BIRD_S, BREATHS_PER_BIRD, DEFAULT_RATE, HEART_BIRD_S, HEART_GOAL_DROP, METRIC_BIRD_S, METRIC_GOAL, RESONANCE_RATES, RESONANCE_STAGE_S,
   levelWord, pacer, rateAt, sessionSeconds, type BioConfig, type BioMode, type BioRecord, type BioState, type ResonanceResult, type Scape,
 } from "../neuro/bio/engine";
 import { Seg } from "./NeuroCards";
+import { feedbackProtocol } from "../neuro/feedbackProtocols";
+import { isBioMetric } from "../neuro/bio/bioMetric";
 import "./BioCards.css";
 
-/** Neuro redesign N2: the Start card's four modes (mock-ups 01, 02). */
-export type SessionKind = "neuro" | "bio" | "hemi" | "raw";
+/** N3: the Start card's three modes. Feedback merged N2's Neurofeedback and Biofeedback (Follow: Brain / Heart / Breath). */
+export type SessionKind = "feedback" | "hemi" | "raw";
+/** N2's saved values ("neuro", "bio") read as Feedback; anything unknown is null. */
+export function migrateKind(v: unknown): SessionKind | null {
+  return v === "feedback" || v === "neuro" || v === "bio" ? "feedback" : v === "hemi" || v === "raw" ? v : null;
+}
 type Mode = Exclude<BioMode, "resonance">;
 
-const MODES: Array<{ id: Mode; title: string; line: string }> = [
-  { id: "heart", title: "Heart", line: "Rain eases as your heart rate settles toward your goal. Birds when it stays down." },
-  { id: "breath", title: "Breath", line: "A soft swell paces you at your resonance rate. Birds when your breathing matches it." },
-  { id: "body", title: "Body", line: "Wind softens when you're still. Birds after a stretch of stillness." },
-];
 const SCAPES: Array<{ id: Scape; title: string; line: string }> = [
   { id: "rain", title: "Rain", line: "rain + birds" },
   { id: "forest", title: "Forest", line: "wind + birds" },
@@ -30,6 +31,8 @@ const SCAPES: Array<{ id: Scape; title: string; line: string }> = [
   { id: "quiet", title: "Quiet", line: "soft tone only" },
 ];
 const MODE_TITLE: Record<BioMode, string> = { heart: "Heart", breath: "Breath", body: "Body", resonance: "Resonance test" };
+/** N3: a session's title: its Feedback protocol's name, or (older records) its mode. */
+const titleOf = (x: { mode: BioMode; protocol?: string }) => feedbackProtocol(x.protocol)?.name ?? MODE_TITLE[x.mode];
 const SCAPE_TITLE: Record<Scape, string> = { rain: "Rain", forest: "Forest", ocean: "Ocean", quiet: "Quiet" };
 const SOUND_NOUN: Record<Scape, string> = { rain: "Rain", forest: "Wind", ocean: "Waves", quiet: "Tone" };
 const REWARD_NOUN: Record<Scape, string> = { rain: "bird", forest: "bird", ocean: "gull", quiet: "bell" };
@@ -41,9 +44,6 @@ const STATUS: Record<BioState["status"], { text: string; tone: "good" | "mid" | 
 
 export const clock = (s: number) => { const v = Math.max(0, Math.floor(s)); return `${String(Math.floor(v / 60)).padStart(2, "0")}:${String(v % 60).padStart(2, "0")}`; };
 const rateText = (r: number) => (Number.isInteger(r) ? String(r) : r.toFixed(1));
-const DAY = new Intl.DateTimeFormat("en-GB", { weekday: "short" });
-const DATE = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short" });
-const whenText = (iso: string) => { const d = new Date(iso), days = (Date.now() - d.getTime()) / 864e5; return days < 6 ? DAY.format(d) : DATE.format(d); };
 
 /** Night resting heart rate: the median of the last 7 nights NOOP has. */
 export function restingFrom(days: Array<{ restingHr: number | null }> | undefined): number | null {
@@ -58,14 +58,16 @@ export function useResonance(): ResonanceResult | null {
   return r;
 }
 
-export type BioDraft = { mode: Mode; scape: Scape; minutes: number };
-let draftMemo: BioDraft = { mode: "heart", scape: "rain", minutes: 10 };
+export type BioDraft = { scape: Scape; minutes: number };
+let draftMemo: BioDraft = { scape: "rain", minutes: 10 };
 
 const PACE_DAY = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: "Asia/Tokyo" });
 
 /** Neuro redesign N2 (mock-up 02): Biofeedback's setup inside the Start card. The breathing rate is the pace
  *  Breathe › Resonance › Find my pace locked (one resonance test in the app); Retest opens it there. */
-export function BioSetup({ connected, busy, restingHr, resonance, pace, onRetestPace, onStart, connectAction }: {
+export function BioSetup({ follow, protocolId, picker, connected, busy, restingHr, resonance, pace, onRetestPace, onStart, connectAction }: {
+  /** N3: Feedback's Follow (Heart or Breath) and the picked protocol; `picker` is the protocol field. */
+  follow: "heart" | "breath"; protocolId: string; picker?: ReactNode;
   connected: boolean; busy: boolean; restingHr: number | null; resonance: ResonanceResult | null;
   /** Find my pace's locked pace (biofeedback.resonanceBpm), or null before the first test. */
   pace: { bpm: number; at: number | null } | null;
@@ -77,14 +79,12 @@ export function BioSetup({ connected, busy, restingHr, resonance, pace, onRetest
   const setDraft = (d: Partial<BioDraft>) => setDraftState((prev) => (draftMemo = { ...prev, ...d }));
   const { volume } = useBio();
   const rate = pace?.bpm ?? resonance?.rate ?? DEFAULT_RATE;
-  const config: BioConfig = { ...draft, restingHr, rate, swingGoal: swingGoalFrom(resonance) };
-  const mode = MODES.find((m) => m.id === draft.mode) ?? MODES[0];
+  const mode: Mode = follow === "heart" ? "heart" : "breath";
+  const protocol = feedbackProtocol(protocolId);
+  const config: BioConfig = { ...draft, mode, restingHr, rate, swingGoal: swingGoalFrom(resonance), protocol: protocolId, metric: isBioMetric(protocolId) ? protocolId : null };
   return (
     <div className="nx-setup bio-setup">
-      <div className="nx-pick__col"><span className="mb-face__k">Follow your</span>
-        <Seg small label="Biofeedback mode" disabled={busy} value={draft.mode} options={MODES.map((m) => ({ value: m.id, label: m.title }))} onChange={(m) => setDraft({ mode: m })} />
-        <p className="mb-face__note">{mode.line}</p>
-      </div>
+      {picker}
       <div className="nx-pick__col"><span className="mb-face__k">Soundscape</span>
         <div className="bio-scapes" role="group" aria-label="Soundscape">
           {SCAPES.map((sc) => (
@@ -94,7 +94,7 @@ export function BioSetup({ connected, busy, restingHr, resonance, pace, onRetest
           ))}
         </div>
       </div>
-      <div className="nx-pace" role="group" aria-label="Your resonance pace">
+      {follow === "breath" && <div className="nx-pace" role="group" aria-label="Your resonance pace">
         <div>
           <span className="mb-face__note">Your resonance pace</span>
           {pace
@@ -102,7 +102,7 @@ export function BioSetup({ connected, busy, restingHr, resonance, pace, onRetest
             : <><b className="nx-pace__v">{rateText(rate)} breaths/min</b><span className="mb-face__note">{resonance ? "From your earlier resonance test. " : "A starting pace. "}Find my pace on Breathe › Resonance tunes it to you (strap on).</span></>}
         </div>
         {onRetestPace && <Button variant="secondary" size="small" disabled={busy} onClick={onRetestPace}>{pace ? "Retest" : "Find my pace"}</Button>}
-      </div>
+      </div>}
       <div className="nx-pick nx-pick--row">
         <Seg small label="Session length" disabled={busy} value={draft.minutes} options={[5, 10, 15, 20].map((m) => ({ value: m, label: `${m} min` }))} onChange={(m) => setDraft({ minutes: m })} />
         <div className="bio-volrow">
@@ -113,11 +113,11 @@ export function BioSetup({ connected, busy, restingHr, resonance, pace, onRetest
       </div>
       <div className="nx-go">
         {connected
-          ? <Button variant="primary" className="nx-go__btn bio-go" disabled={busy} loading={busy} onClick={() => onStart(config)}>{`Start biofeedback · ${draft.minutes} min`}</Button>
+          ? <Button variant="primary" className="nx-go__btn bio-go" disabled={busy} loading={busy} onClick={() => onStart(config)}>{`Start · ${draft.minutes} min`}</Button>
           : connectAction}
-        <p className="nx-go__hint bio-go__hint">{MODE_TITLE[draft.mode]} at {rateText(rate)} breaths a minute. Eyes closed is fine: the sound carries it.</p>
+        <p className="nx-go__hint bio-go__hint">{protocol?.name ?? MODE_TITLE[mode]}{follow === "breath" ? ` at ${rateText(rate)} breaths a minute` : ""}. Eyes closed is fine: the sound carries it.</p>
       </div>
-      <p className="mb-face__note">For relaxation. It isn&apos;t a medical treatment. Heart rate is a forehead estimate, not a medical reading.</p>
+      <p className="mb-face__note">For relaxation. It isn&apos;t a medical treatment. Heart rate and HRV are forehead estimates (Muse PPG), not medical readings.</p>
     </div>
   );
 }
@@ -199,11 +199,27 @@ export function BioLiveCard({ run }: { run: BioState }) {
   const c = run.config, total = sessionSeconds(c), st = STATUS[run.status];
   const head = (
     <div className="bio-stage__head">
-      <h2 id="bio-live" className="bio-stage__title">{MODE_TITLE[c.mode]} · {SCAPE_TITLE[c.scape]}</h2>
+      <h2 id="bio-live" className="bio-stage__title">{titleOf(c)} · {SCAPE_TITLE[c.scape]}</h2>
       <span className="bio-stage__clock"><span className="nx-st" data-tone={st.tone}><i aria-hidden="true" />{st.text}</span><b className="nx-num bio-stage__time">{clock(run.elapsed)}</b>{c.mode !== "body" && <span className="mb-face__note">of {clock(total)}</span>}</span>
     </div>
   );
   const pct = run.countedS >= 10 ? `${Math.round((100 * run.goodS) / run.countedS)}%` : "—";
+  if (c.metric) {
+    const calm = run.metric == null ? null : Math.round(run.metric * 100);
+    return (
+      <section className="bio-stage" data-area="bio-live" data-mode={c.mode} data-metric={c.metric} aria-labelledby="bio-live">
+        {head}
+        <div className="bio-big"><b className="nx-num">{calm ?? "—"}</b><span>{calm == null ? "warming up · needs 30 s of clean beats" : `% · ${feedbackProtocol(c.protocol)?.name ?? "score"}`}</span></div>
+        {c.mode === "breath" ? <><Pacer run={run} /><BeatWave beats={run.beats} /></> : <HeartChart trace={run.trace} goal={null} label="Heart rate over the last two minutes" />}
+        <div className="bio-stats">
+          <Stat k="Heart" v={run.hr == null ? "—" : `${Math.round(run.hr)} bpm`} note="Muse PPG · estimate" />
+          <Stat reward k="Birds" v={run.birds} note={`each = ${METRIC_BIRD_S} s at ${Math.round(METRIC_GOAL * 100)}% or more`} />
+          <Stat k="Calm time" v={clock(run.goodS)} note={pct === "—" ? "counts once the score reads" : `${pct} of counted time`} />
+        </div>
+        <Controls run={run} />
+      </section>
+    );
+  }
   if (c.mode === "heart") {
     const word = levelWord(run.level), was = run.peak && levelWord(run.peak.level) !== word ? `was ${levelWord(run.peak.level).toLowerCase()} ${run.peak.t > 0 ? `at ${clock(run.peak.t)}` : "at the start"}` : "since the start";
     return (
@@ -254,7 +270,11 @@ export function BioLiveCard({ run }: { run: BioState }) {
 /** Beside a Heart or Body session: how the sound follows you, with the real goal. */
 export function BioHowCard({ run, restingHr }: { run: BioState; restingHr: number | null }) {
   const c = run.config, noun = SOUND_NOUN[c.scape];
-  const tiles: Array<[string, string]> = c.mode === "body" ? [
+  const tiles: Array<[string, string]> = c.metric ? [
+    [noun, `Heavier while ${feedbackProtocol(c.protocol)?.name ?? "the score"} reads low; lighter as it rises. It changes slowly, over seconds, never jumpy.`],
+    [`${REWARD_NOUN[c.scape][0].toUpperCase()}${REWARD_NOUN[c.scape].slice(1)}s`, `One call each time you hold at ${Math.round(METRIC_GOAL * 100)}% or more for ${METRIC_BIRD_S} seconds. The goal is fixed for the whole session.`],
+    ["Signal", `Forehead heart sensor (Muse PPG, the default) · ${run.hr != null ? "reading" : "not reading yet"}. Beat-to-beat values from it are an estimate. If it drops out, the ${noun.toLowerCase()} holds and nothing is counted.`],
+  ] : c.mode === "body" ? [
     [noun, `Calmer as you keep still; stronger when you move. It changes slowly, over seconds.`],
     [`${REWARD_NOUN[c.scape][0].toUpperCase()}${REWARD_NOUN[c.scape].slice(1)}s`, `One call after each ${BODY_BIRD_S} s of stillness. The goal is fixed for the whole session.`],
     ["Signal", "The headband's motion sensor. If it goes quiet, the sound holds steady and nothing is counted."],
@@ -274,29 +294,6 @@ export function BioHowCard({ run, restingHr }: { run: BioState; restingHr: numbe
   );
 }
 
-/** Find your resonance rate: six rates, two minutes each; the biggest heart swing wins. */
-export function ResonanceCard({ result, connected, busy, onRun, running }: { result: ResonanceResult | null; connected: boolean; busy: boolean; onRun: () => void; running?: boolean }) {
-  const max = result ? Math.max(1, ...result.swings.map((s) => s.swing ?? 0)) : 1;
-  return (
-    <section className="mb-section nx-card bio-side" data-area="bio-side" aria-labelledby="bio-res">
-      <div className="mb-section__head"><h2 id="bio-res" className="mb-section__title">Find your resonance rate</h2><span className="mb-face__note">once · about 12 min</span></div>
-      <p className="mb-face__note bio-res__line">Breathe with the pacer at six rates, two minutes each. The rate where your heart swings most is yours.</p>
-      {result ? (
-        <>
-          <div className="bio-res__bars" role="img" aria-label={`Heart swing per breath at each rate: ${result.swings.map((s) => `${rateText(s.rate)} is ${s.swing == null ? "not read" : `${Math.round(s.swing)} beats`}`).join(", ")}`}>
-            {result.swings.map((s) => <span key={s.rate} data-best={s.rate === result.rate ? "" : undefined} style={{ height: `${Math.max(4, ((s.swing ?? 0) / max) * 100)}%` }} />)}
-          </div>
-          <div className="bio-res__axis">{result.swings.map((s) => <span key={s.rate} data-best={s.rate === result.rate ? "" : undefined}>{rateText(s.rate)}</span>)}</div>
-          <div className="nx-tile"><span className="mb-face__note">Your resonance rate</span><b className="bio-res__rate">{rateText(result.rate)} breaths a minute</b><span className="mb-face__note">Measured {whenText(result.at)} · test again in a month</span></div>
-        </>
-      ) : (
-        <div className="nx-tile"><span className="mb-face__note">Your resonance rate</span><b>Not measured yet</b><span className="mb-face__note">Breath sessions pace you at {DEFAULT_RATE} breaths a minute until you run the test.</span></div>
-      )}
-      {!running && <Button variant="secondary" disabled={!connected || busy} onClick={onRun}>{result ? "Run the test again" : "Run the test"}</Button>}
-    </section>
-  );
-}
-
 /** After a session: what was measured, what helped, and the recording. */
 export function BioSummaryCard({ record, onOpenRecording, onDone }: { record: BioRecord; onOpenRecording?: (id: string) => void; onDone?: () => void }) {
   const [note, setNote] = useState(record.note);
@@ -305,13 +302,13 @@ export function BioSummaryCard({ record, onOpenRecording, onDone }: { record: Bi
     ? [["Still time", record.goodPct == null ? "—" : `${record.goodPct}%`], ["Calls", record.birds, true]]
     : [
       ["Heart rate", record.hrStart != null && record.hrEnd != null ? `${record.hrStart} → ${record.hrEnd} bpm` : "—"],
-      [record.mode === "breath" ? "Breaths in rhythm" : "Calm time", record.goodPct == null ? "—" : `${record.goodPct}%`],
+      [record.mode === "breath" && !record.protocol?.match(/ratio|coherence|stress|recovery/) ? "Breaths in rhythm" : "Calm share", record.goodPct == null ? "—" : `${record.goodPct}%`],
       ["Birds", record.birds, true],
-      ["HRV (strap)", "after sync"],
+      record.calmSeconds != null ? ["Calm time", clock(record.calmSeconds)] : ["HRV (strap)", "after sync"],
     ];
   return (
     <section className="mb-section nx-card bio-side" data-area="bio-summary" aria-labelledby="bio-sum">
-      <div className="mb-section__head"><h2 id="bio-sum" className="mb-section__title">Session summary · {MODE_TITLE[record.mode]}</h2><span className="mb-face__note">{clock(record.seconds)}</span></div>
+      <div className="mb-section__head"><h2 id="bio-sum" className="mb-section__title">Session summary · {titleOf(record)}</h2><span className="mb-face__note">{clock(record.seconds)}</span></div>
       <div className="nx-tiles nx-tiles--2">{tiles.map(([k, v, reward]) => <div key={k} className="nx-tile"><span className="mb-face__note">{k}</span><b className="nx-num" data-reward={reward ? "" : undefined}>{v}</b></div>)}</div>
       <label className="mb-face__k" htmlFor="bio-note">What helped?</label>
       <textarea id="bio-note" className="bio-note" value={note} placeholder="Long out-breaths, a softer jaw…" onChange={(e) => { setNote(e.target.value); setSaved(false); }} />
@@ -324,17 +321,6 @@ export function BioSummaryCard({ record, onOpenRecording, onDone }: { record: Bi
   );
 }
 
-/** After a resonance test that couldn't read enough clean breaths. */
-export function ResonanceMissCard() {
-  return (
-    <section className="mb-section nx-card bio-side" data-area="bio-summary" aria-labelledby="bio-miss">
-      <h2 id="bio-miss" className="mb-section__title">Resonance test</h2>
-      <p className="mb-face__note">Not enough clean heartbeats to compare the rates. Moisten the forehead sensor, sit still, and run it again.</p>
-      <Button variant="secondary" onClick={() => bioStore.dismiss()}>Done</Button>
-    </section>
-  );
-}
-
 /** Recent biofeedback sessions, newest first (saved on this Mac). */
 export function BioRecentCard({ onOpenRecording }: { onOpenRecording?: (id: string) => void }) {
   const { ended } = useBio();
@@ -343,12 +329,12 @@ export function BioRecentCard({ onOpenRecording }: { onOpenRecording?: (id: stri
   const DT = new Intl.DateTimeFormat("en-GB", { weekday: "short", hour: "2-digit", minute: "2-digit" });
   return (
     <section className="mb-section nx-card bio-recent" data-area="bio-recent" aria-labelledby="bio-recent">
-      <div className="mb-section__head"><h2 id="bio-recent" className="mb-section__title">Biofeedback sessions</h2><span className="mb-face__note">newest first</span></div>
+      <div className="mb-section__head"><h2 id="bio-recent" className="mb-section__title">Heart and breath sessions</h2><span className="mb-face__note">newest first</span></div>
       {list == null ? <p className="mb-face__note">Reading…</p> : !list.length ? <p className="mb-face__note">Your first biofeedback session will appear here.</p> : (
         <ul className="bio-recent__list">
           {list.slice(0, 5).map((r) => (
             <li key={r.id} className="nx-tile bio-recent__row">
-              <span><b>{MODE_TITLE[r.mode]} · {SCAPE_TITLE[r.scape]}</b><span className="mb-face__note"> · {DT.format(new Date(r.at))} · {clock(r.seconds)}</span></span>
+              <span><b>{titleOf(r)} · {SCAPE_TITLE[r.scape]}</b><span className="mb-face__note"> · {DT.format(new Date(r.at))} · {clock(r.seconds)}</span></span>
               <span className="mb-face__note">{[r.hrStart != null && r.hrEnd != null ? `${r.hrStart} → ${r.hrEnd} bpm` : null, r.goodPct != null ? `${r.goodPct}% ${r.mode === "body" ? "still" : r.mode === "breath" ? "in rhythm" : "calm"}` : null, `${r.birds} ${r.scape === "ocean" ? "gulls" : r.scape === "quiet" ? "bells" : "birds"}`, r.note ? `“${r.note}”` : null].filter(Boolean).join(" · ")}</span>
               {r.sessionId && onOpenRecording && <button type="button" className="nx-link nx-link--inline" onClick={() => onOpenRecording(r.sessionId as string)}>Open recording ›</button>}
             </li>

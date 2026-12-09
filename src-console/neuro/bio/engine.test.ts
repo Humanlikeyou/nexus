@@ -159,3 +159,25 @@ describe("Resonance test", () => {
     expect(resonanceResult(initBio({ ...base, mode: "resonance" }, 0), new Date())).toBeNull();
   });
 });
+
+describe("N3 Feedback: a scored Heart / Breath protocol", () => {
+  const scored: BioConfig = { ...base, protocol: "hrv_coherence", metric: "hrv_coherence" };
+  it("calm at or above the goal brings a bird every 10 s and counts calm time", () => {
+    const { s, birds } = run(scored, 30, () => ({ hr: 70, beats: [], moved: false, metric: 0.8 }));
+    expect(birds).toBe(3);
+    expect(s.status).toBe("calm");
+    expect(Math.round(s.goodS)).toBe(30);
+    const rec = bioRecord(s, "x", null);
+    expect(rec).toMatchObject({ protocol: "hrv_coherence", calmSeconds: 30, birds: 3 });
+  });
+  it("a low score raises the sound and gives no birds; no score holds", () => {
+    const low = run(scored, 30, () => ({ hr: 70, beats: [], moved: false, metric: 0.1 }));
+    expect(low.birds).toBe(0);
+    expect(low.s.level).toBeGreaterThan(0.7);
+    expect(run(scored, 10, () => ({ hr: 70, beats: [], moved: false, metric: null })).s.status).toBe("settling");
+  });
+  it("older records without a protocol still read", () => {
+    const { s } = run(base, 5, () => ({ hr: 70, beats: [], moved: false }));
+    expect(bioRecord(s, "y", null).protocol).toBeUndefined();
+  });
+});
