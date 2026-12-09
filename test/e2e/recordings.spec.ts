@@ -37,10 +37,13 @@ test("(1110e) retention: Keep all removes nothing and the list is unchanged", as
   await openApp(page, { theme, reduceMotion: true });
   await openView(page, "Neuro history");
   const f = field(page);
-  await expect(f.getByText(/Over 90 days · needs your OK/)).toHaveCount(3);
-  await f.getByRole("button", { name: "Review 3" }).click();
+  // Prompt 33: the rail's footer says how many wait for an OK; Manage opens the review in Session settings.
+  await expect(f.getByText("3 over 90 days · needs your OK")).toBeVisible();
+  await f.getByRole("button", { name: "Manage" }).click();
+  const sheet = page.getByRole("dialog", { name: "Session settings" });
+  await sheet.getByRole("button", { name: "Review 3" }).click();
   await page.getByRole("button", { name: "Keep all" }).click();
-  await expect(f.getByText(/Over 90 days · needs your OK/)).toHaveCount(3);
+  await expect(f.getByText("3 over 90 days · needs your OK")).toHaveCount(1);
   await expect(page.getByRole("status").filter({ hasText: /deleted/ })).toHaveCount(0);
 });
 

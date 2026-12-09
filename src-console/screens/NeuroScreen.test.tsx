@@ -53,7 +53,8 @@ describe("Neuro screen", () => {
 
   it("empty: not connected shows Find Muse, pairing guidance and nearby headsets", () => {
     const h = renderNeuro({ devices: [{ name: "Muse-4F21", address: "aa", rssi: -60 }, { name: "Muse-77C0", address: "bb", rssi: -90 }] });
-    expect(screen.getByText("Muse · Disconnected")).toBeInTheDocument();
+    // Prompt 33 (mock-up 01): the headset strip in the header says it isn't connected.
+    expect(within(screen.getByRole("group", { name: "Headset" })).getByText("Not connected")).toBeInTheDocument();
     expect(screen.getByText("No Muse connected. Turn it on, then Find Muse.")).toBeInTheDocument();
     const nearby = screen.getByRole("list", { name: "Nearby headsets" });
     expect(within(nearby).getByText("Strong signal")).toBeInTheDocument();
@@ -70,9 +71,11 @@ describe("Neuro screen", () => {
   it("Find Muse sits in the Start card (mock-up 14); the device list shows only when scanning or found", () => {
     renderNeuro({ training: trainingWith({}, "alpha") });
     const start = screen.getByRole("region", { name: "Start a session" });
-    expect(within(start).getByText("No headset connected")).toBeInTheDocument();
     expect(within(start).getByRole("button", { name: "Find Muse" })).toBeInTheDocument();
-    expect(within(start).getAllByText("Read at start")).toHaveLength(4);
+    // Prompt 33: sensor contact lives in the header strip as five dots (hollow until the Muse streams).
+    const dots = within(screen.getByRole("list", { name: "Sensor contact" })).getAllByRole("listitem");
+    expect(dots.map((d) => d.textContent)).toEqual(["TP9", "AF7", "AF8", "TP10", "Back"]);
+    expect(dots.every((d) => d.getAttribute("data-tone") === "off")).toBe(true);
     expect(screen.queryByRole("list", { name: "Nearby headsets" })).toBeNull();
   });
 
@@ -92,14 +95,16 @@ describe("Neuro screen", () => {
   it("connected but idle: one Start card, Disconnect, real goals, bands show no reading until streaming", () => {
     const training = trainingWith();
     const h = renderNeuro({ training, data: snap({ muse: connected, noop: { ...INITIAL_SNAPSHOT.noop, today: { ...(INITIAL_SNAPSHOT.noop.today ?? {}), recovery: 74 } as SystemSnapshot["noop"]["today"] } }) });
-    expect(screen.getByText("Muse S · Connected")).toBeInTheDocument();
-    expect(screen.getByText("Recovery now 74%")).toBeInTheDocument();
-    // N3 (Feedback merge): three mode tiles; "Recording only" opens on Just record.
+    expect(within(screen.getByRole("group", { name: "Headset" })).getByText("Connected")).toBeInTheDocument();
+    expect(screen.getByText(/^Recovery 74% today/)).toBeInTheDocument();
+    // Prompt 33 (mock-up 01): four mode tiles again; "Recording only" opens on Just record.
     const tiles = within(screen.getByRole("group", { name: "Kind of session" })).getAllByRole("button");
-    expect(tiles.map((b) => b.querySelector("b")?.textContent)).toEqual(["Feedback", "Hemi-Sync", "Just record"]);
-    expect(tiles[2]).toHaveAttribute("aria-pressed", "true");
+    expect(tiles.map((b) => b.querySelector("b")?.textContent)).toEqual(["Neurofeedback", "Biofeedback", "Hemi-Sync", "Just record"]);
+    expect(tiles[3]).toHaveAttribute("aria-pressed", "true");
     fireEvent.click(screen.getByRole("button", { name: "Record" }));
     expect(h.onStart).toHaveBeenCalled();
+    // Disconnect sits in the headset strip's menu.
+    fireEvent.click(screen.getByRole("button", { name: "Headset actions" }));
     fireEvent.click(screen.getByRole("button", { name: "Disconnect" }));
     expect(h.onDisconnect).toHaveBeenCalled();
     fireEvent.click(tiles[0]);
@@ -108,8 +113,9 @@ describe("Neuro screen", () => {
     expect(types.map((b) => b.textContent)).toEqual(["Settle", "Go deep", "Sharpen focus", "Open up ideas"]);
     // Neuro redesign N1 (mock-up 01): Start leads the idle row (the brainwave rings join it once a session exists);
     // the live band bars wait for a session.
-    expect(document.querySelector('.nx-start-row [data-area="start"]')).not.toBeNull();
-    expect(document.querySelector('.nx-start-row [data-area="rings"]')).toBeNull();
+    // Prompt 33: the rings card keeps its place with no session yet and says so.
+    expect(document.querySelector(".nm-row--start .nm-start")).not.toBeNull();
+    expect(within(screen.getByRole("region", { name: "Brainwave rings" })).getByText("Your last session shows here")).toBeInTheDocument();
     expect(screen.queryByRole("meter", { name: "Alpha relative power" })).toBeNull();
   });
 
@@ -232,10 +238,16 @@ describe("Neuro screen", () => {
     const onCloseRecording = vi.fn();
     renderNeuro({ data: snap({ muse: connected, sessions }), view: "neuro/sessions/old", onCloseRecording });
     expect(screen.getByRole("heading", { level: 2, name: "Sessions" })).toBeInTheDocument();
-    expect(screen.getByText(/6 recordings, 120 min/)).toBeInTheDocument();
+    expect(screen.getByText("Every session, all modes — open one to replay it")).toBeInTheDocument();
     const rail = screen.getByRole("list", { name: "Recordings" });
     expect(within(rail).getAllByRole("listitem")).toHaveLength(6);
     expect(within(rail).getAllByRole("button")[1]).toHaveAttribute("aria-pressed", "true");
+    // Prompt 33: All / Neuro / Bio / Hemi-Sync / Raw; these have no protocol, so they are all Raw.
+    fireEvent.click(within(screen.getByRole("group", { name: "Show sessions" })).getByRole("button", { name: "Neuro" }));
+    expect(within(rail).getByText("No neurofeedback sessions yet.")).toBeInTheDocument();
+    fireEvent.click(within(screen.getByRole("group", { name: "Show sessions" })).getByRole("button", { name: "Raw" }));
+    expect(within(rail).getAllByRole("button")).toHaveLength(6);
+    expect(screen.getByRole("img", { name: "Last 4 weeks: sessions on 6 of 28 days" })).toBeInTheDocument();
     expect(screen.queryByRole("region", { name: "Recent sessions" })).toBeNull();
     expect(screen.queryByRole("heading", { name: "Last session" })).toBeNull();
   });
@@ -253,7 +265,7 @@ describe("Neuro screen", () => {
   it("N2: Neurofeedback is Calibrate · Train · Rest & compare; Start runs calibration first unless it is switched off", () => {
     const h = renderNeuro({ data: snap({ muse: connected }), training: { ...trainingWith({}, "alpha"), protocols: [{ id: "alpha", name: "Alpha up", defaultDurationMin: 15 }] } as unknown as ReturnType<typeof useTraining> });
     const flow = screen.getByRole("list", { name: "How this session runs" });
-    expect(within(flow).getAllByRole("listitem").map((li) => li.querySelector(".nx-flow3__t")?.textContent)).toEqual(["Calibrate", "Train", "Rest & compare"]);
+    expect(within(flow).getAllByRole("listitem").map((li) => li.querySelector(".nm-step__t b")?.textContent)).toEqual(["Calibrate", "Train", "Rest & compare"]);
     expect(screen.getByRole("button", { name: "Start · 17 min" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Rest and compare after" }));
     expect(screen.getByRole("button", { name: "Start · 19 min" })).toBeInTheDocument();
@@ -272,8 +284,8 @@ describe("Neuro screen", () => {
   it("N3: Feedback › Follow Breath is the resonance pacer, uses the pace from Find my pace, and Retest opens it", () => {
     const onOpenResonancePace = vi.fn();
     renderNeuro({ data: snap({ muse: connected }), onOpenResonancePace });
-    fireEvent.click(screen.getByRole("button", { name: /^Feedback/ }));
-    fireEvent.click(within(screen.getByRole("group", { name: "Follow" })).getByRole("button", { name: "Breath" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Biofeedback/ }));
+    fireEvent.click(within(screen.getByRole("group", { name: "Follow your" })).getByRole("button", { name: "Breath" }));
     expect(screen.getByText("Your resonance pace")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /^Start · \d+ min$/ })).toBeInTheDocument();
     // The Breath picker defaults to the resonance pacer ("Find my pace" in its description too).
@@ -305,20 +317,20 @@ describe("Neuro sections (1112n)", () => {
     expect(screen.queryByRole("heading", { level: 2, name: "Hemi-Sync" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: /^Hemi-Sync/ }));
     expect(within(screen.getByRole("region", { name: "Start a session" })).getByText("Your Hemi-Sync library isn't connected yet.")).toBeInTheDocument();
+    // Prompt 33 (mock-up 01): Progress is Focus and calm over time, Resting baseline and What works for you.
     const progress = screen.getByRole("heading", { level: 2, name: "Progress" }).closest("section") as HTMLElement;
-    expect(within(progress).getByRole("heading", { level: 2, name: "What the Muse found" })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { level: 2, name: "What the Muse found" })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { level: 2, name: "Focus and calm over time" })).toBeInTheDocument();
-    expect(screen.getByText("Trends appear after two sessions with a focus or calm score.")).toBeInTheDocument();
+    for (const t of ["Focus and calm over time", "Resting baseline", "What works for you"]) expect(within(progress).getByRole("heading", { level: 2, name: t })).toBeInTheDocument();
+    expect(within(progress).getByText("No sessions in the last 30 days.")).toBeInTheDocument();
+    expect(within(progress).getByText("No baseline yet. Turn on Calibrate before a session and it builds over time.")).toBeInTheDocument();
     expect(screen.queryByText("Sample data")).toBeNull();
   });
 
   it("trends: two or more scored sessions draw Focus and Calm rows from the real list", () => {
     const at = (day: number, focus: number, calm: number) => ({ id: `s${day}`, device_type: "muse", start: `2026-10-${day}T21:00:00+09:00`, end: `2026-10-${day}T21:20:00+09:00`, duration_secs: 1200, data_points: 9000, summary: { avg_focus: focus, avg_relaxation: calm } });
     renderNeuro({ data: snap({ muse: connected, sessions: [at(20, 50, 60), at(22, 58, 64), at(24, 62, 70)] }) });
-    expect(screen.getByText("Focus averaged 57 over your last 3 sessions.")).toBeInTheDocument();
-    expect(screen.getByRole("img", { name: /Focus across your last 3 sessions, latest 62/ })).toBeInTheDocument();
-    expect(screen.getByRole("img", { name: /Calm across your last 3 sessions, latest 70/ })).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "Calm and focus over 3 sessions in the last 30 days" })).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "Time in target per session" })).toBeInTheDocument();
+    expect(screen.getByText(/^Calm is up 0\.10 in 30 days · focus is up 0\.12/)).toBeInTheDocument();
   });
 
   it("disconnected: the Hemi-Sync tile still opens its setup", () => {

@@ -70,9 +70,12 @@ describe("Neuro: search, saved session, last session (GAP 5, 2, 14, 3)", () => {
     expect(document.querySelector("section[data-area=\"last\"]")).toBeNull();
     expect(screen.queryByRole("region", { name: "Next step" })).toBeNull();
     expect(within(screen.getByRole("list", { name: "Recordings" })).getAllByRole("button")[0]).toHaveAttribute("aria-pressed", "true");
-    // Round 4: the journey sits in the Brainwave rings card, each day a button to its recording.
-    fireEvent.click(within(screen.getByRole("list", { name: "Session journey" })).getAllByRole("button")[0]);
-    expect(onOpenRecording).toHaveBeenLastCalledWith("s1");
+    // Prompt 33 (mock-up 01): the journey chips became the rail's last-4-weeks grid; the open session shows beside it,
+    // and Open session expands it in place.
+    expect(screen.getByRole("img", { name: /^Last 4 weeks: sessions on \d+ of 28 days$/ })).toBeInTheDocument();
+    expect(screen.getByRole("list", { name: "Session numbers" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Open session" }));
+    expect(screen.getByRole("heading", { level: 2, name: /^Recording · / })).toBeInTheDocument();
   });
 });
 

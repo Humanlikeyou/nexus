@@ -11,7 +11,7 @@ import "../ui/PanelKit.css";
 type Stat = { median: number; robustSd: number; n: number };
 type Comparison = { condition: string; feature: string; value: number; usualMedian: number; usualRobustSd: number; robustZ: number | null; position: string };
 type CondBase = { condition: string; recordings: number; relBands: Record<string, Stat>; alphaPeakHz: Stat | null; confidence: string; uncertainty: string };
-type Baseline = { version: string; conditions: CondBase[]; alphaReactivity: Stat | null; note: string };
+export type Baseline = { version: string; conditions: CondBase[]; alphaReactivity: Stat | null; note: string };
 type PrePostChange = { condition: string; feature: string; pre: number; post: number; change: number; usualRobustSd: number | null; changeInUsualSpreads: number | null; beyondUsualVariation: boolean };
 type PrePost = { preReportId: string; minutesBetween: number; changes: PrePostChange[]; note: string };
 type Saved = { report: { id: string; createdAt: string }; baselineEligible: Record<string, boolean>; comparison: Comparison[]; baselineBefore: Baseline; prePost?: PrePost | null };

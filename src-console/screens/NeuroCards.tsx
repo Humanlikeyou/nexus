@@ -32,7 +32,7 @@ export function lengthOptions(defaultMin: number, current: number | null): numbe
 }
 
 /** The newest "What helped?" note (the same list Neuro's summary step writes). */
-function useLastNote(): NfNote | null {
+export function useLastNote(): NfNote | null {
   const [note, setNote] = useState<NfNote | null>(null);
   useEffect(() => { let alive = true; loadKv(NOTES_KEY).then((raw) => { if (alive) setNote(parseNotes(raw)[0] ?? null); }, () => undefined); return () => { alive = false; }; }, []);
   return note;

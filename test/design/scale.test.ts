@@ -25,7 +25,10 @@ const TYPE = new Set([11, 13, 17, 21, 27, 34]);
 /** Decision 0082 (Round 5 mock-up 19, approved): the one live heart-rate numeral in a biofeedback session is 89px, the φ step after 55.
  *  Decision 0084 (Round 7 mock-ups 22–26, approved): the one hero numeral on each Fitness tab is 89px too.
  *  Named here, per file and value, so no other text can grow past 34px unnoticed. */
-const TYPE_KEEP = new Map([["screens/BioCards.css", new Set(["font: 89px"])], ["fitness/r7/r7.css", new Set(["font: 89px"])]]);
+const TYPE_KEEP = new Map([["screens/BioCards.css", new Set(["font: 89px"])], ["fitness/r7/r7.css", new Set(["font: 89px"])],
+  /* Prompt 33 (Dec 9 Neuro mock-ups, approved; Taisun: "match the mock-ups exactly"): the mock-ups' own text sizes, which sit
+     between φ steps. Listed one by one so nothing else can creep in; spacing in this file stays on the Fibonacci scale. */
+  ["screens/nm/nm.css", new Set([14, 15, 16, 19, 25, 30, 44].flatMap((n) => [`font: ${n}px`, `font-size: ${n}px`]))]]);
 /** Taisun 2026-11-19 (decision 0042): text sizes off the φ scale, in font-size, --text-*, and the font / --type-* shorthands. */
 export function offTypeScale(text: string): string[] {
   const bad: string[] = [];

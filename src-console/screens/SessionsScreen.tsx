@@ -101,7 +101,7 @@ const withHemiTitle = (card: SessionCard | null, ctx: RecordingContext): Session
   card && card.mode === "hemisync" && ctx.hemisync ? { ...card, protocolName: ctx.hemisync.title } : card;
 
 /** One recording's Hemi-Sync link, body context and "What helped?" note. Reads only; every part is optional. */
-function useRecordingContext(id: string | null, data: SystemSnapshot, given?: HemisyncAdapter): RecordingContext {
+export function useRecordingContext(id: string | null, data: SystemSnapshot, given?: HemisyncAdapter): RecordingContext {
   const tick = useStoresTick();
   const adapter = useMemo(() => given ?? hemisyncAdapter(), [given]);
   const [note, setNote] = useState<{ id: string; text: string | null } | null>(null);

@@ -14,7 +14,7 @@ const SESS = [
     summary: { ...summary, time_in_target_pct: null } },
 ];
 
-test("N4: the Sessions rail lists every session with its facts, and a card opens that session's detail", async ({ page, theme, consoleErrors }) => {
+test("N4 / prompt 33: the Sessions rail lists every session with its score, and a card opens that session's detail", async ({ page, theme, consoleErrors }) => {
   await openApp(page, { theme, data: { ...responses(), list_sessions: SESS, get_muse_state: { connected: true, device_name: "Muse 2", streaming: false }, load_kv: null, save_kv: null, neuro_calibration_list: [], hemisync_sessions: [] } });
   await navButton(page, "Mind–Body").click();
   const field = activeField(page, "Mind–Body");
@@ -23,33 +23,31 @@ test("N4: the Sessions rail lists every session with its facts, and a card opens
   await expect(rail).toBeVisible();
   const cards = rail.getByRole("button");
   await expect(cards).toHaveCount(2);
-  // Newest first: the Brain session, with its protocol, birds, calm time, clean time and a score line.
-  await expect(cards.nth(0)).toContainText("Feedback · Brain · Overall calm");
-  await expect(cards.nth(0)).toContainText("4 birds · 5 min 12 s calm · 93% clean");
-  await expect(cards.nth(0).locator("svg path")).toHaveCount(1);
+  // Newest first: the Brain session by its protocol, with its score; Just record has none.
+  await expect(cards.nth(0)).toContainText("Overall calm");
+  await expect(cards.nth(0)).toContainText("Yesterday · 21:40 · 19 min");
   await expect(cards.nth(1)).toContainText("Just record");
-
-  // Open the plain recording, then the Brain session from the rail.
-  await cards.nth(1).click();
-  await expect(field.getByRole("heading", { name: "Just record" })).toBeVisible();
-  await cards.nth(0).click();
-  await expect(cards.nth(0)).toHaveAttribute("aria-pressed", "true");
+  await expect(cards.nth(1)).toContainText("—");
+  // The short detail (mock-up 01): four numbers, the score minute by minute, Open session for the full one.
+  const short = field.getByRole("region", { name: "Neurofeedback · Overall calm session" });
+  await expect(short.getByRole("list", { name: "Session numbers" })).toContainText("Score");
+  await expect(short.getByRole("img", { name: /^Score per minute, 19 minutes/ })).toBeVisible();
+  await short.getByRole("button", { name: "Open session" }).click();
   const report = field.getByRole("region", { name: "Feedback · Brain · Overall calm" });
   await expect(report).toBeVisible();
-  await expect(report.getByRole("img", { name: /Overall calm over the session, 0 to 100; \d+ calm zones? shaded/ })).toBeVisible();
   const tiles = report.getByRole("list", { name: "How the session went" });
   for (const t of ["Clean time93%", "Jaw2", "Blink9", "Motion1", "Birds4", "Calm time5 min 12 s"]) await expect(tiles).toContainText(t);
-  await expect(report.getByRole("textbox", { name: "Session label" })).toBeVisible();
-  await expect(report.getByRole("img", { name: "Mindscape postcard: none for this session" })).toBeVisible();
-  if (SHOTS) await report.screenshot({ path: `${SHOTS}/neuro-session-detail-${theme}.png` });
-  if (SHOTS) await rail.screenshot({ path: `${SHOTS}/neuro-sessions-rail-${theme}.png` });
+  // The rail filter: Raw shows only Just record.
+  await field.getByRole("group", { name: "Show sessions" }).getByRole("button", { name: "Raw" }).click();
+  await expect(cards).toHaveCount(1);
+  if (SHOTS) await field.locator("#nx-sec-sessions").screenshot({ path: `${SHOTS}/neuro-sessions-${theme}.png` });
   expect(consoleErrors.filter((e) => !/^\[(scheduler|continuity)\]/.test(e))).toEqual([]);
 });
 
 const CAL = [{ id: "c1", createdAt: "2026-10-27T21:30:00+09:00", kind: "pre_meditation", source: "live", method: { version: "v", epochSecs: 2, fft: "", rejection: "" }, protocol: null, sessionId: null,
   conditions: [{ condition: "eyes_closed", plannedSecs: 60, recordedSecs: 60, epochsTotal: 30, epochsAccepted: 27, rejected: {}, channelQuality: {}, features: { relBands: { alpha: 41 }, alphaPeakHz: 10.2, alphaPeakEpochs: 20, alphaPeakClear: true, variability: null } }] }];
 
-test("N5: Progress shows four small charts over 7 / 30 / 90 days, with What the Muse found in the same section", async ({ page, theme }) => {
+test("N5 / prompt 33: Progress is focus and calm over time, the resting baseline and what works, over 7 / 30 / 90 days", async ({ page, theme }) => {
   await openApp(page, { theme, data: { ...responses(), list_sessions: SESS, get_muse_state: { connected: true, device_name: "Muse 2", streaming: false }, load_kv: null, save_kv: null, neuro_calibration_list: CAL, hemisync_sessions: [] } });
   await navButton(page, "Mind–Body").click();
   const field = activeField(page, "Mind–Body");
@@ -58,15 +56,13 @@ test("N5: Progress shows four small charts over 7 / 30 / 90 days, with What the 
   await expect(progress).toBeVisible();
   const win = progress.getByRole("group", { name: "Progress window" });
   await expect(win.getByRole("button", { name: "30 days" })).toHaveAttribute("aria-pressed", "true");
-  for (const t of ["Alpha peak", "Calm time and birds", "Clean time", /^Heart rhythm\s*estimate$/]) await expect(progress.getByRole("heading", { level: 3, name: t })).toBeVisible();
-  await expect(progress.getByRole("region", { name: "Alpha peak" })).toContainText("10.2 Hz");
-  await expect(progress.getByRole("region", { name: "Clean time" })).toContainText("93%");
-  await expect(progress.getByRole("region", { name: "Calm time and birds" })).toContainText("5.2 min calm a session");
-  await expect(progress.getByRole("img", { name: /Individual alpha peak, Hz: 1 point/ })).toBeVisible();
-  await expect(progress.getByRole("region", { name: /Heart rhythm/ })).toContainText("Shows after a Feedback · Heart or Breath session.");
-  await expect(progress.locator(".np__found .nx-found")).toHaveCount(1);
-  // A shorter window drops the October points (the page's clock is Oct 28, 2026; 7 days still holds them).
+  for (const t of ["Focus and calm over time", "Resting baseline", "What works for you"]) await expect(progress.getByRole("heading", { level: 2, name: t })).toBeVisible();
+  await expect(progress.getByRole("img", { name: "Calm and focus over 2 sessions in the last 30 days" })).toBeVisible();
+  // No baseline is saved in this mock, and two sessions are too few to say what works: both say so.
+  await expect(progress.getByText("No baseline yet. Turn on Calibrate before a session and it builds over time.")).toBeVisible();
+  await expect(progress.getByText(/^Shows once a kind of session has two or more/)).toBeVisible();
+  // A shorter window keeps these October sessions (the page's clock is Oct 28, 2026).
   await win.getByRole("button", { name: "7 days" }).click();
-  await expect(progress.getByRole("region", { name: "Alpha peak" })).toContainText("10.2 Hz");
+  await expect(progress.getByRole("img", { name: "Calm and focus over 2 sessions in the last 7 days" })).toBeVisible();
   if (SHOTS) await progress.screenshot({ path: `${SHOTS}/neuro-progress-${theme}.png` });
 });
