@@ -19,7 +19,12 @@ import { HemisyncSection } from "./HemisyncSection";
 import { NeuroTrends } from "./NeuroTrends";
 import { NeuroProgress } from "./NeuroProgress";
 import { BrainRingsCard, NfSetup, NxSection, RawSetup, SessionFlow, StartCard, liveSteps, planSteps, type FlowStep } from "./NeuroCards";
-import { FollowSeg, LiveFlowBar, MotionGateSetting, ProtocolPicker, SensorStrip } from "./FeedbackCards";
+import { FollowSeg, LiveFlowBar, MotionGateSetting, ProtocolPicker, SensorStrip, ViewSeg } from "./FeedbackCards";
+import { MindscapeStage } from "./MindscapeStage";
+import { loadView, peekView, resetView, saveView, type FeedbackView } from "../neuro/mindscape/viewPref";
+import { DoubleBlink } from "../neuro/mindscape/scene";
+import { postcards, useShownPostcard } from "../neuro/mindscape/postcards";
+import { rateAt } from "../neuro/bio/engine";
 import { DEFAULT_FEEDBACK_PREFS, brainMetricFor, feedbackProtocol, loadFeedbackPrefs, peekFeedbackPrefs, resetFeedbackPrefs, saveFeedbackPrefs, setMuseStreamAux, type FeedbackPrefs, type Follow } from "../neuro/feedbackProtocols";
 import { channelFitNow, type ChannelFit } from "../neuro/training";
 import { cleanNn, ppgIbis, rmssdEstimate } from "../neuro/bio/biosense";
@@ -48,7 +53,7 @@ let planMemo = { calibrate: true, rest: false };
 /** N2: Just record's length (0 = open-ended) and label. */
 let rawMemo = { minutes: 0, label: "" };
 /** Tests only: forget the Start card choices kept for this app run. */
-export function resetStartMemos() { kindMemo = null; nfProtocolMemo = null; planMemo = { calibrate: true, rest: false }; rawMemo = { minutes: 0, label: "" }; resetFeedbackPrefs(); }
+export function resetStartMemos() { kindMemo = null; nfProtocolMemo = null; planMemo = { calibrate: true, rest: false }; rawMemo = { minutes: 0, label: "" }; resetFeedbackPrefs(); resetView(); }
 /** The protocol to put back when a biofeedback session (recorded as "Recording only") ends. */
 let protocolBeforeBio: string | null = null;
 
@@ -173,6 +178,26 @@ function NeuroMain({ onStartNf, plan = planMemo, setPlan, restStep = "off", onRe
   const battery = useMuseBattery();
   const auxFellBack = useAuxFallback(sessionStartedAt);
   const pace = useResonancePace();
+  // N6: the live screen's view (Classic or Mindscape), kept in settings.
+  const [liveView, setViewState] = useState<FeedbackView>(() => peekView() ?? "classic");
+  useEffect(() => { let alive = true; void loadView().then((v) => { if (alive) setViewState(v); }); return () => { alive = false; }; }, []);
+  const setView = (v: FeedbackView) => { saveView(v); setViewState(v); };
+  // N6: two quick blinks pause a session shown as Mindscape (Resume is on the live bar).
+  const blinkCount = telemetry.quality?.blinks ?? 0;
+  const lastBlinks = useRef(blinkCount);
+  const doubleBlink = useRef(new DoubleBlink());
+  const brainLive = sessionStartedAt !== null && !bio.run && training.state.stage === "training" && !training.paused;
+  const bioLive = !!bio.run && !bio.run.paused;
+  useEffect(() => {
+    const prev = lastBlinks.current; lastBlinks.current = blinkCount;
+    if (liveView !== "mindscape" || blinkCount <= prev || !(brainLive || bioLive)) return;
+    let fire = false;
+    for (let i = prev; i < blinkCount; i++) fire = doubleBlink.current.blink(Date.now()) || fire;
+    if (fire) { if (bioLive) bioStore.pause(); else training.pause?.(); }
+  }, [blinkCount, liveView, brainLive, bioLive, training]);
+  // N6: the Mindscape postcard is stored with the session once it is saved.
+  useEffect(() => { if (lastSavedId && postcards.hasPending()) void postcards.saveFor(lastSavedId); }, [lastSavedId]);
+  const postcard = useShownPostcard();
   const [hemiPlaying, setHemiPlaying] = useState(false);
   const [hemiEl, setHemiEl] = useState<HTMLDivElement | null>(null);
   const [foundEl, setFoundEl] = useState<HTMLDivElement | null>(null);
@@ -368,7 +393,8 @@ function NeuroMain({ onStartNf, plan = planMemo, setPlan, restStep = "off", onRe
   ) : null;
   const phase = inSession ? "live" : isDone ? "done" : "idle";
   const bioDone = bio.ended != null || bio.endedTest != null;
-  const dismissDone = () => { onDismissSaved?.(); onResetFlow?.(); if (training.finished) training.dismissFinished(); if (bioDone) bioStore.dismiss(); };
+  const dismissDone = () => { onDismissSaved?.(); onResetFlow?.(); postcards.dismiss(); if (training.finished) training.dismissFinished(); if (bioDone) bioStore.dismiss(); };
+  const viewSeg = <ViewSeg value={liveView} onChange={setView} />;
   // N2: the Start card is the idle page's lead; it stays up as the setup while biofeedback starts, and as the
   // Hemi-Sync player while a track plays.
   const showStart = idle || (kind === "feedback" && !!pendingBio && !bio.run) || (kind === "hemi" && hemiPlaying);
@@ -447,7 +473,7 @@ function NeuroMain({ onStartNf, plan = planMemo, setPlan, restStep = "off", onRe
         <LiveFlowBar title={`${idleGoal?.title ?? "Feedback"} · ${feedbackProtocol(brainMetric)?.name ?? idleProtocol?.name ?? ""}`}
           sub={`Feedback · Brain${calibration === "done" ? " · calibrated first" : calibration === "now" ? " · calibrating" : ""}`}
           steps={liveSteps({ stage: state.stage, calibration, elapsed, trainMin: plannedMin, rest: restStep })}
-          elapsed={elapsed} total={plannedMin ? `${plannedMin}:00` : null}
+          elapsed={elapsed} total={plannedMin ? `${plannedMin}:00` : null} view={running && panelView == null ? viewSeg : undefined}
           action={<>{running && panelView == null && !pendingSave && training.pause && <Button variant="secondary" icon={training.paused ? Play : Pause} onClick={() => (training.paused ? training.resume() : training.pause())} disabled={busy}>{training.paused ? "Resume" : "Pause"}</Button>}{primary}</>} />
       )}
       {kind === "feedback" && !bio.run && !pendingBio && !running && panelView == null && isDone && training.finished && training.protocolId !== "off" && (
@@ -456,8 +482,15 @@ function NeuroMain({ onStartNf, plan = planMemo, setPlan, restStep = "off", onRe
       {inSession && !panelView && bio.run && (
         <LiveFlowBar title={`${feedbackProtocol(bio.run.config.protocol)?.name ?? (bio.run.config.mode === "heart" ? "Heart" : "Breath")} · ${bio.run.config.scape[0].toUpperCase()}${bio.run.config.scape.slice(1)}`}
           sub={`Feedback · ${bio.run.config.mode === "heart" ? "Heart" : "Breath"} · no calibration needed`} steps={bioSteps(bio.run.config.minutes, bio.run.config.mode === "heart" ? "Follow" : "Breathe")}
-          elapsed={clock(bio.run.elapsed)} total={`${bio.run.config.minutes}:00`}
+          elapsed={clock(bio.run.elapsed)} total={`${bio.run.config.minutes}:00`} view={viewSeg}
           action={<Button variant="secondary" icon={bio.run.paused ? Play : Pause} onClick={() => (bio.run?.paused ? bioStore.resume() : bioStore.pause())}>{bio.run.paused ? "Resume" : "Pause"}</Button>} />
+      )}
+      {/* N6: the postcard of the world this session grew (Mindscape), saved with it. */}
+      {isDone && postcard && postcard.sessionId === lastSavedId && (
+        <figure className="mb-section nx-card ms-postcard" aria-label="Mindscape postcard">
+          <img src={postcard.url} alt="Mindscape postcard: the last scene of this session" />
+          <figcaption className="mb-face__note">Your Mindscape postcard, saved with this session. It is also in the session&apos;s detail under Sessions.</figcaption>
+        </figure>
       )}
       {isDone && bioDone && (
         <div className="bio-row">
@@ -472,6 +505,12 @@ function NeuroMain({ onStartNf, plan = planMemo, setPlan, restStep = "off", onRe
 
       {/* Live (mock-up 03): calibration and the after-session rest are steps of the session, in place. */}
       {inSession && panelView && <div className="nx-card nx-panel">{panelView}</div>}
+      {inSession && !panelView && bio.run && liveView === "mindscape" && (
+        <MindscapeStage hud={`${bio.run.config.mode === "heart" ? "Heart" : "Breath"} · ${bio.run.metric == null ? "warming up" : `${Math.round(bio.run.metric * 100)}%`}`}
+          input={{ score: bio.run.metric ?? null, inTarget: bio.run.status === "calm" || bio.run.status === "in rhythm", held: bio.run.status === "held", jaw: !!telemetry.quality?.jaw,
+            follow: bio.run.config.mode === "heart" ? "heart" : "breath", breathBpm: bio.run.config.mode === "breath" ? rateAt(bio.run.config, bio.run.elapsed) : null,
+            heartBpm: bio.run.hr, coherence: bio.run.config.metric === "hrv_coherence" ? bio.run.metric ?? null : null, paused: bio.run.paused, reducedMotion: false }} />
+      )}
       {inSession && !panelView && bio.run && (
         <div className="bio-row">
           <BioLiveCard run={bio.run} />
@@ -493,7 +532,7 @@ function NeuroMain({ onStartNf, plan = planMemo, setPlan, restStep = "off", onRe
           {/* Mock-up 16: the step and the light centre stage; right now, the live bands and the body beside it. */}
           <div className="mb-grid nx-grid nx-session">
             <div className="mb-section nx-card nx-flow" data-area="flow">
-              <NeuroFlow training={training} telemetry={telemetry} sessions={data.sessions} running={running} action={kind === "feedback" && training.protocolId !== "off" ? null : primary} savedSessionId={lastSavedId} />
+              <NeuroFlow training={training} telemetry={telemetry} sessions={data.sessions} running={running} action={kind === "feedback" && training.protocolId !== "off" ? null : primary} savedSessionId={lastSavedId} view={liveView} />
             </div>
             <div className="nx-side" data-area="side">
               <section className="mb-section nx-card" aria-labelledby="nx-now">

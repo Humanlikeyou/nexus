@@ -382,6 +382,8 @@ pub(crate) fn builder() -> Builder<tauri::Wry> {
             crate::commands::muse::muse_stream_continuity,
             crate::commands::neuro_baseline::neuro_calibration_save,
             crate::commands::neuro_baseline::neuro_calibration_list,
+            crate::commands::neuro_postcard::neuro_postcard_save,
+            crate::commands::neuro_postcard::neuro_postcard_get,
             crate::commands::neuro_baseline::neuro_baseline_get,
             crate::commands::neuro_protocols::neuro_protocol_settings_get,
             crate::commands::neuro_protocols::neuro_protocol_settings_set,

@@ -10,6 +10,8 @@ import type { CalibrationReport } from "../bindings.gen";
 import { sessionNoteKey } from "../neuro/goals";
 import { calibrationFor, calmText, calmZones, sparkPath, type SessionCard } from "../neuro/sessionSummary";
 import { Button, TextField } from "../ui";
+import { useSessionPostcard } from "../neuro/mindscape/postcards";
+import "./MindscapeStage.css";
 import "./SessionReport.css";
 
 const W = 600, H = 120;
@@ -64,6 +66,7 @@ function LabelField({ noteId, initial }: { noteId: string; initial: string | nul
 export function SessionReport({ card, noteId, note }: { card: SessionCard; noteId: string; note: string | null }) {
   const id = useId();
   const reports = useCalibrations();
+  const postcard = useSessionPostcard(noteId);
   const cal = reports ? calibrationFor(card.startedAt, reports) : null;
   const heartish = card.mode === "heart" || card.mode === "breath";
   const a = card.artifacts;
@@ -107,10 +110,12 @@ export function SessionReport({ card, noteId, note }: { card: SessionCard; noteI
         )}
       </div>
       <LabelField noteId={noteId} initial={note} />
-      <div className="sr__postcard" role="img" aria-label="Mindscape postcard: none for this session">
-        <span className="sr__k">Mindscape postcard</span>
-        <span className="mb-face__note">A still of your Mindscape scene appears here after a Mindscape session.</span>
-      </div>
+      {postcard
+        ? <figure className="sr__postcard sr__postcard--on"><span className="sr__k">Mindscape postcard</span><img src={postcard} alt="Mindscape postcard: the last scene of this session" /></figure>
+        : <div className="sr__postcard" role="img" aria-label="Mindscape postcard: none for this session">
+            <span className="sr__k">Mindscape postcard</span>
+            <span className="mb-face__note">A still of your Mindscape scene appears here after a Mindscape session.</span>
+          </div>}
     </section>
   );
 }

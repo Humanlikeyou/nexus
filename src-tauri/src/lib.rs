@@ -313,6 +313,8 @@ pub fn run() {
             commands::muse::muse_stream_continuity,
             commands::neuro_baseline::neuro_calibration_save,
             commands::neuro_baseline::neuro_calibration_list,
+            commands::neuro_postcard::neuro_postcard_save,
+            commands::neuro_postcard::neuro_postcard_get,
             commands::neuro_baseline::neuro_baseline_get,
             commands::neuro_protocols::neuro_protocol_settings_get,
             commands::neuro_protocols::neuro_protocol_settings_set,

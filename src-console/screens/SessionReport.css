@@ -26,3 +26,4 @@
 .nx-rail__spark path { fill: none; stroke: var(--tone-accent-text); stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
 .nx-rail__row[data-mode="heart"] .nx-rail__spark path, .nx-rail__row[data-mode="breath"] .nx-rail__spark path { stroke: var(--tone-info, var(--tone-accent-text)); }
 .nx-rail__score { font: 600 var(--text-body)/1.2 var(--font-text); color: var(--label); font-variant-numeric: tabular-nums; }
+.sr__postcard--on { margin: 0; place-content: start; text-align: left; border-style: solid; }

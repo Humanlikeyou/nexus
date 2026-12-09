@@ -508,6 +508,8 @@ export const commands = {
 	museStreamContinuity: (options?: InvokeOptions) => __TAURI_INVOKE<ChannelContinuity[]>("muse_stream_continuity", undefined, options),
 	neuroCalibrationSave: (report: CalibrationReport_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<SavedCalibration_Serialize>("neuro_calibration_save", { report }, options),
 	neuroCalibrationList: (kind: string | null, limit: number | null, options?: InvokeOptions) => __TAURI_INVOKE<CalibrationReport_Serialize[]>("neuro_calibration_list", { kind, limit }, options),
+	neuroPostcardSave: (sessionId: string, pngBase64: string, options?: InvokeOptions) => __TAURI_INVOKE<boolean>("neuro_postcard_save", { sessionId, pngBase64 }, options),
+	neuroPostcardGet: (sessionId: string, options?: InvokeOptions) => __TAURI_INVOKE<string | null>("neuro_postcard_get", { sessionId }, options),
 	neuroBaselineGet: (options?: InvokeOptions) => __TAURI_INVOKE<PersonalBaseline_Serialize>("neuro_baseline_get", undefined, options),
 	neuroProtocolSettingsGet: (options?: InvokeOptions) => __TAURI_INVOKE<{ [key in string]: ProtocolSettings }>("neuro_protocol_settings_get", undefined, options),
 	/**  Saves one protocol's settings, or with `settings: null` returns it to its defaults. */

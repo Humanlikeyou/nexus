@@ -207,6 +207,25 @@ describe("Neuro screen", () => {
     expect(screen.getByText(/· Paused 01:00/)).toBeInTheDocument();
   });
 
+  it("N6: View · Classic / Mindscape on the live bar swaps the light for the world (one control, not a mode); no WebGL says so", () => {
+    live.telemetry = flowing();
+    const t = trainingWith({ phase: "training", stage: "training", label: "In target range", calibrationPercent: 100 }, "alpha");
+    render(<NeuroField data={snap({ muse: streaming })} devices={[]} operation={null} error={null} sessionStartedAt={NOW - 60_000} sessionEndedAt={null}
+      training={{ ...t, paused: false, pause: vi.fn(), resume: vi.fn(), pausedMs: () => 0 } as typeof t} onScan={vi.fn()} onConnect={vi.fn()} onDisconnect={vi.fn()} onStart={vi.fn()} onStop={vi.fn()} />);
+    const bar = screen.getByRole("region", { name: "Session in progress" });
+    const viewSeg = within(bar).getByRole("group", { name: "View" });
+    expect(within(viewSeg).getByRole("button", { name: "Classic" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.queryByRole("figure", { name: "Mindscape" })).toBeNull();
+    fireEvent.click(within(viewSeg).getByRole("button", { name: "Mindscape" }));
+    expect(within(viewSeg).getByRole("button", { name: "Mindscape" })).toHaveAttribute("aria-pressed", "true");
+    const live2 = screen.getByRole("region", { name: "Live feedback" });
+    expect(live2).toHaveAttribute("data-view", "mindscape");
+    expect(within(live2).getByText(/Mindscape needs WebGL 2/)).toHaveAttribute("role", "status");
+    expect(screen.getAllByRole("group", { name: "View" })).toHaveLength(1);
+    fireEvent.click(within(viewSeg).getByRole("button", { name: "Classic" }));
+    expect(screen.getByRole("region", { name: "Live feedback" })).toHaveAttribute("data-view", "classic");
+  });
+
   it("Sessions (was Neuro history, N1): every recording in the rail beside the open one; the route id opens one", () => {
     const session = (id: string, start: string, summary: SystemSnapshot["sessions"][number]["summary"] = {}) => ({ id, device_type: "muse", start, end: start.replace("T21:00", "T21:20"), duration_secs: 1200, data_points: 9000, summary });
     const sessions = [session("new", "2026-10-27T21:00:00+09:00", { calm_pct: 61.6, time_in_target_pct: 40, avg_focus: 52, avg_relaxation: 58 }), session("old", "2026-10-26T21:00:00+09:00", { avg_relaxation: 44 }), ...["21", "22", "23", "24"].map((d) => session(`d${d}`, `2026-10-${d}T21:00:00+09:00`))];

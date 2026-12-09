@@ -10,6 +10,10 @@ import { cueFor } from "../neuro/feedbackAudio";
 import type { MuseTelemetry } from "../neuro/telemetryStore";
 import type { useTraining } from "../neuro/useTraining";
 import { useFeedbackSoundscape } from "../neuro/useFeedbackSoundscape";
+import { useMindscapeSound } from "../neuro/mindscape/useMindscapeSound";
+import type { MindscapeInput } from "../neuro/mindscape/sound";
+import type { FeedbackView } from "../neuro/mindscape/viewPref";
+import { MindscapeStage } from "./MindscapeStage";
 import { loadSoundPrefs, peekSoundPrefs, saveSoundPrefs } from "../neuro/feedbackSoundPrefs";
 import { useNow } from "../shell/useNow";
 import type { RecordedSession } from "../types";
@@ -109,7 +113,7 @@ function BaselineStep({ closed, percent, hold, action }: { closed: boolean; perc
   );
 }
 
-function TrainingStep({ training, soundOn, onSound, action, volume, onVolume }: { training: Training; soundOn: boolean; onSound: () => void; action: ReactNode; volume: number; onVolume: (v: number) => void }) {
+function TrainingStep({ training, soundOn, onSound, action, volume, onVolume, view = "classic" }: { training: Training; soundOn: boolean; onSound: () => void; action: ReactNode; volume: number; onVolume: (v: number) => void; view?: FeedbackView }) {
   const { state } = training;
   const protocol = training.protocols.find((item) => item.id === training.protocolId);
   // Decision 0059: visual feedback can be switched off in Neuro › Training (it is on by default).
@@ -118,8 +122,12 @@ function TrainingStep({ training, soundOn, onSound, action, volume, onVolume }: 
   const held = state.phase === "held";
   const paused = !!training.paused;
   return (
-    <section className="nf-live" aria-label="Live feedback" data-held={held || paused || undefined}>
-      <Lens state="speaking" level={paused ? 0 : level} />
+    <section className="nf-live" aria-label="Live feedback" data-held={held || paused || undefined} data-view={view}>
+      {/* N6: Mindscape is the same feedback drawn as a world (View on the live bar); Classic is the light. */}
+      {view === "mindscape"
+        ? <MindscapeStage hud={`${state.metric?.name ?? "Calm"} ${state.metric?.score == null ? "—" : `${Math.round(state.metric.score * 100)}%`}${state.signal?.action === "reward" ? " · the world is growing" : ""}`}
+            input={{ score: state.metric?.score ?? (state.relaxation == null ? null : state.relaxation / 100), inTarget: state.signal?.action === "reward" && !state.signal.gated, held, jaw: state.hold === "jaw", follow: "brain", breathBpm: null, heartBpm: null, coherence: null, paused, reducedMotion: false }} />
+        : <Lens state="speaking" level={paused ? 0 : level} />}
       <p className="nf-live__label" role="status" aria-live="polite">{paused ? "Paused" : held ? "Feedback held" : state.label}</p>
       <p className="nf-live__sub">{paused ? "Scoring, sound and the clock are paused. Resume when you are ready." : state.hold ? HOLD_COPY[state.hold] : protocol ? suggestedStrategy(protocol) : ""}</p>
       <dl className="nf-readout">
@@ -179,7 +187,7 @@ function SummaryStep({ training, sessions, onNote, lastStrategy }: { training: T
 }
 
 /** The session itself: goal, fit, baseline, training, summary. The lens is the feedback. */
-export function NeuroFlow({ training, telemetry, sessions, running, action, savedSessionId = null }: { training: Training; telemetry: MuseTelemetry; sessions: RecordedSession[]; running: boolean; action: ReactNode; /** The session just saved: the "What helped?" note is stored with its id and shown in its recording. */ savedSessionId?: string | null }) {
+export function NeuroFlow({ training, telemetry, sessions, running, action, savedSessionId = null, view = "classic" }: { training: Training; telemetry: MuseTelemetry; sessions: RecordedSession[]; running: boolean; action: ReactNode; /** The session just saved: the "What helped?" note is stored with its id and shown in its recording. */ savedSessionId?: string | null; /** N6: Classic (the light) or Mindscape. */ view?: FeedbackView }) {
   const aux = AUX_PROVEN ? telemetry.aux : null;
   const { state } = training;
   const { notes, add } = useNotes();
@@ -238,8 +246,16 @@ export function NeuroFlow({ training, telemetry, sessions, running, action, save
   const cue = running && !training.paused ? cueFor({ stage, phase: state.phase, signal: state.signal }) : "off";
   const volume = soundPrefs?.volume ?? training.settingsFor?.(training.protocolId)?.volume ?? 0.7;
   const setLiveVolume = (v: number) => setSoundPrefs(saveSoundPrefs({ volume: v }));
-  const scapeOn = running && stage === "training" && soundOn && !training.paused && (training.settingsFor?.(training.protocolId)?.sound ?? "soundscape") === "soundscape";
-  useFeedbackSoundscape(state.sound, scapeOn, volume);
+  const scapeSound = running && stage === "training" && soundOn && !training.paused && (training.settingsFor?.(training.protocolId)?.sound ?? "soundscape") === "soundscape";
+  // N6: in Mindscape the soundscape is the Mindscape pad (the same reward: a chime where a bird would sing).
+  useFeedbackSoundscape(state.sound, scapeSound && view !== "mindscape", volume);
+  const bands = telemetry.bandsValid !== false ? telemetry.bands : null;
+  const msInput: MindscapeInput | null = scapeSound && view === "mindscape" ? {
+    calm: state.metric?.score ?? (state.relaxation == null ? 0.5 : state.relaxation / 100), focus: state.focus == null ? 0.5 : state.focus / 100,
+    alpha: bands ? bands.alpha / 100 : 0.25, theta: bands ? bands.theta / 100 : 0.2, beta: bands ? bands.beta / 100 : 0.2,
+    breathBpm: null, hrBpm: null, artifact: { jaw: state.hold === "jaw", blink: state.hold === "blink" }, rewardEdge: !!state.sound?.bird,
+  } : null;
+  useMindscapeSound(scapeSound && view === "mindscape", msInput, volume);
   useEffect(() => {
     try { applyCue(cue, volume); } catch { /* the light still works */ }
   }, [cue, volume, applyCue]);
@@ -267,6 +283,6 @@ export function NeuroFlow({ training, telemetry, sessions, running, action, save
   }
   if (state.stage === "fit") return <FitStep fit={state.fit ?? {}} ready={!!state.fitReady} onContinue={training.advance} aux={aux} action={action} />;
   if (state.stage !== "training") return <BaselineStep closed={state.stage === "baseline-closed"} percent={state.calibrationPercent} hold={state.hold ? HOLD_COPY[state.hold] : null} action={action} />;
-  return <TrainingStep training={training} soundOn={soundOn} onSound={() => setSoundOn(!soundOn)} action={action} volume={volume} onVolume={setLiveVolume} />;
+  return <TrainingStep training={training} soundOn={soundOn} onSound={() => setSoundOn(!soundOn)} action={action} volume={volume} onVolume={setLiveVolume} view={view} />;
 }
 

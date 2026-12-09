@@ -87,3 +87,4 @@
   .neuro > .r3-hero:has(.fb-hero-strip) .r3-hero__text { max-width: none; flex: 0 1 auto; }
   .neuro > .r3-hero .nx-hero__actions.fb-hero-strip { margin-top: 89px; }
 }
+.fb-livebar__view { margin-top: 5px; }

@@ -8,6 +8,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { FOLLOWS, feedbackProtocol, protocolsFor, type Follow } from "../neuro/feedbackProtocols";
 import { qualityChip, QUALITY_WINDOW_S, type SignalQuality } from "../neuro/signalQuality";
 import type { ChannelFit } from "../neuro/training";
+import type { FeedbackView } from "../neuro/mindscape/viewPref";
 import { Toggle } from "../ui";
 import { Seg, SessionFlow, type FlowStep } from "./NeuroCards";
 import "./FeedbackCards.css";
@@ -73,15 +74,20 @@ export function ProtocolPicker({ follow, value, onChange, disabled }: { follow: 
 }
 
 /** Mock-up 03's top bar: Live, what is running, the steps, the clock and End. */
-export function LiveFlowBar({ title, sub, steps, elapsed, total, action }: { title: string; sub: string; steps: FlowStep[]; elapsed: string; total: string | null; action: ReactNode }) {
+export function LiveFlowBar({ title, sub, steps, elapsed, total, action, view }: { title: string; sub: string; steps: FlowStep[]; elapsed: string; total: string | null; action: ReactNode; /** N6: View: Classic / Mindscape. */ view?: ReactNode }) {
   return (
     <section className="mb-section nx-card fb-livebar" aria-label="Session in progress">
-      <div className="fb-livebar__what"><span className="fb-livebar__live"><i aria-hidden="true" />Live</span><b className="fb-livebar__title">{title}</b><span className="mb-face__note">{sub}</span></div>
+      <div className="fb-livebar__what"><span className="fb-livebar__live"><i aria-hidden="true" />Live</span><b className="fb-livebar__title">{title}</b><span className="mb-face__note">{sub}</span>{view && <div className="fb-livebar__view">{view}</div>}</div>
       <SessionFlow label="Session steps" steps={steps} />
       <div className="fb-livebar__clock"><b className="nx-num">{elapsed}</b>{total && <span className="mb-face__note">/ {total}</span>}</div>
       <div className="fb-livebar__act">{action}</div>
     </section>
   );
+}
+
+/** N6: the live screen's view. One control for Brain, Heart and Breath; Mindscape is not a mode of its own. */
+export function ViewSeg({ value, onChange }: { value: FeedbackView; onChange: (v: FeedbackView) => void }) {
+  return <Seg small label="View" value={value} options={[{ value: "classic", label: "Classic" }, { value: "mindscape", label: "Mindscape" }]} onChange={onChange} />;
 }
 
 const FIT_WORD: Record<ChannelFit, string> = { good: "good", fair: "fair", poor: "poor", none: "no signal" };
