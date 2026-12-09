@@ -7,7 +7,7 @@ const invoke = vi.fn();
 vi.mock("@tauri-apps/api/core", () => ({ invoke: (...a: unknown[]) => invoke(...a) }));
 
 import type { WhoopSyncStatus_Serialize } from "../bindings.gen";
-import { StrapControlsGroup, nextAt } from "../settings/StrapControlsGroup";
+import { StrapControlsGroup, nextAt, wakeWindow } from "../settings/StrapControlsGroup";
 import { toWhoop } from "../standalone/liveAdapter";
 import { BREATH_LOOPS, buzzTimeNow, CALM, calmStep, hapticClockPulses, rampedDelta, resonanceStages } from "./strapControl";
 
@@ -82,6 +82,26 @@ describe("Settings › Strap controls", () => {
     fireEvent.click(screen.getByRole("button", { name: "Turn off" }));
     expect(await screen.findByText("Alarm off.")).toBeInTheDocument();
     expect(actions().map((x) => (x as { kind: string }).kind)).toEqual(["buzz", "syncNow", "stopHaptics", "setAlarm", "disableAlarm"]);
+  });
+  it("smart wake: NOOP's switch starts it, the window goes with the alarm (5-60 min)", async () => {
+    expect([wakeWindow("30"), wakeWindow("4"), wakeWindow("61"), wakeWindow("x")]).toEqual([30, null, null, null]);
+    invoke.mockImplementation(async (cmd: string) => {
+      if (cmd === "noop_settings") return { "behavior.smartAlarmEnabled": true };
+      if (cmd === "whoop_strap") return { message: "Smart wake set.", name: null, firmware: null, flags: [], flagsComplete: false, rawHex: null, checks: [] };
+      return null;
+    });
+    render(<StrapControlsGroup sync={status()} />);
+    const sw = await screen.findByRole("switch", { name: "Smart wake" });
+    await vi.waitFor(() => expect(sw).toHaveAttribute("aria-checked", "true"));
+    fireEvent.change(screen.getByLabelText("Wake window"), { target: { value: "90" } });
+    expect(screen.getByRole("button", { name: "Set alarm" })).toBeDisabled();
+    fireEvent.change(screen.getByLabelText("Wake window"), { target: { value: "20" } });
+    fireEvent.click(screen.getByRole("button", { name: "Set alarm" }));
+    expect(await screen.findByText("Smart wake set.")).toBeInTheDocument();
+    expect(actions()).toEqual([expect.objectContaining({ kind: "setAlarm", window: 20 })]);
+    expect(screen.getByText(/^Smart wake from /)).toBeInTheDocument();
+    fireEvent.click(sw);
+    await vi.waitFor(() => expect(invoke).toHaveBeenCalledWith("noop_settings_set", { key: "behavior.smartAlarmEnabled", value: false }, undefined));
   });
   it("owned but not connected: the controls say why and wait, nothing is sent", () => {
     invoke.mockResolvedValue(null);
