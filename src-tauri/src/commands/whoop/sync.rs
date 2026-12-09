@@ -363,6 +363,17 @@ fn settle(conn: &rusqlite::Connection, extras: &mut super::strap::Extras, acts: 
     sends
 }
 
+/// Keep the strap's live heart-rate stream on for as long as Amara holds the link (NOOP parity).
+const ALWAYS_LIVE: bool = true;
+/// The always-on lease, renewed well before it runs out.
+const ALWAYS_LIVE_LEASE_S: i64 = 3_600;
+const ALWAYS_LIVE_RENEW_BELOW_S: i64 = 300;
+
+/// True when the live stream is off, or its lease (ours or a screen's) ends within five minutes.
+fn wants_live_renewal(live_until: Option<i64>, now: i64) -> bool {
+    live_until.is_none_or(|t| t - now < ALWAYS_LIVE_RENEW_BELOW_S)
+}
+
 async fn send_all(link: &mut Link, sends: Vec<(Cmd, Vec<u8>)>) -> Result<(), String> {
     for (cmd, payload) in sends {
         link.send(cmd, &payload).await?;
@@ -408,6 +419,14 @@ async fn run_link(
                 let acts = extras.tick(chrono::Utc::now().timestamp());
                 let sends = settle(&conn, extras, acts);
                 send_all(link, sends).await?;
+                // Live heart rate stays on while the strap is connected, like NOOP (Taisun, 2026-12-09), so
+                // Home, Today and the Live body console always have a reading under two minutes old.
+                let now_s = chrono::Utc::now().timestamp();
+                if ALWAYS_LIVE && wants_live_renewal(extras.live_until, now_s) {
+                    let acts = extras.request(super::strap::StrapReq::LiveUntil(Some(now_s + ALWAYS_LIVE_LEASE_S)), now_s);
+                    let sends = settle(&conn, extras, acts);
+                    send_all(link, sends).await?;
+                }
                 let outs = super::automations::tick(&conn, chrono::Utc::now().timestamp());
                 let sends = auto_sends(&conn, extras, outs, &mut offloading);
                     send_all(link, sends).await?;
@@ -641,6 +660,14 @@ mod tests {
         assert_eq!(ok.unwrap(), 7);
         let failed = step::<u8, ()>(Duration::from_millis(50), "write X", async { Err(()) }).await;
         assert_eq!(failed.unwrap_err(), "write X failed");
+    }
+
+    #[test]
+    fn live_heart_rate_is_kept_on_and_renewed_before_it_lapses() {
+        assert!(wants_live_renewal(None, 1_000));
+        assert!(wants_live_renewal(Some(1_000 + 60), 1_000)); // a screen's short lease
+        assert!(!wants_live_renewal(Some(1_000 + ALWAYS_LIVE_LEASE_S), 1_000));
+        assert!(wants_live_renewal(Some(900), 1_000));
     }
 
     #[test]
