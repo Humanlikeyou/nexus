@@ -62,7 +62,9 @@ describe("Neuro screen", () => {
     expect(h.onConnect).toHaveBeenCalledWith(expect.objectContaining({ address: "aa" }));
     fireEvent.click(screen.getByRole("button", { name: "Find Muse" }));
     expect(h.onScan).toHaveBeenCalled();
-    expect(screen.getAllByText("Your first completed session will appear here.")).toHaveLength(2);
+    // Neuro redesign N1: the Sessions section replaces the Last session and Recent sessions cards.
+    expect(screen.getByRole("heading", { level: 2, name: "Sessions" })).toBeInTheDocument();
+    expect(screen.getByText("Your Muse sessions will appear here")).toBeInTheDocument();
   });
 
   it("Find Muse sits in the Start card (mock-up 14); the device list shows only when scanning or found", () => {
@@ -91,7 +93,9 @@ describe("Neuro screen", () => {
     const h = renderNeuro({ training, data: snap({ muse: connected, noop: { ...INITIAL_SNAPSHOT.noop, today: { ...(INITIAL_SNAPSHOT.noop.today ?? {}), recovery: 74 } as SystemSnapshot["noop"]["today"] } }) });
     expect(screen.getByText("Muse S · Connected")).toBeInTheDocument();
     expect(screen.getByText("Recovery now 74%")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Start recording" }));
+    // Neuro redesign N1: calibration is a step on this page, so Start offers it first, and Skip starts right away.
+    expect(screen.getByRole("button", { name: "Calibrate, then start recording" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Skip calibration" }));
     expect(h.onStart).toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Disconnect" }));
     expect(h.onDisconnect).toHaveBeenCalled();
@@ -101,9 +105,11 @@ describe("Neuro screen", () => {
     fireEvent.click(screen.getByRole("button", { name: "Settle" }));
     expect(training.setProtocolId).toHaveBeenCalledWith("calm");
     expect(screen.getByText("Until you stop it")).toBeInTheDocument();
-    expect(screen.getByRole("img", { name: "Alpha relative power: no reading" })).toBeInTheDocument();
+    // Neuro redesign N1 (mock-up 01): Start leads the idle row (the brainwave rings join it once a session exists);
+    // the live band bars wait for a session.
+    expect(document.querySelector('.nx-start-row [data-area="start"]')).not.toBeNull();
+    expect(document.querySelector('.nx-start-row [data-area="rings"]')).toBeNull();
     expect(screen.queryByRole("meter", { name: "Alpha relative power" })).toBeNull();
-    expect(screen.getByText("Not streaming")).toBeInTheDocument();
   });
 
   it("error: an unreadable Muse bridge is a screen-level alert with Try Again", () => {
@@ -143,7 +149,8 @@ describe("Neuro screen", () => {
     expect(screen.getByText(/Relative power, 1–45 Hz/)).toBeInTheDocument();
     // Mock-up 16: Right now beside the step, with the strap and forehead body readings.
     expect(screen.getByRole("region", { name: "Right now" })).toBeInTheDocument();
-    expect(screen.getByLabelText("Biofeedback, right now")).toHaveTextContent("Heart rate (estimate)");
+    // Neuro redesign N1: the body readings live in "Your body, this session" under the live grid.
+    expect(screen.getByRole("region", { name: "Your body, this session" })).toBeInTheDocument();
     expect(screen.getByRole("img", { name: /TP9 raw EEG, last 10 seconds/ })).toBeInTheDocument();
     expect(screen.getByText("1s ago")).toBeInTheDocument();
     for (const seg of within(field("Protocol")).getAllByRole("radio")) expect(seg).toBeDisabled();
@@ -178,49 +185,34 @@ describe("Neuro screen", () => {
     expect(screen.getAllByText("Beta").length).toBeGreaterThan(0);
   });
 
-  it("recent sessions (idle card): up to 5 rows with time in target or calm; a row shows its summary, which opens the recording", () => {
-    const session = (id: string, summary: SystemSnapshot["sessions"][number]["summary"] = {}) => ({ id, device_type: "muse", start: "2026-10-27T21:00:00+09:00", end: "2026-10-27T21:20:00+09:00", duration_secs: 1200, data_points: 9000, summary });
-    const sessions = [session("new", { calm_pct: 61.6, time_in_target_pct: 40, avg_focus: 52, avg_relaxation: 58 }), session("old", { avg_relaxation: 44 }), ...["a", "b", "c", "d"].map((id) => session(id))];
-    const onOpenRecording = vi.fn(), onOpenHistory = vi.fn();
-    renderNeuro({ data: snap({ muse: connected, sessions }), onOpenRecording, onOpenHistory });
-    const card = screen.getByRole("region", { name: "Recent sessions" });
-    const rows = within(card).getAllByRole("listitem");
-    expect(rows).toHaveLength(5);
-    expect(rows[0]).toHaveTextContent("Training · 20 min");
-    expect(within(rows[0]).getByLabelText("40% in target")).toBeInTheDocument();
-    expect(rows[1]).toHaveTextContent("Recording · 20 min");
-    expect(within(rows[1]).getByLabelText("44% calm")).toBeInTheDocument();
-    expect(within(rows[2]).getByLabelText("No score")).toHaveTextContent("—");
-    const summary = screen.getByRole("region", { name: "Session summary" });
-    expect(summary).toHaveTextContent("In target40%");
-    fireEvent.click(within(rows[1]).getByRole("button"));
-    expect(within(rows[1]).getByRole("button")).toHaveAttribute("aria-pressed", "true");
-    expect(screen.getByRole("region", { name: "Session summary" })).toHaveTextContent("Avg calm44");
-    fireEvent.click(within(screen.getByRole("region", { name: "Session summary" })).getByRole("button", { name: "Open recording ›" }));
-    expect(onOpenRecording).toHaveBeenCalledWith("old");
-    fireEvent.click(within(card).getByRole("button", { name: "Neuro history ›" }));
-    expect(onOpenHistory).toHaveBeenCalled();
-    expect(within(document.querySelector("section[data-area=\"last\"]") as HTMLElement).getByText("of 20 min in target")).toBeInTheDocument();
+  it("Sessions (was Neuro history, N1): every recording in the rail beside the open one; the route id opens one", () => {
+    const session = (id: string, start: string, summary: SystemSnapshot["sessions"][number]["summary"] = {}) => ({ id, device_type: "muse", start, end: start.replace("T21:00", "T21:20"), duration_secs: 1200, data_points: 9000, summary });
+    const sessions = [session("new", "2026-10-27T21:00:00+09:00", { calm_pct: 61.6, time_in_target_pct: 40, avg_focus: 52, avg_relaxation: 58 }), session("old", "2026-10-26T21:00:00+09:00", { avg_relaxation: 44 }), ...["21", "22", "23", "24"].map((d) => session(`d${d}`, `2026-10-${d}T21:00:00+09:00`))];
+    const onCloseRecording = vi.fn();
+    renderNeuro({ data: snap({ muse: connected, sessions }), view: "neuro/sessions/old", onCloseRecording });
+    expect(screen.getByRole("heading", { level: 2, name: "Sessions" })).toBeInTheDocument();
+    expect(screen.getByText(/6 recordings, 120 min/)).toBeInTheDocument();
+    const rail = screen.getByRole("list", { name: "Recordings" });
+    expect(within(rail).getAllByRole("listitem")).toHaveLength(6);
+    expect(within(rail).getAllByRole("button")[1]).toHaveAttribute("aria-pressed", "true");
+    expect(screen.queryByRole("region", { name: "Recent sessions" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Last session" })).toBeNull();
   });
 
-  it("recent sessions during a session: up to 5 rows; selecting one opens its summary, old sessions show — for Calm", () => {
-    const session = (id: string, summary: SystemSnapshot["sessions"][number]["summary"] = {}) => ({ id, device_type: "muse", start: "2026-10-27T21:00:00+09:00", end: "2026-10-27T21:20:00+09:00", duration_secs: 1200, data_points: 9000, summary });
-    const sessions = [session("new", { calm_pct: 61.6, time_in_target_pct: 40, avg_focus: 52, avg_relaxation: 58 }), session("old", { avg_relaxation: 44 }), ...["a", "b", "c", "d"].map((id) => session(id))];
+  it("during a session the page is the live view: Sessions and Progress wait until it ends", () => {
+    const sessions = [{ id: "a", device_type: "muse", start: "2026-10-27T21:00:00+09:00", end: "2026-10-27T21:20:00+09:00", duration_secs: 1200, data_points: 9000, summary: {} }];
     live.telemetry = flowing();
-    renderNeuro({ data: snap({ muse: streaming, sessions }) });
-    const recent = screen.getByRole("list", { name: "Recent sessions" });
-    expect(within(recent).getAllByRole("listitem")).toHaveLength(5);
-    const rows = within(recent).getAllByRole("button");
-    fireEvent.click(rows[0]);
-    let panel = screen.getByRole("complementary");
-    expect(panel).toHaveTextContent("Session summary");
-    expect(panel).toHaveTextContent("Calm Beta62%");
-    expect(panel).toHaveTextContent("In target40%");
-    fireEvent.click(rows[1]);
-    panel = screen.getByRole("complementary");
-    expect(panel).toHaveTextContent("Calm Beta—");
-    fireEvent.click(within(panel).getByRole("button", { name: "Close session summary" }));
-    expect(screen.queryByRole("complementary")).toBeNull();
+    renderNeuro({ data: snap({ muse: streaming, sessions }), sessionStartedAt: NOW - 65_000 });
+    expect(document.querySelector(".neuro")).toHaveAttribute("data-phase", "live");
+    expect(screen.queryByRole("heading", { level: 2, name: "Sessions" })).toBeNull();
+    expect(screen.queryByRole("list", { name: "Recordings" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Session settings" })).toBeNull();
+  });
+
+  it("Session settings opens in a sheet from the header when idle", () => {
+    renderNeuro({ data: snap({ muse: connected }) });
+    fireEvent.click(screen.getByRole("button", { name: "Session settings" }));
+    expect(screen.getByRole("dialog", { name: "Session settings" })).toBeInTheDocument();
   });
 });
 

@@ -55,7 +55,6 @@ export function retryLazyScreens(): void {
 
 export const HealthField = retryableLazy("health", () => import("../screens/HealthScreen").then((m) => ({ default: m.HealthField })));
 export const NeuroField = retryableLazy("neuro", () => import("../screens/NeuroScreen").then((m) => ({ default: m.NeuroField })));
-export const SessionsField = retryableLazy("sessions", () => import("../screens/SessionsScreen").then((m) => ({ default: m.SessionsField })));
 export const DevicesField = retryableLazy("devices", () => import("../screens/DevicesScreen").then((m) => ({ default: m.DevicesField })));
 export const SettingsField = retryableLazy("settings", () => import("../screens/SettingsScreen").then((m) => ({ default: m.SettingsField })));
 export const BusinessField = retryableLazy("business", () => import("../screens/BusinessScreen").then((m) => ({ default: m.BusinessField })));

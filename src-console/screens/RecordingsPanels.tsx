@@ -249,7 +249,7 @@ function ContextCard({ item, context }: { item: RecordingListItem; context: Reco
     ...(body?.recovery != null ? [{ label: "Recovery that day", value: `${Math.round(body.recovery)}%` }] : []),
     ...(note ? [{ label: "What helped", value: note }] : []),
   ];
-  const ask = () => askMore({ from: "Neuro history", chips, sample: false, question: `What stands out about my Muse session on ${dateFmt.format(new Date(item.startedAt))}${hemisync ? `, with ${hemisync.title}` : ""}?` });
+  const ask = () => askMore({ from: "Neuro sessions", chips, sample: false, question: `What stands out about my Muse session on ${dateFmt.format(new Date(item.startedAt))}${hemisync ? `, with ${hemisync.title}` : ""}?` });
   return (
     <Card title="This session" headingLevel={2} className="rec-card" accessory={<Button variant="secondary" size="small" onClick={ask}>Ask Amara ›</Button>}>
       {hemisync ? (
@@ -319,7 +319,7 @@ export function RecordingDetail({ item, adapter, onBack, context = NO_CONTEXT, e
           <p className="mb-face__note">{longFmt.format(new Date(item.startedAt))} · Muse · 256 Hz · {item.channels.length} channels{goodCount != null ? ` · ${goodCount} of ${item.channels.length} with good contact` : ""}</p>
         </section>
       ) : <>
-      <div className="rec-crumb"><Button variant="plain" size="small" onClick={onBack}>‹ Neuro history</Button><span>› {dateFmt.format(new Date(item.startedAt))}</span></div>
+      <div className="rec-crumb"><Button variant="plain" size="small" onClick={onBack}>‹ Sessions</Button><span>› {dateFmt.format(new Date(item.startedAt))}</span></div>
       <PageHero title="Recording" statement={`${length(item.durationSecs)} · ${item.protocol ?? "Muse session"}`}
         detail={<span className="rec-hero-line">{longFmt.format(new Date(item.startedAt))} · Muse · 256 Hz <ChannelBadge item={item} />{five ? <span className="rec-note">AUX detected</span> : null}{wiredTag(adapter.list())}</span>} />
       </>}

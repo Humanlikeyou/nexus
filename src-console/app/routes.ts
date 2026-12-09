@@ -42,7 +42,8 @@ export const HOST_VIEWS: Partial<Record<ModuleId, SubView[]>> = {
   // design-1110b B: chat lives on Home (under the lens), so this host is agents and crews only.
   // Activity is a section of Agents, Lists (To-dos) a section of Today, Voice a section of Settings.
   chat: [{ view: "main", label: "Agents", screen: "chat" }, { view: "crews", label: "Crews", screen: "crews" }],
-  mindbody: [{ view: "main", label: "Overview", screen: "mindbody" }, { view: "fitness", label: "Fitness", screen: "health" }, { view: "neuro", label: "Neuro", screen: "neuro" }, { view: "neuro-history", label: "Neuro history", screen: "sessions" }, { view: "patterns", label: "Patterns", screen: "mindbody" }],
+  // Neuro redesign N1 (Taisun, 2026-12-09): Neuro is one page; Neuro history is its Sessions section, not a tab.
+  mindbody: [{ view: "main", label: "Overview", screen: "mindbody" }, { view: "fitness", label: "Fitness", screen: "health" }, { view: "neuro", label: "Neuro", screen: "neuro" }, { view: "patterns", label: "Patterns", screen: "mindbody" }],
   // design-1111v: Life is its own host. PLAN-0055 / decision 0056: it opens on Overview; Goals became "Goals & projects"
   // (same "goals" view id) and habits moved to their own view. No "main" (life:main redirects to Overview).
   life: [{ view: "overview", label: "Overview", screen: "life" }, { view: "goals", label: "Goals & projects", screen: "life" }, { view: "habits", label: "Habits & routines", screen: "life" }, { view: "weekly-review", label: "Weekly review", screen: "life" }, { view: "briefings", label: "Briefings", screen: "life" }, { view: "dates", label: "Dates & deadlines", screen: "life" }, { view: "money", label: "Personal money", screen: "life" }],
@@ -58,7 +59,7 @@ export const HOST_VIEWS: Partial<Record<ModuleId, SubView[]>> = {
 export const ROUTE_ALIASES: Partial<Record<ModuleId, { id: ModuleId; view: string }>> = {
   health: { id: "mindbody", view: "fitness" },
   neuro: { id: "mindbody", view: "neuro" },
-  sessions: { id: "mindbody", view: "neuro-history" },
+  sessions: { id: "mindbody", view: "neuro/sessions" },
   // design-1111v: Goals moved from Today to Life.
   trajectory: { id: "life", view: "goals" },
   revenue: { id: "enterprise", view: "finances" },
@@ -84,7 +85,18 @@ export const VIEW_REDIRECTS: Record<string, Route> = {
   "enterprise:revenue": { id: "enterprise", view: "finances" },
   "enterprise:money": { id: "enterprise", view: "finances" },
   "enterprise:work": { id: "enterprise", view: "tasks" },
+  // Neuro redesign N1: Calibration, Training and the after-session rest are steps of the one Neuro page;
+  // Neuro history is its Sessions section ("neuro-history/<id>" is handled by VIEW_PREFIX_REDIRECTS).
+  "mindbody:neuro/calibration": { id: "mindbody", view: "neuro" },
+  "mindbody:neuro/training": { id: "mindbody", view: "neuro" },
+  "mindbody:neuro/calibration-after": { id: "mindbody", view: "neuro" },
+  "mindbody:neuro-history": { id: "mindbody", view: "neuro/sessions" },
 };
+
+/** Old view prefixes that carry an id: "mindbody:neuro-history/<id>" → "mindbody:neuro/sessions/<id>". */
+export const VIEW_PREFIX_REDIRECTS: Array<{ id: ModuleId; from: string; to: string }> = [
+  { id: "mindbody", from: "neuro-history/", to: "neuro/sessions/" },
+];
 
 /** The old host id: /business keeps working and keeps its view (business:work → enterprise:tasks). */
 const RENAMED_HOSTS: Partial<Record<ModuleId, ModuleId>> = { business: "enterprise" };
@@ -93,7 +105,9 @@ const RENAMED_HOSTS: Partial<Record<ModuleId, ModuleId>> = { business: "enterpri
 export function canonicalRoute(route: Route): Route {
   let next: Route = { id: RENAMED_HOSTS[route.id] ?? route.id, view: route.view || "main" };
   for (let hops = 0; hops < 4; hops++) {
-    const to = VIEW_REDIRECTS[`${next.id}:${next.view}`];
+    const from = next;
+    const prefix = VIEW_PREFIX_REDIRECTS.find((r) => r.id === from.id && from.view.startsWith(r.from) && from.view.length > r.from.length);
+    const to = VIEW_REDIRECTS[`${from.id}:${from.view}`] ?? (prefix ? { id: from.id, view: `${prefix.to}${from.view.slice(prefix.from.length)}` } : null);
     if (!to) break;
     next = to;
   }

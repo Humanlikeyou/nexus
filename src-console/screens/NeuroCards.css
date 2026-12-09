@@ -357,3 +357,23 @@ button.nx-recent__row:hover { background: color-mix(in srgb, var(--label) 6%, tr
 .rec-sum__tiles b[data-hi] { color: var(--tone-accent-text); }
 .rec-sum__contact { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 @media (max-width: 1199px) { .rec-sum__tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+/* Neuro redesign N1 (mock-ups 01, 03, 05): one page with Idle, Live and Done states.
+   Idle: Start beside the brainwave rings. Live: the step, Right now and bands, then the body and sensors.
+   Done: the saved bar, then the session open under Sessions. */
+.nx-start-row > .nx-card[data-area="rings"] { grid-column: span 5; }
+.nx-start-row > [data-area="start"]:only-child { grid-column: span 12; }
+.nx-start-row .nx-rings__body { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-5); }
+.nx-start-row .nx-rings__body > :nth-child(n + 3) { grid-column: 1 / -1; }
+.nx-session-body > [data-area="body"] { grid-column: span 7; }
+.nx-session-body > [data-area="sensors"] { grid-column: span 5; }
+.nx-session-body > [data-area] > * { height: 100%; box-sizing: border-box; }
+.nx-train > [data-area="trends"] { grid-column: span 4; }
+.nx-baseline { display: flex; flex-direction: column; gap: var(--space-3); }
+.nx-panel { padding: var(--space-5); }
+.nx-done .neuro__actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+.neuro[data-phase="done"] .nx-done { border-color: color-mix(in srgb, var(--accent) 40%, transparent); }
+.neuro .sessions.nx-group { display: grid; gap: var(--space-3); }
+@media (max-width: 1199px) { .nx-start-row .nx-rings__body { grid-template-columns: 1fr; } }
+/* In the Right now column (a flex column) the calibration meter's row flex-basis made it a 160 px tall pill. */
+.nx-side .neuro__calibration { flex: none; max-width: none; }

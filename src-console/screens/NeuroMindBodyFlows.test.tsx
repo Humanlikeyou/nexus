@@ -64,20 +64,19 @@ describe("Neuro: search, saved session, last session (GAP 5, 2, 14, 3)", () => {
     expect(onDismissSaved).toHaveBeenCalled();
   });
 
-  it("connected and idle shows the last session up front (mock-up 14), and it opens that recording", () => {
+  it("connected and idle: the newest session is open under Sessions, and the rings card's journey opens a recording (N1: was the Last session card)", () => {
     const onOpenRecording = vi.fn();
     neuro({ data: snap({ sessions: [session("s1")], muse: { ...INITIAL_SNAPSHOT.muse, connected: true, device_name: "Muse S", streaming: false } }), onOpenRecording });
-    const last = document.querySelector("section[data-area=\"last\"]") as HTMLElement;
+    expect(document.querySelector("section[data-area=\"last\"]")).toBeNull();
     expect(screen.queryByRole("region", { name: "Next step" })).toBeNull();
-    fireEvent.click(within(last).getByRole("button", { name: "Open recording ›" }));
-    expect(onOpenRecording).toHaveBeenCalledWith("s1");
+    expect(within(screen.getByRole("list", { name: "Recordings" })).getAllByRole("button")[0]).toHaveAttribute("aria-pressed", "true");
     // Round 4: the journey sits in the Brainwave rings card, each day a button to its recording.
     fireEvent.click(within(screen.getByRole("list", { name: "Session journey" })).getAllByRole("button")[0]);
     expect(onOpenRecording).toHaveBeenLastCalledWith("s1");
   });
 });
 
-describe("Neuro history: open by id, context, ask, filter, retention (GAP 3, 9, 10, 12, 15, 7)", () => {
+describe("Neuro › Sessions (was Neuro history): open by id, context, ask, filter, retention (GAP 3, 9, 10, 12, 15, 7)", () => {
   const sessions = [session("a"), session("b", { start: "2026-11-07T11:57:00+09:00", end: "2026-11-07T12:08:00+09:00", duration_secs: 682 })];
   const hemisync = (): HemisyncAdapter => {
     const base = makeSampleHemisync();

@@ -125,8 +125,8 @@ test.describe("focus and scroll", () => {
     await expect(field.getByRole("heading", { level: 1 })).toHaveText("Neuro");
     await expect(field.getByRole("radio", { name: "Neuro", exact: true })).toBeFocused();
     await page.keyboard.press("ArrowRight");
-    await expect(field.getByRole("heading", { level: 1 })).toHaveText("Neuro history");
-    await expect(field.getByRole("radio", { name: "Neuro history", exact: true })).toBeFocused();
+    await expect(field.getByRole("heading", { level: 1 })).toHaveText("Patterns");
+    await expect(field.getByRole("radio", { name: "Patterns", exact: true })).toBeFocused();
   });
 
   test("a new screen starts at the top", async ({ page, theme }) => {

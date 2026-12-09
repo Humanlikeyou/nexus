@@ -14,7 +14,7 @@ import { useMuseSession } from "./app/useMuseSession";
 import { runApproval } from "./lib/approval";
 import type { TerrenceAction } from "./types";
 import { NEXUS_NOTICE_EVENT } from "./legacy-core/terrance/system/selfDiagnosis";
-import { ActivityField, BusinessField, CrewsField, LifeField, ListsField, HealthField, MindBodyField, NeuroField, SmartHomeField, RevenueField, SessionsField, SettingsField, VoiceField, retryLazyScreens } from "./app/lazyScreens";
+import { ActivityField, BusinessField, CrewsField, LifeField, ListsField, HealthField, MindBodyField, NeuroField, SmartHomeField, RevenueField, SettingsField, VoiceField, retryLazyScreens } from "./app/lazyScreens";
 import { ScreenErrorBoundary } from "./shell/ScreenErrorBoundary";
 import { INITIAL_SNAPSHOT, approveTerrenceAction, cancelTerrenceAction, retryTerrenceAction } from "./bridge";
 import { CommandSurface } from "./design/SystemPrimitives";
@@ -56,8 +56,6 @@ function writeBusinessView(view: string) {
   try { sessionStorage.setItem(BUSINESS_VIEW_KEY, view); } catch { /* storage unavailable: choice just isn't remembered */ }
 }
 
-/** "neuro-history/<session id>": the recording that Neuro, the journey chips or a link opened. */
-const historyIdOf = (view: string): string | null => (view.startsWith("neuro-history/") ? view.slice("neuro-history/".length) || null : null);
 
 const INITIAL_ROUTE = { id: "terrance", view: "main" } as const;
 
@@ -99,8 +97,6 @@ export default function App() {
   const [notice, setNotice] = useState<string | null>(null);
   const [noticeLink, setNoticeLink] = useState<{ label: string; route: Route } | null>(null);
   const { museDevices, museOperation, museError, scanEmpty, lastSavedId, dismissSaved, sessionId, sessionStartedAt, sessionEndedAt, training, scanForMuse, connectToMuse, disconnectFromMuse, startMuseSession, stopMuseSession } = useMuseSession(data, refresh, setNotice);
-  // Neuro history › "Start session": Neuro opens with Find Muse or Start session focused.
-  const [neuroFocus, setNeuroFocus] = useState(0);
   const [contextInspectorOpen, setContextInspectorOpen] = useState(false);
   const { theme, setTheme, reduceMotion, setReduceMotion } = useAppearance();
   // Key-window state → <html data-window-active> (Decision 21).
@@ -232,8 +228,7 @@ export default function App() {
     : screenId === "health" ? <HealthField key={route.view === "fitness/workout" ? "training" : "fitness"} data={data} onRetry={retrySnapshot} onOpen={navigate} initialTab={route.view === "fitness/workout" ? "training" : undefined} />
     : screenId === "mindbody" ? (route.view === "patterns" ? <PatternsView adapter={personalAdapter()} /> : <MindBodyField sessions={data.sessions} onOpen={navigate} />)
     : screenId === "smarthome" ? <SmartHomeField onOpenSettings={() => navigate({ id: "settings", view: "home-assistant" })} />
-    : screenId === "neuro" ? <NeuroField view={route.view} onOpenCalibration={() => navigate({ id: "mindbody", view: "neuro/calibration" })} onCloseCalibration={() => navigate({ id: "mindbody", view: "neuro" })} onOpenTraining={() => navigate({ id: "mindbody", view: "neuro/training" })} onOpenAfterRest={() => navigate({ id: "mindbody", view: "neuro/calibration-after" })} training={training} data={data} onRetry={retrySnapshot} onOpenHistory={() => setActive("sessions")} onOpenRecording={(id) => navigate({ id: "mindbody", view: `neuro-history/${id}` })} scanEmpty={scanEmpty} lastSavedId={lastSavedId} onDismissSaved={dismissSaved} focusPrimary={neuroFocus} devices={museDevices} operation={museOperation} error={museError} sessionId={sessionId} sessionStartedAt={sessionStartedAt} sessionEndedAt={sessionEndedAt} onScan={() => { void scanForMuse(); }} onConnect={(device) => { void connectToMuse(device); }} onDisconnect={() => { void disconnectFromMuse(); }} onStart={() => { void startMuseSession(); }} onStop={() => { void stopMuseSession(); }} />
-    : screenId === "sessions" ? <SessionsField data={data} onRetry={retrySnapshot} onStartSession={() => { setNeuroFocus((n) => n + 1); setActive("neuro"); }} initialOpenId={historyIdOf(route.view)} onClose={() => navigate({ id: "mindbody", view: "neuro-history" })} />
+    : screenId === "neuro" ? <NeuroField view={route.view} training={training} data={data} onRetry={retrySnapshot} onOpenRecording={(id) => navigate({ id: "mindbody", view: `neuro/sessions/${id}` })} onCloseRecording={() => navigate({ id: "mindbody", view: "neuro" })} scanEmpty={scanEmpty} lastSavedId={lastSavedId} onDismissSaved={dismissSaved} devices={museDevices} operation={museOperation} error={museError} sessionId={sessionId} sessionStartedAt={sessionStartedAt} sessionEndedAt={sessionEndedAt} onScan={() => { void scanForMuse(); }} onConnect={(device) => { void connectToMuse(device); }} onDisconnect={() => { void disconnectFromMuse(); }} onStart={() => { void startMuseSession(); }} onStop={() => { void stopMuseSession(); }} />
     : screenId === "business" ? <BusinessField data={data} onRetry={retrySnapshot} view={route.view} onView={(view) => navigate({ id: "enterprise", view })} onOpen={navigate} />
     : screenId === "revenue" ? <RevenueField data={data} onRetry={retrySnapshot} onOpen={navigate} />
     : screenId === "life" ? <LifeField data={data} view={route.view} onOpen={navigate} onRetry={retrySnapshot} />

@@ -3,7 +3,7 @@ import { RefreshCw } from "lucide-react";
 import { loadKv } from "../bridge";
 import { parseBodyContext } from "../lib/noop";
 import { useStoresTick } from "../lib/localStores";
-import { Button, Card, PageHero, wiredTag } from "../ui";
+import { Button, Card, wiredTag } from "../ui";
 import type { SystemSnapshot } from "../types";
 import type { RecordingsAdapter } from "../neuro/recordings";
 import { useRecordingsAdapter } from "../neuro/useRecordingsAdapter";
@@ -11,16 +11,18 @@ import { hemisyncAdapter } from "../neuro/hemisync/live";
 import type { HemisyncAdapter } from "../neuro/hemisync/adapters";
 import { sessionNoteKey } from "../neuro/goals";
 import { RecordingDetail, RecordingsRail, RetentionCard, type Filter, type RecordingContext } from "./RecordingsPanels";
+import { NxSection } from "./NeuroCards";
 import "./MindBodyScreen.css";
 import "./NeuroCards.css";
 import "./SessionsScreen.css";
 
-/** Sessions → Mind–Body › Neuro history. design-1110e: Muse recordings, every channel, 90-day confirm-only retention. */
+/** Mind–Body › Neuro › Sessions (Neuro redesign N1: was the Neuro history tab). design-1110e: Muse recordings, every channel,
+ *  90-day confirm-only retention. A section of the Neuro page, so its heading is an h2 under the page's h1. */
 const SESSIONS_COMMAND = "list_sessions";
 
 export type SessionsFieldProps = {
   data: SystemSnapshot; onRetry?: () => void; onStartSession?: () => void; adapter?: RecordingsAdapter;
-  /** A session / recording id to open (Neuro's "Open recording ›", the journey chips, a route like neuro-history/<id>). */
+  /** A session / recording id to open (Neuro's "Open recording ›", the journey chips, a route like neuro/sessions/<id>). */
   initialOpenId?: string | null;
   /** Back from a recording: the page clears the id from its route so the same recording can be opened again. */
   onClose?: () => void;
@@ -51,42 +53,35 @@ export function SessionsField({ data, onRetry, onStartSession, adapter: given, i
 
   if (failed && items.length === 0) {
     return (
-      <div className="sessions page-inset">
-        <PageHero title="Neuro history" statement="Sensor sessions unavailable" />
+      <section className="nx-group sessions" aria-labelledby="nx-sec-sessions">
+        <NxSection id="nx-sec-sessions" title="Sessions" line="Sensor sessions unavailable" />
         <Card>{onRetry && <Button variant="secondary" size="small" icon={RefreshCw} onClick={onRetry}>Retry</Button>}</Card>
-      </div>
+      </section>
     );
   }
   if (items.length === 0) {
     return (
-      <div className="sessions page-inset rec-page">
-        <PageHero title="Neuro history" statement="No recordings yet" detail="Muse" />
-        <Card title="Your Muse sessions will appear here" headingLevel={2}>
+      <section className="nx-group sessions rec-page" aria-labelledby="nx-sec-sessions">
+        <NxSection id="nx-sec-sessions" title="Sessions" line="No recordings yet" />
+        <Card title="Your Muse sessions will appear here" headingLevel={3}>
           <p className="sessions__copy">Every session saves the raw signal from each sensor (TP9, AF7, AF8, TP10, and AUX when the back-of-head electrode is detected) on this Mac, so you can scroll back through it later.</p>
           {onStartSession && <div><Button variant="primary" onClick={onStartSession}>Start session</Button></div>}
         </Card>
-      </div>
+      </section>
     );
   }
   // Round 4 mock-up 17 (decision 0081): the list and the open recording side by side; the newest is open by default.
   const shown = open ?? items[0] ?? null;
   const totalMin = Math.round(items.reduce((sum, r) => sum + r.durationSecs / 60, 0));
   return (
-    <div className="sessions page-inset rec-page nx-hist">
-      <header className="r3-hero">
-        <div className="r3-hero__text">
-          <span className="r3-hero__eyebrow">Mind–Body · Neuro history</span>
-          <h1 className="r3-hero__title">Neuro history</h1>
-          <p className="r3-hero__line rec-hero-line">{`${items.length} recording${items.length === 1 ? "" : "s"}, ${totalMin} min`} · Muse · newest first {wiredTag(list)}</p>
-        </div>
-        {onStartSession && <div className="nx-hero__actions"><Button variant="primary" onClick={onStartSession}>Start session</Button></div>}
-      </header>
+    <section className="nx-group sessions rec-page nx-hist" aria-labelledby="nx-sec-sessions">
+      <NxSection id="nx-sec-sessions" title="Sessions" line={<>{`${items.length} recording${items.length === 1 ? "" : "s"}, ${totalMin} min`} · every mode · newest first {wiredTag(list)}</>} />
       <RetentionCard adapter={adapter} />
       <div className="mb-grid nx-grid nx-hist__grid">
         <div data-area="list"><RecordingsRail list={list} selectedId={shown?.id ?? null} onOpen={setOpenId} filter={filter} onFilter={setFilter} /></div>
         <div data-area="detail">{shown && <RecordingDetail key={shown.id} embedded item={shown} adapter={adapter} context={shownContext} onBack={() => { setOpenId(null); onClose?.(); }} />}</div>
       </div>
-    </div>
+    </section>
   );
 }
 

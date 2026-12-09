@@ -29,7 +29,6 @@ test.describe("sub-views and anchors", () => {
     ["Agents", "Crews", (f) => expect(f.getByRole("heading", { level: 1 })).toHaveText("Crews")],
     ["Mind–Body", "Fitness", (f) => expect(f.getByRole("heading", { level: 1 })).toHaveText("Fitness")],
     ["Mind–Body", "Neuro", (f) => expect(f.getByRole("heading", { level: 1 })).toHaveText("Neuro")],
-    ["Mind–Body", "Neuro history", async (f) => { await expect(f.getByRole("heading", { level: 1 })).toHaveText("Neuro history"); await expect(f.getByRole("list", { name: "Recordings" })).toBeVisible(); }],
     ["Enterprise", "Finances", (f) => expect(f.getByRole("heading", { level: 1 })).toHaveText("Finances")],
     ["Enterprise", "Decisions", (f) => expect(f.getByRole("heading", { level: 1 })).toHaveText("Decisions")],
     ["Life", "Dates & deadlines", (f) => expect(f.getByRole("heading", { level: 1 })).toHaveText("Dates & deadlines")],
@@ -79,7 +78,7 @@ test.describe("Mind–Body host: nothing folded in is out of reach", () => {
     await navButton(page, "Mind–Body").click();
     await expect(page.locator("nav.system-constellation > .nav-group button")).toHaveCount(7);
     await expect(page.locator("nav.system-constellation").getByRole("button", { name: /^(Fitness|Neuro)/ })).toHaveCount(0);
-    await expect(activeField(page, "Mind–Body").getByRole("radiogroup", { name: "Mind–Body view" }).getByRole("radio")).toHaveText(["Overview", "Fitness", "Neuro", "Neuro history", "Patterns"]);
+    await expect(activeField(page, "Mind–Body").getByRole("radiogroup", { name: "Mind–Body view" }).getByRole("radio")).toHaveText(["Overview", "Fitness", "Neuro", "Patterns"]);
     await expect(selected(page, "Overview")).toHaveAttribute("aria-checked", "true");
     await expect(activeField(page, "Mind–Body").getByRole("heading", { level: 1 })).toHaveText("Mind–Body");
   });
@@ -98,7 +97,7 @@ test.describe("Mind–Body host: nothing folded in is out of reach", () => {
     expect(consoleErrors).toEqual([]);
   });
 
-  for (const [query, view] of [["Fitness", "Fitness"], ["Mind–Body › Neuro", "Neuro"], ["Neuro history", "Neuro history"]] as const) {
+  for (const [query, view] of [["Fitness", "Fitness"], ["Mind–Body › Neuro", "Neuro"]] as const) {
     test(`⌘K "${query}" opens ${view}`, async ({ page, theme }) => {
       await openApp(page, { theme });
       await page.keyboard.press("Meta+k");
@@ -108,12 +107,12 @@ test.describe("Mind–Body host: nothing folded in is out of reach", () => {
     });
   }
 
-  test("Start session on an empty history opens Neuro", async ({ page, theme }) => {
+  test("Neuro redesign N1: Sessions (was Neuro history) is a section of the Neuro page", async ({ page, theme }) => {
     await openApp(page, { theme, data: { ...responses(), list_sessions: [] } });
     const field = await openView(page, "Neuro history");
-    await field.getByRole("button", { name: "Start session" }).click();
     await expect(selected(page, "Neuro")).toHaveAttribute("aria-checked", "true");
     await expect(field.getByRole("heading", { level: 1 })).toHaveText("Neuro");
+    await expect(field.getByRole("heading", { level: 2, name: "Sessions" })).toBeVisible();
   });
 });
 
@@ -197,9 +196,6 @@ test("(d) one content edge: h1s, Chat's first column and the sub-view bar line u
     const box = (await bar.boundingBox())!, col = (await field.locator(".subview-bar").first().boundingBox())!;
     expect(box.x + box.width, `${label} bar`).toBeCloseTo(col.x + col.width, 0);
   }
-  const history = await openView(page, "Neuro history");
-  await expect(history.getByRole("heading", { level: 1 })).toHaveText("Neuro history");
-  expect((await history.getByRole("heading", { level: 1 }).boundingBox())!.x).toBeCloseTo(mbEdge, 0);
 
   // Settings joins the shared column at the shared header height (design-1110 P14.1).
   await navButton(page, "Settings").click();

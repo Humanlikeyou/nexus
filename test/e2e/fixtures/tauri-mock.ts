@@ -214,7 +214,8 @@ const SUB_VIEW_HOSTS: Record<string, string> = { Fitness: "Mind–Body", Neuro: 
 /** design-1110b B: folded screens that are now a section of a host page (label → host, anchor id). */
 const SECTION_HOSTS: Record<string, [string, string]> = { Activity: ["Agents", "activity"], Lists: ["Today", "lists"], "To-dos": ["Today", "lists"], "Needs you today": ["Today", "needs-you"] };
 /** design-1111v renames: the label a spec used → the tab it is now. */
-const RADIO_ALIAS: Record<string, string> = { Money: "Finances", Revenue: "Finances", Work: "Tasks", Goals: "Goals & projects" };
+// Neuro redesign N1: Neuro history is the Sessions section of the Neuro page, not a tab.
+const RADIO_ALIAS: Record<string, string> = { Money: "Finances", Revenue: "Finances", Work: "Tasks", Goals: "Goals & projects", "Neuro history": "Neuro" };
 
 /** Goes to Today from wherever the page is: from the landing its button, from anywhere else Home first. */
 export async function gotoToday(page: Page) {
@@ -275,6 +276,7 @@ export async function openView(page: Page, label: string) {
     const radio = field.getByRole("radio", { name: RADIO_ALIAS[label] ?? label, exact: true });
     await radio.click();
     await expect(radio).toHaveAttribute("aria-checked", "true");
+    if (label === "Neuro history") await field.locator("#nx-sec-sessions").scrollIntoViewIfNeeded();
   }
   return field;
 }

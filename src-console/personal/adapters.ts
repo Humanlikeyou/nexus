@@ -220,7 +220,7 @@ export function makeSamplePersonal(): PersonalAdapter {
       change: { title: "Move hard workouts to Friday and Saturday.", body: "Focus dropped to **57** the day after each hard workout, vs **63** otherwise. With the Taiyo Skin launch tasks due Mon–Thu, training late in the week protects your best focus days." },
       highlights: [
         { ok: true, title: "Asleep by 23:30 six nights out of seven", sub: "Streak 9 nights" },
-        { ok: true, title: "Best session: focus 66 on Sat after 8.0 h sleep", sub: "Neuro history" },
+        { ok: true, title: "Best session: focus 66 on Sat after 8.0 h sleep", sub: "Neuro sessions" },
         { ok: false, title: "Workouts 2 of 4", sub: "Goal: 4 a week" },
       ],
       notes: [{ text: "Supplier call ran late.", day: "Fri" }, { text: "Slept 8 hours. Best session in weeks.", day: "Sat" }],

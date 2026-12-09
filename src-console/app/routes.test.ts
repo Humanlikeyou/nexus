@@ -10,8 +10,10 @@ describe("navigation (7 items, 2 groups)", () => {
   it("resolves every folded id to its host and back to the legacy screen", () => {
     expect(resolveRoute("health")).toEqual({ id: "mindbody", view: "fitness" });
     expect(resolveRoute("neuro")).toEqual({ id: "mindbody", view: "neuro" });
-    expect(resolveRoute("sessions")).toEqual({ id: "mindbody", view: "neuro-history" });
-    expect(HOST_VIEWS.mindbody?.map((v) => v.label)).toEqual(["Overview", "Fitness", "Neuro", "Neuro history", "Patterns"]);
+    // Neuro redesign N1: Neuro history is the Sessions section of the one Neuro page, not a tab.
+    expect(resolveRoute("sessions")).toEqual({ id: "mindbody", view: "neuro/sessions" });
+    expect(screenFor(resolveRoute("sessions"))).toBe("neuro");
+    expect(HOST_VIEWS.mindbody?.map((v) => v.label)).toEqual(["Overview", "Fitness", "Neuro", "Patterns"]);
     expect(HOST_VIEWS.mindbody?.[0]).toEqual({ view: "main", label: "Overview", screen: "mindbody" });
     expect(resolveRoute("trajectory")).toEqual({ id: "life", view: "goals" });
     expect(resolveRoute("revenue")).toEqual({ id: "enterprise", view: "finances" });
@@ -34,9 +36,19 @@ describe("navigation (7 items, 2 groups)", () => {
         expect(SECTION_ANCHORS[target!.id]).toContain(target!.view);
         continue;
       }
-      // Every other alias lands on a real tab of a host.
-      expect(HOST_VIEWS[resolved.id]?.some((v) => v.view === resolved.view)).toBe(true);
+      // Every other alias lands on a real tab of a host (or a view inside one, like "neuro/sessions").
+      expect(HOST_VIEWS[resolved.id]?.some((v) => v.view === tabOf(resolved))).toBe(true);
+      expect(tabOf(resolved)).not.toBe(resolved.view === "main" ? "" : "main");
     }
+  });
+
+  it("Neuro redesign N1: the old Calibration, Training, after-rest and Neuro history views redirect into the one Neuro page", () => {
+    for (const view of ["neuro/calibration", "neuro/training", "neuro/calibration-after"]) expect(canonicalRoute({ id: "mindbody", view })).toEqual({ id: "mindbody", view: "neuro" });
+    expect(canonicalRoute({ id: "mindbody", view: "neuro-history" })).toEqual({ id: "mindbody", view: "neuro/sessions" });
+    expect(canonicalRoute({ id: "mindbody", view: "neuro-history/abc-123" })).toEqual({ id: "mindbody", view: "neuro/sessions/abc-123" });
+    expect(screenFor(canonicalRoute({ id: "mindbody", view: "neuro-history/abc-123" }))).toBe("neuro");
+    expect(tabOf(canonicalRoute({ id: "mindbody", view: "neuro-history/abc-123" }))).toBe("neuro");
+    expect(canonicalRoute({ id: "mindbody", view: "neuro/sessions/abc" })).toEqual({ id: "mindbody", view: "neuro/sessions/abc" });
   });
 
   it("labels Mind–Body with an en dash; Life and Enterprise follow it", () => {

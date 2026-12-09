@@ -30,7 +30,7 @@ export type HemisyncSectionProps = {
   onStopMuse: () => void;
   /** Search for a Muse (the "Connect your Muse first" note offers it). */
   onFindMuse?: () => void;
-  /** Opens a session's Muse recording in Neuro history. */
+  /** Opens a session's Muse recording under Neuro › Sessions. */
   onOpenRecording?: (sessionId: string) => void;
   /** Overrides the ranking read (tests). */
   ranking?: () => Promise<HemiTrackRanking>;

@@ -13,11 +13,12 @@ const snap = (extra: Partial<SystemSnapshot>): SystemSnapshot => ({ ...INITIAL_S
 const badge = (text: string) => (_: string, el: Element | null) => !!el?.classList.contains("rec-badge") && el.textContent === text;
 const NOW = Date.parse("2026-11-10T18:00:00+09:00");
 
-describe("Neuro history (design-1110e recordings)", () => {
+describe("Neuro › Sessions (design-1110e recordings; Neuro redesign N1: was Neuro history)", () => {
   it("lists real sessions as 4-channel recordings, with no sample tag and honest Not available yet states", () => {
     const sessions = [session("a"), session("b", { start: "2026-11-07T11:57:00+09:00", duration_secs: 682 })];
     render(<SessionsField data={snap({ sessions })} adapter={liveRecordings(sessions, NOW)} />);
-    expect(screen.getByRole("heading", { level: 1, name: "Neuro history" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 2, name: "Sessions" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
     expect(screen.getByText(/2 recordings, 23 min/)).toBeInTheDocument();
     // Round 4 mock-up 17: the rail beside the open recording; the newest is open by default.
     const rail = screen.getByRole("list", { name: "Recordings" });

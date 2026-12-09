@@ -36,6 +36,8 @@ function installInvoke() {
       case "stop_eeg_recording": return "/tmp/qa-session.csv";
       case "save_session": return "qa-session-id";
       case "neuro_training_records": return [];
+      // Neuro redesign N1: Long-term trends sit in Neuro › Progress now (they were on the Training view).
+      case "neuro_training_trends": return { version: "1", records: 0, eligible: 0, protocols: [], note: "" };
       default: throw new Error(`not mocked: ${cmd}`); // bridge.read() falls back + console.warn
     }
   });
@@ -99,7 +101,7 @@ describe("lazy screens", () => {
     render(<App />);
     await flush();
     // design-1111v: Business is Enterprise; Money lives under Life as Personal money; Work is Tasks.
-    for (const [host, view] of [["Agents", "Crews"], ["Mind–Body", "Fitness"], ["Mind–Body", "Neuro"], ["Mind–Body", "Neuro history"], ["Life", "Overview"], ["Life", "Goals & projects"], ["Life", "Habits & routines"], ["Life", "Weekly review"], ["Life", "Dates & deadlines"], ["Life", "Personal money"], ["Enterprise", "Decisions"], ["Enterprise", "Ventures"], ["Enterprise", "Finances"], ["Enterprise", "Tasks"], ["Enterprise", "Content"], ["Settings", "Services"], ["Settings", "Devices"], ["Settings", "Notifications"], ["Settings", "Backup"], ["Settings", "Voice"], ["Settings", "Memory"]] as const) {
+    for (const [host, view] of [["Agents", "Crews"], ["Mind–Body", "Fitness"], ["Mind–Body", "Neuro"], ["Life", "Overview"], ["Life", "Goals & projects"], ["Life", "Habits & routines"], ["Life", "Weekly review"], ["Life", "Dates & deadlines"], ["Life", "Personal money"], ["Enterprise", "Decisions"], ["Enterprise", "Ventures"], ["Enterprise", "Finances"], ["Enterprise", "Tasks"], ["Enterprise", "Content"], ["Settings", "Services"], ["Settings", "Devices"], ["Settings", "Notifications"], ["Settings", "Backup"], ["Settings", "Voice"], ["Settings", "Memory"]] as const) {
       go(host);
       await settle(host);
       fireEvent.click(within(field(host)!).getByRole("radio", { name: view }));
@@ -195,11 +197,13 @@ describe("Neuro (Live) session timer (fake timers)", () => {
     await flush(7_000);
     expect(readout()).toBe("00:07");
     await click(/Stop session/);
-    // Back on the Start card (decision 0080): no running timer is left on the page, and none keeps counting.
+    // The Done state (N1; was the Start card, decision 0080): no running timer is left on the page, and none keeps counting.
     expect(readout()).toBeUndefined();
     await flush(5_000);
     expect(readout()).toBeUndefined();
     expect(h.invoke.mock.calls.filter(([c]) => c === "save_session")).toHaveLength(1);
+    // Neuro redesign N1 (mock-up 05): the page shows the Done state until Done; then the Start card is back.
+    await click(/^Done$/);
     await click(/^Skip calibration$/);
     expect(readout()).toBe("00:00");
     await flush(3_000);
