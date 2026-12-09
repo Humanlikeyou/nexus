@@ -15,7 +15,7 @@ import { loadKv } from "../bridge";
 import { dateTime } from "../lib/format";
 import { parseBodyContext } from "../lib/noop";
 import { hoursMinutes } from "../lib/mindBodyDeep";
-import { Sparkline } from "../ui";
+import { Sparkline, TextField } from "../ui";
 import "../neuro/Recordings.css";
 import "./MindBodyScreen.css";
 import "./NeuroCards.css";
@@ -117,23 +117,86 @@ function sensorReads(fit: Record<string, ChannelFit> | undefined, last: SessionW
   return { source: null, reads: SENSORS.map(() => ({ text: "Read at start", tone: "none" })) };
 }
 
-/** The session path every session follows (mock-up 18): calibration first, then brain and body feedback, then the rest. */
-export function SessionPath({ trainMin, training }: { trainMin: number | null; training: boolean }) {
+/** Neuro redesign N2: one step of the 3-step session flow (Calibrate · Train · Rest & compare). */
+export type FlowStep = {
+  title: string; sub: string;
+  state: "done" | "now" | "next" | "skipped" | "off";
+  /** Optional steps can be switched on or off before the session (Calibrate, Rest & compare). */
+  toggle?: { pressed: boolean; onToggle: () => void; label: string; disabled?: boolean };
+};
+
+/** Mock-ups 01, 03, 05: Calibrate · Train · Rest & compare, as one line. The Start card shows the plan (optional
+ *  steps are switches); during a session the same line shows where it is. */
+export function SessionFlow({ steps, label }: { steps: FlowStep[]; label: string }) {
   return (
-    <ol className="nx-path" aria-label="How this session runs">
-      <li data-tone="cal">1 · Calibration · eyes open + closed</li>
-      <li data-tone="nf">2 · {training ? "Neurofeedback" : "Recording"} · {trainMin ? `${trainMin} min` : "until you stop"}</li>
-      <li data-tone="bf">3 · Biofeedback alongside</li>
-      <li>4 · After-session rest</li>
+    <ol className="nx-flow3" aria-label={label}>
+      {steps.map((st, i) => {
+        const mark = st.state === "done" ? "✓" : st.state === "skipped" || st.state === "off" ? "–" : String(i + 1);
+        const body = <><b aria-hidden="true">{mark}</b><span><span className="nx-flow3__t">{st.title}</span><small>{st.sub}</small></span></>;
+        return (
+          <li key={st.title} data-state={st.state} aria-current={st.state === "now" ? "step" : undefined}>
+            {st.toggle
+              ? <button type="button" aria-pressed={st.toggle.pressed} aria-label={st.toggle.label} disabled={st.toggle.disabled} onClick={st.toggle.onToggle}>{body}</button>
+              : <div>{body}</div>}
+          </li>
+        );
+      })}
     </ol>
   );
 }
 
-export function StartCard({ training, deviceName, connected, last, action, hint, skip, children, busy, kindPicker }: {
-  training: Training; deviceName: string; connected: boolean; last: SessionWithSamples | null;
-  action: ReactNode; hint?: ReactNode; skip?: ReactNode; children?: ReactNode; busy: boolean;
-  /** Decision 0082: Neurofeedback | Biofeedback, under the title. */
-  kindPicker?: ReactNode;
+/** The session's plan, as the Start card shows it. Calibration is 1 minute eyes open + 1 closed; the rest 2 minutes. */
+export function planSteps({ calibrate, rest, trainMin, trainLine, onCalibrate, onRest, busy }: {
+  calibrate: boolean; rest: boolean; trainMin: number | null; trainLine: string; onCalibrate: () => void; onRest: () => void; busy: boolean;
+}): FlowStep[] {
+  return [
+    { title: "Calibrate", sub: calibrate ? "2 min · eyes open, closed" : "Off · skip this time", state: calibrate ? "next" : "off", toggle: { pressed: calibrate, onToggle: onCalibrate, label: "Calibrate first", disabled: busy } },
+    { title: "Train", sub: `${trainMin ? `${trainMin} min` : "Until you stop"} · ${trainLine}`, state: "next" },
+    { title: "Rest & compare", sub: rest ? "2 min · after the session" : "2 min · optional", state: rest ? "next" : "off", toggle: { pressed: rest, onToggle: onRest, label: "Rest and compare after", disabled: busy } },
+  ];
+}
+
+export const START_MODES: Array<{ id: "neuro" | "bio" | "hemi" | "raw"; title: string; line: string }> = [
+  { id: "neuro", title: "Neurofeedback", line: "Brain → tone & light" },
+  { id: "bio", title: "Biofeedback", line: "Heart · breath · stillness" },
+  { id: "hemi", title: "Hemi-Sync", line: "Guided audio" },
+  { id: "raw", title: "Just record", line: "Raw EEG, no feedback" },
+];
+
+/** The Start card (mock-ups 01, 02): four mode tiles, then the chosen mode's own setup. */
+export function StartCard({ mode, onMode, modeLines, modesDisabled, deviceName, connected, onSettings, children, devices }: {
+  mode: (typeof START_MODES)[number]["id"]; onMode: (m: (typeof START_MODES)[number]["id"]) => void;
+  /** Overrides a tile's second line (e.g. Hemi-Sync's current wave). */ modeLines?: Partial<Record<(typeof START_MODES)[number]["id"], string>>;
+  modesDisabled: boolean; deviceName: string; connected: boolean;
+  /** Opens Session settings (protocol settings) in a sheet. */ onSettings?: () => void;
+  children: ReactNode;
+  /** Nearby headsets / Find Muse note, under the setup while no headset is connected. */ devices?: ReactNode;
+}) {
+  return (
+    <section className="mb-section nx-card nx-start" data-area="start" data-mode={mode} aria-labelledby="nx-start">
+      <div className="mb-section__head">
+        <h2 id="nx-start" className="mb-section__title nx-start__title">Start a session</h2>
+        <span className="nx-start__aside">
+          <span className="mb-face__aside">{connected ? deviceName : "No headset connected"}</span>
+          {onSettings && <button type="button" className="nx-chipbtn" onClick={onSettings} disabled={modesDisabled}>Session settings</button>}
+        </span>
+      </div>
+      <div className="nx-modes" role="group" aria-label="Kind of session">
+        {START_MODES.map((m) => (
+          <button key={m.id} type="button" aria-pressed={mode === m.id} data-on={mode === m.id ? "" : undefined} data-mode={m.id} disabled={modesDisabled} onClick={() => onMode(m.id)}>
+            <i className="nx-modes__dot" aria-hidden="true" /><b>{m.title}</b><span className="mb-face__note">{modeLines?.[m.id] ?? m.line}</span>
+          </button>
+        ))}
+      </div>
+      {children}
+      {devices}
+    </section>
+  );
+}
+
+/** Neurofeedback's setup: sensor contact, goal, session type, length, the 3-step plan, Try this and Start. */
+export function NfSetup({ training, last, busy, steps, action, hint }: {
+  training: Training; last: SessionWithSamples | null; busy: boolean; steps: FlowStep[]; action: ReactNode; hint?: ReactNode;
 }) {
   const protocol = training.protocols.find((p) => p.id === training.protocolId) ?? null;
   const goal = protocol ? goalOf(protocol.id) : null;
@@ -144,40 +207,58 @@ export function StartCard({ training, deviceName, connected, last, action, hint,
   const lastNote = useLastNote();
   const variants = goal && goal.protocolIds.length > 1 ? goal.protocolIds.map((id) => ({ value: id, label: training.protocols.find((p) => p.id === id)?.name ?? id })) : null;
   return (
-    <section className="mb-section nx-card nx-start" data-area="start" aria-labelledby="nx-start">
-      <div className="mb-section__head"><h2 id="nx-start" className="mb-section__title nx-start__title">Start a session</h2><span className="mb-face__aside">{connected ? deviceName : "No headset connected"}</span></div>
-      {kindPicker}
+    <div className="nx-setup">
       <div className="nx-sensors" role="group" aria-label={`Sensor contact${source ? `, ${source.toLowerCase()}` : ""}`}>
-        {SENSORS.map((s, i) => (
-          <div key={s.channel} className="nx-sensor"><span className="nx-eyebrow">{s.name}</span><span className="nx-st" data-tone={reads[i].tone}><i aria-hidden="true" />{reads[i].text}</span></div>
+        {SENSORS.map((sn, i) => (
+          <div key={sn.channel} className="nx-sensor"><span className="nx-eyebrow">{sn.name}</span><span className="nx-st" data-tone={reads[i].tone}><i aria-hidden="true" />{reads[i].text}</span></div>
         ))}
       </div>
-      {source && <p className="mb-face__note nx-sensors__src">{source}</p>}
-      <div className="nx-pick__col"><span className="mb-face__k">What would you like from this session?</span>
-        <Seg label="Goal" disabled={busy} value={goal?.id ?? "record"} options={[...GOALS.map((g) => ({ value: g.id, label: g.title })), { value: "record", label: "Just record" }]}
-          onChange={(id) => training.setProtocolId(id === "record" ? "off" : GOALS.find((g) => g.id === id)!.protocolIds[0])} />
-      </div>
       <div className="nx-pick">
-        <div className="nx-pick__col"><span className="mb-face__k">Session type</span>
-          {variants && protocol ? <Seg small label="Session type" disabled={busy} value={protocol.id} options={variants} onChange={training.setProtocolId} />
-            : <p className="mb-face__note nx-pick__none">{protocol ? protocol.name : "Records your session with no feedback"}</p>}
+        <div className="nx-pick__col"><span className="mb-face__k">Goal</span>
+          <Seg small label="Goal" disabled={busy} value={goal?.id ?? ""} options={GOALS.map((g) => ({ value: g.id, label: g.title }))}
+            onChange={(id) => training.setProtocolId(GOALS.find((g) => g.id === id)!.protocolIds[0])} />
         </div>
-        <div className="nx-pick__col"><span className="mb-face__k">How long</span>
+        <div className="nx-pick__col"><span className="mb-face__k">Length</span>
           {protocol && settings ? <Seg small label="Session length" disabled={busy} value={settings.durationMin} options={lengths.map((m) => ({ value: m, label: `${m} min` }))} onChange={setLength} />
-            : <p className="mb-face__note nx-pick__none">Until you stop it</p>}
+            : <p className="mb-face__note nx-pick__none">Pick a goal</p>}
         </div>
       </div>
-      {protocol && (
-        <div className="nx-try"><span className="nx-eyebrow nx-try__k">Try this</span>
-          <span>{suggestedStrategy(protocol)}{lastNote && <span className="nx-try__last"> · Last time: “{lastNote.note}”</span>}</span>
+      {variants && protocol && (
+        <div className="nx-pick__col"><span className="mb-face__k">Session type</span>
+          <Seg small label="Session type" disabled={busy} value={protocol.id} options={variants} onChange={training.setProtocolId} />
         </div>
       )}
-      <SessionPath trainMin={protocol ? settings?.durationMin ?? protocol.defaultDurationMin : null} training={!!protocol} />
-      <div className="nx-go">{action}</div>
-      {(hint || skip) && <p className="nx-go__hint">{hint}{skip && <> {skip}</>}</p>}
-      {children}
+      <SessionFlow steps={steps} label="How this session runs" />
+      <div className="nx-go nx-go--row">
+        {protocol ? (
+          <div className="nx-try"><span className="nx-eyebrow nx-try__k">{lastNote ? "Try this · from your last note" : "Try this"}</span>
+            <span>{lastNote ? `“${lastNote.note}”` : suggestedStrategy(protocol)}</span>
+          </div>
+        ) : <span />}
+        {action}
+      </div>
+      {hint && <p className="nx-go__hint">{hint}</p>}
       <p className="mb-face__note">For relaxation and attention training. It isn&apos;t a medical treatment. · Back-of-head electrode stays hidden until it&apos;s proven.</p>
-    </section>
+    </div>
+  );
+}
+
+/** Just record's setup (mock-up 02, Raw recording): length, a label, Record. No sound or feedback. */
+export function RawSetup({ minutes, onMinutes, label, onLabel, busy, action, hint }: {
+  minutes: number; onMinutes: (m: number) => void; label: string; onLabel: (v: string) => void; busy: boolean; action: ReactNode; hint?: string | null;
+}) {
+  return (
+    <div className="nx-setup">
+      <p className="mb-face__note">Records raw EEG, heart and motion with no sound or feedback: for a baseline day, a nap, or reading.</p>
+      <div className="nx-pick__col"><span className="mb-face__k">Length</span>
+        <Seg small label="Recording length" disabled={busy} value={minutes} options={[{ value: 5, label: "5 min" }, { value: 10, label: "10 min" }, { value: 0, label: "Open-ended" }]} onChange={onMinutes} />
+      </div>
+      <TextField label="Label" placeholder="Reading · eyes open" value={label} onChange={(e) => onLabel(e.target.value)} disabled={busy} maxLength={80}
+        description="Saved as this session's note." />
+      <p className="nx-save-note"><i aria-hidden="true" />Saved to Sessions on this Mac{minutes ? ` · stops by itself at ${minutes} min` : " · runs until you stop it"}</p>
+      <div className="nx-go">{action}</div>
+      {hint && <p className="nx-go__hint">{hint}</p>}
+    </div>
   );
 }
 
@@ -348,27 +429,17 @@ export function BrainRingsCard({ session, sessions, liveBands, onOpen }: { sessi
 }
 
 type Stage = "fit" | "baseline-open" | "baseline-closed" | "training" | "after" | null | undefined;
-/** Mock-up 16: where this session is (Calibration · Fit · Baseline · Neurofeedback · After). */
-export function SessionSteps({ stage, calibration, elapsed }: { stage: Stage; calibration: "done" | "skipped"; elapsed: string }) {
-  const order = ["fit", "baseline", "training", "after"] as const;
-  const at = stage === "baseline-open" || stage === "baseline-closed" ? "baseline" : stage ?? "fit";
-  const idx = order.indexOf(at as (typeof order)[number]);
-  const state = (i: number) => (i < idx ? "done" : i === idx ? "now" : "next");
-  const steps: Array<[string, string, string]> = [
-    ["Calibration", calibration === "done" ? "Eyes open + closed · saved" : "Skipped this time", calibration === "done" ? "done" : "skipped"],
-    ["Fit", "Settle the headband", state(0)],
-    ["Baseline", stage === "baseline-closed" ? "Eyes closed" : "Eyes open, then closed", state(1)],
-    ["Neurofeedback", idx === 2 ? elapsed : "The light and the tone", state(2)],
-    ["After", "Summary, note, rest", state(3)],
+/** Mock-ups 03 and 05: where this session is, on the same 3-step line as the Start card. */
+export function liveSteps({ stage, calibration, elapsed, trainMin, rest }: {
+  stage: Stage; calibration: "done" | "skipped" | "now"; elapsed: string; trainMin: number | null;
+  /** off: not planned; next: planned; now: recording; done: recorded. */ rest: "off" | "next" | "now" | "done";
+}): FlowStep[] {
+  const trainSub = calibration === "now" ? `${trainMin ? `${trainMin} min` : "Until you stop"}`
+    : stage === "fit" ? "Checking the fit" : stage === "baseline-open" ? "Baseline · eyes open" : stage === "baseline-closed" ? "Baseline · eyes closed"
+      : stage === "after" ? `${elapsed}${trainMin ? ` of ${trainMin} min` : ""} · done` : `${elapsed}${trainMin ? ` / ${trainMin}:00` : ""}`;
+  return [
+    { title: "Calibrate", sub: calibration === "done" ? "Eyes open + closed · saved" : calibration === "now" ? "Eyes open, then closed" : "Skipped this time", state: calibration === "done" ? "done" : calibration === "now" ? "now" : "skipped" },
+    { title: "Train", sub: trainSub, state: calibration === "now" ? "next" : stage === "after" || rest === "now" || rest === "done" ? "done" : "now" },
+    { title: "Rest & compare", sub: rest === "off" ? "Optional · from the saved bar" : rest === "now" ? "2 min · resting now" : rest === "done" ? "Recorded" : "2 min · after the session", state: rest === "off" ? "off" : rest },
   ];
-  return (
-    <ol className="nx-steps" aria-label="Session steps">
-      {steps.map(([title, sub, st], i) => (
-        <li key={title} data-state={st} aria-current={st === "now" ? "step" : undefined}>
-          <b aria-hidden="true">{st === "done" ? "✓" : st === "skipped" ? "–" : i}</b>
-          <span><span className="nx-eyebrow">{st === "now" ? "Now" : st === "skipped" ? "Skipped" : title === "Calibration" ? "Before" : `Step ${i}`}</span><span className="nx-steps__t">{title}</span><small>{sub}</small></span>
-        </li>
-      ))}
-    </ol>
-  );
 }

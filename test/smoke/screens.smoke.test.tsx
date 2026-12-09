@@ -154,6 +154,15 @@ describe("Neuro (Live) session timer (fake timers)", () => {
   const click = async (name: RegExp) => { fireEvent.click(screen.getByRole("button", { name })); await flush(); await flush(); };
   const openNeuro = async () => { go("Mind–Body"); await flush(); fireEvent.click(within(field("Mind–Body")!).getByRole("radio", { name: "Neuro" })); await flush(); };
 
+  const START = /^(Start|Record)( · \d+ min)?$/;
+  const start = () => screen.queryByRole("button", { name: START });
+  /** Starts training right away: calibration switched off first (it was "Skip calibration" before N2). */
+  const startNow = async () => {
+    const cal = screen.queryByRole("button", { name: "Calibrate first" });
+    if (cal?.getAttribute("aria-pressed") === "true") { fireEvent.click(cal); await flush(); }
+    await click(START);
+  };
+
   async function openLive() {
     vi.useFakeTimers();
     vi.setSystemTime(T0);
@@ -161,15 +170,14 @@ describe("Neuro (Live) session timer (fake timers)", () => {
     render(<App />);
     await flush(); await flush();
     await openNeuro();
-    // Round 4 (decision 0081): the idle page is the Start card (calibrate first, or Skip calibration); the timer appears once a session runs.
-    const start = () => screen.queryByRole("button", { name: /^(Calibrate, then start|Start) / });
+    // Neuro redesign N2: the idle page is the Start card (Calibrate · Train · Rest & compare); the timer appears once a session runs.
     for (let i = 0; i < 5 && !start(); i++) await flush();
     expect(start()).not.toBeNull();
   }
 
   it("ticks once per second from 00:00 without drift or double-ticks", async () => {
     await openLive();
-    await click(/^Skip calibration$/);
+    await startNow();
     expect(readout()).toBe("00:00");
     const seen: string[] = [];
     for (let i = 0; i < 5; i++) { await flush(1000); seen.push(readout()!); }
@@ -180,7 +188,7 @@ describe("Neuro (Live) session timer (fake timers)", () => {
 
   it("keeps time across screen switches and re-renders (derived from start, no reset)", async () => {
     await openLive();
-    await click(/^Skip calibration$/);
+    await startNow();
     await flush(15_000);
     expect(readout()).toBe("00:15");
     go("Enterprise"); await flush(); await flush();
@@ -193,7 +201,7 @@ describe("Neuro (Live) session timer (fake timers)", () => {
 
   it("stops on Stop session and resets to 00:00 on the next start", async () => {
     await openLive();
-    await click(/^Skip calibration$/);
+    await startNow();
     await flush(7_000);
     expect(readout()).toBe("00:07");
     await click(/Stop session/);
@@ -204,7 +212,7 @@ describe("Neuro (Live) session timer (fake timers)", () => {
     expect(h.invoke.mock.calls.filter(([c]) => c === "save_session")).toHaveLength(1);
     // Neuro redesign N1 (mock-up 05): the page shows the Done state until Done; then the Start card is back.
     await click(/^Done$/);
-    await click(/^Skip calibration$/);
+    await startNow();
     expect(readout()).toBe("00:00");
     await flush(3_000);
     expect(readout()).toBe("00:03");

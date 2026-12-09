@@ -143,6 +143,8 @@ export type HealthFieldProps = {
   onOpen?: (route: Route) => void;
   /** The tab to open on: the old Workout route (decision 0062) opens Training. */
   initialTab?: "today" | "sleep" | "training" | "body" | "insights";
+  /** Neuro redesign N2: "fitness/resonance" opens Body › Breathe in Resonance (Find my pace), from Neuro's Biofeedback setup. */
+  initialBreathe?: "resonance";
 };
 
 /** 0035: true when Needs you holds the `strap-hr-only` pointer. Read-only; any failure means "no". */
@@ -157,7 +159,7 @@ function useStrapHrOnly(enabled: boolean): boolean {
   return enabled && hrOnly;
 }
 
-export function HealthField({ data, onRetry, loading, onOpen, initialTab }: HealthFieldProps) {
+export function HealthField({ data, onRetry, loading, onOpen, initialTab, initialBreathe }: HealthFieldProps) {
   const health = data.noop;
   const isLoading = loading ?? data.refreshedAt === INITIAL_SNAPSHOT.refreshedAt;
   const failed = data.unavailableSources.some((s) => s.command === NOOP_COMMAND);
@@ -209,7 +211,7 @@ export function HealthField({ data, onRetry, loading, onOpen, initialTab }: Heal
     );
   }
 
-  return <FitnessReady health={health} headerFor={headerFor} onOpen={onOpen} initialTab={initialTab} />;
+  return <FitnessReady health={health} headerFor={headerFor} onOpen={onOpen} initialTab={initialBreathe ? "body" : initialTab} initialBreathe={initialBreathe} />;
 }
 
 /** Round 7 (mock-ups 22–26, decision 0084, Taisun approved Dec 5): Today · Sleep · Training · Body · Insights, plus
@@ -230,9 +232,9 @@ function pillDetail(detail: string | undefined, tone?: "mint" | "copper" | "viol
   return <><Pill tone={tone}>{first}</Pill>{rest.length > 0 && <span>· {rest.join(" · ")}</span>}</>;
 }
 
-function FitnessReady({ health, headerFor, onOpen, initialTab }: { health: NoopHealthSnapshot; headerFor: (tabHero?: { statement: ReactNode; detail?: ReactNode } | null, title?: ReactNode) => ReactNode; onOpen?: (route: Route) => void; initialTab?: FitnessTab }) {
+function FitnessReady({ health, headerFor, onOpen, initialTab, initialBreathe }: { initialBreathe?: "resonance"; health: NoopHealthSnapshot; headerFor: (tabHero?: { statement: ReactNode; detail?: ReactNode } | null, title?: ReactNode) => ReactNode; onOpen?: (route: Route) => void; initialTab?: FitnessTab }) {
   const [tab, setTab] = useState<FitnessTab>(initialTab ?? "today");
-  const [body, setBody] = useState<BodySection>("stress");
+  const [body, setBody] = useState<BodySection>(initialBreathe ? "breathe" : "stress");
   const [ins, setIns] = useState<InsightSection>("trends");
   // Today › Your day so far opens the Deep Timeline in place of the tab content (NOOP #575); any tab closes it.
   const [deep, setDeep] = useState(false);
@@ -299,7 +301,7 @@ function FitnessReady({ health, headerFor, onOpen, initialTab }: { health: NoopH
         hrOnly={hrOnly} go={go} onOpenDeep={() => setDeep(true)} onOpenHealthData={openHealthData} frame={frame} />}
       {tab === "sleep" && <SleepR7 health={health} days={allDays} frame={frame} />}
       {tab === "training" && <TrainingR7 days={days} today={today ?? null} frame={frame} />}
-      {tab === "body" && <BodyR7 section={body} days={days} onBreathe={() => setBody("breathe")} onOpenHealthData={openHealthData} frame={frame}
+      {tab === "body" && <BodyR7 section={body} breatheMode={initialBreathe} days={days} onBreathe={() => setBody("breathe")} onOpenHealthData={openHealthData} frame={frame}
         statement={tabHero?.statement ?? "Body"} detail={bodyDetail}
         right={<SegmentedControl className="f7-sub" label="Body section" size="small" value={body} options={BODY_SECTIONS} onChange={setBody} />} />}
       {tab === "insights" && <InsightsR7 section={ins} days={days} insights={insights} insightIcon={insightIcon} frame={frame}

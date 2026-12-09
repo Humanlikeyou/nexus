@@ -18,6 +18,27 @@ export type PaceTest = {
   cancel: () => void;
 };
 
+/** The pace Find my pace locked (NOOP's biofeedback.resonanceBpm, 4–8 a minute), or null before the first test.
+ *  Neuro › Biofeedback reads the same value (Neuro redesign N2), so the pace is found in one place only. */
+export async function readResonancePace(): Promise<{ bpm: number; at: number | null } | null> {
+  try {
+    const v = ((await bound.noopSettings()) as Record<string, unknown> | null) ?? {};
+    const bpm = v["biofeedback.resonanceBpm"];
+    if (typeof bpm !== "number" || bpm < 4 || bpm > 8) return null;
+    const at = v["biofeedback.resonanceLockedAt"];
+    return { bpm, at: typeof at === "number" ? at : null };
+  } catch {
+    return null;
+  }
+}
+
+/** readResonancePace as a hook: null until read (and when no pace was found yet). */
+export function useResonancePace(): { bpm: number; at: number | null } | null {
+  const [pace, setPace] = useState<{ bpm: number; at: number | null } | null>(null);
+  useEffect(() => { let live = true; void readResonancePace().then((p) => { if (live) setPace(p); }); return () => { live = false; }; }, []);
+  return pace;
+}
+
 export function usePaceTest({ onPace, onEnd }: { onPace: (bpm: number) => void; onEnd: () => void }): PaceTest {
   const [test, setTest] = useState<{ kind: PaceTestKind; startMs: number } | null>(null);
   const [now, setNow] = useState(() => Date.now());
@@ -28,15 +49,9 @@ export function usePaceTest({ onPace, onEnd }: { onPace: (bpm: number) => void; 
 
   useEffect(() => {
     let live = true;
-    void Promise.resolve().then(() => bound.noopSettings()).then((s) => {
-      const v = (s as Record<string, unknown> | null) ?? {};
-      const bpm = v["biofeedback.resonanceBpm"];
-      if (live && typeof bpm === "number" && bpm >= 4 && bpm <= 8) {
-        const at = v["biofeedback.resonanceLockedAt"];
-        setLocked({ bpm, at: typeof at === "number" ? at : null });
-        cb.current.onPace(bpm);
-      }
-    }, () => undefined);
+    void readResonancePace().then((p) => {
+      if (live && p) { setLocked(p); cb.current.onPace(p.bpm); }
+    });
     return () => { live = false; };
   }, []);
 

@@ -1,6 +1,6 @@
 /**
  * Decision 0082 (Round 5 mock-ups 19–20): biofeedback as its own session on the Neuro page.
- * Start card (Neurofeedback | Biofeedback, then Heart / Breath / Body, soundscape, length, volume),
+ * Biofeedback setup in the Start card (Heart / Breath / Body, soundscape, resonance pace, length, volume),
  * the live session card for each mode, how the sound follows you, the resonance test and the summary.
  * Every number here is measured; anything not measured yet shows as not measured.
  */
@@ -14,7 +14,8 @@ import {
 import { Seg } from "./NeuroCards";
 import "./BioCards.css";
 
-export type SessionKind = "neuro" | "bio";
+/** Neuro redesign N2: the Start card's four modes (mock-ups 01, 02). */
+export type SessionKind = "neuro" | "bio" | "hemi" | "raw";
 type Mode = Exclude<BioMode, "resonance">;
 
 const MODES: Array<{ id: Mode; title: string; line: string }> = [
@@ -44,22 +45,6 @@ const DAY = new Intl.DateTimeFormat("en-GB", { weekday: "short" });
 const DATE = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short" });
 const whenText = (iso: string) => { const d = new Date(iso), days = (Date.now() - d.getTime()) / 864e5; return days < 6 ? DAY.format(d) : DATE.format(d); };
 
-/** The two kinds of session, side by side at the top of the Start card. */
-export function KindPicker({ kind, onKind, disabled }: { kind: SessionKind; onKind: (k: SessionKind) => void; disabled?: boolean }) {
-  return (
-    <div className="bio-kind" role="group" aria-label="Kind of session">
-      <button type="button" aria-pressed={kind === "neuro"} data-on={kind === "neuro" ? "" : undefined} disabled={disabled} onClick={() => onKind("neuro")}>
-        <span className="nx-eyebrow bio-kind__k" data-tone="brain">Brain</span><b>Neurofeedback</b>
-        <span className="mb-face__note">Your brainwaves drive the light and tone. Calibrate first, then train.</span>
-      </button>
-      <button type="button" aria-pressed={kind === "bio"} data-on={kind === "bio" ? "" : undefined} data-tone="body" disabled={disabled} onClick={() => onKind("bio")}>
-        <span className="nx-eyebrow bio-kind__k" data-tone="body">Body</span><b>Biofeedback</b>
-        <span className="mb-face__note">Your heart, breath and stillness drive the sound. No brainwaves needed.</span>
-      </button>
-    </div>
-  );
-}
-
 /** Night resting heart rate: the median of the last 7 nights NOOP has. */
 export function restingFrom(days: Array<{ restingHr: number | null }> | undefined): number | null {
   const v = (days ?? []).slice(-7).map((d) => d.restingHr).filter((x): x is number => typeof x === "number" && x > 0).sort((a, b) => a - b);
@@ -76,52 +61,64 @@ export function useResonance(): ResonanceResult | null {
 export type BioDraft = { mode: Mode; scape: Scape; minutes: number };
 let draftMemo: BioDraft = { mode: "heart", scape: "rain", minutes: 10 };
 
-export function BioStartCard({ deviceName, connected, busy, restingHr, resonance, kindPicker, onStart, connectAction, children }: {
-  deviceName: string; connected: boolean; busy: boolean; restingHr: number | null; resonance: ResonanceResult | null;
-  kindPicker: ReactNode; onStart: (config: BioConfig) => void; connectAction: ReactNode; children?: ReactNode;
+const PACE_DAY = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: "Asia/Tokyo" });
+
+/** Neuro redesign N2 (mock-up 02): Biofeedback's setup inside the Start card. The breathing rate is the pace
+ *  Breathe › Resonance › Find my pace locked (one resonance test in the app); Retest opens it there. */
+export function BioSetup({ connected, busy, restingHr, resonance, pace, onRetestPace, onStart, connectAction }: {
+  connected: boolean; busy: boolean; restingHr: number | null; resonance: ResonanceResult | null;
+  /** Find my pace's locked pace (biofeedback.resonanceBpm), or null before the first test. */
+  pace: { bpm: number; at: number | null } | null;
+  /** Opens Breathe › Resonance, where Find my pace runs. */
+  onRetestPace?: () => void;
+  onStart: (config: BioConfig) => void; connectAction: ReactNode;
 }) {
   const [draft, setDraftState] = useState<BioDraft>(draftMemo);
   const setDraft = (d: Partial<BioDraft>) => setDraftState((prev) => (draftMemo = { ...prev, ...d }));
   const { volume } = useBio();
-  const config: BioConfig = { ...draft, restingHr, rate: resonance?.rate ?? DEFAULT_RATE, swingGoal: swingGoalFrom(resonance) };
+  const rate = pace?.bpm ?? resonance?.rate ?? DEFAULT_RATE;
+  const config: BioConfig = { ...draft, restingHr, rate, swingGoal: swingGoalFrom(resonance) };
+  const mode = MODES.find((m) => m.id === draft.mode) ?? MODES[0];
   return (
-    <section className="mb-section nx-card nx-start bio-start" data-area="bio-start" aria-labelledby="nx-start">
-      <div className="mb-section__head"><h2 id="nx-start" className="mb-section__title nx-start__title">Start a session</h2><span className="mb-face__aside">{connected ? `${deviceName} · forehead heart sensor and motion sensor` : "No headset connected"}</span></div>
-      {kindPicker}
-      <div className="nx-pick__col"><span className="mb-face__k">What should the sound follow?</span>
-        <div className="bio-modes" role="group" aria-label="Biofeedback mode">
-          {MODES.map((m) => (
-            <button key={m.id} type="button" aria-pressed={draft.mode === m.id} data-on={draft.mode === m.id ? "" : undefined} disabled={busy} onClick={() => setDraft({ mode: m.id })}>
-              <b>{m.title}</b><span className="mb-face__note">{m.line}</span>
+    <div className="nx-setup bio-setup">
+      <div className="nx-pick__col"><span className="mb-face__k">Follow your</span>
+        <Seg small label="Biofeedback mode" disabled={busy} value={draft.mode} options={MODES.map((m) => ({ value: m.id, label: m.title }))} onChange={(m) => setDraft({ mode: m })} />
+        <p className="mb-face__note">{mode.line}</p>
+      </div>
+      <div className="nx-pick__col"><span className="mb-face__k">Soundscape</span>
+        <div className="bio-scapes" role="group" aria-label="Soundscape">
+          {SCAPES.map((sc) => (
+            <button key={sc.id} type="button" aria-pressed={draft.scape === sc.id} data-on={draft.scape === sc.id ? "" : undefined} disabled={busy} onClick={() => setDraft({ scape: sc.id })}>
+              <b>{sc.title}</b><span className="mb-face__note">{sc.line}</span>
             </button>
           ))}
         </div>
       </div>
-      <div className="nx-pick">
-        <div className="nx-pick__col"><span className="mb-face__k">Soundscape</span>
-          <div className="bio-scapes" role="group" aria-label="Soundscape">
-            {SCAPES.map((s) => (
-              <button key={s.id} type="button" aria-pressed={draft.scape === s.id} data-on={draft.scape === s.id ? "" : undefined} disabled={busy} onClick={() => setDraft({ scape: s.id })}>
-                <b>{s.title}</b><span className="mb-face__note">{s.line}</span>
-              </button>
-            ))}
-          </div>
+      <div className="nx-pace" role="group" aria-label="Your resonance pace">
+        <div>
+          <span className="mb-face__note">Your resonance pace</span>
+          {pace
+            ? <><b className="nx-pace__v">{rateText(pace.bpm)} breaths/min</b><span className="mb-face__note">{pace.at ? `Found ${PACE_DAY.format(new Date(pace.at * 1000))} with Find my pace` : "Found with Find my pace"}</span></>
+            : <><b className="nx-pace__v">{rateText(rate)} breaths/min</b><span className="mb-face__note">{resonance ? "From your earlier resonance test. " : "A starting pace. "}Find my pace on Breathe › Resonance tunes it to you (strap on).</span></>}
         </div>
-        <div className="nx-pick__col"><span className="mb-face__k">How long</span>
-          <Seg label="Session length" disabled={busy} value={draft.minutes} options={[5, 10, 20].map((m) => ({ value: m, label: `${m} min` }))} onChange={(m) => setDraft({ minutes: m })} />
+        {onRetestPace && <Button variant="secondary" size="small" disabled={busy} onClick={onRetestPace}>{pace ? "Retest" : "Find my pace"}</Button>}
+      </div>
+      <div className="nx-pick nx-pick--row">
+        <Seg small label="Session length" disabled={busy} value={draft.minutes} options={[5, 10, 15, 20].map((m) => ({ value: m, label: `${m} min` }))} onChange={(m) => setDraft({ minutes: m })} />
+        <div className="bio-volrow">
           <label className="mb-face__k bio-vol" htmlFor="bio-vol">Volume · {Math.round(volume * 100)}%</label>
           <input id="bio-vol" className="bio-range" type="range" min={0} max={100} value={Math.round(volume * 100)} onChange={(e) => bioStore.setVolume(Number(e.target.value) / 100)} />
+          <button type="button" className="nx-link nx-link--inline" onClick={() => bioStore.preview(draft.scape)}>Preview</button>
         </div>
       </div>
       <div className="nx-go">
         {connected
-          ? <Button variant="primary" className="nx-go__btn bio-go" disabled={busy} loading={busy} onClick={() => onStart(config)}>{`Start ${draft.minutes}-minute ${MODE_TITLE[draft.mode]} session`}</Button>
+          ? <Button variant="primary" className="nx-go__btn bio-go" disabled={busy} loading={busy} onClick={() => onStart(config)}>{`Start biofeedback · ${draft.minutes} min`}</Button>
           : connectAction}
-        <p className="nx-go__hint bio-go__hint">Eyes closed is fine: the sound carries it. <button type="button" className="nx-link nx-link--inline" onClick={() => bioStore.preview(draft.scape)}>Preview the soundscape</button></p>
+        <p className="nx-go__hint bio-go__hint">{MODE_TITLE[draft.mode]} at {rateText(rate)} breaths a minute. Eyes closed is fine: the sound carries it.</p>
       </div>
-      {children}
       <p className="mb-face__note">For relaxation. It isn&apos;t a medical treatment. Heart rate is a forehead estimate, not a medical reading.</p>
-    </section>
+    </div>
   );
 }
 

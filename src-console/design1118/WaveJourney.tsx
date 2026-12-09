@@ -24,9 +24,10 @@ export function trackDoneIds(waves: HemisyncWave[], stats: Array<{ trackId: stri
  * the current wave opens into its tracks, and one next-track card. Start never plays without Muse
  * (enforced by useHemisyncRun.begin); the source folder is only read.
  */
-export function WaveJourney({ waves, doneIds, timesDone, connected, pickedId, onPick, onStart, playing = false }: {
+export function WaveJourney({ waves, doneIds, timesDone, connected, pickedId, onPick, onStart, playing = false, compact = false }: {
   waves: HemisyncWave[]; doneIds: Set<string>; timesDone: (id: string) => number; connected: boolean; pickedId: string | null; onPick: (t: HemisyncTrack) => void;
   /** Starts this track right here (Start is never only behind the collapsed list). */ onStart?: (t: HemisyncTrack) => void; playing?: boolean;
+  /** Neuro redesign N2 (mock-up 02): the Start card's Hemi-Sync tile: one segmented wave line and the next track, no map or ring. */ compact?: boolean;
 }) {
   const pos = journeyPosition(waves, doneIds);
   if (!pos.total) return null;
@@ -38,6 +39,32 @@ export function WaveJourney({ waves, doneIds, timesDone, connected, pickedId, on
   const cur = pos.wave;
   const inWave = cur ? cur.tracks.filter((t) => doneIds.has(t.id)).length : 0;
   const frac = pos.done / pos.total;
+  const nextCard = pos.next ? (
+    <section className="d18-next" aria-label="Next track">
+      <p className="d18-eyebrow">{compact ? "Up next" : "Next track"} · Wave {pos.next.wave}</p>
+      <h3 className="d18-next__t">{pos.next.title}</h3>
+      <p className="d18-next__why">Start records with the Muse and plays the track together, so it never plays on its own.{connected ? "" : " Connect your Muse first."}</p>
+      <div className="d18-actions">
+        <Button size="small" variant="secondary" onClick={() => onPick(pos.next!)} disabled={pickedId === pos.next.id}>{pickedId === pos.next.id ? "Picked" : "Pick this track"}</Button>
+        {onStart && !playing && <Button size="small" variant="primary" onClick={() => onStart(pos.next!)}>{pickedId === pos.next.id ? "Start this track" : "Pick and start"}</Button>}
+      </div>
+    </section>
+  ) : <p className="d18-note">Every track has a Muse session. The journey is complete.</p>;
+  if (compact) {
+    return (
+      <div className="d18-wj d18-wj--compact" data-testid="wave-journey">
+        <div className="d18-wj__line"><span className="mb-face__k">Wave journey</span><span className="mb-face__note">{cur ? `Wave ${cur.wave} of ${waves.length}` : "All waves"} · {pos.done} of {pos.total} tracks</span></div>
+        <ol className="d18-wj__segs" aria-label={`Waves: ${waves.map((w) => w.waveName).join(", ")}. You are in ${cur?.waveName ?? "the last wave"}.`}>
+          {waves.map((w, i) => {
+            const n = w.tracks.filter((t) => doneIds.has(t.id)).length;
+            const st = i === curIdx ? "current" : n === w.tracks.length && n > 0 ? "done" : i < curIdx ? "done" : "upcoming";
+            return <li key={w.wave} data-state={st}><i aria-hidden="true" /><span>{i === 0 || i === waves.length - 1 || i === curIdx ? w.waveName : w.wave}</span></li>;
+          })}
+        </ol>
+        {nextCard}
+      </div>
+    );
+  }
   return (
     <div className="d18-card d18-wj" data-testid="wave-journey">
       <div className="d18-wj__head">
@@ -77,17 +104,7 @@ export function WaveJourney({ waves, doneIds, timesDone, connected, pickedId, on
           </ol>
         </>
       )}
-      {pos.next ? (
-        <section className="d18-next" aria-label="Next track">
-          <p className="d18-eyebrow">Next track · Wave {pos.next.wave}</p>
-          <h3 className="d18-next__t">{pos.next.title}</h3>
-          <p className="d18-next__why">Start records with the Muse and plays the track together, so it never plays on its own.{connected ? "" : " Connect your Muse first."}</p>
-          <div className="d18-actions">
-            <Button size="small" variant="secondary" onClick={() => onPick(pos.next!)} disabled={pickedId === pos.next.id}>{pickedId === pos.next.id ? "Picked" : "Pick this track"}</Button>
-            {onStart && !playing && <Button size="small" variant="primary" onClick={() => onStart(pos.next!)}>{pickedId === pos.next.id ? "Start this track" : "Pick and start"}</Button>}
-          </div>
-        </section>
-      ) : <p className="d18-note">Every track has a Muse session. The journey is complete.</p>}
+      {nextCard}
     </div>
   );
 }

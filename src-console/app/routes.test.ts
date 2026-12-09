@@ -109,6 +109,13 @@ describe("design-1111v redirects (HANDOFF-1111v §2): old routes keep working", 
     }
   });
 
+  it("Neuro › Biofeedback's Find my pace link lands on Fitness (Breathe › Resonance)", () => {
+    const r = canonicalRoute({ id: "mindbody", view: "fitness/resonance" });
+    expect(r).toEqual({ id: "mindbody", view: "fitness/resonance" });
+    expect(tabOf(r)).toBe("fitness");
+    expect(screenFor(r)).toBe("health");
+  });
+
   it("Today keeps only its own anchors", () => {
     expect(SECTION_ANCHORS.terrance).toEqual(["needs-you", "checkin", "lists"]);
   });

@@ -97,3 +97,11 @@
 .bio-recent__list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
 .bio-recent__row { gap: 3px; }
 :root:root:root .bio-controls .ui-button { min-height: 44px; padding: 0 var(--space-5); border-radius: var(--radius-lg); font: 600 var(--text-body)/1.2 var(--font-text); }
+
+/* Neuro redesign N2 (mock-up 02): Biofeedback's setup in the Start card; the pace comes from Find my pace. */
+.nx-pace { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); padding: var(--space-3) var(--space-4); border-radius: var(--radius-lg); border: 1px solid color-mix(in srgb, var(--band-theta) 35%, transparent); background: color-mix(in srgb, var(--band-theta) 8%, transparent); }
+.nx-pace > div { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.nx-pace__v { font: 600 var(--text-title2)/var(--lh-title2) var(--font-text); color: var(--label); }
+.nx-pick--row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: end; }
+.bio-volrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-1) var(--space-3); }
+.bio-volrow .bio-vol { grid-column: 1 / -1; margin: 0; }

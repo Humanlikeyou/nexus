@@ -1,7 +1,7 @@
 import { CalibrationView } from "../neuro/CalibrationView";
-import { BrainCircuit, Bluetooth, Play, RefreshCw, SlidersHorizontal, Square, Unplug } from "lucide-react";
-import { useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
-import { INITIAL_SNAPSHOT, invokeBound } from "../bridge";
+import { BrainCircuit, Bluetooth, Play, RefreshCw, Square, Unplug } from "lucide-react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { INITIAL_SNAPSHOT, invokeBound, saveKv } from "../bridge";
 import { dateTime } from "../lib/format";
 import { parseBodyContext } from "../lib/noop";
 import { MIN_SAMPLES, createBandHistory } from "../neuro/bandHistory";
@@ -17,22 +17,31 @@ import { LiveSignal } from "../neuro/LiveSignal";
 import { useRecordingsAdapter } from "../neuro/useRecordingsAdapter";
 import { HemisyncSection } from "./HemisyncSection";
 import { NeuroTrends } from "./NeuroTrends";
-import { BandPowersCard, BrainRingsCard, NxSection, SessionSteps, StartCard, trainedBands } from "./NeuroCards";
+import { BandPowersCard, BrainRingsCard, NfSetup, NxSection, RawSetup, SessionFlow, StartCard, liveSteps, planSteps, trainedBands } from "./NeuroCards";
 import { biofeedback, type RrStatus } from "../neuro/biofeedback";
 import { BaselineCard, useBaseline } from "../neuro/CalibrationView";
 import { BiofeedbackCard, BodyNowCard, ProtocolSettingsCard, TrainingRecordsCard } from "../neuro/TrainingView";
 import { TrendsCard } from "../neuro/TrendsCard";
 import { headMoved } from "../neuro/headMotion";
 import { SessionsField } from "./SessionsScreen";
-import { goalOf } from "../neuro/goals";
+import { GOALS, goalOf, sessionNoteKey } from "../neuro/goals";
 import "./NeuroScreen.css";
 import { useSessionBands } from "../neuro/useSessionBands";
 import { bioStore, useBio } from "../neuro/bio/bioStore";
 import type { BioConfig } from "../neuro/bio/engine";
-import { BioHowCard, BioLiveCard, BioStartCard, BioSummaryCard, KindPicker, ResonanceCard, ResonanceMissCard, restingFrom, useResonance, type SessionKind } from "./BioCards";
+import { BioHowCard, BioLiveCard, BioSetup, BioSummaryCard, ResonanceCard, ResonanceMissCard, restingFrom, useResonance, type SessionKind } from "./BioCards";
+import { useResonancePace } from "../fitness/PaceTest";
 
-/** Decision 0082: the Start card's kind (Neurofeedback | Biofeedback) survives leaving the page. */
-let kindMemo: SessionKind = "neuro";
+/** Decision 0082 / Neuro redesign N2: the Start card's mode (one of four tiles) survives leaving the page. */
+let kindMemo: SessionKind | null = null;
+/** The neurofeedback protocol to put back when the Neurofeedback tile is picked again after Just record. */
+let nfProtocolMemo: string | null = null;
+/** N2: the 3-step plan's optional steps (Calibrate first, Rest & compare after) survive leaving the page. */
+let planMemo = { calibrate: true, rest: false };
+/** N2: Just record's length (0 = open-ended) and label. */
+let rawMemo = { minutes: 0, label: "" };
+/** Tests only: forget the Start card choices kept for this app run. */
+export function resetStartMemos() { kindMemo = null; nfProtocolMemo = null; planMemo = { calibrate: true, rest: false }; rawMemo = { minutes: 0, label: "" }; }
 /** The protocol to put back when a biofeedback session (recorded as "Recording only") ends. */
 let protocolBeforeBio: string | null = null;
 
@@ -73,27 +82,46 @@ export type NeuroFieldProps = MuseScreenProps & {
   focusPrimary?: number;
   /** Overrides the first-load detection (refreshedAt still equals INITIAL_SNAPSHOT's). */
   loading?: boolean;
+  /** N2: Biofeedback's resonance pace is found once, by Breathe › Resonance › Find my pace; this opens it. */
+  onOpenResonancePace?: () => void;
 };
 
 export function NeuroField(props: NeuroFieldProps) {
   // Neuro redesign N1: one page. Calibration and the after-session rest are steps shown in place (they were
   // their own views, "neuro/calibration" and "neuro/calibration-after"; those ids now redirect here).
-  // Decision 0081 (mock-up 18): "Calibrate, then start" calibrates first; when it is done (or skipped there) the session starts.
+  // N2: one 3-step flow, Calibrate · Train · Rest & compare. Calibrate and Rest & compare are switches on the
+  // Start card; with Calibrate on, Start calibrates first, then the session starts when it is done (or skipped there).
   const [startAfter, setStartAfter] = useState(false);
   const [panel, setPanel] = useState<"calibrate" | "after" | null>(null);
-  // Mock-up 16: the step bar says whether this session was calibrated first or the calibration was skipped.
+  // Mock-up 16: the step line says whether this session was calibrated first or the calibration was skipped.
   const [calibration, setCalibration] = useState<"done" | "skipped">("skipped");
+  const [plan, setPlanState] = useState(planMemo);
+  const setPlan = (p: Partial<typeof planMemo>) => setPlanState((prev) => (planMemo = { ...prev, ...p }));
+  const [rest, setRest] = useState<"off" | "next" | "now" | "done">("off");
+  // Rest & compare on: once the neurofeedback session is saved, the 2-minute rest opens in place.
+  const restPending = useRef(false);
+  const { lastSavedId } = props;
+  useEffect(() => { if (lastSavedId && restPending.current) { restPending.current = false; setPanel("after"); setRest("now"); } }, [lastSavedId]);
   const calibrationDone = (calibrated?: boolean) => { setPanel(null); if (startAfter) { setStartAfter(false); setCalibration(calibrated ? "done" : "skipped"); props.onStart(); } };
   const panelView = panel === "calibrate"
     ? <CalibrationView onDone={calibrationDone} />
-    : panel === "after" ? <CalibrationView after onDone={() => setPanel(null)} /> : null;
+    : panel === "after" ? <CalibrationView after onDone={(recorded) => { setPanel(null); setRest(recorded ? "done" : "off"); }} /> : null;
+  const startNf = () => {
+    restPending.current = plan.rest;
+    setRest(plan.rest ? "next" : "off");
+    if (plan.calibrate) { setStartAfter(true); setPanel("calibrate"); } else { setCalibration("skipped"); props.onStart(); }
+  };
   return (
-    <NeuroMain {...props} panelView={panelView} onOpenCalibration={() => setPanel("calibrate")} onOpenAfterRest={() => setPanel("after")}
-      onCalibrateThenStart={() => { setStartAfter(true); setPanel("calibrate"); }} onStart={() => { setCalibration("skipped"); props.onStart(); }} calibration={calibration} />
+    <NeuroMain {...props} panelView={panelView} onOpenCalibration={() => setPanel("calibrate")} onOpenAfterRest={() => { setRest("now"); setPanel("after"); }}
+      onStartNf={startNf} plan={plan} setPlan={setPlan} restStep={rest} onResetFlow={() => setRest("off")}
+      onStart={() => { restPending.current = false; setRest("off"); setCalibration("skipped"); props.onStart(); }} calibration={panel === "calibrate" ? "now" : calibration} />
   );
 }
 
-function NeuroMain({ onCalibrateThenStart, calibration = "skipped", panelView = null, view, onCloseRecording, data, devices, operation, error, sessionId = null, sessionStartedAt, sessionEndedAt, onScan, onConnect, onDisconnect, onStart, onStop, training, onRetry, loading, scanEmpty = false, lastSavedId = null, onDismissSaved, onOpenRecording, focusPrimary = 0, onOpenCalibration, onOpenAfterRest }: NeuroFieldProps & { onCalibrateThenStart?: () => void; calibration?: "done" | "skipped"; panelView?: ReactNode; onOpenCalibration?: () => void; onOpenAfterRest?: () => void }) {
+function NeuroMain({ onStartNf, plan = planMemo, setPlan, restStep = "off", onResetFlow, onOpenResonancePace, calibration = "skipped", panelView = null, view, onCloseRecording, data, devices, operation, error, sessionId = null, sessionStartedAt, sessionEndedAt, onScan, onConnect, onDisconnect, onStart, onStop, training, onRetry, loading, scanEmpty = false, lastSavedId = null, onDismissSaved, onOpenRecording, focusPrimary = 0, onOpenCalibration, onOpenAfterRest }: NeuroFieldProps & {
+  onStartNf?: () => void; plan?: typeof planMemo; setPlan?: (p: Partial<typeof planMemo>) => void; restStep?: "off" | "next" | "now" | "done"; onResetFlow?: () => void;
+  calibration?: "done" | "skipped" | "now"; panelView?: ReactNode; onOpenCalibration?: () => void; onOpenAfterRest?: () => void;
+}) {
   const telemetry = useMuseTelemetry(); // only this screen subscribes to live readings
   const history = useBandHistory();
   const now = useNow(); // 1 s tick scoped to this screen
@@ -122,8 +150,32 @@ function NeuroMain({ onCalibrateThenStart, calibration = "skipped", panelView = 
   // Decision 0082: biofeedback sessions (Heart, Breath, Body) and the resonance test.
   const bio = useBio();
   const resonance = useResonance();
-  const [kind, setKindState] = useState<SessionKind>(kindMemo);
-  const setKind = (k: SessionKind) => { kindMemo = k; setKindState(k); };
+  const [kind, setKindState] = useState<SessionKind>(() => kindMemo ?? (training.protocolId === "off" ? "raw" : "neuro"));
+  const pace = useResonancePace();
+  const [hemiPlaying, setHemiPlaying] = useState(false);
+  const [hemiEl, setHemiEl] = useState<HTMLDivElement | null>(null);
+  const [foundEl, setFoundEl] = useState<HTMLDivElement | null>(null);
+  // N2: Just record is protocol "off"; Neurofeedback puts the goal's protocol back.
+  const setKind = (k: SessionKind) => {
+    kindMemo = k; setKindState(k);
+    if (k === "raw" && training.protocolId !== "off") { nfProtocolMemo = training.protocolId; training.setProtocolId("off"); }
+    if (k === "neuro" && training.protocolId === "off") training.setProtocolId(nfProtocolMemo ?? GOALS[0].protocolIds[0]);
+  };
+  const [raw, setRawState] = useState(rawMemo);
+  const setRaw = (p: Partial<typeof rawMemo>) => setRawState((prev) => (rawMemo = { ...prev, ...p }));
+  // A Just record session: its label becomes the session's note once saved; a set length stops it on time.
+  const rawRun = useRef<{ label: string; minutes: number } | null>(null);
+  useEffect(() => {
+    const r = rawRun.current;
+    if (!r || !lastSavedId) return;
+    rawRun.current = null;
+    if (r.label.trim()) saveKv(sessionNoteKey(lastSavedId), r.label.trim()).catch(() => undefined);
+  }, [lastSavedId]);
+  const nowMs = now.getTime();
+  useEffect(() => {
+    const r = rawRun.current;
+    if (r && r.minutes > 0 && sessionStartedAt != null && sessionEndedAt == null && operation === null && nowMs - sessionStartedAt >= r.minutes * 60_000) onStop();
+  }, [nowMs, sessionStartedAt, sessionEndedAt, operation, onStop]);
   const pendingBio = bio.pending;
   const bioRunning = sessionStartedAt !== null;
   const setProtocolId = training.setProtocolId;
@@ -195,7 +247,7 @@ function NeuroMain({ onCalibrateThenStart, calibration = "skipped", panelView = 
     : null;
 
   // Session settings and Disconnect under the headline; calibration is a step of the session (Start card) or Recalibrate (Progress).
-  const headActions = <div className="neuro__actions"><Button variant="secondary" icon={SlidersHorizontal} onClick={() => setSettingsOpen(true)}>Session settings</Button>{secondary}</div>;
+  const headActions = secondary ? <div className="neuro__actions">{secondary}</div> : null;
   const header = (
     <>
       {/* Mock-up 14: eyebrow, 40 px headline, headset status and recovery now on one line. */}
@@ -208,7 +260,7 @@ function NeuroMain({ onCalibrateThenStart, calibration = "skipped", panelView = 
             {failed ? <span>Unavailable</span> : <span>{(kind === "bio" ? [band ? `Recovery now ${Math.round(recovery as number)}%` : null, restingHr != null ? `resting heart rate ${Math.round(restingHr)} bpm` : null] : [band ? `Recovery now ${Math.round(recovery as number)}%` : null, monthCount ? `${monthCount} session${monthCount === 1 ? "" : "s"} this month` : null, newest ? `last one ${dateTime(newest.start)}` : null]).filter(Boolean).join(" · ")}</span>}
           </p>
         </div>
-        {!inSession && <div className="nx-hero__actions">{headActions}</div>}
+        {!inSession && headActions && <div className="nx-hero__actions">{headActions}</div>}
       </header>
     </>
   );
@@ -249,14 +301,18 @@ function NeuroMain({ onCalibrateThenStart, calibration = "skipped", panelView = 
   const idleProtocol = training.protocols.find((p) => p.id === training.protocolId) ?? null;
   const idleGoal = idleProtocol ? goalOf(idleProtocol.id) : null;
   const plannedMin = idleProtocol ? training.settingsFor?.(idleProtocol.id)?.durationMin ?? idleProtocol.defaultDurationMin : null;
-  const startLabel = idleGoal && plannedMin ? `${plannedMin}-minute ${idleGoal.title}` : "recording";
+  // N2 (mock-ups 01, 02): each mode's own Start. Neurofeedback's shows the whole plan's length.
+  const totalMin = plannedMin != null ? plannedMin + (plan.calibrate ? 2 : 0) + (plan.rest ? 2 : 0) : null;
+  const findMuse = <Button variant="primary" className="nx-go__btn" icon={Bluetooth} onClick={onScan} loading={operation === "scanning" || operation === "connecting"} disabled={busy || failed}>{operation === "scanning" || operation === "connecting" ? BUSY_LABEL[operation] : "Find Muse"}</Button>;
   const startAction = connected
-    ? <Button variant="primary" className="nx-go__btn" onClick={onCalibrateThenStart ?? onStart} loading={operation === "starting"} disabled={busy}>{operation === "starting" ? BUSY_LABEL.starting : onCalibrateThenStart ? `Calibrate, then start ${startLabel}` : `Start ${startLabel}`}</Button>
-    : <Button variant="primary" className="nx-go__btn" icon={Bluetooth} onClick={onScan} loading={operation === "scanning" || operation === "connecting"} disabled={busy || failed}>{operation === "scanning" || operation === "connecting" ? BUSY_LABEL[operation] : "Find Muse"}</Button>;
-  const startSkip = connected && onCalibrateThenStart ? <button type="button" className="nx-link nx-link--inline" onClick={onStart} disabled={busy}>Skip calibration</button> : null;
+    ? <Button variant="primary" className="nx-go__btn" onClick={onStartNf ?? onStart} loading={operation === "starting"} disabled={busy || !idleProtocol}>{operation === "starting" ? BUSY_LABEL.starting : totalMin != null ? `Start · ${totalMin} min` : "Start"}</Button>
+    : findMuse;
+  const rawAction = connected
+    ? <Button variant="primary" className="nx-go__btn nx-go__btn--quiet" onClick={() => { rawRun.current = { label: raw.label, minutes: raw.minutes }; onStart(); }} loading={operation === "starting"} disabled={busy}>{operation === "starting" ? BUSY_LABEL.starting : raw.minutes ? `Record · ${raw.minutes} min` : "Record"}</Button>
+    : findMuse;
   const startHint = !connected
     ? (operation === "scanning" ? "Searching for Muse…" : "No Muse connected. Turn it on, then Find Muse.")
-    : `${onCalibrateThenStart ? "Eyes open, eyes closed, then train. " : ""}${idleProtocol ? `${idleProtocol.eyesClosed ? "Eyes closed; soft sound guides you." : "Watch the light, or close your eyes."}${plannedMin ? ` A bell rings at ${plannedMin} minutes.` : ""}` : "Records your session with no feedback."}`;
+    : idleProtocol ? `${idleProtocol.eyesClosed ? "Eyes closed; soft sound guides you." : "Watch the light, or close your eyes."}${plannedMin ? ` A bell rings at ${plannedMin} minutes.` : ""}` : "Pick a goal to train.";
   const devicesNode = (devices.length > 0 || operation === "scanning") ? (
     <InsetGroup title="Nearby headsets" className="neuro__group" aria-live="polite" footer={devices.length ? undefined : "Looking for headsets… Scanning takes about five seconds."}>
       {devices.map((device) => (
@@ -272,7 +328,21 @@ function NeuroMain({ onCalibrateThenStart, calibration = "skipped", panelView = 
   ) : null;
   const phase = inSession ? "live" : isDone ? "done" : "idle";
   const bioDone = bio.ended != null || bio.endedTest != null;
-  const dismissDone = () => { onDismissSaved?.(); if (training.finished) training.dismissFinished(); if (bioDone) bioStore.dismiss(); };
+  const dismissDone = () => { onDismissSaved?.(); onResetFlow?.(); if (training.finished) training.dismissFinished(); if (bioDone) bioStore.dismiss(); };
+  // N2: the Start card is the idle page's lead; it stays up as the setup while biofeedback starts, and as the
+  // Hemi-Sync player while a track plays.
+  const showStart = idle || (kind === "bio" && !!pendingBio && !bio.run) || (kind === "hemi" && hemiPlaying);
+  const startBusy = busy || !idle;
+  const nfTrainMin = plannedMin;
+  const startSetup = kind === "neuro"
+    ? <NfSetup training={training} last={lastSession} busy={startBusy} action={startAction} hint={startHint}
+        steps={planSteps({ calibrate: plan.calibrate, rest: plan.rest, trainMin: nfTrainMin, trainLine: idleProtocol?.name ?? "Pick a goal", busy: startBusy,
+          onCalibrate: () => setPlan?.({ calibrate: !plan.calibrate }), onRest: () => setPlan?.({ rest: !plan.rest }) })} />
+    : kind === "bio"
+      ? <BioSetup connected={connected} busy={startBusy} restingHr={restingHr} resonance={resonance} pace={pace} onRetestPace={onOpenResonancePace} onStart={startBio} connectAction={findMuse} />
+      : kind === "hemi"
+        ? <div className="nx-setup nx-setup--hemi" ref={setHemiEl} />
+        : <RawSetup minutes={raw.minutes} onMinutes={(m) => setRaw({ minutes: m })} label={raw.label} onLabel={(v) => setRaw({ label: v })} busy={startBusy} action={rawAction} hint={!connected ? startHint : null} />;
   const ringsCard = <BrainRingsCard session={lastSession} sessions={sessions.length ? sessions : withBands} liveBands={liveBands} onOpen={onOpenRecording} />;
   const diagnostics = (
     <details className="neuro__disclosure">
@@ -313,12 +383,15 @@ function NeuroMain({ onCalibrateThenStart, calibration = "skipped", panelView = 
           {lastSavedId && <p className="neuro__footnote">Amara&apos;s Neuro take is updating with this session. It appears below the headline when it is ready.</p>}
           <div className="neuro__actions">
             {lastSavedId && onOpenRecording && <Button variant="plain" size="small" onClick={() => onOpenRecording(lastSavedId)}>Open recording ›</Button>}
-            <Button variant="secondary" size="small" onClick={onOpenAfterRest} disabled={busy || !connected}>Record a 2-minute rest</Button>
+            {restStep !== "done" && <Button variant="secondary" size="small" onClick={onOpenAfterRest} disabled={busy || !connected}>Record a 2-minute rest</Button>}
             <Button variant="primary" size="small" onClick={dismissDone}>Done</Button>
           </div>
         </Card>
       )}
-      {((running && !bio.run && !pendingBio) || (isDone && training.finished)) && !panelView && training.protocolId !== "off" && <SessionSteps stage={training.finished && !running ? "after" : state.stage} calibration={calibration} elapsed={elapsed} />}
+      {/* N2: one 3-step line, Calibrate · Train · Rest & compare (mock-ups 03, 05). */}
+      {kind === "neuro" && !bio.run && !pendingBio && (running || panelView != null || (isDone && training.finished)) && training.protocolId !== "off" && (
+        <SessionFlow label="Session steps" steps={liveSteps({ stage: training.finished && !running ? "after" : state.stage, calibration, elapsed, trainMin: plannedMin, rest: restStep })} />
+      )}
       {isDone && bioDone && (
         <div className="bio-row">
           {bio.ended && <BioSummaryCard key={bio.ended.id} record={bio.ended} onOpenRecording={onOpenRecording} onDone={dismissDone} />}
@@ -341,10 +414,14 @@ function NeuroMain({ onCalibrateThenStart, calibration = "skipped", panelView = 
             : <ResonanceCard result={resonance} connected={connected} busy running onRun={() => undefined} />}
         </div>
       )}
-      {inSession && !panelView && !bio.run && pendingBio && (
-        <div className="mb-grid nx-grid">
-          <BioStartCard deviceName={deviceName} connected={connected} busy restingHr={restingHr} resonance={resonance} onStart={() => undefined} connectAction={null}
-            kindPicker={<KindPicker kind="bio" onKind={() => undefined} disabled />} />
+      {/* Idle (mock-up 01): the Start card beside the brainwave rings. Mock-up 02: each mode's own setup. */}
+      {showStart && (
+        <div className="mb-grid nx-grid nx-start-row">
+          <StartCard mode={kind} onMode={setKind} modesDisabled={busy || !idle} deviceName={deviceName} connected={connected}
+            onSettings={kind === "neuro" ? () => setSettingsOpen(true) : undefined} devices={!connected ? devicesNode : null}>
+            {startSetup}
+          </StartCard>
+          {idle && ringsCard}
         </div>
       )}
       {inSession && !panelView && !bio.run && !pendingBio && (
@@ -388,42 +465,11 @@ function NeuroMain({ onCalibrateThenStart, calibration = "skipped", panelView = 
         </>
       )}
 
-      {/* Idle (mock-up 01): one start card beside the brainwave rings. */}
-      {idle && kind === "bio" && (
-        <>
-          <div className="mb-grid nx-grid nx-start-row">
-            <BioStartCard deviceName={deviceName} connected={connected} busy={busy} restingHr={restingHr} resonance={resonance} onStart={startBio}
-              connectAction={startAction} kindPicker={<KindPicker kind={kind} onKind={setKind} disabled={busy} />}>
-              {!connected && devicesNode}
-            </BioStartCard>
-          </div>
-          <div className="bio-row">
-            <ResonanceCard result={resonance} connected={connected} busy={busy} onRun={() => startBio({ mode: "resonance", scape: "quiet", minutes: 12, restingHr, rate: 6, swingGoal: 6 })} />
-          </div>
-          <div className="mb-grid nx-grid">{ringsCard}</div>
-        </>
-      )}
-      {idle && kind !== "bio" && (
-        <div className="mb-grid nx-grid nx-start-row">
-          <StartCard training={training} deviceName={deviceName} connected={connected} last={lastSession} busy={busy}
-            action={startAction} hint={startHint} skip={startSkip} kindPicker={<KindPicker kind={kind} onKind={setKind} disabled={busy} />}>
-            {!connected && devicesNode}
-          </StartCard>
-          {ringsCard}
-        </div>
-      )}
-
       {/* Sessions (was the Neuro history tab): every recording, the open one beside the rail. */}
       {!inSession && (
         <SessionsField data={data} onRetry={onRetry} adapter={recordings} initialOpenId={openSessionId ?? (isDone ? lastSavedId : null)} onClose={onCloseRecording} />
       )}
 
-      <section className="nx-group" aria-labelledby="nx-sec-hemi">
-        <NxSection id="nx-sec-hemi" plain title="Hemi-Sync" line="Your track library, wave by wave, with what the Muse found while you listened." />
-        <div className="nx-hemi">
-          <HemisyncSection connected={connected} recording={running && !pendingSave} sessionId={sessionId} operation={operation} protocolId={training.protocolId} setProtocolId={training.setProtocolId} onStartMuse={onStart} onStopMuse={onStop} onFindMuse={onScan} onOpenRecording={onOpenRecording} />
-        </div>
-      </section>
 
       {/* Progress: one place for change over time, the resting baseline and the records. */}
       {!inSession && (
@@ -438,8 +484,15 @@ function NeuroMain({ onCalibrateThenStart, calibration = "skipped", panelView = 
             <div data-area="records"><TrainingRecordsCard protocols={training.protocols} /></div>
             <div data-area="trends"><TrendsCard protocols={training.protocols} /></div>
           </div>
+          {/* N2: What the Muse found (per Hemi-Sync track) is progress; the Hemi-Sync setup is in the Start card. */}
+          <div className="nx-hemi nx-found" ref={setFoundEl} />
         </section>
       )}
+
+      {/* Hemi-Sync stays mounted here so a playing track survives page states; it draws its setup into the
+          Start card's Hemi-Sync tile and What the Muse found into Progress. */}
+      <HemisyncSection connected={connected} recording={running && !pendingSave} sessionId={sessionId} operation={operation} protocolId={training.protocolId} setProtocolId={training.setProtocolId}
+        onStartMuse={onStart} onStopMuse={onStop} onFindMuse={onScan} onOpenRecording={onOpenRecording} slots={{ setup: hemiEl, found: foundEl }} onPlayingChange={setHemiPlaying} />
 
       <Sheet open={settingsOpen} title="Session settings" onClose={() => setSettingsOpen(false)}>
         <ProtocolSettingsCard training={training} disabled={running} />
@@ -455,7 +508,7 @@ function useFocusPrimary(signal: number) {
     if (!signal) return;
     let frame = 0, tries = 0;
     const go = () => {
-      const target = [...document.querySelectorAll<HTMLButtonElement>(".neuro button")].find((b) => /^(Find Muse|Start session|Start \d+-minute .+|Start recording)$/.test(b.textContent?.trim() ?? "") && !b.disabled);
+      const target = [...document.querySelectorAll<HTMLButtonElement>(".neuro button")].find((b) => /^(Find Muse|Start session|Start · \d+ min|Start|Record( · \d+ min)?|Start biofeedback · \d+ min)$/.test(b.textContent?.trim() ?? "") && !b.disabled);
       if (target) target.focus();
       else if (tries++ < 90) frame = requestAnimationFrame(go);
     };

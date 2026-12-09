@@ -155,9 +155,9 @@ function useCalmMe(connected: boolean, liveBpm: number | null) {
   return { running, line, start, stop };
 }
 
-export function BreatheStudio() {
+export function BreatheStudio({ initialMode = "breathe" }: { initialMode?: "breathe" | "resonance" | "calm" } = {}) {
   const reduced = useReducedMotion();
-  const [mode, setMode] = useState<"breathe" | "resonance" | "calm">("breathe");
+  const [mode, setMode] = useState<"breathe" | "resonance" | "calm">(initialMode);
   const [paceId, setPaceId] = useState(PACES[0].id);
   const [length, setLength] = useState<string>("5");
   const [cues, setCues] = useState(false);

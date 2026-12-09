@@ -20,7 +20,9 @@ async function openNeuro(page: Page, theme: "light" | "dark", opts: { sample: bo
   const field = activeField(page, "Mind–Body");
   await field.getByRole("radio", { name: "Neuro", exact: true }).click();
   await expect(field.getByRole("heading", { level: 1 })).toHaveText("Neuro");
-  await expect(field.getByRole("heading", { level: 2, name: "Hemi-Sync", exact: true })).toBeVisible();
+  // Neuro redesign N2: Hemi-Sync is the Start card's third mode; its setup opens there.
+  await field.getByRole("group", { name: "Kind of session" }).getByRole("button", { name: /^Hemi-Sync/ }).click();
+  await expect(field.getByRole("region", { name: "Hemi-Sync setup" })).toBeVisible();
   return field;
 }
 
@@ -62,8 +64,8 @@ test("(1112n) sample library: tracks grouped by wave; with no Muse, Start explai
   await rows.getByRole("button", { name: /^Intro to Focus 15/ }).click();
   await expect(field.getByText("Intro to Focus 15", { exact: true }).first()).toBeVisible();
   // aria-disabled (not disabled), so it stays clickable and can explain itself; Playwright treats aria-disabled as disabled.
-  await expect(field.getByRole("button", { name: "Start", exact: true })).toHaveAttribute("aria-disabled", "true");
-  await field.getByRole("button", { name: "Start", exact: true }).click({ force: true });
+  await expect(field.getByRole("button", { name: /^Play & record/ })).toHaveAttribute("aria-disabled", "true");
+  await field.getByRole("button", { name: /^Play & record/ }).click({ force: true });
   await expect(field.getByText(/Connect your Muse first/).first()).toBeVisible();
   expect(await page.evaluate(() => document.querySelectorAll("audio").length)).toBe(0);
   expect(await blocking(page)).toEqual([]);

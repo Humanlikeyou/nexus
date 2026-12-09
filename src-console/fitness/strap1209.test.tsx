@@ -157,3 +157,13 @@ describe("Breathe buzzes the strap with each breath", () => {
     expect(within(screen.getByRole("group", { name: "Breathing mode" })).getByRole("button", { name: "Calm me" })).toBeDisabled(); // not mid-session
   });
 });
+
+describe("Neuro › Biofeedback opens Find my pace here (Neuro redesign N2)", () => {
+  it("BreatheStudio can open on Resonance, where Find my pace runs", async () => {
+    invoke.mockImplementation(async (cmd: string) => (cmd === "whoop_sync_status" ? status() : null));
+    const { BreatheStudio } = await import("./Round3");
+    render(<BreatheStudio initialMode="resonance" />);
+    expect(within(screen.getByRole("group", { name: "Breathing mode" })).getByRole("button", { name: "Resonance" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByText("Find my pace")).toBeInTheDocument();
+  });
+});

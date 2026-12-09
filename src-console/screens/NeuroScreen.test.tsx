@@ -5,7 +5,7 @@ import type { MuseTelemetry } from "../neuro/telemetryStore";
 import { INACTIVE_TRAINING, type TrainingState } from "../neuro/training";
 import type { useTraining } from "../neuro/useTraining";
 import type { SystemSnapshot } from "../types";
-import { NeuroField, mmss, rssiText, type NeuroFieldProps } from "./NeuroScreen";
+import { NeuroField, mmss, resetStartMemos, rssiText, type NeuroFieldProps } from "./NeuroScreen";
 import { field } from "../../test/helpers/select";
 
 const NOW = new Date("2026-10-28T14:00:00+09:00").getTime();
@@ -39,7 +39,7 @@ const connected = { connected: true, device_name: "Muse S", streaming: false };
 const streaming = { connected: true, device_name: "Muse S", streaming: true };
 
 // museSignalState compares against Date.now(); pin it to the same clock as useNow.
-beforeEach(() => { vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(NOW); live.telemetry = idleTelemetry(); });
+beforeEach(() => { vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(NOW); live.telemetry = idleTelemetry(); resetStartMemos(); });
 afterEach(() => { vi.useRealTimers(); });
 
 describe("Neuro screen", () => {
@@ -68,7 +68,7 @@ describe("Neuro screen", () => {
   });
 
   it("Find Muse sits in the Start card (mock-up 14); the device list shows only when scanning or found", () => {
-    renderNeuro({});
+    renderNeuro({ training: trainingWith({}, "alpha") });
     const start = screen.getByRole("region", { name: "Start a session" });
     expect(within(start).getByText("No headset connected")).toBeInTheDocument();
     expect(within(start).getByRole("button", { name: "Find Muse" })).toBeInTheDocument();
@@ -82,10 +82,11 @@ describe("Neuro screen", () => {
   });
 
   it("loading operation: the primary button shows progress and other controls are disabled", () => {
-    renderNeuro({ operation: "scanning" });
+    renderNeuro({ operation: "scanning", training: trainingWith({}, "alpha") });
     expect(screen.getByRole("button", { name: /Searching…/ })).toBeDisabled();
     expect(screen.getByText("Searching for Muse…")).toBeInTheDocument();
     for (const b of within(screen.getByRole("group", { name: "Goal" })).getAllByRole("button")) expect(b).toBeDisabled();
+    for (const b of within(screen.getByRole("group", { name: "Kind of session" })).getAllByRole("button")) expect(b).toBeDisabled();
   });
 
   it("connected but idle: one Start card, Disconnect, real goals, bands show no reading until streaming", () => {
@@ -93,18 +94,18 @@ describe("Neuro screen", () => {
     const h = renderNeuro({ training, data: snap({ muse: connected, noop: { ...INITIAL_SNAPSHOT.noop, today: { ...(INITIAL_SNAPSHOT.noop.today ?? {}), recovery: 74 } as SystemSnapshot["noop"]["today"] } }) });
     expect(screen.getByText("Muse S · Connected")).toBeInTheDocument();
     expect(screen.getByText("Recovery now 74%")).toBeInTheDocument();
-    // Neuro redesign N1: calibration is a step on this page, so Start offers it first, and Skip starts right away.
-    expect(screen.getByRole("button", { name: "Calibrate, then start recording" })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Skip calibration" }));
+    // Neuro redesign N2 (mock-up 01): four mode tiles; "Recording only" opens on Just record.
+    const tiles = within(screen.getByRole("group", { name: "Kind of session" })).getAllByRole("button");
+    expect(tiles.map((b) => b.querySelector("b")?.textContent)).toEqual(["Neurofeedback", "Biofeedback", "Hemi-Sync", "Just record"]);
+    expect(tiles[3]).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(screen.getByRole("button", { name: "Record" }));
     expect(h.onStart).toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Disconnect" }));
     expect(h.onDisconnect).toHaveBeenCalled();
-    const types = within(screen.getByRole("group", { name: "Goal" })).getAllByRole("button");
-    expect(types.map((b) => b.textContent)).toEqual(["Settle", "Go deep", "Sharpen focus", "Open up ideas", "Just record"]);
-    expect(screen.getByRole("button", { name: "Just record" })).toHaveAttribute("aria-pressed", "true");
-    fireEvent.click(screen.getByRole("button", { name: "Settle" }));
+    fireEvent.click(tiles[0]);
     expect(training.setProtocolId).toHaveBeenCalledWith("calm");
-    expect(screen.getByText("Until you stop it")).toBeInTheDocument();
+    const types = within(screen.getByRole("group", { name: "Goal" })).getAllByRole("button");
+    expect(types.map((b) => b.textContent)).toEqual(["Settle", "Go deep", "Sharpen focus", "Open up ideas"]);
     // Neuro redesign N1 (mock-up 01): Start leads the idle row (the brainwave rings join it once a session exists);
     // the live band bars wait for a session.
     expect(document.querySelector('.nx-start-row [data-area="start"]')).not.toBeNull();
@@ -209,8 +210,46 @@ describe("Neuro screen", () => {
     expect(screen.queryByRole("button", { name: "Session settings" })).toBeNull();
   });
 
-  it("Session settings opens in a sheet from the header when idle", () => {
+  it("N2: Neurofeedback is Calibrate · Train · Rest & compare; Start runs calibration first unless it is switched off", () => {
+    const h = renderNeuro({ data: snap({ muse: connected }), training: { ...trainingWith({}, "alpha"), protocols: [{ id: "alpha", name: "Alpha up", defaultDurationMin: 15 }] } as unknown as ReturnType<typeof useTraining> });
+    const flow = screen.getByRole("list", { name: "How this session runs" });
+    expect(within(flow).getAllByRole("listitem").map((li) => li.querySelector(".nx-flow3__t")?.textContent)).toEqual(["Calibrate", "Train", "Rest & compare"]);
+    expect(screen.getByRole("button", { name: "Start · 17 min" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Rest and compare after" }));
+    expect(screen.getByRole("button", { name: "Start · 19 min" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Calibrate first" }));
+    fireEvent.click(screen.getByRole("button", { name: "Start · 17 min" }));
+    expect(h.onStart).toHaveBeenCalled();
+  });
+
+  it("N2: with calibration on, Start opens the calibration step in place", () => {
+    const h = renderNeuro({ data: snap({ muse: connected }), training: { ...trainingWith({}, "alpha"), protocols: [{ id: "alpha", name: "Alpha up", defaultDurationMin: 15 }] } as unknown as ReturnType<typeof useTraining> });
+    fireEvent.click(screen.getByRole("button", { name: "Start · 17 min" }));
+    expect(h.onStart).not.toHaveBeenCalled();
+    expect(screen.queryByRole("region", { name: "Start a session" })).toBeNull();
+  });
+
+  it("N2: Biofeedback uses the pace from Find my pace, and Retest opens it", () => {
+    const onOpenResonancePace = vi.fn();
+    renderNeuro({ data: snap({ muse: connected }), onOpenResonancePace });
+    fireEvent.click(screen.getByRole("button", { name: /^Biofeedback/ }));
+    expect(screen.getByText("Your resonance pace")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Start biofeedback · \d+ min$/ })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Find my pace|Retest/ }));
+    expect(onOpenResonancePace).toHaveBeenCalled();
+    expect(screen.queryByRole("button", { name: "Run test" })).toBeNull();
+  });
+
+  it("N2: Just record has a length and a label; Session settings belongs to Neurofeedback", () => {
     renderNeuro({ data: snap({ muse: connected }) });
+    expect(screen.getByRole("textbox", { name: "Label" })).toBeInTheDocument();
+    fireEvent.click(within(screen.getByRole("group", { name: "Recording length" })).getByRole("button", { name: "10 min" }));
+    expect(screen.getByRole("button", { name: "Record · 10 min" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Session settings" })).toBeNull();
+  });
+
+  it("Session settings opens in a sheet from the Start card", () => {
+    renderNeuro({ data: snap({ muse: connected }), training: trainingWith({}, "alpha") });
     fireEvent.click(screen.getByRole("button", { name: "Session settings" }));
     expect(screen.getByRole("dialog", { name: "Session settings" })).toBeInTheDocument();
   });
@@ -219,8 +258,12 @@ describe("Neuro screen", () => {
 describe("Neuro sections (1112n)", () => {
   it("shows the Hemi-Sync and trend sections in the Mind–Body page language, with honest unwired states", () => {
     renderNeuro({ data: snap({ muse: connected }) });
-    expect(screen.getByRole("heading", { level: 2, name: "Hemi-Sync" })).toBeInTheDocument();
-    expect(screen.getByText("Your Hemi-Sync library isn't connected yet.")).toBeInTheDocument();
+    // N2: Hemi-Sync is a Start mode; What the Muse found is under Progress.
+    expect(screen.queryByRole("heading", { level: 2, name: "Hemi-Sync" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /^Hemi-Sync/ }));
+    expect(within(screen.getByRole("region", { name: "Start a session" })).getByText("Your Hemi-Sync library isn't connected yet.")).toBeInTheDocument();
+    const progress = screen.getByRole("heading", { level: 2, name: "Progress" }).closest("section") as HTMLElement;
+    expect(within(progress).getByRole("heading", { level: 2, name: "What the Muse found" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 2, name: "What the Muse found" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 2, name: "Focus and calm over time" })).toBeInTheDocument();
     expect(screen.getByText("Trends appear after two sessions with a focus or calm score.")).toBeInTheDocument();
@@ -235,9 +278,10 @@ describe("Neuro sections (1112n)", () => {
     expect(screen.getByRole("img", { name: /Calm across your last 3 sessions, latest 70/ })).toBeInTheDocument();
   });
 
-  it("disconnected: the Hemi-Sync section still shows", () => {
+  it("disconnected: the Hemi-Sync tile still opens its setup", () => {
     renderNeuro();
-    expect(screen.getByRole("heading", { level: 2, name: "Hemi-Sync" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /^Hemi-Sync/ }));
+    expect(screen.getByRole("region", { name: "Hemi-Sync setup" })).toBeInTheDocument();
   });
 });
 

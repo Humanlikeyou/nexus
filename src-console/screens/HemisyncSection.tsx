@@ -1,5 +1,6 @@
 import { Disc3, Download, Play, Square } from "lucide-react";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { valueOf, type Wired } from "../lib/sampleAdapters";
 import type { HemisyncAdapter, HemisyncSession, HemisyncWave, HemisyncTrack, HemisyncTrackStats, ImportProgress } from "../neuro/hemisync/adapters";
 import { hemisyncAdapter } from "../neuro/hemisync/live";
@@ -34,6 +35,12 @@ export type HemisyncSectionProps = {
   onOpenRecording?: (sessionId: string) => void;
   /** Overrides the ranking read (tests). */
   ranking?: () => Promise<HemiTrackRanking>;
+  /** Neuro redesign N2: the Hemi-Sync setup lives in the Start card's Hemi-Sync tile and "What the Muse found" in
+   *  Progress. The section stays mounted where it is (so a playing track survives page states) and draws each part
+   *  into its slot; a slot that isn't on the page draws nothing. Without `slots` everything renders in place. */
+  slots?: { setup: HTMLElement | null; found: HTMLElement | null };
+  /** Tells the page when a track starts or stops (the Start card stays up as the player while it plays). */
+  onPlayingChange?: (playing: boolean) => void;
 };
 
 /** One tag per Wired value, shown only when that value's state says so (sample or unwired). */
@@ -189,13 +196,13 @@ export function DoneWithMuse({ tracks, waves, stats, sessions, onRate, onOpenRec
 const MEASURES: Array<[keyof Pick<HemiTrackRanking, "focus" | "calm" | "rating">, string, string]> = [["focus", "Focus", "/ 100"], ["calm", "Calm", "/ 100"], ["rating", "Rating", "/ 5"]];
 
 /** The backend's own ranking (hemisync_ranking, read-only): the mean per track, only for tracks with enough sessions. */
-export function BestTracks({ ranking, tracks }: { ranking: HemiTrackRanking | null; tracks: HemisyncTrack[] }) {
+export function BestTracks({ ranking, tracks, level = 2 }: { ranking: HemiTrackRanking | null; tracks: HemisyncTrack[]; /** 3 inside the Start card. */ level?: 2 | 3 }) {
   if (!ranking) return null;
   const byId = new Map(tracks.map((t) => [t.id, t]));
   const any = MEASURES.some(([k]) => ranking[k].ranked.length > 0);
   return (
     <section className="mb-section" aria-labelledby="hs-best">
-      <div className="mb-section__head"><h2 id="hs-best" className="mb-section__title">Best tracks for you</h2></div>
+      <div className="mb-section__head">{level === 3 ? <h3 id="hs-best" className="mb-section__title">Best tracks for you</h3> : <h2 id="hs-best" className="mb-section__title">Best tracks for you</h2>}</div>
       {!any ? <p className="mind-body__hint">Once a track has {ranking.minSessions} sessions with the Muse, your best tracks show here.</p> : (
         <div className="hs-charts">
           {MEASURES.map(([key, label, unit]) => ranking[key].ranked.length > 0 && (
@@ -227,7 +234,7 @@ function PlaybackControls({ run }: { run: Pick<ReturnType<typeof useHemisyncRun>
 }
 const VOLUMES = Array.from({ length: 11 }, (_, i) => ({ value: String(i / 10), label: `${i * 10}%` }));
 
-export function HemisyncSection({ adapter: given, connected, recording, sessionId, operation, protocolId, setProtocolId, onStartMuse, onStopMuse, onFindMuse, onOpenRecording, ranking: readRanking = hemisyncRanking }: HemisyncSectionProps) {
+export function HemisyncSection({ adapter: given, connected, recording, sessionId, operation, protocolId, setProtocolId, onStartMuse, onStopMuse, onFindMuse, onOpenRecording, ranking: readRanking = hemisyncRanking, slots, onPlayingChange }: HemisyncSectionProps) {
   const adapter = useMemo(() => given ?? hemisyncAdapter(), [given]);
   const [tick, setTick] = useState(0);
   const changed = useCallback(() => setTick((n) => n + 1), []);
@@ -249,6 +256,8 @@ export function HemisyncSection({ adapter: given, connected, recording, sessionI
   const statsById = new Map((valueOf(stats) ?? []).map((s) => [s.trackId, s]));
   const run = useHemisyncRun({ adapter, connected, recording, sessionId, operation, protocolId, setProtocolId, startMuse: onStartMuse, stopMuse: onStopMuse, changed });
   const playing = run.phase !== "idle";
+  useEffect(() => { onPlayingChange?.(playing); }, [playing, onPlayingChange]);
+  const embedded = slots != null;
   const empty = lib.state !== "unwired" && tracks.length === 0;
   const [hint, setHint] = useState<string | null>(null);
   const start = (track: HemisyncTrack | null = picked) => {
@@ -290,10 +299,10 @@ export function HemisyncSection({ adapter: given, connected, recording, sessionI
   // Decision 0059: after a track, the next one in its wave is offered (never played on its own).
   const next = nextInWave(tracks, picked);
 
-  return (
+  const setup = (
     <>
-      <section className="mb-section" aria-labelledby="hs-title">
-        <div className="mb-section__head"><h2 id="hs-title" className="mb-section__title">Hemi-Sync</h2>{tagOf(lib)}</div>
+      <section className={embedded ? "hs-setup" : "mb-section"} aria-labelledby={embedded ? undefined : "hs-title"} aria-label={embedded ? "Hemi-Sync setup" : undefined}>
+        {embedded ? tagOf(lib) : <div className="mb-section__head"><h2 id="hs-title" className="mb-section__title">Hemi-Sync</h2>{tagOf(lib)}</div>}
         {lib.state === "unwired" ? (
           <p className="mb-section__lede">Your Hemi-Sync library isn&apos;t connected yet.</p>
         ) : empty ? (
@@ -307,7 +316,7 @@ export function HemisyncSection({ adapter: given, connected, recording, sessionI
         {tracks.length > 0 && (
           <>
             <WaveJourney waves={waves} doneIds={trackDoneIds(waves, valueOf(stats) ?? [])} timesDone={(id) => statsById.get(id)?.sessions ?? 0}
-              connected={connected} pickedId={pickedId} onPick={(t) => { if (!playing) { setPickedId(t.id); setHint(null); } }} onStart={(t) => start(t)} playing={playing} />
+              connected={connected} pickedId={pickedId} onPick={(t) => { if (!playing) { setPickedId(t.id); setHint(null); } }} onStart={(t) => start(t)} playing={playing} compact={embedded} />
             <More label="All tracks by wave">
             <div className="hs-waves">
               {waves.map((w, i) => (
@@ -340,7 +349,7 @@ export function HemisyncSection({ adapter: given, connected, recording, sessionI
               {playing ? (
                 <Button variant="destructive" icon={Square} onClick={run.stop}>Stop</Button>
               ) : (
-                <Button variant="primary" icon={Play} onClick={() => start()} aria-disabled={!connected || undefined} loading={operation === "starting"}>Start</Button>
+                <Button variant="primary" icon={Play} onClick={() => start()} aria-disabled={!connected || undefined} loading={operation === "starting"}>{embedded ? `Play & record${picked && minutes(picked.durationMs) ? ` · ${minutes(picked.durationMs)}` : ""}` : "Start"}</Button>
               )}
             </div>
             {playing && (
@@ -350,7 +359,7 @@ export function HemisyncSection({ adapter: given, connected, recording, sessionI
                 {run.phase === "playing" && <PlaybackControls run={run} />}
               </div>
             )}
-            {!playing && next && connected && <p className="hs-note">Next in Wave {next.wave}: <strong>{next.title}</strong> <Button variant="plain" size="small" onClick={() => start(next)}>Start it</Button></p>}
+            {!embedded && !playing && next && connected && <p className="hs-note">Next in Wave {next.wave}: <strong>{next.title}</strong> <Button variant="plain" size="small" onClick={() => start(next)}>Start it</Button></p>}
             {!playing && !connected && (
               <div className="hs-note" role="status">
                 <p>Connect your Muse first. Start records with the Muse and plays the track together, so it never plays on its own.</p>
@@ -364,8 +373,15 @@ export function HemisyncSection({ adapter: given, connected, recording, sessionI
         )}
       </section>
 
-      <DoneWithMuse tracks={tracks} waves={waves} stats={stats} sessions={sessions} onRate={(sessionId, title) => setLate({ sessionId, title })} onOpenRecording={onOpenRecording} />
-      <BestTracks ranking={ranking} tracks={tracks} />
+    </>
+  );
+  const found = <DoneWithMuse tracks={tracks} waves={waves} stats={stats} sessions={sessions} onRate={(sessionId, title) => setLate({ sessionId, title })} onOpenRecording={onOpenRecording} />;
+  const best = <BestTracks ranking={ranking} tracks={tracks} level={embedded ? 3 : 2} />;
+  const part = (node: ReactNode, target: HTMLElement | null | undefined) => (!embedded ? node : target ? createPortal(node, target) : null);
+  return (
+    <>
+      {part(<>{setup}{best}</>, slots?.setup)}
+      {part(found, slots?.found)}
 
       {late && !run.finished && <RatingSheet key={late.sessionId} title={`${late.title}. Rate how it went.`} onSave={(r, n) => { void rateLate(r, n); }} onSkip={() => setLate(null)} />}
       {run.finished && <RatingSheet title={`${run.finished.title}. Rate how it went.`} onSave={(r, n) => { void run.rate(r, n); }} onSkip={run.dismissFinished} />}

@@ -290,12 +290,12 @@ export function HeartR7({ onOpenHealthData, now }: { onOpenHealthData?: () => vo
 }
 
 // ─────────────────────────── Breathe ───────────────────────────
-export function BreatheR7() {
-  return <div className="f7-breathe"><BreatheStudio /></div>;
+export function BreatheR7({ initialMode }: { initialMode?: "resonance" } = {}) {
+  return <div className="f7-breathe"><BreatheStudio initialMode={initialMode} /></div>;
 }
 
-export function BodyR7({ section, days, onBreathe, onOpenHealthData, frame, statement, detail, right }: {
-  section: BodySection; days: readonly NoopDailyMetric[]; onBreathe: () => void; onOpenHealthData?: () => void;
+export function BodyR7({ section, breatheMode, days, onBreathe, onOpenHealthData, frame, statement, detail, right }: {
+  section: BodySection; /** Opens Breathe in Resonance (Neuro › Biofeedback › Retest). */ breatheMode?: "resonance"; days: readonly NoopDailyMetric[]; onBreathe: () => void; onOpenHealthData?: () => void;
   frame: { header: (statement: ReactNode, detail: ReactNode) => ReactNode; nav: (right?: ReactNode) => ReactNode }; statement: ReactNode; detail: ReactNode; right: ReactNode;
 }) {
   return (
@@ -305,7 +305,7 @@ export function BodyR7({ section, days, onBreathe, onOpenHealthData, frame, stat
       {section === "stress" && <StressR7 onBreathe={onBreathe} />}
       {section === "health" && <HealthR7 days={days} />}
       {section === "heart" && <HeartR7 onOpenHealthData={onOpenHealthData} />}
-      {section === "breathe" && <BreatheR7 />}
+      {section === "breathe" && <BreatheR7 initialMode={breatheMode} />}
     </>
   );
 }
