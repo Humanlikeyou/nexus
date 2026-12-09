@@ -438,6 +438,29 @@ pub(crate) fn noop_prefs_plist(home: &Path) -> Option<PathBuf> {
         .find(|p| p.is_file())
 }
 
+/// Brings NOOP's Lucid log into Amara's without losing cues Amara recorded itself (it appends to the same
+/// file once it owns the strap): a fresh copy when Amara has none, else NOOP's lines Amara doesn't have yet.
+pub(crate) fn merge_lucid_log(src: &Path, dest: &Path) -> std::io::Result<()> {
+    if !dest.exists() {
+        return std::fs::copy(src, dest).map(|_| ());
+    }
+    let have: std::collections::HashSet<String> = std::fs::read_to_string(dest)?.lines().map(str::to_string).collect();
+    let add: Vec<String> = std::fs::read_to_string(src)?.lines().filter(|l| !l.trim().is_empty() && !have.contains(*l)).map(str::to_string).collect();
+    if add.is_empty() {
+        return Ok(());
+    }
+    use std::io::Write;
+    let mut f = std::fs::OpenOptions::new().append(true).open(dest)?;
+    let ends_clean = std::fs::read(dest).map(|b| b.last().is_none_or(|c| *c == b'\n')).unwrap_or(true);
+    if !ends_clean {
+        writeln!(f)?;
+    }
+    for l in add {
+        writeln!(f, "{l}")?;
+    }
+    Ok(())
+}
+
 pub(crate) fn import_settings_core(home: &Path, health: &Path) -> Result<usize, String> {
     let prefs = noop_prefs_plist(home).ok_or("NOOP's settings file was not found.")?;
     let v = plist::Value::from_file(&prefs).map_err(|_| "NOOP's settings could not be read.".to_string())?;
@@ -447,7 +470,7 @@ pub(crate) fn import_settings_core(home: &Path, health: &Path) -> Result<usize, 
     for d in ["com.noopapp.noop.lucid-preview", "com.noopapp.noop"] {
         let src = home.join("Library/Application Support").join(d).join("lucid_dream_events.jsonl");
         if src.is_file() {
-            std::fs::copy(&src, health.join("lucid_dream_events.jsonl")).map_err(|e| e.to_string())?;
+            merge_lucid_log(&src, &health.join("lucid_dream_events.jsonl")).map_err(|e| e.to_string())?;
             break;
         }
     }
@@ -576,5 +599,21 @@ not json"#;
         assert_eq!(w[1].start_ts, n1 + 86_400 - 1_800);
         assert_eq!(sleep_windows_in(&p, 1, n1 + 3 * 86_400).unwrap().len(), 1);
         let _ = std::fs::remove_dir_all(d);
+    }
+
+    #[test]
+    fn lucid_log_import_keeps_amaras_own_cues() {
+        let d = std::env::temp_dir().join(format!("amara-lucid-merge-{}", std::process::id()));
+        std::fs::create_dir_all(&d).unwrap();
+        let (src, dest) = (d.join("noop.jsonl"), d.join("amara.jsonl"));
+        std::fs::write(&src, "{\"event\":\"cue_sent\",\"n\":1}\n").unwrap();
+        merge_lucid_log(&src, &dest).unwrap();
+        assert_eq!(std::fs::read_to_string(&dest).unwrap(), "{\"event\":\"cue_sent\",\"n\":1}\n");
+        std::fs::write(&dest, "{\"event\":\"cue_sent\",\"n\":1}\n{\"event\":\"cue_sent\",\"amara\":true}").unwrap();
+        std::fs::write(&src, "{\"event\":\"cue_sent\",\"n\":1}\n{\"event\":\"cue_sent\",\"n\":2}\n").unwrap();
+        merge_lucid_log(&src, &dest).unwrap();
+        let t = std::fs::read_to_string(&dest).unwrap();
+        assert_eq!(t.lines().collect::<Vec<_>>(), vec!["{\"event\":\"cue_sent\",\"n\":1}", "{\"event\":\"cue_sent\",\"amara\":true}", "{\"event\":\"cue_sent\",\"n\":2}"]);
+        let _ = std::fs::remove_dir_all(&d);
     }
 }

@@ -1,13 +1,13 @@
 // Lucid dreaming without the strap (NOOP LucidDreamSettingsStore, pre-sleep training, morning check-in, cue notice).
 // Pure: the settings with NOOP's defaults and ranges, the training rounds and prompts, the tally words, and the
-// cue-notice rule. Cues on the strap overnight are not part of this build.
+// cue-notice rule. Overnight cues run in Amara's strap link (src-tauri whoop/lucid.rs + automations.rs) once it owns the strap.
 import type { LucidJournal, LucidTally } from "../bindings.gen";
 
 export type LucidSetting = { key: string; label: string; kind: "bool" | "int"; def: boolean | number; min?: number; max?: number; step?: number; unit?: string; help?: string };
 
 /** NOOP's keys, defaults and ranges, except "Keep Mac awake", which Amara keeps off by default. */
 export const LUCID_SETTINGS: readonly LucidSetting[] = [
-  { key: "lucidDream.enabled", label: "Lucid Dream Mode", kind: "bool", def: false, help: "Cues run on the strap overnight, so they start once Amara owns it. Until then NOOP's own Lucid mode is what runs." },
+  { key: "lucidDream.enabled", label: "Lucid Dream Mode", kind: "bool", def: false, help: "Watches your sleep overnight and gives a light buzz on the strap during steady REM. Runs once Amara owns the strap; until then NOOP's own Lucid mode is what runs." },
   { key: "lucidDream.monitoringDelayMinutes", label: "Start watching after", kind: "int", def: 270, min: 60, max: 600, step: 15, unit: "min" },
   { key: "lucidDream.stableREMMinutes", label: "Steady REM before a cue", kind: "int", def: 5, min: 1, max: 20, step: 1, unit: "min" },
   { key: "lucidDream.maxCuesPerEpisode", label: "Cues per REM episode", kind: "int", def: 2, min: 1, max: 4, step: 1 },
@@ -15,7 +15,7 @@ export const LUCID_SETTINGS: readonly LucidSetting[] = [
   { key: "lucidDream.stopOnArousal", label: "Stop cues if awakening or significant movement is detected", kind: "bool", def: true },
   { key: "lucidDream.loggingEnabled", label: "Logging", kind: "bool", def: true },
   { key: "lucidDream.notifyOnCue", label: "Notify on this Mac when a cue is recorded", kind: "bool", def: true, help: "When the Lucid log records new cues, Amara shows one Mac notification that day." },
-  { key: "lucidDream.keepMacAwake", label: "Keep Mac awake overnight", kind: "bool", def: false, help: "Off by default. It only matters once cues can run from Amara; it changes nothing on this Mac now and never overrides your power settings." },
+  { key: "lucidDream.keepMacAwake", label: "Keep Mac awake overnight", kind: "bool", def: false, help: "Off by default. While Lucid is watching at night, Amara holds off idle sleep 15 minutes at a time (the display can still sleep), so cues keep running. It never overrides your power settings." },
   { key: "lucidDream.trainingMinutes", label: "Pre-sleep training", kind: "int", def: 10, min: 5, max: 20, step: 1, unit: "min" },
 ];
 
@@ -68,4 +68,12 @@ export function cueNotice(cuesSent: number, seen: number | null, notifyOn: boole
   if (seen == null || !Number.isFinite(seen) || cuesSent < seen) return { notify: false, newCues: 0, seen: cuesSent };
   const fresh = cuesSent - seen;
   return { notify: notifyOn && fresh > 0, newCues: fresh, seen: cuesSent };
+}
+
+// ── What Lucid is doing now (NOOP LucidDreamController.statusText, from Amara's strap link) ──
+export function lucidStatusLine(owns: boolean, enabled: boolean, st: { lucidStatus: string; lucidLastCueAt: number | null } | null): string {
+  if (!owns) return "Amara's copy of NOOP's Lucid settings. Cues run on the strap once you hand it to Amara; until then NOOP's Lucid mode runs.";
+  if (!enabled) return "Lucid Mode is off.";
+  const last = st?.lucidLastCueAt ? ` Last cue ${new Date(st.lucidLastCueAt * 1000).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Asia/Tokyo" })}.` : "";
+  return `${st?.lucidStatus || "Lucid Mode: waiting for sleep"}.${last}`.replace(/\.\./g, ".");
 }

@@ -7,7 +7,7 @@ vi.mock("@tauri-apps/api/core", () => ({ invoke: (...a: unknown[]) => invoke(...
 import type { LucidJournal } from "../bindings.gen";
 import { checkOnce } from "./healthNotifier";
 import { LucidPracticeCard, LucidSettingsCard } from "./Lucid";
-import { asJournal, CLOSING_PROMPT, CUES_SEEN_KEY, cueNotice, LUCID_SETTINGS, settingValue, tallyLines, TRAINING_PROMPTS, trainingStep } from "./lucidModel";
+import { asJournal, CLOSING_PROMPT, CUES_SEEN_KEY, cueNotice, LUCID_SETTINGS, lucidStatusLine, settingValue, tallyLines, TRAINING_PROMPTS, trainingStep } from "./lucidModel";
 
 const journal = (over: Partial<LucidJournal> = {}): LucidJournal => ({ checkIns: [], tally: { nights: 0, cuedNights: 0, lucidCued: 0, uncuedNights: 0, lucidUncued: 0, wokeFromCue: 0, recalled: 0 }, nightId: "S1", nightCues: 2, answered: false, ...over });
 const S = (k: string) => LUCID_SETTINGS.find((s) => s.key === k)!;
@@ -58,6 +58,26 @@ describe("Lucid settings card (Settings › Health data)", () => {
     await waitFor(() => expect(invoke).toHaveBeenCalledWith("noop_settings_set", { key: "lucidDream.keepMacAwake", value: true }, undefined));
     expect(await screen.findByText("Saved.")).toBeInTheDocument();
     expect(invoke.mock.calls.filter((c) => c[0] === "noop_settings_set").every((c) => String(c[1].key).startsWith("lucidDream."))).toBe(true);
+  });
+});
+
+describe("Lucid cues on Amara's strap link", () => {
+  it("the status line says who runs the cues and what Lucid is doing", () => {
+    expect(lucidStatusLine(false, true, null)).toMatch(/once you hand it to Amara/);
+    expect(lucidStatusLine(true, false, null)).toBe("Lucid Mode is off.");
+    const at = Date.parse("2026-12-10T05:12:00+09:00") / 1000;
+    expect(lucidStatusLine(true, true, { lucidStatus: "Lucid Mode: cooldown (30s remaining)", lucidLastCueAt: at })).toBe("Lucid Mode: cooldown (30s remaining). Last cue 05:12.");
+  });
+  it("once Amara owns the strap: live status and a test cue", async () => {
+    invoke.mockImplementation((cmd?: string) => Promise.resolve(
+      cmd === "noop_settings" ? { "lucidDream.enabled": true }
+        : cmd === "whoop_sync_status" ? { state: "live", amaraOwns: true }
+          : cmd === "strap_automation_status" ? { lucidStatus: "Lucid Mode: early sleep (210m remaining)", lucidLastCueAt: null }
+            : cmd === "whoop_lucid_test_cue" ? "Sent one cue to the strap." : null));
+    render(<LucidSettingsCard />);
+    expect(await screen.findByText("Lucid Mode: early sleep (210m remaining).")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Test cue" }));
+    expect(await screen.findByText("Sent one cue to the strap.")).toBeInTheDocument();
   });
 });
 

@@ -1,24 +1,40 @@
 // Lucid dreaming without the strap. LucidSettingsCard: Settings › Health data › Lucid dreaming (Amara's copy of
 // NOOP's lucidDream.* settings, through noop_settings / noop_settings_set; secrets are refused there already).
 // LucidPracticeCard: Fitness › Sleep, pre-sleep training (one prompt a minute; no buzz without the strap) and the
-// morning check-in (a local journal in NOOP's shape). Overnight cues on the strap are not in this build.
+// morning check-in (a local journal in NOOP's shape). Overnight cues (NOOP's REM engine) run in Amara's strap link
+// once it owns the strap; the settings card shows what Lucid is doing and can send a test cue.
 import { Moon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { commands as bound } from "../bindings.gen";
-import type { LucidJournal } from "../bindings.gen";
+import type { AutomationStatus_Serialize, LucidJournal, WhoopSyncStatus_Serialize } from "../bindings.gen";
 import { friendlyError } from "../lib/friendlyError";
 import { Button, Card, Meter, NumberField, Toggle } from "../ui";
-import { asJournal, checkInLead, clampInt, LUCID_SETTINGS, settingValue, tallyLines, trainingStep, type LucidSetting } from "./lucidModel";
+import { asJournal, checkInLead, clampInt, LUCID_SETTINGS, lucidStatusLine, settingValue, tallyLines, trainingStep, type LucidSetting } from "./lucidModel";
+import { strapConnected } from "./strapDevice";
 
 export function LucidSettingsCard() {
   const [stored, setStored] = useState<Record<string, unknown> | null>(null);
   const [text, setText] = useState<Record<string, string>>({});
   const [msg, setMsg] = useState<string | null>(null);
+  const [sync, setSync] = useState<WhoopSyncStatus_Serialize | null>(null);
+  const [status, setStatus] = useState<AutomationStatus_Serialize | null>(null);
+  const [testing, setTesting] = useState(false);
   useEffect(() => {
     let live = true;
     void Promise.resolve().then(() => bound.noopSettings()).then((s) => { if (live) setStored(s as Record<string, unknown>); }, () => { if (live) setStored({}); });
-    return () => { live = false; };
+    const poll = () => {
+      void Promise.resolve().then(() => bound.whoopSyncStatus()).then((s) => { if (live) setSync(s); }, () => undefined);
+      void Promise.resolve().then(() => bound.strapAutomationStatus()).then((s) => { if (live) setStatus(s); }, () => undefined);
+    };
+    poll();
+    const t = window.setInterval(poll, 15_000);
+    return () => { live = false; window.clearInterval(t); };
   }, []);
+  const owns = !!sync?.amaraOwns;
+  const testCue = () => {
+    setTesting(true);
+    void bound.whoopLucidTestCue().then((m) => setMsg(m), (e) => setMsg(friendlyError(e, "The strap didn't take the cue. Check it's on your wrist and nearby.", "lucid test cue"))).finally(() => setTesting(false));
+  };
   const save = (s: LucidSetting, v: boolean | number) => {
     setStored((cur) => ({ ...(cur ?? {}), [s.key]: v }));
     void bound.noopSettingsSet(s.key, v).then(() => setMsg("Saved."), (e) => setMsg(friendlyError(e, "Couldn't save that setting. Try again in a moment.", "lucid setting")));
@@ -36,7 +52,10 @@ export function LucidSettingsCard() {
           );
         })}
       </div>
-      <p className="hx-s" role="status">{msg ?? "Amara's copy of NOOP's Lucid settings. Cues need the strap; NOOP keeps it until you approve the takeover."}</p>
+      {owns && <div className="settings__ha-actions">
+        <Button size="small" variant="secondary" loading={testing} disabled={!strapConnected(sync)} title={strapConnected(sync) ? undefined : "Comes back when the strap reconnects"} onClick={testCue}>Test cue</Button>
+      </div>}
+      <p className="hx-s" role="status">{msg ?? lucidStatusLine(owns, settingValue(stored, LUCID_SETTINGS[0]) as boolean, status)}</p>
     </Card>
   );
 }
