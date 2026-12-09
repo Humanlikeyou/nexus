@@ -497,6 +497,12 @@ pub async fn whoop_take_strap(app: tauri::AppHandle) -> Result<WhoopSyncStatus, 
     let key = super::super::approval_gate::service_key("whoop-take-strap");
     let _g = super::super::approval_gate::require_approval(&app, &[key], text).await?;
     let data = crate::app_paths::data_dir();
+    // Taisun 2026-12-09: NOOP's last readings before the handover were never copied (the catch-up stops once
+    // Amara owns the strap, and the strap won't resend what NOOP already acked). One final read-only catch-up
+    // first; best effort, it never blocks the handover.
+    if let Ok(added) = super::refresh::whoop_today_tail().await {
+        log(&format!("handover catch-up: {added} rows from NOOP"));
+    }
     std::fs::write(data.join(OWNER_MARKER), "amara\n").map_err(|_| "The owner marker could not be written.".to_string())?;
     start_background();
     Ok(whoop_sync_status().await)
