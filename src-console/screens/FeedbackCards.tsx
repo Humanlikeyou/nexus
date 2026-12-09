@@ -133,7 +133,7 @@ export function SensorStrip({ fit, quality, follow, auxOn, auxFellBack = false, 
           <li data-tone={jaw ? "warn" : undefined}><b>Jaw clench</b> {quality ? `${jaw ? "now · " : ""}${quality.jawEvents} event${quality.jawEvents === 1 ? "" : "s"} · ${quality.jawTotal} this session` : "—"}</li>
           <li data-tone={moving ? "warn" : undefined}><b>Head motion</b> {moving == null ? "no motion sensor" : moving ? "moving" : "still"}</li>
         </ul>
-        <p className="mb-face__note">{chip.detail} Thresholds are first guesses from synthetic EEG and still need tuning on a real recording.</p>
+        <p className="mb-face__note">{chip.detail} Thresholds were tuned on one recording of your own blinks and jaw clenches.</p>
       </details>
     </div>
   );

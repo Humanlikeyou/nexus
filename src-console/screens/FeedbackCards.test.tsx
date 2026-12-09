@@ -79,13 +79,13 @@ describe("N3 Feedback cards (mock-picker 01–03)", () => {
     expect(aux).toHaveTextContent("no signal · PPG on");
   });
 
-  it("a jaw clench marks the temporal sensors as muscle and pauses feedback; the panel counts events and says it needs tuning", () => {
+  it("a jaw clench marks the temporal sensors as muscle and pauses feedback; the panel counts events and says how it was tuned", () => {
     render(strip({ quality: { ...QUIET_QUALITY, jaw: true, jawEvents: 2, jawTotal: 5, blinks: 3 } }));
     expect(screen.getByRole("status")).toHaveTextContent("Jaw clench detected · feedback paused");
     expect(screen.getAllByText("muscle")).toHaveLength(2);
     expect(screen.getByText(/now · 2 events · 5 this session/)).toBeInTheDocument();
     expect(screen.getByText(/3 removed/)).toBeInTheDocument();
-    expect(screen.getByText(/still need tuning/)).toBeInTheDocument();
+    expect(screen.getByText(/tuned on one recording of your own blinks and jaw clenches/)).toBeInTheDocument();
   });
 
   it("the motion gate is an always-on switch, not a protocol", () => {

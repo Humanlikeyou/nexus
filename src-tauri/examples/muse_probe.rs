@@ -12,6 +12,12 @@
 //!
 //! For an eyes-closed test of the AUX electrode: on p50, 30 s labelled `eyes_open`, then 30 s
 //! labelled `eyes_closed`, with a printed prompt and a terminal bell at each change.
+//!
+//!   cargo run --example muse_probe -- artifacts
+//!
+//! Artifact tuning (Neuro N3 fixes, prompt 31): on p50, about two minutes: 30 s still, 10 blinks, 5 jaw clenches,
+//! looking left and right 5 times, 30 s eyes closed. Every cue is spoken aloud (macOS `say`, offline) and written
+//! into the capture as `{"event":"cue","label":..,"t_ms":..}`, so the fit knows exactly when each event was asked for.
 
 use btleplug::api::{Central, Manager as _, Peripheral as _, ScanFilter, WriteType};
 use btleplug::platform::{Adapter, Manager, Peripheral};
@@ -27,12 +33,15 @@ use std::time::{Duration, Instant};
 
 const SCAN_LIMIT: Duration = Duration::from_secs(30);
 const CONNECT_LIMIT: Duration = Duration::from_secs(20);
-const PHASE_LENGTH: Duration = Duration::from_secs(30);
 
 struct Phase {
     label: &'static str,
     preset: &'static str,
     prompt: &'static str,
+    /** How long the phase records. */
+    secs: u64,
+    /** Spoken cues inside the phase: (ms from the phase start, cue label, words). */
+    cues: &'static [(u64, &'static str, &'static str)],
 }
 
 const PRESET_PHASES: [Phase; 2] = [
@@ -40,11 +49,15 @@ const PRESET_PHASES: [Phase; 2] = [
         label: "p50",
         preset: "p50",
         prompt: "recording with preset p50",
+        secs: 30,
+        cues: &[],
     },
     Phase {
         label: "p20",
         preset: "p20",
         prompt: "recording with preset p20",
+        secs: 30,
+        cues: &[],
     },
 ];
 
@@ -53,18 +66,53 @@ const EYES_PHASES: [Phase; 2] = [
         label: "eyes_open",
         preset: "p50",
         prompt: "EYES OPEN: look ahead and stay still",
+        secs: 30,
+        cues: &[],
     },
     Phase {
         label: "eyes_closed",
         preset: "p50",
         prompt: "EYES CLOSED: close them now, and open them at the next bell",
+        secs: 30,
+        cues: &[],
     },
 ];
 
-/// The terminal bell, for prompts he can't read with his eyes closed.
-fn announce(prompt: &str) {
-    println!("\x07{prompt} ({} s)", PHASE_LENGTH.as_secs());
+const BLINKS: [(u64, &str, &str); 10] = [
+    (2000, "blink", "blink"), (5000, "blink", "blink"), (8000, "blink", "blink"), (11000, "blink", "blink"), (14000, "blink", "blink"),
+    (17000, "blink", "blink"), (20000, "blink", "blink"), (23000, "blink", "blink"), (26000, "blink", "blink"), (29000, "blink", "blink"),
+];
+const CLENCHES: [(u64, &str, &str); 10] = [
+    (2000, "jaw", "clench"), (3500, "jaw_release", "relax"), (7000, "jaw", "clench"), (8500, "jaw_release", "relax"),
+    (12000, "jaw", "clench"), (13500, "jaw_release", "relax"), (17000, "jaw", "clench"), (18500, "jaw_release", "relax"),
+    (22000, "jaw", "clench"), (23500, "jaw_release", "relax"),
+];
+const LOOKS: [(u64, &str, &str); 10] = [
+    (2000, "look_left", "look left"), (4500, "look_right", "look right"), (7000, "look_left", "look left"), (9500, "look_right", "look right"),
+    (12000, "look_left", "look left"), (14500, "look_right", "look right"), (17000, "look_left", "look left"), (19500, "look_right", "look right"),
+    (22000, "look_left", "look left"), (24500, "look_right", "look right"),
+];
+
+const ARTIFACT_PHASES: [Phase; 5] = [
+    Phase { label: "still", preset: "p50", prompt: "Sit still, eyes open, jaw loose. Thirty seconds.", secs: 30, cues: &[] },
+    Phase { label: "blinks", preset: "p50", prompt: "Now blink once each time I say blink.", secs: 32, cues: &BLINKS },
+    Phase { label: "jaw", preset: "p50", prompt: "Now clench your jaw when I say clench, and relax when I say relax.", secs: 27, cues: &CLENCHES },
+    Phase { label: "looks", preset: "p50", prompt: "Now keep your head still and look left or right with your eyes, as I say.", secs: 27, cues: &LOOKS },
+    Phase { label: "eyes_closed", preset: "p50", prompt: "Close your eyes and rest for thirty seconds. Open them at the bell.", secs: 30, cues: &[] },
+];
+
+/// The terminal bell, for prompts he can't read with his eyes closed; spoken too when `speak` is on.
+fn announce(prompt: &str, secs: u64, speak: bool) {
+    println!("\x07{prompt} ({secs} s)");
     let _ = std::io::stdout().flush();
+    if speak {
+        say(prompt);
+    }
+}
+
+/// Speaks a cue with macOS `say` (offline, no network); silently does nothing where it isn't available.
+fn say(words: &str) {
+    let _ = std::process::Command::new("say").arg("-r").arg("190").arg(words).spawn();
 }
 
 async fn find_muse(adapter: &Adapter) -> Result<Option<Peripheral>, String> {
@@ -108,7 +156,7 @@ async fn send(peripheral: &Peripheral, cmd: &str) -> Result<(), String> {
     Ok(())
 }
 
-async fn capture(peripheral: &Peripheral, phases: &[Phase]) -> Result<(), String> {
+async fn capture(peripheral: &Peripheral, phases: &[Phase], speak: bool) -> Result<(), String> {
     peripheral
         .discover_services()
         .await
@@ -164,7 +212,7 @@ async fn capture(peripheral: &Peripheral, phases: &[Phase]) -> Result<(), String
             }
             running = Some(preset);
         }
-        announce(phase.prompt);
+        announce(phase.prompt, phase.secs, speak);
         let marker = json!({
             "event": "phase",
             "label": label,
@@ -173,10 +221,22 @@ async fn capture(peripheral: &Peripheral, phases: &[Phase]) -> Result<(), String
         });
         writeln!(out, "{marker}").map_err(|e| e.to_string())?;
         let mut counts: BTreeMap<&str, u64> = BTreeMap::new();
-        let deadline = tokio::time::Instant::now() + PHASE_LENGTH;
+        let phase_start = tokio::time::Instant::now();
+        let deadline = phase_start + Duration::from_secs(phase.secs);
+        let mut cues = phase.cues.iter().peekable();
         loop {
+            let next_cue = cues.peek().map(|(at, _, _)| phase_start + Duration::from_millis(*at)).unwrap_or(deadline);
             tokio::select! {
                 _ = tokio::time::sleep_until(deadline) => break,
+                _ = tokio::time::sleep_until(next_cue), if cues.peek().is_some() => {
+                    let (_, cue, words) = cues.next().expect("peeked");
+                    if speak {
+                        say(words);
+                    }
+                    println!("  {words}");
+                    let mark = json!({ "event": "cue", "label": cue, "phase": label, "t_ms": start.elapsed().as_millis() as u64 });
+                    writeln!(out, "{mark}").map_err(|e| e.to_string())?;
+                }
                 _ = tokio::signal::ctrl_c() => {
                     println!("stopping early");
                     print_counts(label, &counts);
@@ -203,6 +263,9 @@ async fn capture(peripheral: &Peripheral, phases: &[Phase]) -> Result<(), String
         print_counts(label, &counts);
     }
     println!("\x07done");
+    if speak {
+        say("Done. Thank you.");
+    }
     let halted = send(peripheral, "h").await;
     out.flush().map_err(|e| e.to_string())?;
     println!("capture saved to {}", path.display());
@@ -213,7 +276,7 @@ fn print_counts(label: &str, counts: &BTreeMap<&str, u64>) {
     println!("packets in {label}: {counts:?}");
 }
 
-async fn run(phases: &[Phase]) -> Result<bool, String> {
+async fn run(phases: &[Phase], speak: bool) -> Result<bool, String> {
     let manager = Manager::new().await.map_err(|e| e.to_string())?;
     let adapter = manager
         .adapters()
@@ -232,7 +295,7 @@ async fn run(phases: &[Phase]) -> Result<bool, String> {
         .await
         .map_err(|_| "connect timed out".to_string())?
         .map_err(|e| format!("connect failed: {e}"))?;
-    let captured = capture(&peripheral, phases).await;
+    let captured = capture(&peripheral, phases, speak).await;
     let _ = tokio::time::timeout(Duration::from_secs(5), peripheral.disconnect()).await;
     println!("disconnected");
     captured.map(|()| true)
@@ -240,15 +303,16 @@ async fn run(phases: &[Phase]) -> Result<bool, String> {
 
 #[tokio::main]
 async fn main() {
-    let phases: &[Phase] = match std::env::args().nth(1).as_deref() {
-        None => &PRESET_PHASES,
-        Some("eyes") => &EYES_PHASES,
+    let (phases, speak): (&[Phase], bool) = match std::env::args().nth(1).as_deref() {
+        None => (&PRESET_PHASES, false),
+        Some("eyes") => (&EYES_PHASES, false),
+        Some("artifacts") => (&ARTIFACT_PHASES, true),
         Some(other) => {
-            eprintln!("unknown mode {other:?}; the only mode is `eyes`");
+            eprintln!("unknown mode {other:?}; the modes are `eyes` and `artifacts`");
             std::process::exit(64);
         }
     };
-    let code = match run(phases).await {
+    let code = match run(phases, speak).await {
         Ok(true) => 0,
         Ok(false) => 2,
         Err(e) => {

@@ -3,16 +3,29 @@
  * into `ArtifactDetector` (adopt/artifactDetect.ts). The live header's chip and panel read it, and Feedback holds
  * on jaw and blink (with the gyroscope for motion).
  *
- * THRESHOLDS NEED TUNING: every number in ARTIFACT_CONFIG was tuned on synthetic EEG only (muse-adopt tests).
- * They are kept here, in one place, so one pass over a real recording can set them.
+ * Tuned 2026-12-09 on Taisun's Muse 2 (prompt 31): the cued recording `muse-capture-2026-12-09-183753.jsonl` in
+ * <app data>/muse/ (muse_probe `artifacts` mode, every cue time stored in the file; the raw data stays on the Mac).
+ * Kept here, in one place, so the next recording can re-tune them.
  */
 import { ArtifactDetector, DEFAULT_CONFIG, type ArtifactConfig, type ArtifactEvent } from "./adopt/artifactDetect";
 
-/** Synthetic-tuned, NOT yet tuned on a real Muse 2 recording. Change here only. */
+/**
+ * Fitted on one real Muse 2 recording (`muse-capture-2026-12-09-183753.jsonl`: 30 s still, 10 cued blinks, 5 cued
+ * jaw clenches, 10 cued eye movements, 30 s eyes closed), replayed through this detector and scored against the cue
+ * times. With these values: blinks 10/10, jaw clenches 4/5 (the first clench left no muscle burst at any setting),
+ * eye movements 8/10; blinks + clenches 14/15 = 93 %, all 25 events 22/25 = 88 %; false events at rest 0 per
+ * minute (60 s of still and eyes-closed rest). The synthetic defaults caught 0/10 blinks and 0/5 clenches on him:
+ *  - blink.minAmpUv 60 -> 20: his blinks peak at roughly 25–95 uV after the 0.5–8 Hz filter (rest stays under ~40).
+ *  - blink.sigmas 5 -> 4.
+ *  - blink.maxAsymmetry 0.35 -> 0.7: on this headset 60–80 % of a blink's peak is the AF7–AF8 difference, so the
+ *    old limit called every blink an eye movement. Eye movements are still told apart (much smaller common mode).
+ *  - jaw.onRatio 3 -> 1.5, offRatio 1.8 -> 1.1: his clenches lift the 20–45 Hz envelope about 1.5–2x, not 3x.
+ * One recording only: re-check after a real session with talking or swallowing (more false holds is the risk).
+ */
 export const ARTIFACT_CONFIG: ArtifactConfig = {
   ...DEFAULT_CONFIG,
-  blink: { ...DEFAULT_CONFIG.blink },
-  jaw: { ...DEFAULT_CONFIG.jaw },
+  blink: { ...DEFAULT_CONFIG.blink, minAmpUv: 20, sigmas: 4, maxAsymmetry: 0.7 },
+  jaw: { ...DEFAULT_CONFIG.jaw, onRatio: 1.5, offRatio: 1.1 },
   gestures: { ...DEFAULT_CONFIG.gestures },
 };
 /** Counts in the panel cover this window. */
