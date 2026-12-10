@@ -7,6 +7,7 @@ const invoke = vi.fn();
 vi.mock("@tauri-apps/api/core", () => ({ invoke: (...a: unknown[]) => invoke(...a) }));
 
 import type { WhoopSyncStatus_Serialize } from "../bindings.gen";
+import { NoopTakeoverGroup, STRAP_REFRESH_MS } from "../settings/NoopTakeoverGroup";
 import { StrapControlsGroup, nextAt, wakeWindow } from "../settings/StrapControlsGroup";
 import { toWhoop } from "../standalone/liveAdapter";
 import { BREATH_LOOPS, buzzTimeNow, CALM, calmStep, hapticClockPulses, rampedDelta, resonanceStages } from "./strapControl";
@@ -109,6 +110,29 @@ describe("Settings › Strap controls", () => {
     expect(screen.getByText(/Amara has the strap but isn't connected right now \(The strap wasn't found nearby.\)/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Buzz" })).toBeDisabled();
   });
+  // Taisun 2026-12-10: Sync now said "not connected" while the page still showed the strap connected.
+  it("Settings › Health data re-reads the link while open: a drop turns Sync now off within seconds", async () => {
+    vi.useFakeTimers();
+    let link = status();
+    invoke.mockImplementation(async (cmd: string) => (cmd === "whoop_sync_status" ? link : cmd === "noop_settings" ? {} : null));
+    render(<NoopTakeoverGroup />);
+    await act(async () => { await vi.advanceTimersByTimeAsync(0); });
+    expect(screen.getByRole("button", { name: "Sync now" })).toBeEnabled();
+    link = status({ state: "waiting", reason: "The strap disconnected; reconnecting." });
+    await act(async () => { await vi.advanceTimersByTimeAsync(STRAP_REFRESH_MS); });
+    expect(screen.getByRole("button", { name: "Sync now" })).toBeDisabled();
+    expect(screen.getByText(/isn't connected right now \(The strap disconnected; reconnecting.\)/)).toBeInTheDocument();
+  });
+  it("a strap action that fails re-reads the link at once, so a stale Connected corrects itself", async () => {
+    invoke.mockImplementation(async (cmd: string) => {
+      if (cmd === "whoop_strap") throw "Amara isn't connected to the strap right now.";
+      return null;
+    });
+    const onChanged = vi.fn();
+    render(<StrapControlsGroup sync={status()} onChanged={onChanged} />);
+    fireEvent.click(screen.getByRole("button", { name: "Sync now" }));
+    await vi.waitFor(() => expect(onChanged).toHaveBeenCalled());
+  });
   it("NOOP still owns the strap: no controls", () => {
     invoke.mockResolvedValue(null);
     const { container } = render(<StrapControlsGroup sync={status({ amaraOwns: false, state: "blocked" })} />);
@@ -129,6 +153,12 @@ describe("Settings › WHOOP 4 panel reads Amara's own link once it owns the str
     const w = toWhoop(row, now, status({ state: "waiting", reason: "The strap wasn't found nearby.", batteryPct: null }), { soc: 62.6, charging: false, ts: now / 1000 - 600 });
     const v = (w as { value: { connected: boolean; batteryPct: number | null; liveNote: string } }).value;
     expect(v).toMatchObject({ connected: false, batteryPct: 63, liveNote: "The strap wasn't found nearby." });
+  });
+  it("disconnected, the strap's own battery number is labelled as its last reading", () => {
+    const w = toWhoop(row, now, status({ state: "waiting", reason: "The strap disconnected; reconnecting." }), null);
+    expect((w as { value: { batteryPct: number | null; batteryNote: string } }).value).toMatchObject({ batteryPct: 59, batteryNote: "last reading from the strap" });
+    const live = toWhoop(row, now, status(), null);
+    expect((live as { value: { batteryNote: string } }).value.batteryNote).toBe("from the strap");
   });
 });
 

@@ -52,9 +52,10 @@ export function StrapControlsGroup({ sync, onChanged }: { sync: WhoopSyncStatus_
 
   const run = async (key: string, f: () => Promise<string | null | undefined>) => {
     setBusy(key); setMsg(null);
-    try { const m = await f(); if (m) setMsg(m); onChanged?.(); }
+    try { const m = await f(); if (m) setMsg(m); }
     catch (e) { setMsg(friendlyError(e, "The strap didn't respond. Check it's on your wrist and nearby, then try again.", `strap ${key}`)); }
-    finally { setBusy(null); }
+    // After a failure too: "not connected" means the page's status is stale, so read it again now.
+    finally { setBusy(null); onChanged?.(); }
   };
   const at = nextAt(time);
   const win = wakeWindow(windowText);

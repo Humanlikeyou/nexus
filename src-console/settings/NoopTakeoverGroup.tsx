@@ -34,6 +34,9 @@ export function importSummary(r: ImportReport): string {
   return r.ok ? `${rows.toLocaleString("en-US")} rows in ${r.tables.length} tables, every count matches NOOP.` : `${missing.toLocaleString("en-US")} rows didn't match. Run the import again.`;
 }
 
+/** How often Settings › Health data re-reads the strap link while it is open. */
+export const STRAP_REFRESH_MS = 5000;
+
 /** Settings › Health data (was Devices until design-1202 round 2): bring NOOP's history and settings into Amara, and who owns the strap. */
 export function NoopTakeoverGroup() {
   const [report, setReport] = useState<ImportReport | null>(null);
@@ -52,6 +55,12 @@ export function NoopTakeoverGroup() {
     void bound.whoopScoreStatus().then(setScore, () => setScore(null));
   };
   useEffect(refresh, []);
+  // Taisun 2026-12-10: the strap connects and drops on its own, but this page read its status once, so a
+  // link that dropped while the page was open still showed Connected and Sync now said "not connected".
+  useEffect(() => {
+    const t = window.setInterval(() => { void bound.whoopSyncStatus().then(setSync, () => undefined); }, STRAP_REFRESH_MS);
+    return () => window.clearInterval(t);
+  }, []);
 
   const runImport = async () => {
     setBusy("import"); setMessage(null);

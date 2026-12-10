@@ -162,7 +162,7 @@ export function toWhoop(w: WhoopRow | null, now: number = Date.now(), strap: Who
     const lastSync = strap.state === "syncing" ? "Syncing now" : syncAge === null ? (connected ? "Connected, first sync coming" : "Not synced since Amara took over") : syncAge < 1 ? "Synced just now" : syncAge < 120 ? `Synced ${syncAge} min ago` : `Synced ${fmtMadeAt(new Date(strap.lastSyncAt! * 1000).toISOString())}`;
     return { state: "live", value: {
       owner: "amara", connected,
-      batteryPct: batt != null ? Math.round(batt) : null, batteryNote: strap.batteryPct != null ? "from the strap" : "last reading in the health store",
+      batteryPct: batt != null ? Math.round(batt) : null, batteryNote: strap.batteryPct != null ? (connected ? "from the strap" : "last reading from the strap") : "last reading in the health store",
       lastSync, lastSyncOk: syncAge !== null || strap.state === "syncing",
       liveHr: liveFresh ? "live" : "off", liveNote: liveFresh ? `${strap.liveBpm} bpm from the strap` : connected ? "On while a screen asks for it (Heart, Breathe)" : strap.reason ?? "Reconnecting to the strap",
       gaps14d: w.gaps14d,
