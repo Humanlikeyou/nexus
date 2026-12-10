@@ -28,11 +28,11 @@ describe("system map helpers", () => {
   it("summarises broken, all-flowing and mixed maps", () => {
     expect(summarize(base)).toBe("1 broken: Crews");
     const allOk = { ...base, paths: base.paths.map((p) => ({ ...p, status: "ok" as const })) };
-    expect(summarize(allOk)).toBe("All 16 paths flowing");
+    expect(summarize(allOk)).toBe("All 20 paths flowing");
     const two = { ...base, paths: base.paths.map((p) => (p.id === "app-telegram" ? { ...p, status: "broken" as const } : p)) };
     expect(summarize(two)).toBe("2 broken: Crews, Telegram");
     const mixed = { ...base, paths: base.paths.map((p) => (p.status === "broken" ? { ...p, status: "ok" as const } : p)) };
-    expect(summarize(mixed)).toBe("13 flowing, 1 off on purpose, 2 not checked");
+    expect(summarize(mixed)).toBe("16 flowing, 2 off on purpose, 2 not checked");
   });
   it("names a path by its non-app end", () => {
     expect(pathName(base.paths.find((p) => p.id === "app-crew")!, base.nodes)).toBe("Crews");
@@ -60,7 +60,7 @@ describe("SystemMap", () => {
     expect(screen.getByText("Sample data")).toBeTruthy();
     expect(screen.getByRole("status").textContent).toBe("1 broken: Crews");
     expect(screen.getByText(/^Checked /)).toBeTruthy();
-    expect(screen.getAllByRole("button", { name: /: (Flowing|Broken|Off on purpose|Not checked)$/ })).toHaveLength(16);
+    expect(screen.getAllByRole("button", { name: /: (Flowing|Broken|Off on purpose|Not checked)$/ })).toHaveLength(20);
     expect(screen.getByRole("button", { name: "Crew runs and approvals: Broken" }).getAttribute("data-status")).toBe("broken");
     expect(screen.getByRole("button", { name: "Notifications to your phone: Off on purpose" }).getAttribute("data-status")).toBe("off");
   });

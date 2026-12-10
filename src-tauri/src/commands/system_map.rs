@@ -96,7 +96,7 @@ const NODES: &[(&str, &str, NodeKind)] = &[
     ("router", "Amara Router", NodeKind::Backend),
     ("ollama", "Local models", NodeKind::Backend),
     ("hermes", "Hermes (Chat)", NodeKind::Backend),
-    ("noop", "Health sync", NodeKind::Store),
+    ("noop", "Health store", NodeKind::Store),
     ("muse", "Muse headset", NodeKind::Device),
     ("crew", "Crews", NodeKind::Service),
     ("n8n", "n8n", NodeKind::Service),
@@ -107,6 +107,11 @@ const NODES: &[(&str, &str, NodeKind)] = &[
     ("voice", "Amara Voice", NodeKind::Service),
     ("telegram", "Telegram", NodeKind::External),
     ("backups", "Backups", NodeKind::Store),
+    // Taisun 2026-12-10: "Update the systems map in setting to be more detailed and accurate".
+    ("whoop", "WHOOP strap", NodeKind::Device),
+    ("scorer", "Scoring engine", NodeKind::Backend),
+    ("hrmon", "Heart-rate monitor", NodeKind::Device),
+    ("lidguard", "Lid Bluetooth guard", NodeKind::Service),
 ];
 
 /// (id, from, to, carries)
@@ -137,6 +142,30 @@ const PATHS: &[(&str, &str, &str, &str)] = &[
         "Notifications to your phone",
     ),
     ("app-backups", "app", "backups", "Your backups"),
+    (
+        "whoop-noop",
+        "whoop",
+        "noop",
+        "Heart rate and sleep history over Bluetooth",
+    ),
+    (
+        "scorer-noop",
+        "scorer",
+        "noop",
+        "Recovery, strain and sleep scores",
+    ),
+    (
+        "hrmon-app",
+        "hrmon",
+        "app",
+        "Heart rate from a second monitor",
+    ),
+    (
+        "lidguard-whoop",
+        "lidguard",
+        "whoop",
+        "Bluetooth while the lid is closed",
+    ),
 ];
 
 // ---- probe facts (typed: nothing free-form survives collection) ----
@@ -152,6 +181,76 @@ pub(crate) type Probe<T> = Result<T, Fail>;
 pub(crate) struct RouterFacts {
     /// `Some(false)` when the router answered but says Ollama is down; `None` when it didn't say.
     pub ollama_up: Option<bool>,
+    /// The model the router runs for everyday requests (`models.fast`), as a known family only.
+    pub fast: Option<ModelName>,
+}
+
+/// Model families Amara knows by name; the tag itself is never shown.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum ModelName {
+    Qwen36,
+    Qwen38,
+    Gemma4,
+    Other,
+}
+
+pub(crate) fn model_name(tag: &str) -> ModelName {
+    let t = tag.to_ascii_lowercase();
+    if t.starts_with("qwen3.6") {
+        ModelName::Qwen36
+    } else if t.starts_with("qwen3.8") {
+        ModelName::Qwen38
+    } else if t.starts_with("gemma4") {
+        ModelName::Gemma4
+    } else {
+        ModelName::Other
+    }
+}
+
+/// The local-models box says which model is running.
+fn model_label(m: Option<ModelName>) -> &'static str {
+    match m {
+        Some(ModelName::Qwen36) => "Local model: Qwen 3.6",
+        Some(ModelName::Qwen38) => "Local model: Qwen 3.8",
+        Some(ModelName::Gemma4) => "Local model: Gemma 4",
+        Some(ModelName::Other) | None => "Local models",
+    }
+}
+
+/// The WHOOP strap's Bluetooth link to Amara, from `whoop_sync_status`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum StrapLink {
+    Live,
+    Looking,
+    Away,
+    BluetoothSilent,
+    Fault,
+    NotAmaras,
+}
+
+/// The scoring engine's last run (`last-score.json`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum ScoreFacts {
+    Never,
+    Failed,
+    Fresh,
+    Old,
+}
+
+/// The second heart-rate monitor (Settings › Health data › Other heart-rate monitors).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum HrMon {
+    NoneSetUp,
+    Live,
+    Away,
+}
+
+/// `com.codex.bluetooth-lid-guard`, which turns Bluetooth off when the lid closes.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum LidGuard {
+    NotInstalled,
+    CutsBluetooth,
+    KeepsForAmara,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -235,6 +334,10 @@ pub(crate) struct Probes {
     pub letta: Probe<bool>,
     pub backups: Probe<BackupFacts>,
     pub outbound: Outbound,
+    pub strap: Probe<StrapLink>,
+    pub scores: Probe<ScoreFacts>,
+    pub hrmon: Probe<HrMon>,
+    pub lidguard: Probe<LidGuard>,
 }
 
 // ---- verdicts: fixed strings only ----
@@ -298,14 +401,18 @@ fn router_ollama(p: &Probes) -> Verdict {
     match p.router {
         Ok(RouterFacts {
             ollama_up: Some(true),
+            ..
         }) => ok(),
         Ok(RouterFacts {
             ollama_up: Some(false),
+            ..
         }) => broken(
             "The local models aren't answering",
             "Open Ollama and make sure it is running",
         ),
-        Ok(RouterFacts { ollama_up: None }) => unknown(
+        Ok(RouterFacts {
+            ollama_up: None, ..
+        }) => unknown(
             "Amara Router didn't say whether the local models are up",
             None,
         ),
@@ -353,12 +460,12 @@ fn noop_app(p: &Probes) -> Verdict {
     match p.noop {
         Ok(NoopState::Flowing) => ok(),
         Ok(NoopState::WaitingForData) => unknown(
-            "NOOP hasn't recorded any health data yet",
-            Some("Open NOOP and let it sync with the strap"),
+            "No health data has been recorded yet",
+            Some("Connect the WHOOP strap in Settings › Health data"),
         ),
         Ok(NoopState::Stale) => broken(
             "The health data is more than 2 days old",
-            "Open NOOP and let it sync with the strap",
+            "Check the WHOOP strap is connected in Settings › Health data",
         ),
         // No NOOP store on this Mac = not set up (grey), not a break (Taisun, decision 0011).
         Ok(NoopState::Unavailable) => off(
@@ -538,6 +645,81 @@ fn app_backups(p: &Probes) -> Verdict {
     }
 }
 
+fn whoop_noop(p: &Probes) -> Verdict {
+    match p.strap {
+        Ok(StrapLink::Live) => ok(),
+        Ok(StrapLink::Looking) => unknown("Looking for the strap", None),
+        Ok(StrapLink::Away) => unknown(
+            "The strap isn't in range right now",
+            Some("Bring the strap near this Mac; it reconnects on its own"),
+        ),
+        Ok(StrapLink::BluetoothSilent) => broken(
+            "Bluetooth isn't answering Amara",
+            "In System Settings › Privacy & Security › Bluetooth, allow Amara OS, then reopen Amara OS",
+        ),
+        Ok(StrapLink::Fault) => broken(
+            "The strap link stopped with an error; Amara keeps retrying",
+            "Settings › Health data shows the strap's status",
+        ),
+        Ok(StrapLink::NotAmaras) => off(
+            "Amara isn't syncing the strap right now",
+            Some("Settings › Health data says why"),
+        ),
+        Err(f) => failed(
+            f,
+            "The strap's status can't be read",
+            "Settings › Health data shows the strap's status",
+        ),
+    }
+}
+
+fn scorer_noop(p: &Probes) -> Verdict {
+    match p.scores {
+        Ok(ScoreFacts::Fresh) => ok(),
+        Ok(ScoreFacts::Old) => broken(
+            "Scores haven't been updated for over a day",
+            "Sync the strap in Settings › Health data; scoring runs after each sync",
+        ),
+        Ok(ScoreFacts::Failed) => broken(
+            "The last scoring run failed",
+            "Sync the strap in Settings › Health data; scoring runs again after it",
+        ),
+        Ok(ScoreFacts::Never) => unknown(
+            "Scores haven't been computed yet",
+            Some("Sync the strap in Settings › Health data"),
+        ),
+        Err(f) => failed(
+            f,
+            "The scoring engine's last run can't be read",
+            "Sync the strap in Settings › Health data",
+        ),
+    }
+}
+
+fn hrmon_app(p: &Probes) -> Verdict {
+    match p.hrmon {
+        Ok(HrMon::Live) => ok(),
+        Ok(HrMon::NoneSetUp) => off("No second heart-rate monitor is set up", None),
+        Ok(HrMon::Away) => unknown(
+            "Not connected right now",
+            Some("Settings › Health data › Other heart-rate monitors › Connect"),
+        ),
+        Err(_) => unknown("The heart-rate monitor can't be checked right now", None),
+    }
+}
+
+fn lidguard_whoop(p: &Probes) -> Verdict {
+    match p.lidguard {
+        Ok(LidGuard::KeepsForAmara) => ok(),
+        Ok(LidGuard::NotInstalled) => off("No lid guard on this Mac; Bluetooth stays on", None),
+        Ok(LidGuard::CutsBluetooth) => broken(
+            "Turns Bluetooth off when the lid closes, so the strap drops",
+            "Apply the bluetooth-lid-guard patch in the hermes-patches folder (APPLY.md)",
+        ),
+        Err(_) => unknown("The lid guard can't be checked right now", None),
+    }
+}
+
 /// Paths with no safe local probe: always unknown, never a guessed ok.
 fn no_probe(path_id: &str) -> Verdict {
     match path_id {
@@ -563,6 +745,10 @@ fn verdict_for(path_id: &str, p: &Probes) -> Verdict {
         "voice-hermes" => voice_hermes(p),
         "app-telegram" => app_telegram(p),
         "app-backups" => app_backups(p),
+        "whoop-noop" => whoop_noop(p),
+        "scorer-noop" => scorer_noop(p),
+        "hrmon-app" => hrmon_app(p),
+        "lidguard-whoop" => lidguard_whoop(p),
         other => no_probe(other),
     }
 }
@@ -573,7 +759,11 @@ pub(crate) fn build_map(p: &Probes, checked_at: DateTime<Utc>) -> SystemMap {
         .iter()
         .map(|(id, label, kind)| MapNode {
             id: (*id).to_string(),
-            label: (*label).to_string(),
+            label: if *id == "ollama" {
+                model_label(p.router.ok().and_then(|r| r.fast)).to_string()
+            } else {
+                (*label).to_string()
+            },
             kind: *kind,
         })
         .collect();
@@ -644,14 +834,20 @@ pub(crate) fn router_facts(status: u16, body: &str) -> Probe<RouterFacts> {
     if !(200..300).contains(&status) {
         return Err(Fail::Failed);
     }
-    let ollama_up = serde_json::from_str::<serde_json::Value>(body)
-        .ok()
+    let v = serde_json::from_str::<serde_json::Value>(body).ok();
+    let ollama_up = v
+        .as_ref()
         .and_then(|v| match v.get("ollama").and_then(|o| o.as_str()) {
             Some("up") => Some(true),
             Some("down") => Some(false),
             _ => None,
         });
-    Ok(RouterFacts { ollama_up })
+    let fast = v
+        .as_ref()
+        .and_then(|v| v.pointer("/models/fast"))
+        .and_then(|m| m.as_str())
+        .map(model_name);
+    Ok(RouterFacts { ollama_up, fast })
 }
 
 async fn router_probe() -> Probe<RouterFacts> {
@@ -766,6 +962,62 @@ async fn backups_probe() -> Probe<BackupFacts> {
     ))
 }
 
+/// `whoop_sync_status` → the strap link. Only the state word and known reasons count.
+pub(crate) fn strap_link(state: &str, reason: Option<&str>) -> Probe<StrapLink> {
+    Ok(match state {
+        "live" | "syncing" => StrapLink::Live,
+        "scanning" | "connecting" => StrapLink::Looking,
+        "off" | "blocked" => StrapLink::NotAmaras,
+        "waiting" => match reason {
+            Some(r) if r == super::whoop::sync::BT_SILENT => StrapLink::BluetoothSilent,
+            Some(r) if super::whoop::sync::is_away(r) => StrapLink::Away,
+            _ => StrapLink::Fault,
+        },
+        _ => StrapLink::Fault,
+    })
+}
+
+/// The scoring engine's last report → fresh (within 26 h), old, failed or never.
+pub(crate) fn score_facts(ok: Option<bool>, at: Option<i64>, now: i64) -> ScoreFacts {
+    match (ok, at) {
+        (None, _) => ScoreFacts::Never,
+        (Some(false), _) => ScoreFacts::Failed,
+        (Some(true), Some(at)) if now - at <= 26 * 3600 => ScoreFacts::Fresh,
+        (Some(true), _) => ScoreFacts::Old,
+    }
+}
+
+pub(crate) fn hrmon_facts(saved: bool, state: &str) -> HrMon {
+    match (saved, state) {
+        (false, _) => HrMon::NoneSetUp,
+        (true, "live") => HrMon::Live,
+        (true, _) => HrMon::Away,
+    }
+}
+
+/// The lid guard: installed when its LaunchAgent is there; patched when its script holds the
+/// Amara check (`amara_open`). Reads two files; changes nothing.
+pub(crate) fn lid_guard_facts(agent: bool, script: Option<&str>) -> LidGuard {
+    match (agent, script) {
+        (false, _) => LidGuard::NotInstalled,
+        (true, Some(s)) if s.contains("amara_open") => LidGuard::KeepsForAmara,
+        (true, _) => LidGuard::CutsBluetooth,
+    }
+}
+
+fn read_lid_guard() -> Probe<LidGuard> {
+    let home = dirs::home_dir().ok_or(Fail::Failed)?;
+    let agent = home
+        .join("Library/LaunchAgents/com.codex.bluetooth-lid-guard.watch.plist")
+        .is_file();
+    let script =
+        std::fs::read_to_string(home.join(
+            "Library/Application Support/com.codex.bluetooth-lid-guard/bluetooth-lid-guard.sh",
+        ))
+        .ok();
+    Ok(lid_guard_facts(agent, script.as_deref()))
+}
+
 async fn collect_probes() -> Probes {
     let (router, hermes, noop, muse, crew, n8n, kb, ha, voice, letta, backups) = tokio::join!(
         probe(router_probe()),
@@ -818,6 +1070,27 @@ async fn collect_probes() -> Probes {
         }),
         probe(backups_probe()),
     );
+    let (strap, scores, hrmon, lidguard) = tokio::join!(
+        probe(async {
+            let s = super::whoop::sync::whoop_sync_status().await;
+            strap_link(&s.state, s.reason.as_deref())
+        }),
+        probe_blocking(|| {
+            let r = super::whoop::score::last_report(&super::whoop::score::health_dir());
+            Ok(score_facts(
+                r.as_ref().map(|r| r.ok),
+                r.map(|r| r.at),
+                Utc::now().timestamp(),
+            ))
+        }),
+        probe(async {
+            let s = super::hr_sensor::hr_sensor(super::hr_sensor::HrSensorAction::Status)
+                .await
+                .map_err(|_| Fail::Failed)?;
+            Ok(hrmon_facts(s.saved.is_some(), &s.state))
+        }),
+        probe_blocking(read_lid_guard),
+    );
     let outbound = if super::telegram::local_only_on() {
         Outbound::NavyMode
     } else if super::telegram::outbound_disabled() {
@@ -838,6 +1111,10 @@ async fn collect_probes() -> Probes {
         letta,
         backups,
         outbound,
+        strap,
+        scores,
+        hrmon,
+        lidguard,
     }
 }
 
@@ -868,6 +1145,7 @@ mod tests {
         Probes {
             router: Ok(RouterFacts {
                 ollama_up: Some(true),
+                fast: Some(ModelName::Qwen36),
             }),
             hermes: Ok(HermesFacts::Seen {
                 running: true,
@@ -892,6 +1170,10 @@ mod tests {
                 newest_age_hours: Some(5),
             }),
             outbound: Outbound::Open,
+            strap: Ok(StrapLink::Live),
+            scores: Ok(ScoreFacts::Fresh),
+            hrmon: Ok(HrMon::Live),
+            lidguard: Ok(LidGuard::KeepsForAmara),
         }
     }
 
@@ -921,10 +1203,14 @@ mod tests {
         assert_eq!(status_of(&p, "router-ollama").status, PathStatus::Unknown);
         p.router = Ok(RouterFacts {
             ollama_up: Some(false),
+            fast: None,
         });
         assert_eq!(status_of(&p, "app-router").status, PathStatus::Ok);
         assert_eq!(status_of(&p, "router-ollama").status, PathStatus::Broken);
-        p.router = Ok(RouterFacts { ollama_up: None });
+        p.router = Ok(RouterFacts {
+            ollama_up: None,
+            fast: None,
+        });
         assert_eq!(status_of(&p, "router-ollama").status, PathStatus::Unknown);
     }
 
@@ -1211,14 +1497,37 @@ mod tests {
         // A 200 with a hostile body still yields only the one parsed word.
         assert_eq!(
             router_facts(200, HOSTILE),
-            Ok(RouterFacts { ollama_up: None })
+            Ok(RouterFacts {
+                ollama_up: None,
+                fast: None
+            })
         );
         assert_eq!(
             router_facts(200, r#"{"ollama":"down","error":"/Users/x tok_SECRET"}"#),
             Ok(RouterFacts {
-                ollama_up: Some(false)
+                ollama_up: Some(false),
+                fast: None
             })
         );
+        // A hostile model tag is reduced to "some other model"; its text never reaches the map.
+        assert_eq!(
+            router_facts(
+                200,
+                &format!(r#"{{"ollama":"up","models":{{"fast":"{HOSTILE}"}}}}"#)
+            ),
+            Ok(RouterFacts {
+                ollama_up: Some(true),
+                fast: Some(ModelName::Other)
+            })
+        );
+        p.router = router_facts(
+            200,
+            &format!(r#"{{"ollama":"up","models":{{"fast":"{HOSTILE}"}}}}"#),
+        );
+        p.strap = strap_link(HOSTILE, Some(HOSTILE));
+        p.hrmon = Ok(hrmon_facts(true, HOSTILE));
+        p.lidguard = Ok(lid_guard_facts(true, Some(HOSTILE)));
+        assert_clean(&build_map(&p, now()));
     }
 
     #[test]
@@ -1238,6 +1547,10 @@ mod tests {
                 letta: Err(fail),
                 backups: Err(fail),
                 outbound: Outbound::Open,
+                strap: Err(fail),
+                scores: Err(fail),
+                hrmon: Err(fail),
+                lidguard: Err(fail),
             };
             let map = build_map(&p, now());
             assert_clean(&map);
@@ -1248,6 +1561,105 @@ mod tests {
             p.outbound = outbound;
             assert_clean(&build_map(&p, now()));
         }
+    }
+
+    /// Taisun 2026-12-10: the map shows the strap, scoring, the second monitor, the lid guard and the model.
+    #[test]
+    fn the_strap_scores_monitor_lid_guard_and_model_have_their_own_paths() {
+        let p = healthy();
+        let map = build_map(&p, now());
+        let ollama = map.nodes.iter().find(|n| n.id == "ollama").unwrap();
+        assert_eq!(ollama.label, "Local model: Qwen 3.6");
+        for id in ["whoop-noop", "scorer-noop", "hrmon-app", "lidguard-whoop"] {
+            assert_eq!(status_of(&p, id).status, PathStatus::Ok, "{id}");
+        }
+        assert_eq!(
+            model_name("qwen3.6-35b-uncensored:latest"),
+            ModelName::Qwen36
+        );
+        assert_eq!(model_name("gemma4:latest"), ModelName::Gemma4);
+        let mut q = healthy();
+        q.router = Err(Fail::Failed);
+        assert_eq!(
+            build_map(&q, now())
+                .nodes
+                .iter()
+                .find(|n| n.id == "ollama")
+                .unwrap()
+                .label,
+            "Local models"
+        );
+
+        // The strap: Bluetooth not answering is broken; out of range is not checked; NOOP holding it is off.
+        let link = |state: &str, reason: Option<&str>| strap_link(state, reason).unwrap();
+        assert_eq!(link("live", None), StrapLink::Live);
+        assert_eq!(link("syncing", None), StrapLink::Live);
+        assert_eq!(link("scanning", None), StrapLink::Looking);
+        assert_eq!(
+            link("waiting", Some(crate::commands::whoop::sync::BT_SILENT)),
+            StrapLink::BluetoothSilent
+        );
+        assert_eq!(
+            link(
+                "waiting",
+                Some("The strap wasn't found nearby (is it charged and on your wrist?).")
+            ),
+            StrapLink::Away
+        );
+        assert_eq!(
+            link("waiting", Some("Saving a history chunk failed")),
+            StrapLink::Fault
+        );
+        assert_eq!(
+            link("blocked", Some("NOOP is running")),
+            StrapLink::NotAmaras
+        );
+        q = healthy();
+        q.strap = Ok(StrapLink::BluetoothSilent);
+        assert_eq!(status_of(&q, "whoop-noop").status, PathStatus::Broken);
+        q.strap = Ok(StrapLink::Away);
+        assert_eq!(status_of(&q, "whoop-noop").status, PathStatus::Unknown);
+        q.strap = Ok(StrapLink::NotAmaras);
+        assert_eq!(status_of(&q, "whoop-noop").status, PathStatus::Off);
+
+        // Scores: fresh within 26 h, then old; a failed run is broken.
+        let now_s = 1_000_000;
+        assert_eq!(
+            score_facts(Some(true), Some(now_s - 3600), now_s),
+            ScoreFacts::Fresh
+        );
+        assert_eq!(
+            score_facts(Some(true), Some(now_s - 27 * 3600), now_s),
+            ScoreFacts::Old
+        );
+        assert_eq!(
+            score_facts(Some(false), Some(now_s), now_s),
+            ScoreFacts::Failed
+        );
+        assert_eq!(score_facts(None, None, now_s), ScoreFacts::Never);
+
+        // Second monitor: none set up is off, saved but not live is not checked.
+        assert_eq!(hrmon_facts(false, "live"), HrMon::NoneSetUp);
+        assert_eq!(hrmon_facts(true, "error"), HrMon::Away);
+        q = healthy();
+        q.hrmon = Ok(HrMon::NoneSetUp);
+        assert_eq!(status_of(&q, "hrmon-app").status, PathStatus::Off);
+
+        // Lid guard: unpatched it cuts Bluetooth (broken); patched for Amara it's fine; absent is off.
+        assert_eq!(lid_guard_facts(false, None), LidGuard::NotInstalled);
+        assert_eq!(
+            lid_guard_facts(true, Some("set_power 0")),
+            LidGuard::CutsBluetooth
+        );
+        assert_eq!(
+            lid_guard_facts(true, Some("if amara_open; then")),
+            LidGuard::KeepsForAmara
+        );
+        q = healthy();
+        q.lidguard = Ok(LidGuard::CutsBluetooth);
+        let v = status_of(&q, "lidguard-whoop");
+        assert_eq!(v.status, PathStatus::Broken);
+        assert!(v.reason.unwrap().contains("lid closes"));
     }
 
     #[test]
@@ -1266,7 +1678,8 @@ mod tests {
         assert_eq!(
             router_facts(200, r#"{"status":"ok","ollama":"up"}"#),
             Ok(RouterFacts {
-                ollama_up: Some(true)
+                ollama_up: Some(true),
+                fast: None
             })
         );
         let ha = |running, status: &str| {

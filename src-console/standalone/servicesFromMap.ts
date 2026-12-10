@@ -10,8 +10,8 @@ const GROUP_BY_ID: Record<string, ServiceGroup> = {
   router: "core", ollama: "core", hermes: "core", voice: "core",
   crew: "automation", n8n: "automation",
   postgres: "memory", letta: "memory", verba: "memory",
-  noop: "health", muse: "health", ha: "health",
-  backups: "side",
+  noop: "health", muse: "health", ha: "health", whoop: "health", scorer: "health", hrmon: "health",
+  backups: "side", lidguard: "side",
 };
 const GROUP_BY_KIND: Partial<Record<MapNode["kind"], ServiceGroup>> = { backend: "core", service: "automation", store: "memory", device: "health" };
 

@@ -67,6 +67,8 @@ const AWAY_MAX_ON_BATTERY: Duration = Duration::from_secs(60);
 const GATE_CHECK: Duration = Duration::from_secs(15);
 const NOT_FOUND: &str = "The strap wasn't found nearby (is it charged and on your wrist?).";
 const WENT_SILENT: &str = "The strap went silent; reconnecting.";
+/// Bluetooth itself didn't answer (usually: this build isn't allowed to use Bluetooth yet). The system map reads it.
+pub(crate) const BT_SILENT: &str = "Bluetooth stopped answering while looking for the strap; will retry.";
 
 /// The strap is out of reach (walked away, off the wrist), not a Bluetooth fault.
 pub(crate) fn is_away(e: &str) -> bool {
@@ -363,7 +365,7 @@ async fn session(scan: Duration, watching: bool) -> Result<(), String> {
     let looking = tokio::time::Instant::now();
     let per = match tokio::time::timeout(scan + BLE_STEP * 2, find_strap(scan)).await {
         Ok(found) => found?,
-        Err(_) => return Err("Bluetooth stopped answering while looking for the strap; will retry.".into()),
+        Err(_) => return Err(BT_SILENT.into()),
     };
     step(BLE_CONNECT, "Connecting to the strap", per.connect()).await?;
     log(&format!("connected after {}s of looking", looking.elapsed().as_secs()));

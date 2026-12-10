@@ -37,10 +37,12 @@ export function makeSampleSystemMap(): SystemMapAdapter {
   const n = (id: string, label: string, kind: MapNodeKind): MapNode => ({ id, label, kind });
   const nodes = [
     n("app", "Amara OS", "app"), n("router", "Amara Router", "backend"), n("ollama", "Local models", "backend"),
-    n("hermes", "Hermes (Chat)", "backend"), n("noop", "Health sync", "store"), n("muse", "Muse headset", "device"),
+    n("hermes", "Hermes (Chat)", "backend"), n("noop", "Health store", "store"), n("muse", "Muse headset", "device"),
     n("crew", "Crews", "service"), n("n8n", "n8n", "service"), n("postgres", "Postgres", "store"), n("letta", "Letta memory", "store"),
     n("verba", "Knowledge base", "service"), n("ha", "Home Assistant", "service"), n("voice", "Amara Voice", "service"),
     n("telegram", "Telegram", "external"), n("backups", "Backups", "store"),
+    n("whoop", "WHOOP strap", "device"), n("scorer", "Scoring engine", "backend"), n("hrmon", "Heart-rate monitor", "device"),
+    n("lidguard", "Lid Bluetooth guard", "service"),
   ];
   const p = (id: string, from: string, to: string, carries: string, status: PathStatus, reason: string | null = null, fix: string | null = null): MapPath =>
     ({ id, from, to, carries, status, lastOkAt: status === "ok" ? "2026-11-12T10:00:00+09:00" : null, reason, fix });
@@ -55,6 +57,10 @@ export function makeSampleSystemMap(): SystemMapAdapter {
     p("voice-hermes", "voice", "hermes", "Spoken requests", "ok"),
     p("app-telegram", "app", "telegram", "Notifications to your phone", "off", "Sends are paused (outbound is off)", null),
     p("app-backups", "app", "backups", "Your backups", "ok"),
+    p("whoop-noop", "whoop", "noop", "Heart rate and sleep history over Bluetooth", "ok"),
+    p("scorer-noop", "scorer", "noop", "Recovery, strain and sleep scores", "ok"),
+    p("hrmon-app", "hrmon", "app", "Heart rate from a second monitor", "off", "No second heart-rate monitor is set up", null),
+    p("lidguard-whoop", "lidguard", "whoop", "Bluetooth while the lid is closed", "ok"),
   ];
   return { map: () => sample({ nodes, paths, checkedAt: "2026-11-12T10:00:00+09:00" }), refresh: async () => undefined };
 }

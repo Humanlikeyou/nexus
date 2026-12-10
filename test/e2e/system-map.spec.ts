@@ -21,7 +21,7 @@ test("(1112m) unwired: the map says Not available yet, shows no dots and no samp
   expect(await blocking(page)).toEqual([]);
 });
 
-test("(1112m) sample: summary, 16 dots with state in their names, no horizontal scroll, axe clean", async ({ page, theme }) => {
+test("(1112m) sample: summary, 20 dots with state in their names, no horizontal scroll, axe clean", async ({ page, theme }) => {
   await sampleOn(page);
   await openApp(page, { theme, reduceMotion: true });
   const field = await openSettingsTab(page, "Services");
@@ -29,7 +29,7 @@ test("(1112m) sample: summary, 16 dots with state in their names, no horizontal 
   await expect(map.getByText("Sample data")).toBeVisible();
   await expect(map.getByRole("status")).toHaveText("1 broken: Crews");
   await expect(map.getByText(/^Checked /)).toBeVisible();
-  await expect(map.locator("button[data-path]")).toHaveCount(16);
+  await expect(map.locator("button[data-path]")).toHaveCount(20);
   await expect(map.getByRole("button", { name: "Crew runs and approvals: Broken" })).toBeVisible();
   // reduced motion: a static ring, no animation
   const anim = await map.locator('button[data-status="broken"] .sysmap__pip').evaluate((el) => getComputedStyle(el).animationName);
