@@ -13,22 +13,23 @@ describe("design-1110e recordings adapters", () => {
     if (list.state !== "live") return;
     expect(list.value.map((r) => [r.channels.length, r.raw, r.retention, r.avgFocus])).toEqual([[4, "available", "kept", 30], [4, "summary-only", "expiring", 30]]);
     for (const w of [a.window("a", 0, 5), a.body("a", 0, 5), a.series("a"), a.contact("a"), a.liveAux()]) expect(w.state).toBe("unwired");
-    expect(a.removeConfirmed(["b"], { confirmedByUser: true, at: "x" }).state).toBe("unwired");
+    // Decision 0086: removal is wired, but never without the confirmation (it throws before reaching the backend).
+    expect(() => a.removeConfirmed(["b"], { confirmedByUser: false } as never)).toThrow(/confirmation/);
   });
 
   it("retention is computed from dates (90 days) and nothing in the adapters can reach the disk", () => {
     expect(isExpiring("2026-08-11T00:00:00+09:00", NOW)).toBe(true);
     expect(isExpiring("2026-08-13T00:00:00+09:00", NOW)).toBe(false);
     expect(recordingFromSession(s("c", "2026-03-05T19:52:00+09:00"), NOW).retention).toBe("expiring");
-    // No export can delete: the only removal path is the adapter method, unwired in live.
+    // No export can delete: the only removal path is the adapter method (decision 0086).
     expect(Object.keys(recordings).filter((k) => /delete|purge|remove|unlink/i.test(k))).toEqual([]);
   });
 
-  it("sample: removal refuses without the user's confirmation and never claims a real delete", () => {
+  it("sample: removal refuses without the user's confirmation and never claims a real delete", async () => {
     const a = createSampleRecordings();
     expect(() => a.removeConfirmed(["r7"], { confirmedByUser: false } as never)).toThrow(/confirmation/);
     expect(a.removals).toHaveLength(0);
-    const r = a.removeConfirmed(["r7"], { confirmedByUser: true, at: "now" });
+    const r = await a.removeConfirmed(["r7"], { confirmedByUser: true, at: "now" });
     expect(r.state).toBe("sample");
   });
 

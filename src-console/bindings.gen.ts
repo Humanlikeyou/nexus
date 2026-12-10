@@ -114,6 +114,8 @@ export const commands = {
 	readBodyWindow: (id: string, startSecs: number | null, spanSecs: number | null, options?: InvokeOptions) => __TAURI_INVOKE<BodyWindow_Serialize>("read_body_window", { id, startSecs, spanSecs }, options),
 	readRecordingWindow: (id: string, startSecs: number | null, spanSecs: number | null, points: number | null, options?: InvokeOptions) => __TAURI_INVOKE<SignalWindow>("read_recording_window", { id, startSecs, spanSecs, points }, options),
 	recordingSeries: (id: string, options?: InvokeOptions) => __TAURI_INVOKE<SessionSeries>("recording_series", { id }, options),
+	/**  Removes the Neuro sessions Taisun ticked and confirmed. Files move to the Deleted folder. */
+	removeConfirmedRecordings: (request: RemoveRecordingsRequest, options?: InvokeOptions) => __TAURI_INVOKE<RemoveRecordingsResult>("remove_confirmed_recordings", { request }, options),
 	/**
 	 *  Records the back-of-head electrode verdict for the open recording; it lands in the trailer.
 	 *  Only touches the open file's state: never another file.
@@ -7669,6 +7671,11 @@ export type Reenter = {
 	label: string,
 };
 
+export type RefusedRecording = {
+	id: string,
+	reason: string,
+};
+
 export type RelayPatch = RelayPatch_Serialize | RelayPatch_Deserialize;
 
 export type RelayPatch_Deserialize = {
@@ -7705,6 +7712,27 @@ export type Reminder = {
 	days: number,
 	on: string,
 	passed: boolean,
+};
+
+export type RemoveRecordingsRequest = {
+	/**  Recording list ids (replay stem, or the session id when there is no replay). */
+	ids: string[],
+	/**  Must be true: set only by the confirmation dialog after Taisun pressed its button. */
+	confirmedByUser: boolean,
+	/**
+	 *  true: the whole session leaves history (raw file and saved session). false: only the raw
+	 *  recording goes and the session's summary stays (the 90-day review).
+	 */
+	wholeSession: boolean,
+};
+
+export type RemoveRecordingsResult = {
+	/**  Ids whose files all moved. */
+	removed: string[],
+	/**  Ids left as they were, with the reason. */
+	refused: RefusedRecording[],
+	/**  The folder the files moved to (empty when nothing moved). */
+	folder: string,
 };
 
 export type ReplayFileInfo = ReplayFileInfo_Serialize | ReplayFileInfo_Deserialize;

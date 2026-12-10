@@ -34,14 +34,15 @@ describe("Neuro › Sessions (design-1110e recordings; Neuro redesign N1: was Ne
     expect(screen.getByRole("list", { name: "Recordings" })).toBeInTheDocument();
   });
 
-  it("marks recordings older than 90 days as needing his OK, and never deletes them on its own", () => {
+  it("marks recordings older than 90 days as needing his OK, and never deletes them on its own", async () => {
     const sessions = [session("old", { start: "2026-02-18T22:51:00+09:00" }), session("new", { start: "2026-11-07T11:57:00+09:00" })];
     render(<SessionsField data={snap({ sessions })} adapter={liveRecordings(sessions, NOW)} />);
     expect(screen.getByText(/Over 90 days · needs your OK/)).toBeInTheDocument();
     expect(screen.getByText(/1 recording is older than 90 days/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Review 1" }));
     fireEvent.click(screen.getByRole("button", { name: "Remove 1 recording" }));
-    expect(screen.getByRole("status")).toHaveTextContent("Removing recordings isn't available yet, so nothing was deleted.");
+    // Decision 0086: Remove asks the backend; with no backend here, the note says nothing was removed.
+    expect(await screen.findByRole("status")).toHaveTextContent("Nothing was removed: Amara couldn't reach the recordings. Try again.");
   });
 
   it("E12: no removal happens without the dialog's confirmation, and only what was ticked", () => {
@@ -55,7 +56,7 @@ describe("Neuro › Sessions (design-1110e recordings; Neuro redesign N1: was Ne
     expect(adapter.removals).toHaveLength(0);
   });
 
-  it("E12: Review then Keep all removes nothing; Remove passes only the ticked ids with a confirmation", () => {
+  it("E12: Review then Keep all removes nothing; Remove passes only the ticked ids with a confirmation", async () => {
     const adapter = createSampleRecordings();
     render(<SessionsField data={snap({ sessions: [] })} adapter={adapter} />);
     fireEvent.click(screen.getByRole("button", { name: "Review 3" }));
@@ -67,7 +68,7 @@ describe("Neuro › Sessions (design-1110e recordings; Neuro redesign N1: was Ne
     expect(adapter.removals).toHaveLength(1);
     expect(adapter.removals[0].ids).toEqual(["r8", "r9"]);
     expect(adapter.removals[0].confirmation.confirmedByUser).toBe(true);
-    expect(screen.getByRole("status")).toHaveTextContent("Sample data: nothing was deleted (2 would be removed).");
+    expect(await screen.findByRole("status")).toHaveTextContent("Sample data: nothing was deleted (2 would be removed).");
   });
 
   it("sample mode labels everything and opens a 5-channel recording with AUX occipital, heart and motion", () => {

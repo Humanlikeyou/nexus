@@ -6,7 +6,7 @@ import type { BodyState } from "../types";
 import { Button, Card, DataTag, Dialog, PageHero, SegmentedControl, StatusText, wiredTag, type StatusKind } from "../ui";
 import type { Wired } from "../lib/sampleAdapters";
 import { COLOR, laneFor } from "../neuro/LiveSignal";
-import { RETENTION_DAYS, type BandName, type RecordingListItem, type RecordingsAdapter, type SessionSeries, type WindowSecs } from "../neuro/recordings";
+import { RETENTION_DAYS, type BandName, type RecordingListItem, type RecordingsAdapter, type RemoveOutcome, type SessionSeries, type WindowSecs } from "../neuro/recordings";
 import { SignalLanes } from "../neuro/SignalLanes";
 import { useBioRecords } from "../neuro/bio/bioStore";
 import type { BioRecord } from "../neuro/bio/engine";
@@ -126,8 +126,9 @@ export function RetentionCard({ adapter }: { adapter: RecordingsAdapter }) {
     const ids = expiring.filter((r) => ticked.has(r.id)).map((r) => r.id);
     setOpen(false);
     if (!ids.length) return;
-    const result = adapter.removeConfirmed(ids, { confirmedByUser: true, at: new Date().toISOString() });
-    setNote(result.state === "unwired" ? "Removing recordings isn't available yet, so nothing was deleted." : result.state === "sample" ? `Sample data: nothing was deleted (${result.value.removed.length} would be removed).` : `${result.value.removed.length} removed.`);
+    void adapter.removeConfirmed(ids, { confirmedByUser: true, at: new Date().toISOString() }).then(
+      (result) => setNote(result.state === "unwired" ? "Removing recordings isn't available yet, so nothing was deleted." : result.state === "sample" ? `Sample data: nothing was deleted (${result.value.removed.length} would be removed).` : removedNote(result.value)),
+      () => setNote("Nothing was removed: Amara couldn't reach the recordings. Try again."));
   };
   return (
     <Card title="Keep raw recordings" headingLevel={2} className="rec-card" accessory={<span className="rec-acc"><span className="rec-select">{RETENTION_DAYS} days</span>{wiredTag(state)}</span>}>
@@ -148,6 +149,54 @@ export function RetentionCard({ adapter }: { adapter: RecordingsAdapter }) {
           ))}
         </ul>
         <p>{state.state === "sample" ? <>{wiredTag(state)} </> : null}Nothing is removed until you press Remove.</p>
+      </Dialog>
+    </Card>
+  );
+}
+
+/** "2 removed." plus what stayed and why (decision 0086). */
+const removedNote = (r: RemoveOutcome) => `${r.removed.length} removed.${r.refused.length ? ` ${r.refused.length} kept: ${r.refused.map((x) => x.reason).filter((v, i, a) => a.indexOf(v) === i).join("; ")}.` : ""}`;
+
+/**
+ * Taisun 2026-12-10 (decision 0086): "make the neuro history deletable". Tick sessions (test runs and the like), then
+ * confirm; only the ticked ones go, the one being recorded can't be ticked, and the files move to Amara's Deleted folder.
+ */
+export function DeleteSessionsCard({ adapter, label }: { adapter: RecordingsAdapter; label: (r: RecordingListItem) => string }) {
+  const list = adapter.list();
+  const items = list.state === "unwired" ? [] : list.value.filter((r) => r.raw !== "recording");
+  const [ticked, setTicked] = useState<Set<string>>(() => new Set());
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState<string | null>(null);
+  const chosen = items.filter((r) => ticked.has(r.id));
+  const n = chosen.length;
+  const line = (r: RecordingListItem) => `${label(r)} · ${dateFmt.format(new Date(r.startedAt))} · ${length(r.durationSecs)}`;
+  const confirm = () => {
+    const ids = chosen.map((r) => r.id);
+    setOpen(false);
+    if (!ids.length) return;
+    setBusy(true);
+    adapter.removeConfirmed(ids, { confirmedByUser: true, at: new Date().toISOString(), wholeSession: true }).then((result) => {
+      if (result.state === "unwired") setNote("Deleting sessions isn't available, so nothing was deleted.");
+      else if (result.state === "sample") setNote(`Sample data: nothing was deleted (${result.value.removed.length} would be).`);
+      else { setNote(removedNote(result.value).replace("removed", "deleted")); setTicked((prev) => new Set([...prev].filter((id) => !result.value.removed.includes(id)))); }
+    }, () => setNote("Nothing was deleted: Amara couldn't reach the sessions. Try again.")).finally(() => setBusy(false));
+  };
+  return (
+    <Card title="Delete sessions" headingLevel={2} className="rec-card" accessory={list.state === "sample" ? wiredTag(list) : undefined}>
+      <p className="rec-note">Tick the sessions you don&apos;t want in your history, such as test runs. Nothing is deleted until you confirm.</p>
+      {items.length === 0 ? <p className="rec-note">No saved sessions.</p> : (
+        <ul className="rec-check" aria-label="Sessions to delete">
+          {items.map((r) => (
+            <li key={r.id}><label><input type="checkbox" checked={ticked.has(r.id)} disabled={busy} onChange={(e) => setTicked((prev) => { const next = new Set(prev); if (e.target.checked) next.add(r.id); else next.delete(r.id); return next; })} /> {line(r)}</label></li>
+          ))}
+        </ul>
+      )}
+      <Button variant="secondary" size="small" disabled={n === 0 || busy} onClick={() => { setNote(null); setOpen(true); }}>{n === 0 ? "Delete sessions" : `Delete ${n} session${n === 1 ? "" : "s"}`}</Button>
+      {note && <p className="rec-note" role="status">{note}</p>}
+      <Dialog open={open} title={`Delete ${n} session${n === 1 ? "" : "s"}?`} confirmLabel={`Delete ${n}`} cancelLabel="Keep them" destructive onConfirm={confirm} onCancel={() => setOpen(false)}>
+        <p>These leave your Neuro history, with their raw recordings. The files move to the Deleted folder in Amara&apos;s data on this Mac, so they can still be put back.</p>
+        <ul className="rec-check">{chosen.map((r) => <li key={r.id}>{line(r)}</li>)}</ul>
       </Dialog>
     </Card>
   );

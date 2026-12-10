@@ -1,7 +1,8 @@
 import { UNWIRED, sample, sampleAdaptersEnabled, type Wired } from "../lib/sampleAdapters";
 import type { RecordedSession } from "../types";
 import { score } from "./sessionSamples";
-import type { BodyWindowIpc, Gapped, RecordingListItemIpc } from "../bridge";
+import { removeConfirmedRecordings, type BodyWindowIpc, type Gapped, type RecordingListItemIpc } from "../bridge";
+import { announceSnapshot } from "../lib/localStores";
 import { BLOCK_POINTS, BLOCK_SECS, type RecordingsCache } from "./recordingsCache";
 
 /**
@@ -38,7 +39,10 @@ export interface BodyWindow {
 export type BandName = "delta" | "theta" | "alpha" | "beta" | "gamma";
 export interface SessionSeries { stepSecs: number; bands: Record<BandName, number[]>; focus: number[]; calm: number[] }
 export interface RetentionState { retentionDays: typeof RETENTION_DAYS; expiring: RecordingListItem[] }
-export interface RemoveConfirmation { confirmedByUser: true; at: string }
+/** `wholeSession`: the saved session leaves history too (Session settings › Delete sessions). Without it only the raw
+ *  recording goes and the summary stays (the 90-day review). Decision 0086. */
+export interface RemoveConfirmation { confirmedByUser: true; at: string; wholeSession?: boolean }
+export interface RemoveOutcome { removed: string[]; refused: Array<{ id: string; reason: string }> }
 
 /** Claude wires these (HANDOFF-1110e.md). Synchronous over already-loaded data, as in 1110d. */
 export interface RecordingsAdapter {
@@ -48,8 +52,9 @@ export interface RecordingsAdapter {
   series(id: string): Wired<SessionSeries>;
   contact(id: string): Wired<Partial<Record<EegChannel, Contact>>>;
   retention(): Wired<RetentionState>;
-  /** The ONLY removal path. Called only from the confirmation dialog with the ids the user ticked. */
-  removeConfirmed(ids: string[], confirmation: RemoveConfirmation): Wired<{ removed: string[] }>;
+  /** The ONLY removal path. Called only from a confirmation dialog with the ids the user ticked. Throws without
+   *  the confirmation. Live: the files move to `<data>/deleted/neuro/<time>/` (decision 0086), nothing is unlinked. */
+  removeConfirmed(ids: string[], confirmation: RemoveConfirmation): Promise<Wired<RemoveOutcome>>;
   /** Live: is the back-of-head electrode detected right now (automatic, no toggle)? */
   liveAux(): Wired<AuxInfo>;
 }
@@ -83,7 +88,8 @@ const fromIpc = (item: RecordingListItemIpc): RecordingListItem => ({ ...item, s
 /**
  * Live adapter over saved sessions and, when a cache is given, the read-only recording readers.
  * Synchronous: a block that is not loaded yet reads as UNWIRED (the cache loads it and the hook re-renders).
- * Without a cache every reader is UNWIRED. `removeConfirmed` stays UNWIRED (docs/decisions: no delete path).
+ * Without a cache every reader is UNWIRED. `removeConfirmed` asks the backend to move the confirmed ids to the Deleted
+ * folder (decision 0086), then reloads the list and the saved sessions.
  */
 export function liveRecordings(sessions: RecordedSession[], now = Date.now(), cache?: RecordingsCache): RecordingsAdapter {
   const fallback = sessions.filter((s) => s.device_type === "muse").map((s) => recordingFromSession(s, now));
@@ -143,7 +149,13 @@ export function liveRecordings(sessions: RecordedSession[], now = Date.now(), ca
     },
     // Which recordings are past 90 days is a fact from their dates; removing them is not wired.
     retention: () => ({ state: "live", value: { retentionDays: RETENTION_DAYS, expiring: items().filter((r) => r.retention === "expiring") } }),
-    removeConfirmed: () => UNWIRED,
+    removeConfirmed: (ids, confirmation) => {
+      if (confirmation?.confirmedByUser !== true) throw new Error("removeConfirmed needs the user's confirmation");
+      return removeConfirmedRecordings({ ids: [...ids], confirmedByUser: true, wholeSession: confirmation.wholeSession === true }).then((r): Wired<RemoveOutcome> => {
+        if (r.removed.length) { cache?.refreshList(); announceSnapshot(); }
+        return { state: "live", value: { removed: r.removed, refused: r.refused } };
+      });
+    },
     liveAux: () => UNWIRED,
   };
 }
@@ -227,7 +239,7 @@ export function createSampleRecordings(list: RecordingListItem[] = SAMPLE_LIST):
     // Preview only: remembers the call so tests can prove it needs a confirmation. Never touches disk.
     removeConfirmed: (ids, confirmation) => {
       if (confirmation?.confirmedByUser !== true) throw new Error("removeConfirmed needs the user's confirmation");
-      removals.push({ ids: [...ids], confirmation }); return sample({ removed: [...ids] });
+      removals.push({ ids: [...ids], confirmation }); return Promise.resolve(sample({ removed: [...ids], refused: [] }));
     },
     liveAux: () => sample(AUX_SAMPLE),
   };

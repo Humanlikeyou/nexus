@@ -97,21 +97,37 @@ describe("liveRecordings over the cache", () => {
   });
 });
 
-describe("removal stays unwired and nothing deletes", () => {
-  it("removeConfirmed is UNWIRED and no remove/delete command is ever invoked", async () => {
+describe("removal: only the confirmed command, only on removeConfirmed (decision 0086)", () => {
+  it("the readers never invoke a remove/delete command; removeConfirmed invokes only remove_confirmed_recordings with the ticked ids", async () => {
     vi.resetModules();
-    const invoke = vi.fn(async (cmd: string) => (cmd === "list_recordings" ? [item("a")] : cmd === "read_recording_window" ? eegBlock(0) : null));
+    const invoke = vi.fn(async (cmd: string, _args?: unknown) => (cmd === "list_recordings" ? [item("a")] : cmd === "read_recording_window" ? eegBlock(0)
+      : cmd === "remove_confirmed_recordings" ? { removed: ["a"], refused: [], folder: "/d" } : null));
     vi.doMock("@tauri-apps/api/core", () => ({ invoke }));
     const { createRecordingsCache: make } = await import("./recordingsCache");
     const { liveRecordings: live } = await import("./recordings");
     const cache = make();
     const a = live([], NOW, cache);
     a.list(); a.window("a", 0, 5); a.series("a"); a.body("a", 0, 5); await settle();
-    expect(a.removeConfirmed(["a"], { confirmedByUser: true, at: "now" }).state).toBe("unwired");
     expect(invoke).toHaveBeenCalled();
-    const names = invoke.mock.calls.map((c) => c[0] as string);
-    expect(names.filter((n) => /remove|delete|purge|unlink/i.test(n))).toEqual([]);
-    expect(new Set(names)).toEqual(new Set(["list_recordings", "read_recording_window", "recording_series", "read_body_window"]));
+    const readers = invoke.mock.calls.map((c) => c[0] as string);
+    expect(readers.filter((n) => /remove|delete|purge|unlink/i.test(n))).toEqual([]);
+    expect(new Set(readers)).toEqual(new Set(["list_recordings", "read_recording_window", "recording_series", "read_body_window"]));
+    // Without the confirmation it throws and invokes nothing.
+    expect(() => a.removeConfirmed(["a"], { confirmedByUser: false } as never)).toThrow(/confirmation/);
+    expect(invoke.mock.calls.length).toBe(readers.length);
+    // Raw only by default (the 90-day review); the whole session only when asked.
+    const r = await a.removeConfirmed(["a"], { confirmedByUser: true, at: "now" });
+    expect(r).toEqual({ state: "live", value: { removed: ["a"], refused: [] } });
+    const sent = invoke.mock.calls.slice(readers.length);
+    expect(sent[0][0]).toBe("remove_confirmed_recordings");
+    expect(sent[0][1]).toEqual({ request: { ids: ["a"], confirmedByUser: true, wholeSession: false } });
+    await a.removeConfirmed(["a"], { confirmedByUser: true, at: "now", wholeSession: true });
+    const removes = invoke.mock.calls.filter((c) => c[0] === "remove_confirmed_recordings");
+    expect(removes[removes.length - 1][1]).toEqual({ request: { ids: ["a"], confirmedByUser: true, wholeSession: true } });
+    // A removal reloads the list.
+    a.list(); await settle();
+    expect(invoke.mock.calls.slice(readers.length).some((c) => c[0] === "list_recordings")).toBe(true);
+    expect(new Set(invoke.mock.calls.map((c) => c[0] as string).filter((n) => /remove|delete|purge|unlink/i.test(n)))).toEqual(new Set(["remove_confirmed_recordings"]));
     vi.doUnmock("@tauri-apps/api/core");
   });
 });

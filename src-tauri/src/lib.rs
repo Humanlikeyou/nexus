@@ -10,8 +10,8 @@ use commands::{
     arm, assistant, ble_common, business_ledger, continuity, crew, crew_grants, events,
     experiments, followups, goal_roadmap, goal_route, goals, ha, ha_devices, home_brief,
     home_hr_take, kb_status, kv, llm_router, muse, noop, noop_freeze, noop_query, onboarding,
-    openclaw, outbox, packager, recordings, replay, research, restart_services, screen_opens,
-    sessions, snapshots, system, take_events, take_log, telegram, terrence_actions,
+    openclaw, outbox, packager, recordings, recordings_remove, replay, research, restart_services,
+    screen_opens, sessions, snapshots, system, take_events, take_log, telegram, terrence_actions,
     terrence_automations, terrence_context, terrence_priorities, terrence_projects,
     terrence_runtime, terrence_runtime_bridge,
 };
@@ -821,6 +821,7 @@ pub fn run() {
             recordings::read_body_window,
             recordings::recording_series,
             recordings::get_session_samples,
+            recordings_remove::remove_confirmed_recordings,
             // CrewAI
             crew::crew_list,
             crew::crew_start,

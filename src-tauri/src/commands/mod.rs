@@ -82,6 +82,7 @@ pub mod proc_group;
 pub mod pull_window;
 pub mod recordings;
 pub mod recordings_dsp;
+pub mod recordings_remove;
 pub(crate) mod relay_check;
 pub mod replay;
 pub mod research;

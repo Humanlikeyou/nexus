@@ -277,6 +277,8 @@ pub struct RecordedSession {
 pub(crate) struct StoredSession {
     pub session: RecordedSession,
     pub data: serde_json::Value,
+    /// The name of the file this was read from (decision 0086: removal moves that exact file).
+    pub file_name: String,
 }
 
 /// Reads every session file in `dir` (read-only). Legacy 0-1 scores are normalised in memory.
@@ -305,7 +307,12 @@ pub(crate) fn read_stored_sessions_in(dir: &Path) -> Vec<StoredSession> {
                 .get_mut("data")
                 .map(serde_json::Value::take)
                 .unwrap_or(serde_json::Value::Null);
-            out.push(StoredSession { session, data });
+            let file_name = entry.file_name().to_string_lossy().into_owned();
+            out.push(StoredSession {
+                session,
+                data,
+                file_name,
+            });
         }
     }
     out

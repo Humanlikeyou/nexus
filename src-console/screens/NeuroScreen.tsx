@@ -37,9 +37,9 @@ import { clock, migrateKind, restingFrom, useResonance, type SessionKind } from 
 import { useResonancePace } from "../fitness/PaceTest";
 import { useLiveHeartRate } from "../hooks/useLiveHeartRate";
 import { useLastNote } from "./NeuroCards";
-import { RetentionCard } from "./RecordingsPanels";
+import { DeleteSessionsCard, RetentionCard } from "./RecordingsPanels";
 import { NmHeader, IdleStrip, NmStartCard, NmRingsCard, normalise, type TileMode, type DotTone } from "./nm/NmHome";
-import { NmSessions, settledMinute, useSessionsModel } from "./nm/NmSessions";
+import { NmSessions, railTitle, settledMinute, useSessionsModel } from "./nm/NmSessions";
 import { NmBioSetup, NmRawSetup, resetBioDraft, type BioFollow } from "./nm/NmModes";
 import { NmBeatCard, NmBioHero, NmHowCard, NmScapeCard } from "./nm/NmBio";
 import { NmBodyCard, NmLiveBar, NmLiveRingsCard, NmLiveSignal, NmSensorHeader } from "./nm/NmLive";
@@ -598,6 +598,7 @@ function NeuroMain({ onStartNf, plan = planMemo, setPlan, restStep = "off", onRe
         <ProtocolSettingsCard training={training} disabled={running} />
         <div className="nm-go" style={{ justifyContent: "flex-start" }}><Button size="small" variant="secondary" onClick={() => { setSettingsOpen(false); onOpenCalibration?.(); }} disabled={busy || !connected}>{baseline ? "Recalibrate now" : "Calibrate now"}</Button><span className="nm-hint">Records your resting baseline (2 min, eyes open then closed).</span></div>
         <RetentionCard adapter={recordings} />
+        <DeleteSessionsCard adapter={recordings} label={(r) => { const c = model.cards.get(r.id); return c ? railTitle(c) : "Session"; }} />
       </Sheet>
     </div>
   );

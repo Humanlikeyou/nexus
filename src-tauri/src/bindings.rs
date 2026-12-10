@@ -50,9 +50,9 @@
 use crate::commands::{
     amara_turn, arm, business_ledger, continuity, crew, crew_grants, daily_table, experiments,
     followups, goal_progress, goals, hemisync, home_brief, kb_status, kv, llm_router, muse,
-    n8n_status, noop, openclaw, outbox, recordings, replay, screen_opens, sessions, system,
-    terrence_actions, terrence_automations, terrence_context, terrence_priorities,
-    terrence_projects, terrence_runtime, voice,
+    n8n_status, noop, openclaw, outbox, recordings, recordings_remove, replay, screen_opens,
+    sessions, system, terrence_actions, terrence_automations, terrence_context,
+    terrence_priorities, terrence_projects, terrence_runtime, voice,
 };
 use specta_typescript::Typescript;
 use tauri_specta::{collect_commands, Builder};
@@ -136,6 +136,7 @@ pub(crate) fn builder() -> Builder<tauri::Wry> {
             recordings::read_body_window,
             recordings::read_recording_window,
             recordings::recording_series,
+            recordings_remove::remove_confirmed_recordings,
             replay::mark_recording_aux,
             replay::start_eeg_recording,
             replay::stop_eeg_recording,

@@ -398,6 +398,8 @@ export interface SessionSamplesIpc extends SessionSeriesIpc {
   contact?: Partial<Record<SensorKey, number>>;
 }
 export const listRecordings = (): Promise<RecordingListItemIpc[]> => bound.listRecordings() as Promise<RecordingListItemIpc[]>;
+/** Decision 0086: the one removal path. Only `removeConfirmed` in neuro/recordings.ts calls it, after a confirmation dialog. */
+export const removeConfirmedRecordings = (request: { ids: string[]; confirmedByUser: true; wholeSession: boolean }) => bound.removeConfirmedRecordings(request);
 export const readRecordingWindow = (id: string, startSecs: number, spanSecs: number, points?: number): Promise<RecordingWindowIpc> =>
   bound.readRecordingWindow(id, startSecs, spanSecs, opt(points)) as Promise<RecordingWindowIpc>;
 export const readBodyWindow = (id: string, startSecs: number, spanSecs: number): Promise<BodyWindowIpc> =>

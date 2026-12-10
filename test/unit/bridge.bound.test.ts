@@ -106,6 +106,7 @@ const TABLE: Array<[string, unknown[], string, unknown]> = [
 ["readRecordingWindow", ["r",1,2,300], "read_recording_window", {id:"r",startSecs:1,spanSecs:2,points:300}],
 ["readBodyWindow", ["r",1,2], "read_body_window", {id:"r",startSecs:1,spanSecs:2}],
 ["recordingSeries", ["r"], "recording_series", {id:"r"}],
+["removeConfirmedRecordings", [{ids:["r"],confirmedByUser:true,wholeSession:true}], "remove_confirmed_recordings", {request:{ids:["r"],confirmedByUser:true,wholeSession:true}}],
 ["getSessionSamples", ["s"], "get_session_samples", {sessionId:"s"}],
 ["markRecordingAux", [{channel:"AF7"}], "mark_recording_aux", {aux:{channel:"AF7"}}],
 ["saveMuseSession", [{id:"s",file_path:"p"},{k:1}], "save_session", {session:{id:"s",file_path:"p"},data:{k:1}}],

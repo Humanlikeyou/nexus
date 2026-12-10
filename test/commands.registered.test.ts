@@ -77,7 +77,7 @@ describe("Tauri command registry", () => {
     expect(lib).toContain(".manage(commands::amara_turn::TurnRegistry::default())");
   });
 
-  it("the Muse recording readers are registered and no recording or session delete command exists", async () => {
+  it("the Muse recording readers are registered and the only recording or session delete command is remove_confirmed_recordings", async () => {
     const { readFileSync } = await import("node:fs");
     const lib = readFileSync(new URL("../src-tauri/src/lib.rs", import.meta.url), "utf8");
     const names = registeredCommands(lib).map((c: { name: string }) => c.name);
@@ -85,9 +85,10 @@ describe("Tauri command registry", () => {
     for (const name of ["list_recordings", "read_recording_window", "read_body_window", "recording_series", "get_session_samples", "mark_recording_aux"]) {
       expect(names).toContain(name);
     }
-    // Taisun removed delete_session (docs/decisions/0003); nothing is allow-listed.
+    // Taisun removed delete_session (docs/decisions/0003). Decision 0086 (2026-12-10) allows one confirm-only path,
+    // remove_confirmed_recordings, which moves files to the Deleted folder. Nothing else is allow-listed.
     // delete_chat_session only deletes rows of the chat SQLite db (assistant.rs), not Muse files.
-    expect(names.filter((n: string) => n !== "delete_chat_session").filter((n: string) => /(delete|remove|purge).*(session|recording|replay|muse)|(session|recording|replay|muse).*(delete|remove|purge)/.test(n))).toEqual([]);
+    expect(names.filter((n: string) => n !== "delete_chat_session").filter((n: string) => /(delete|remove|purge).*(session|recording|replay|muse)|(session|recording|replay|muse).*(delete|remove|purge)/.test(n))).toEqual(["remove_confirmed_recordings"]);
   });
 
   it("the 12a leftovers (workouts, hypnogram, stop speaking) are registered", async () => {

@@ -79,6 +79,7 @@ export const BOUND_TABLE: Record<string, Row> = {
   read_body_window: (a) => bound.readBodyWindow(a.id as never, a.startSecs as never, a.spanSecs as never),
   read_recording_window: (a) => bound.readRecordingWindow(a.id as never, a.startSecs as never, a.spanSecs as never, a.points as never),
   recording_series: (a) => bound.recordingSeries(a.id as never),
+  remove_confirmed_recordings: (a) => bound.removeConfirmedRecordings(a.request as never),
   mark_recording_aux: (a) => bound.markRecordingAux(a.aux as never),
   start_eeg_recording: () => bound.startEegRecording(),
   stop_eeg_recording: () => bound.stopEegRecording(),
