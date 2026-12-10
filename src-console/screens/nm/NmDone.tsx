@@ -4,7 +4,7 @@
  * session, the replay of raw EEG, heart and motion, body that morning, calibration, how it ran and your note.
  * Every value is read from what the session saved; a part that wasn't saved keeps its card and says so.
  */
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useDeferredValue, useEffect, useMemo, useState, type ReactNode } from "react";
 import { invokeBound, loadKv, saveKv } from "../../bridge";
 import type { CalibrationReport } from "../../bindings.gen";
 import { NOTES_KEY, parseNotes, sessionNoteKey } from "../../neuro/goals";
@@ -111,25 +111,40 @@ function BandStack({ bands }: { bands: Record<string, number[]> }) {
 const SPANS: WindowSecs[] = [2, 8, 30];
 const mmss = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 /** Replay: the raw EEG lanes, then heart and motion, on one playhead, with a scrubber and 2 s / 8 s / 30 s. */
-function Replay({ item, adapter }: { item: RecordingListItem; adapter: RecordingsAdapter }) {
+export function Replay({ item, adapter }: { item: RecordingListItem; adapter: RecordingsAdapter }) {
   const total = Math.max(1, item.durationSecs);
   const [span, setSpan] = useState<WindowSecs>(8);
   const [pos, setPos] = useState(() => Math.min(total * 0.58, Math.max(0, total - 8)));
   const start = Math.max(0, Math.min(pos, total - span));
-  const win = useMemo(() => adapter.window(item.id, Math.round(start * 4) / 4, span), [adapter, item.id, start, span]);
-  const body = useMemo(() => adapter.body(item.id, Math.round(start * 4) / 4, span), [adapter, item.id, start, span]);
-  const ticks = Array.from({ length: 5 }, (_, i) => mmss(start + (i * span) / 4));
-  const lanes = win.state === "unwired" ? [] : win.value.lanes.map((l) => { const lane = laneFor(l.channel, l.values, l.contact); return l.channel === "AUX" ? { ...lane, name: "Back", color: "var(--nm-violet)" } : { ...lane, color: "var(--nm-mint)" }; });
-  const bodyLanes = body.state === "unwired" ? [] : [
-    ...(body.value.heart ? [{ key: "heart", name: "Heart", label: "Heart, PPG", where: "", color: "var(--nm-blue)", values: body.value.heart.values, range: 1 }] : []),
-    ...(body.value.motion ? [{ key: "motion", name: "Motion", label: "Motion, gyro", where: "", color: "var(--nm-copper)", values: body.value.motion.values, range: 1 }] : []),
+  // Taisun 2026-12-10 ("when I scrub through the brainwave session it glitches"): the slider follows the hand at once,
+  // the lanes follow a beat behind (deferred), and a stretch that isn't loaded yet keeps the last drawn frame instead
+  // of blanking every lane to "can't be read back" and snapping back a moment later.
+  const drawn = useDeferredValue(start);
+  const win = useMemo(() => adapter.window(item.id, Math.round(drawn * 4) / 4, span), [adapter, item.id, drawn, span]);
+  const body = useMemo(() => adapter.body(item.id, Math.round(drawn * 4) / 4, span), [adapter, item.id, drawn, span]);
+  const [held, setHeld] = useState<{ id: string; span: number; win: typeof win; body: typeof body; at: number } | null>(null);
+  if (win.state !== "unwired" && (held?.win !== win || (body.state !== "unwired" && held.body !== body))) setHeld({ id: item.id, span, win, body: body.state === "unwired" ? held?.body ?? body : body, at: drawn });
+  const hold = held && held.id === item.id && held.span === span ? held : null;
+  const shownWin = win.state === "unwired" && hold ? hold.win : win;
+  const shownBody = body.state === "unwired" && hold ? hold.body : body;
+  const waiting = win.state === "unwired" && !!hold;
+  const shownAt = waiting && hold ? hold.at : drawn;
+  const [opening, setOpening] = useState(true);
+  useEffect(() => { const t = window.setTimeout(() => setOpening(false), 6000); return () => window.clearTimeout(t); }, [item.id]);
+  const stillOpening = opening && !hold && item.raw !== "summary-only";
+  const ticks = Array.from({ length: 5 }, (_, i) => mmss(shownAt + (i * span) / 4));
+  const lanes = shownWin.state === "unwired" ? [] : shownWin.value.lanes.map((l) => { const lane = laneFor(l.channel, l.values, l.contact); return l.channel === "AUX" ? { ...lane, name: "Back", color: "var(--nm-violet)" } : { ...lane, color: "var(--nm-mint)" }; });
+  const bodyLanes = shownBody.state === "unwired" ? [] : [
+    ...(shownBody.value.heart ? [{ key: "heart", name: "Heart", label: "Heart, PPG", where: "", color: "var(--nm-blue)", values: shownBody.value.heart.values, range: 1 }] : []),
+    ...(shownBody.value.motion ? [{ key: "motion", name: "Motion", label: "Motion, gyro", where: "", color: "var(--nm-copper)", values: shownBody.value.motion.values, range: 1 }] : []),
   ];
   const norm = (v: number[]) => { const f = v.filter(Number.isFinite); if (!f.length) return v; const lo = Math.min(...f), hi = Math.max(...f), m = (lo + hi) / 2, h = (hi - lo) / 2 || 1; return v.map((x) => (x - m) / h * 0.8); };
   return (
     <section className="nm-replay" aria-labelledby="nm-replay-t">
       <div className="nm-sub__head"><h4 id="nm-replay-t" className="nm-sub__title">Replay · raw EEG, heart and motion</h4><span className="nm-mute">µV · scrub to any moment</span></div>
       {lanes.length
-        ? <SignalLanes lanes={[...lanes, ...bodyLanes.map((l) => ({ ...l, values: norm(l.values) }))]} ticks={ticks} height={44} playhead={0.5} scaleLabel={null} caption={`${mmss(start)} to ${mmss(start + span)}`} />
+        ? <div className="nm-replay__lanes" data-waiting={waiting || undefined} aria-busy={waiting || undefined}><SignalLanes lanes={[...lanes, ...bodyLanes.map((l) => ({ ...l, values: norm(l.values) }))]} ticks={ticks} height={44} playhead={0.5} scaleLabel={null} caption={`${mmss(shownAt)} to ${mmss(shownAt + span)}`} /></div>
+        : stillOpening ? <p className="nm-empty nm-replay__empty" role="status">Opening the recording…</p>
         : <p className="nm-empty nm-replay__empty">{item.raw === "summary-only" ? "This session was saved before raw recording existed; it has its summary only." : "The raw EEG for this session is saved on this Mac, but it can't be read back yet."}</p>}
       <div className="nm-replay__bar">
         <span className="nm-num">{mmss(start + span / 2)}</span>

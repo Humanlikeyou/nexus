@@ -199,12 +199,25 @@ type ReadyState = Extract<MindBodyState, { status: "ready" }>;
 let mindBodyCache: { day: string; load: () => Promise<MindBodyState>; state: ReadyState } | null = null;
 const cacheDay = () => tokyoDay(new Date().toISOString()) ?? new Date().toDateString();
 const cachedFor = (load: () => Promise<MindBodyState>): ReadyState | null => (mindBodyCache && mindBodyCache.load === load && mindBodyCache.day === cacheDay() ? mindBodyCache.state : null);
-export function clearMindBodyCache(): void { mindBodyCache = null; }
+export function clearMindBodyCache(): void { mindBodyCache = null; hypnoCache.clear(); }
+const sameData = (a: ReadyState, b: ReadyState): boolean => { try { return JSON.stringify(a) === JSON.stringify(b); } catch { return false; } };
+/** Warm the page before the first visit (called when the screen's code loads), so it opens on its cards, not on
+ *  "Reading your data" followed by the cards popping in. Only fills an empty cache; never throws. */
+export function prefetchMindBody(load: () => Promise<MindBodyState> = loadMindBody): void {
+  if (cachedFor(load)) return;
+  void loadAndCache(load, null).catch(() => undefined);
+}
+/** The Sleep card's night per reading day, so a revisit draws it straight away instead of growing it in late. */
+const hypnoCache = new Map<string, Hypnogram | null>();
 /** Runs `load`, keeping the cache in step: ready is stored, a transient error keeps what was shown. */
 async function loadAndCache(load: () => Promise<MindBodyState>, shown: ReadyState | null): Promise<MindBodyState> {
   const day = cacheDay();
   let s: MindBodyState;
   try { s = await load(); } catch { s = { status: "inactive", steps: null }; }
+  // Taisun 2026-12-10 ("the page is glitchy when I click from Life to Mind–Body"): the fresh read is usually the same
+  // data as the page already showing. Handing React a new copy redrew and re-animated every chart a beat after the
+  // page landed. Same data → keep the object on screen, so nothing re-renders.
+  if (s.status === "ready" && shown && sameData(s, shown)) { mindBodyCache = { day, load, state: shown }; return shown; }
   if (s.status === "ready") { mindBodyCache = { day, load, state: s }; return s; }
   if (s.status === "error" && shown) return shown;
   mindBodyCache = null;
@@ -220,15 +233,21 @@ export function MindBodyField({ sessions, load = loadMindBody, onOpen }: MindBod
 
   const [range, setRange] = useState("30");
   // The Sleep card's timeline (mock-up 12): the reading night's real stage segments, from the same command Fitness › Sleep uses.
-  const [hypno, setHypno] = useState<Hypnogram | null>(null);
   const series = state.status === "ready" ? state.series : null;
   // Today's row is empty until the night syncs: read the latest day that has values, and say which.
   const reading = useMemo(() => series ? readinessReading({ hrv: series.hrv.points, recovery: series.recovery.points, sleep: series.sleep.points }) : null, [series]);
   const asOf = reading?.asOf ?? null;
+  const [hypnoRead, setHypno] = useState<{ day: string; value: Hypnogram | null } | null>(null);
+  const hypno = asOf ? (hypnoRead?.day === asOf ? hypnoRead.value : hypnoCache.get(asOf) ?? null) : null;
   useEffect(() => {
     let live = true;
     if (!asOf) return; // the card only uses a hypnogram whose day matches the reading day
-    void loadHypnogram(asOf).then((h) => { if (live) setHypno(h.state === "live" || h.state === "sample" ? h.value : null); });
+    void loadHypnogram(asOf).then((h) => {
+      const value = h.state === "live" || h.state === "sample" ? h.value : null;
+      const before = hypnoCache.get(asOf);
+      hypnoCache.set(asOf, value);
+      if (live && JSON.stringify(before ?? null) !== JSON.stringify(value)) setHypno({ day: asOf, value });
+    });
     return () => { live = false; };
   }, [asOf]);
   const ready = reading?.ready ?? null;

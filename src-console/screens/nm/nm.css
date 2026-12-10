@@ -512,6 +512,9 @@ p.nm-beat__plot { display: grid; place-items: center; }
 .nm-stack { width: 100%; height: 150px; display: block; border-radius: 13px; overflow: hidden; }
 .nm-replay { display: flex; flex-direction: column; gap: 13px; }
 .nm-replay .rec-lane__where, .nm-replay .rec-q, .nm-replay .rec-axis { display: none; }
+/* Scrubbing into a stretch that is still loading keeps the last frame, softly dimmed, until the new one lands. */
+.nm-replay__lanes { transition: opacity .18s ease; }
+.nm-replay__lanes[data-waiting] { opacity: .62; }
 .nm-replay .rec-lane__name { font: 400 14px/1 var(--font-text); color: var(--nm-text-2); }
 .nm-replay .rec-lane__name i { display: none; }
 .nm-replay .rec-plot__g, .nm-replay .rec-plot__z { stroke: transparent; }

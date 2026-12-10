@@ -1,4 +1,5 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, render, screen } from "@testing-library/react";
+import { Profiler } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { mockSeriesPayload, mockSnapshot } from "../lib/mindBody";
 import { readSnapshot, resetSharedSnapshot } from "../lib/noopSnapshot";
@@ -98,6 +99,22 @@ describe("Mind-Body stale-while-revalidate", () => {
     release({ status: "inactive", steps: "Fresh result replaced the cached one." });
     expect(await screen.findByText("Fresh result replaced the cached one.")).toBeInTheDocument();
   });
+  it("Taisun 2026-12-10: a refresh with the same data doesn't redraw the page (the Life → Mind–Body glitch)", async () => {
+    const load = vi.fn(async () => readyState());
+    const first = render(<MindBodyField sessions={[]} load={load} />);
+    await screen.findByRole("heading", { name: "Readiness" });
+    first.unmount();
+    let release!: (s: MindBodyState) => void;
+    load.mockImplementation(() => new Promise<MindBodyState>((r) => { release = r; }));
+    let commits = 0;
+    render(<Profiler id="mb" onRender={() => { commits++; }}><MindBodyField sessions={[]} load={load} /></Profiler>);
+    await act(async () => { await Promise.resolve(); });
+    const settled = commits;
+    await act(async () => { release(readyState()); await Promise.resolve(); await Promise.resolve(); });
+    expect(commits).toBe(settled);
+    expect(heading()).toBeInTheDocument();
+  });
+
   it("a failed refresh keeps showing the cached page; a setup problem replaces it", async () => {
     const load = vi.fn(async () => readyState());
     render(<MindBodyField sessions={[]} load={load} />);

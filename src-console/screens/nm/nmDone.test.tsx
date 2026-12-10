@@ -28,3 +28,32 @@ describe("session done (prompt 33)", () => {
     expect(done).toHaveBeenCalled();
   });
 });
+
+import { act } from "@testing-library/react";
+import { createSampleRecordings, SAMPLE_LIST, type RecordingsAdapter } from "../../neuro/recordings";
+import { Replay } from "./NmDone";
+
+/** Taisun 2026-12-10: "when I scrub through the brainwave session it glitches". */
+describe("Neuro history replay: scrubbing", () => {
+  it("scrubbing into a stretch that is still loading keeps the last frame instead of blanking the lanes", async () => {
+    const base = createSampleRecordings();
+    const item = SAMPLE_LIST.find((r) => r.raw === "available" && r.durationSecs > 300)!;
+    let loaded = (start: number) => start < 60;
+    const adapter: RecordingsAdapter = { ...base, window: (id, s, span, p) => (loaded(s) ? base.window(id, s, span, p) : { state: "unwired" }), body: (id, s, span) => (loaded(s) ? base.body(id, s, span) : { state: "unwired" }) };
+    const { rerender } = render(<Replay item={item} adapter={adapter} />);
+    const slider = screen.getByRole("slider", { name: "Position in recording" });
+    await act(async () => { fireEvent.change(slider, { target: { value: "10" } }); });
+    expect(screen.getAllByRole("img", { name: /, 0:10 to 0:18$/ }).length).toBeGreaterThan(0);
+    // Into a stretch that isn't loaded: the slider moves, the 0:10 frame stays (dimmed), never the "can't be read" note.
+    await act(async () => { fireEvent.change(slider, { target: { value: "200" } }); });
+    expect(slider).toHaveValue("200");
+    expect(screen.getAllByRole("img", { name: /, 0:10 to 0:18$/ }).length).toBeGreaterThan(0);
+    expect(screen.queryByText(/can't be read back yet/)).toBeNull();
+    expect(document.querySelector(".nm-replay__lanes")).toHaveAttribute("data-waiting", "true");
+    // The stretch arrives: the new frame replaces the held one.
+    loaded = () => true;
+    rerender(<Replay item={item} adapter={{ ...adapter, window: base.window, body: base.body }} />);
+    expect((await screen.findAllByRole("img", { name: /, 3:20 to 3:28$/ })).length).toBeGreaterThan(0);
+    expect(document.querySelector(".nm-replay__lanes")).not.toHaveAttribute("data-waiting");
+  });
+});
