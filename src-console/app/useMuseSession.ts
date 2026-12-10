@@ -35,7 +35,9 @@ export const STREAM_ENDED: Record<string, string> = {
   link_lost: "The Bluetooth link to the headset dropped, so the stream was stopped. What arrived before is kept.",
 };
 
-export function useMuseSession(data: SystemSnapshot, refresh: () => Promise<void>, setNotice: (notice: string | null) => void) {
+/** `patchMuse` (optional): shows a headset change at once, without waiting for the next snapshot (Taisun 2026-12-10:
+ *  "even after I've disconnected it it still says it's connected"). */
+export function useMuseSession(data: SystemSnapshot, refresh: () => Promise<void>, setNotice: (notice: string | null) => void, patchMuse?: (muse: Partial<SystemSnapshot["muse"]>) => void) {
   const [museDevices, setMuseDevices] = useState<MuseDevice[]>([]);
   const [museOperation, setMuseOperation] = useState<MuseOperation>(null);
   const [museError, setMuseError] = useState<string | null>(null);
@@ -124,7 +126,8 @@ export function useMuseSession(data: SystemSnapshot, refresh: () => Promise<void
     setMuseOperation("connecting");
     setMuseError(null);
     try {
-      await connectMuse(device.address);
+      const state = await connectMuse(device.address);
+      patchMuse?.({ connected: state?.connected ?? true, streaming: state?.streaming ?? false, device_name: state?.device_name ?? device.name });
       setMuseDevices([]);
       setScanEmpty(false);
       setNotice(`${device.name} connected`);
@@ -135,7 +138,7 @@ export function useMuseSession(data: SystemSnapshot, refresh: () => Promise<void
       setMuseOperation(null);
       window.setTimeout(() => setNotice(null), 3000);
     }
-  }, [refresh, sessionStartedAt, setNotice]);
+  }, [refresh, sessionStartedAt, setNotice, patchMuse]);
 
   const persistMuseSession = useCallback(async () => {
     if (sessionStartedAt === null || !recordingFile) {
@@ -195,11 +198,42 @@ export function useMuseSession(data: SystemSnapshot, refresh: () => Promise<void
     return true;
   }, [recordingFile, sessionStartedAt, readCounters, summarizeTraining, finishTraining]);
 
+  // Fit check (Taisun 2026-12-10: "those dots didn't do anything" when the headset connected). The headset only sends
+  // contact readings while it streams, so with Neuro open, the headset connected and no session, Amara streams without
+  // recording. Nothing is written: no recording is open, and a session stops it and starts its own stream.
+  const [fitCheck, setFitCheck] = useState(false);
+  const fitCheckRef = useRef(false);
+  // A fit-check stop still in flight. A session start waits for it: stop_eeg_stream writes its halt after releasing
+  // the stream, so a session stream claimed in between would be halted and record nothing (security review, 0088).
+  const fitStopping = useRef<Promise<void> | null>(null);
+  const startFitCheck = useCallback(async () => {
+    if (fitCheckRef.current || fitStopping.current || sessionOperation.current || sessionStartedAt !== null || sessionFinalizer.current) return;
+    if (!data.muse.connected || data.muse.streaming) return;
+    fitCheckRef.current = true;
+    try { await startEegStream(); if (fitCheckRef.current) setFitCheck(true); }
+    catch { fitCheckRef.current = false; }
+  }, [data.muse.connected, data.muse.streaming, sessionStartedAt]);
+  const stopFitStream = useCallback((): Promise<void> => {
+    fitCheckRef.current = false;
+    setFitCheck(false);
+    const run = stopEegStream().catch(() => undefined).finally(() => { if (fitStopping.current === run) fitStopping.current = null; });
+    fitStopping.current = run;
+    return run;
+  }, []);
+  const stopFitCheck = useCallback(async () => {
+    if (!fitCheckRef.current || sessionOperation.current || sessionStartedAt !== null) return;
+    await stopFitStream();
+  }, [sessionStartedAt, stopFitStream]);
+
   const startMuseSession = useCallback(async () => {
     if (sessionOperation.current || sessionStartedAt !== null || sessionFinalizer.current) return;
     sessionOperation.current = true;
     setMuseOperation("starting");
     setMuseError(null);
+    // A session starts its own stream (and its body-context capture), so the fit check's stream ends first, and a
+    // fit-check stop already on its way finishes before the session claims the stream.
+    if (fitCheckRef.current) await stopFitStream();
+    else if (fitStopping.current) await fitStopping.current;
     resetTelemetry();
     let file: string | null = null;
     try {
@@ -226,7 +260,7 @@ export function useMuseSession(data: SystemSnapshot, refresh: () => Promise<void
       setMuseOperation(null);
       window.setTimeout(() => setNotice(null), 3000);
     }
-  }, [refresh, resetTelemetry, beginTraining, sessionStartedAt, setNotice]);
+  }, [refresh, resetTelemetry, beginTraining, sessionStartedAt, setNotice, stopFitStream]);
 
   const stopMuseSession = useCallback(async () => {
     if (sessionOperation.current) return;
@@ -262,10 +296,15 @@ export function useMuseSession(data: SystemSnapshot, refresh: () => Promise<void
     setMuseOperation("disconnecting");
     setMuseError(null);
     try {
-      if (data.muse.streaming || sessionStartedAt !== null) {
+      // Only the fit check streams (no session): stop it; nothing is being saved, so no save timeout or save message.
+      if (sessionStartedAt === null && fitCheckRef.current) await stopFitStream();
+      else if (data.muse.streaming || sessionStartedAt !== null) {
         await withTimeout(persistMuseSession(), SAVE_TIMEOUT_MS, "The headset didn't answer while saving the session. The recording is kept. Press Stop session to retry.");
       }
       await withTimeout(disconnectMuse(), DISCONNECT_TIMEOUT_MS, "The Muse didn't answer the disconnect. Switch it off or move it closer, then try again.");
+      patchMuse?.({ connected: false, streaming: false });
+      fitCheckRef.current = false;
+      setFitCheck(false);
       finishTraining();
       setSessionStartedAt(null);
       sessionIdRef.current = null;
@@ -285,8 +324,8 @@ export function useMuseSession(data: SystemSnapshot, refresh: () => Promise<void
       await refresh();
       window.setTimeout(() => setNotice(null), 3000);
     }
-  }, [data.muse.streaming, sessionStartedAt, persistMuseSession, refresh, resetTelemetry, finishTraining, setNotice]);
+  }, [data.muse.streaming, sessionStartedAt, persistMuseSession, refresh, resetTelemetry, finishTraining, setNotice, patchMuse, stopFitStream]);
 
   const dismissSaved = useCallback(() => setLastSavedId(null), []);
-  return { museDevices, museOperation, museError, scanEmpty, sessionId, lastSavedId, dismissSaved, sessionStartedAt, sessionEndedAt, training, scanForMuse, connectToMuse, disconnectFromMuse, startMuseSession, stopMuseSession };
+  return { museDevices, museOperation, museError, scanEmpty, sessionId, lastSavedId, dismissSaved, sessionStartedAt, sessionEndedAt, training, scanForMuse, connectToMuse, disconnectFromMuse, startMuseSession, stopMuseSession, fitCheck, startFitCheck, stopFitCheck };
 }

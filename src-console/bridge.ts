@@ -103,12 +103,26 @@ function unavailableSource(command: string): NexusUnavailableSource {
 const opt = <T = never>(v?: T | null): T | null => (v ?? undefined) as T | null;
 const asVoid = (p: Promise<null>): Promise<void> => p as Promise<unknown> as Promise<void>;
 
-async function read<T>(command: string, fallback: T, call: () => Promise<T>): Promise<SnapshotRead<T>> {
+/** One snapshot source may take this long. A slower one no longer holds up the whole refresh (and with it Chat's
+ *  "Thinking…" bubble and the toolbar Refresh): it keeps its last good value, or counts as unavailable. */
+export const SNAPSHOT_READ_TIMEOUT_MS = 15_000;
+const SLOW = Symbol("slow");
+
+async function read<T>(command: string, fallback: T, call: () => Promise<T>, kept?: T): Promise<SnapshotRead<T>> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
   try {
-    return { unavailable: null, value: await call() };
+    const slow = new Promise<typeof SLOW>((resolve) => { timer = setTimeout(() => resolve(SLOW), SNAPSHOT_READ_TIMEOUT_MS); });
+    const value = await Promise.race([call(), slow]);
+    if (value === SLOW) {
+      console.warn(`[console] ${command} slower than ${SNAPSHOT_READ_TIMEOUT_MS / 1000} s; ${kept === undefined ? "shown as unavailable" : "kept its last value"}`);
+      return kept === undefined ? { unavailable: unavailableSource(command), value: fallback } : { unavailable: null, value: kept };
+    }
+    return { unavailable: null, value };
   } catch (error) {
     console.warn(`[console] ${command} unavailable`, error);
     return { unavailable: unavailableSource(command), value: fallback };
+  } finally {
+    clearTimeout(timer);
   }
 }
 
@@ -204,34 +218,36 @@ export const INITIAL_SNAPSHOT: SystemSnapshot = {
   ledger: null,
 };
 
-export async function loadSystemSnapshot(): Promise<SystemSnapshot> {
+/** `previous`: the snapshot on screen; a source slower than SNAPSHOT_READ_TIMEOUT_MS keeps its value from it. */
+export async function loadSystemSnapshot(previous?: SystemSnapshot): Promise<SystemSnapshot> {
+  const kept = <K extends keyof SystemSnapshot>(k: K): SystemSnapshot[K] | undefined => (previous && previous !== INITIAL_SNAPSHOT ? previous[k] : undefined);
   const [hermes, capabilities, context, prioritySnapshot, decisions, actions, automations, automationRuns, projects, noop, muse, sessions, tasks, pipeline, revenue, strategies, risk, goals, outbox, activity, crewHealth, crewRuns, crewTools, kb, ledger] =
     await Promise.all([
-      read<HermesRuntimeHealth>("get_terrence_runtime_health", INITIAL_SNAPSHOT.hermes, () => bound.getTerrenceRuntimeHealth()),
-      read<TerrenceCapability[]>("list_terrence_capabilities", [], () => bound.listTerrenceCapabilities()),
-      read<TerrenceContextSnapshot>("get_terrence_context_snapshot", EMPTY_CONTEXT, () => bound.getTerrenceContextSnapshot() as Promise<TerrenceContextSnapshot>),
-      read<TerrencePrioritySnapshot>("get_current_terrence_priority_snapshot", EMPTY_PRIORITY_SNAPSHOT, () => bound.getCurrentTerrencePrioritySnapshot() as Promise<TerrencePrioritySnapshot>),
-      read<TerrenceDecision[]>("list_terrence_decisions", [], () => bound.listTerrenceDecisions(opt()) as Promise<TerrenceDecision[]>),
-      read<TerrenceAction[]>("list_terrence_actions", [], () => bound.listTerrenceActions(opt()) as Promise<TerrenceAction[]>),
-      read<TerrenceAutomation[]>("list_terrence_automations", [], () => bound.listTerrenceAutomations(opt()) as Promise<TerrenceAutomation[]>),
-      read<TerrenceAutomationRun[]>("list_terrence_automation_runs", [], () => bound.listTerrenceAutomationRuns(opt(), opt()) as Promise<TerrenceAutomationRun[]>),
-      read<TerrenceProject[]>("list_terrence_projects", [], () => bound.listTerrenceProjects(opt()) as Promise<TerrenceProject[]>),
-      read<NoopHealthSnapshot>("get_noop_health_snapshot", EMPTY_NOOP, () => bound.getNoopHealthSnapshot() as Promise<NoopHealthSnapshot>),
-      read<MuseState>("get_muse_state", INITIAL_SNAPSHOT.muse, () => bound.getMuseState()),
-      read<RecordedSession[]>("list_sessions", [], () => bound.listSessions()),
-      read<TaskItem[]>("read_tasks", [], () => bound.readTasks(null)),
-      read<PipelineItem[]>("read_content_pipeline", [], () => bound.readContentPipeline(null)),
-      read<RevenueSummary>("arm_get_revenue_summary", EMPTY_REVENUE, () => bound.armGetRevenueSummary(null, null) as Promise<RevenueSummary>),
-      read<Strategy[]>("arm_list_strategies", [], () => bound.armListStrategies() as Promise<Strategy[]>),
-      read<RiskStatus>("arm_get_risk_status", EMPTY_RISK, () => bound.armGetRiskStatus() as Promise<RiskStatus>),
-      read<Goal[]>("read_goals", [], () => bound.readGoals() as Promise<Goal[]>),
-      read<OutboxStatus>("get_outbox_status", INITIAL_SNAPSHOT.outbox, () => bound.getOutboxStatus()),
-      read<ActivityEntry[]>("list_activity_entries", [], () => bound.listActivityEntries(30)),
+      read<HermesRuntimeHealth>("get_terrence_runtime_health", INITIAL_SNAPSHOT.hermes, () => bound.getTerrenceRuntimeHealth(), kept("hermes")),
+      read<TerrenceCapability[]>("list_terrence_capabilities", [], () => bound.listTerrenceCapabilities(), kept("capabilities")),
+      read<TerrenceContextSnapshot>("get_terrence_context_snapshot", EMPTY_CONTEXT, () => bound.getTerrenceContextSnapshot() as Promise<TerrenceContextSnapshot>, kept("context")),
+      read<TerrencePrioritySnapshot>("get_current_terrence_priority_snapshot", EMPTY_PRIORITY_SNAPSHOT, () => bound.getCurrentTerrencePrioritySnapshot() as Promise<TerrencePrioritySnapshot>, kept("prioritySnapshot")),
+      read<TerrenceDecision[]>("list_terrence_decisions", [], () => bound.listTerrenceDecisions(opt()) as Promise<TerrenceDecision[]>, kept("decisions")),
+      read<TerrenceAction[]>("list_terrence_actions", [], () => bound.listTerrenceActions(opt()) as Promise<TerrenceAction[]>, kept("actions")),
+      read<TerrenceAutomation[]>("list_terrence_automations", [], () => bound.listTerrenceAutomations(opt()) as Promise<TerrenceAutomation[]>, kept("automations")),
+      read<TerrenceAutomationRun[]>("list_terrence_automation_runs", [], () => bound.listTerrenceAutomationRuns(opt(), opt()) as Promise<TerrenceAutomationRun[]>, kept("automationRuns")),
+      read<TerrenceProject[]>("list_terrence_projects", [], () => bound.listTerrenceProjects(opt()) as Promise<TerrenceProject[]>, kept("projects")),
+      read<NoopHealthSnapshot>("get_noop_health_snapshot", EMPTY_NOOP, () => bound.getNoopHealthSnapshot() as Promise<NoopHealthSnapshot>, kept("noop")),
+      read<MuseState>("get_muse_state", INITIAL_SNAPSHOT.muse, () => bound.getMuseState(), kept("muse")),
+      read<RecordedSession[]>("list_sessions", [], () => bound.listSessions(), kept("sessions")),
+      read<TaskItem[]>("read_tasks", [], () => bound.readTasks(null), kept("tasks")),
+      read<PipelineItem[]>("read_content_pipeline", [], () => bound.readContentPipeline(null), kept("pipeline")),
+      read<RevenueSummary>("arm_get_revenue_summary", EMPTY_REVENUE, () => bound.armGetRevenueSummary(null, null) as Promise<RevenueSummary>, kept("revenue")),
+      read<Strategy[]>("arm_list_strategies", [], () => bound.armListStrategies() as Promise<Strategy[]>, kept("strategies")),
+      read<RiskStatus>("arm_get_risk_status", EMPTY_RISK, () => bound.armGetRiskStatus() as Promise<RiskStatus>, kept("risk")),
+      read<Goal[]>("read_goals", [], () => bound.readGoals() as Promise<Goal[]>, kept("goals")),
+      read<OutboxStatus>("get_outbox_status", INITIAL_SNAPSHOT.outbox, () => bound.getOutboxStatus(), kept("outbox")),
+      read<ActivityEntry[]>("list_activity_entries", [], () => bound.listActivityEntries(30), kept("activity")),
       read<string>("crew_health", "offline", () => bound.crewHealth()),
       read<CrewInfo[]>("crew_list", [], () => bound.crewList()),
       read<CrewToolInfo[]>("crew_tools", [], () => bound.crewTools()),
       read<KbStatus>("kb_status", EMPTY_KB, () => bound.kbStatus()),
-      read<SystemSnapshot["ledger"]>("read_business_ledger", null, () => bound.readBusinessLedger() as Promise<SystemSnapshot["ledger"]>),
+      read<SystemSnapshot["ledger"]>("read_business_ledger", null, () => bound.readBusinessLedger() as Promise<SystemSnapshot["ledger"]>, kept("ledger")),
     ]);
 
   const crew = crewSnapshot(crewHealth.value, crewRuns.value, crewTools.value);

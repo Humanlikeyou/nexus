@@ -126,12 +126,12 @@ describe("lazy screens", () => {
     await flush();
     go("Settings");
     await settle("Settings");
-    fireEvent.click(screen.getByRole("button", { name: "Refresh all systems" }));
-    await vi.waitFor(() => expect(screen.getByText("Refreshed")).toBeInTheDocument());
+    fireEvent.click(screen.getByRole("button", { name: /^Sync everything/ }));
+    await vi.waitFor(() => expect(screen.getByText("Synced")).toBeInTheDocument());
     // Every unmocked command fails in this harness, so some sources are unavailable.
     const link = screen.getByRole("button", { name: "Some sources unavailable ›" });
     fireEvent.click(link);
-    expect(screen.queryByText("Refreshed")).toBeNull();
+    expect(screen.queryByText("Synced")).toBeNull();
     expect(screen.queryByRole("button", { name: "Some sources unavailable ›" })).toBeNull();
   });
 

@@ -1,0 +1,29 @@
+/* The toolbar's one Sync (Taisun 2026-12-10): the strap dial from Fitness, now app-wide, with "Synced 2m ago" beside it.
+   Sits in the toolbar's right edge after the clock; the generic `.field-clock button` square is undone here. */
+.field-clock button.tb-sync {
+  --sync-c: var(--accent);
+  width: auto; height: 30px; display: inline-flex; align-items: center; gap: 8px; padding: 0 13px 0 3px;
+  border-radius: 15px; border: 1px solid var(--separator); background: color-mix(in srgb, var(--surface) 70%, transparent);
+  color: var(--text-secondary); font: 600 11px/1 var(--font-text, -apple-system, system-ui, sans-serif); font-variant-numeric: tabular-nums;
+  white-space: nowrap; transition: background .2s ease, border-color .2s ease, color .2s ease;
+}
+.field-clock button.tb-sync:hover { color: var(--text); border-color: color-mix(in srgb, var(--sync-c) 45%, var(--separator)); background: var(--surface); }
+.field-clock button.tb-sync:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.tb-sync[data-tone="copper"] { --sync-c: var(--copper, #c8874a); }
+.tb-sync[data-tone="danger"] { --sync-c: var(--tone-danger, #e5484d); }
+.tb-sync[data-tone="off"] { --sync-c: var(--text-tertiary); }
+.tb-sync__dial { position: relative; width: 24px; height: 24px; display: grid; place-items: center; flex: none; }
+.tb-sync__ring { position: absolute; inset: 0; width: 24px; height: 24px; }
+.tb-sync__track { fill: none; stroke: currentColor; stroke-opacity: .16; stroke-width: 2.4; }
+.tb-sync__arc { fill: none; stroke: var(--sync-c); stroke-width: 3; stroke-linecap: round; transition: stroke-dasharray .6s ease; }
+.tb-sync__num { position: relative; font: 700 11px/1 var(--font-text, -apple-system, system-ui, sans-serif); color: var(--text); letter-spacing: -.02em; }
+.tb-sync__icon { position: relative; color: var(--sync-c); }
+.tb-sync__bolt { position: absolute; top: -3px; left: 50%; transform: translateX(-50%); color: var(--sync-c); fill: var(--sync-c); }
+.tb-sync__label { min-width: 0; }
+.tb-sync[data-kind="syncing"] .tb-sync__label { color: var(--text); }
+@media (prefers-reduced-motion: no-preference) {
+  .tb-sync[data-kind="syncing"] .tb-sync__ring { animation: tb-sync-spin 1s linear infinite; }
+  .tb-sync[data-kind="syncing"] .tb-sync__icon { animation: tb-sync-spin 1s linear infinite; }
+}
+@keyframes tb-sync-spin { to { transform: rotate(360deg); } }
+.tb-sync__num[data-long] { letter-spacing: -.07em; }

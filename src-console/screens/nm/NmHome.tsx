@@ -3,7 +3,7 @@
  * Brainwave rings, Sessions (rail + the open session) and Progress. Every number comes from the headset, saved
  * sessions, calibrations or NOOP; where nothing is saved yet the card stays and says so.
  */
-import { useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Activity, Circle, Headphones, Heart } from "lucide-react";
 import { RING_BANDS, placeOf, sessionShares, usualBandRanges, type Range } from "../../design1118/three/neuroData";
 import type { SessionWithSamples } from "../../neuro/sessionSamples";
@@ -40,6 +40,21 @@ export function IdleStrip({ dots, heart, heartSource, moving, device, status, st
   device: string; status: string; statusTone: "mint" | "none"; menu?: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
+  const wrap = useRef<HTMLSpanElement | null>(null);
+  // Taisun 2026-12-10 ("the drop-down menu to connect the headset gets stuck"): the menu stayed open after its action
+  // and showed the old action while the headset state caught up. It now closes after a pick, on a click outside and
+  // on Escape.
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: PointerEvent) => { if (wrap.current && !wrap.current.contains(e.target as Node)) setOpen(false); };
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
+    // After the picked action's own click handler (React's root listener runs first), close the menu.
+    const picked = (e: MouseEvent) => { const t = e.target as HTMLElement | null; if (t && wrap.current?.querySelector(".nm-strip__menu")?.contains(t) && t.closest("button")) setOpen(false); };
+    document.addEventListener("pointerdown", away);
+    document.addEventListener("keydown", esc);
+    document.addEventListener("click", picked);
+    return () => { document.removeEventListener("pointerdown", away); document.removeEventListener("keydown", esc); document.removeEventListener("click", picked); };
+  }, [open]);
   return (
     <div className="nm-strip" role="group" aria-label="Headset">
       <div className="nm-strip__dots" role="list" aria-label="Sensor contact">
@@ -50,7 +65,7 @@ export function IdleStrip({ dots, heart, heartSource, moving, device, status, st
       <span className="nm-strip__v"><b>{moving == null ? "—" : moving ? "Moving" : "Still"}</b><small>motion</small></span>
       <span className="nm-strip__sep" aria-hidden="true" />
       <span className="nm-strip__v" data-tone={statusTone}><b>{device}</b><small>{status}</small></span>
-      {menu && <span style={{ position: "relative" }}>
+      {menu && <span ref={wrap} style={{ position: "relative" }}>
         <button type="button" className="nm-strip__more" aria-label="Headset actions" aria-expanded={open} onClick={() => setOpen((o) => !o)}>▼</button>
         {open && <div className="nm-strip__menu">{menu}</div>}
       </span>}

@@ -171,6 +171,30 @@ describe("table: every bound bridge function sends the expected command and payl
     expect(fns.size).toBeGreaterThanOrEqual(60);
   });
 
+  it("Taisun 2026-12-10: one source that never answers can't hold up the snapshot; it keeps its last value", async () => {
+    vi.useFakeTimers();
+    try {
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+      invoke.mockImplementation(async (cmd: string) => {
+        if (cmd === "read_goals") return new Promise(() => {});
+        throw "offline";
+      });
+      const previous = { ...bridge.INITIAL_SNAPSHOT, goals: [{ id: "g1" }] } as unknown as Parameters<typeof loadSystemSnapshot>[0];
+      const load = loadSystemSnapshot(previous);
+      await vi.advanceTimersByTimeAsync(bridge.SNAPSHOT_READ_TIMEOUT_MS + 1);
+      const snap = await load;
+      expect(snap.goals).toEqual([{ id: "g1" }]);
+      expect(snap.unavailableSources.map((u) => u.command)).not.toContain("read_goals");
+      // With no earlier snapshot it counts as unavailable, the same as an error.
+      const first = loadSystemSnapshot();
+      await vi.advanceTimersByTimeAsync(bridge.SNAPSHOT_READ_TIMEOUT_MS + 1);
+      expect((await first).unavailableSources.map((u) => u.command)).toContain("read_goals");
+      warn.mockRestore();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("loadSystemSnapshot reads each source through the bindings with the same payload keys", async () => {
     invoke.mockRejectedValue("offline");
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});

@@ -59,3 +59,62 @@ describe("Disconnect superseded", () => {
     expect(result.current.museError).toBe("The headset didn't answer; try again");
   });
 });
+
+/** Taisun 2026-12-10: "those dots didn't do anything" and "even after I've disconnected it it still says it's connected". */
+describe("Fit check and headset state", () => {
+  const connected = { ...INITIAL_SNAPSHOT, refreshedAt: 1, muse: { connected: true, device_name: "Muse S", streaming: false } };
+  beforeEach(() => { Object.values(bridge).forEach((f) => f.mockReset()); });
+
+  it("streams for the sensor dots without opening a recording, and a session stops it before starting its own", async () => {
+    bridge.startEegStream.mockResolvedValue(undefined);
+    bridge.stopEegStream.mockResolvedValue(undefined);
+    bridge.startEegRecording.mockResolvedValue("/tmp/eeg_test.csv");
+    const { result } = renderHook(() => useMuseSession(connected, vi.fn(async () => undefined), vi.fn()));
+    await act(async () => { await result.current.startFitCheck(); });
+    expect(result.current.fitCheck).toBe(true);
+    expect(bridge.startEegStream).toHaveBeenCalledTimes(1);
+    expect(bridge.startEegRecording).not.toHaveBeenCalled();
+    await act(async () => { await result.current.startMuseSession(); });
+    expect(result.current.fitCheck).toBe(false);
+    expect(bridge.stopEegStream).toHaveBeenCalledTimes(1);
+    expect(bridge.stopEegStream.mock.invocationCallOrder[0]).toBeLessThan(bridge.startEegRecording.mock.invocationCallOrder[0]);
+    expect(bridge.startEegStream).toHaveBeenCalledTimes(2);
+  });
+
+  it("leaving Neuro stops the fit check; it never starts while disconnected", async () => {
+    bridge.startEegStream.mockResolvedValue(undefined);
+    bridge.stopEegStream.mockResolvedValue(undefined);
+    const { result, rerender } = renderHook(({ d }) => useMuseSession(d, vi.fn(async () => undefined), vi.fn()), { initialProps: { d: { ...connected, muse: { ...connected.muse, connected: false } } } });
+    await act(async () => { await result.current.startFitCheck(); });
+    expect(bridge.startEegStream).not.toHaveBeenCalled();
+    rerender({ d: connected });
+    await act(async () => { await result.current.startFitCheck(); });
+    await act(async () => { await result.current.stopFitCheck(); });
+    expect(result.current.fitCheck).toBe(false);
+    expect(bridge.stopEegStream).toHaveBeenCalledTimes(1);
+  });
+
+  it("a Start pressed while the fit check's stop is still on its way waits for it before claiming the stream", async () => {
+    let releaseStop!: () => void;
+    bridge.startEegStream.mockResolvedValue(undefined);
+    bridge.stopEegStream.mockReturnValueOnce(new Promise<void>((r) => { releaseStop = r; }));
+    bridge.startEegRecording.mockResolvedValue("/tmp/eeg_test.csv");
+    const { result } = renderHook(() => useMuseSession(connected, vi.fn(async () => undefined), vi.fn()));
+    await act(async () => { await result.current.startFitCheck(); });
+    act(() => { void result.current.stopFitCheck(); });
+    act(() => { void result.current.startMuseSession(); });
+    await act(async () => { await vi.advanceTimersByTimeAsync(10); });
+    expect(bridge.startEegRecording).not.toHaveBeenCalled();
+    await act(async () => { releaseStop(); await vi.advanceTimersByTimeAsync(10); });
+    expect(bridge.startEegRecording).toHaveBeenCalledTimes(1);
+    expect(bridge.startEegStream).toHaveBeenCalledTimes(2);
+  });
+
+  it("a finished Disconnect shows as disconnected at once, without waiting for the next snapshot", async () => {
+    bridge.disconnectMuse.mockResolvedValue(undefined);
+    const patch = vi.fn();
+    const { result } = renderHook(() => useMuseSession(connected, vi.fn(() => new Promise<void>(() => {})), vi.fn(), patch));
+    await act(async () => { void result.current.disconnectFromMuse(); await vi.advanceTimersByTimeAsync(10); });
+    expect(patch).toHaveBeenCalledWith({ connected: false, streaming: false });
+  });
+});

@@ -5,7 +5,7 @@ import { Zap } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { commands as bound } from "../bindings.gen";
 import type { WhoopSyncStatus_Serialize } from "../bindings.gen";
-import { pollMs, syncView, type StoreBattery } from "./strapSyncModel";
+import { pollMs, syncView, type StoreBattery, type SyncView } from "./strapSyncModel";
 
 export const CATCH_UP_EVERY_MS = 60_000;
 /** A catch-up that added rows keeps the spinner up this long, so it reads as a sync rather than a flicker. */
@@ -13,7 +13,9 @@ export const SPIN_HOLD_MS = 1_500;
 const R = 10;
 const C = 2 * Math.PI * R;
 
-export function StrapSyncIndicator({ onOpen }: { onOpen?: () => void }) {
+/** The strap's status, battery and NOOP catch-up loop. The toolbar's Sync button uses this (Taisun 2026-12-10), so
+ *  Amara's store keeps catching up with NOOP on every page, not only while Fitness is open. */
+export function useStrapSync(): { view: SyncView; amaraOwns: boolean | null } {
   const [status, setStatus] = useState<WhoopSyncStatus_Serialize | null>(null);
   const [battery, setBattery] = useState<StoreBattery>(null);
   const [catchingUp, setCatchingUp] = useState(false);
@@ -60,6 +62,11 @@ export function StrapSyncIndicator({ onOpen }: { onOpen?: () => void }) {
     return () => { alive = false; window.clearTimeout(first); window.clearTimeout(hold); window.clearInterval(t); };
   }, []);
 
+  return { view, amaraOwns: status ? status.amaraOwns : null };
+}
+
+export function StrapSyncIndicator({ onOpen }: { onOpen?: () => void }) {
+  const { view } = useStrapSync();
   const ring = (
     <svg className="f7-sync__ring" viewBox="0 0 26 26" aria-hidden="true">
       <circle className="f7-sync__track" cx="13" cy="13" r={R} />

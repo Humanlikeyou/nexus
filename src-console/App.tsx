@@ -12,7 +12,7 @@ import { useScreenOpens } from "./app/useScreenOpens";
 import { useSnapshot } from "./app/useSnapshot";
 import { useMuseSession } from "./app/useMuseSession";
 import { runApproval } from "./lib/approval";
-import type { TerrenceAction } from "./types";
+import type { SystemSnapshot, TerrenceAction } from "./types";
 import { NEXUS_NOTICE_EVENT } from "./legacy-core/terrance/system/selfDiagnosis";
 import { ActivityField, BusinessField, CrewsField, LifeField, ListsField, HealthField, MindBodyField, NeuroField, SmartHomeField, RevenueField, SettingsField, VoiceField, retryLazyScreens } from "./app/lazyScreens";
 import { ScreenErrorBoundary } from "./shell/ScreenErrorBoundary";
@@ -31,6 +31,7 @@ import { Footer } from "./shell/Footer";
 import { Sidebar } from "./shell/Sidebar";
 import { ScreenSkeleton } from "./shell/ScreenSkeleton";
 import { Toolbar } from "./shell/Toolbar";
+import type { StrapSyncOutcome } from "./shell/SyncAllButton";
 import { CommandPalette } from "./shell/CommandPalette";
 import { Splash, reducedMotion } from "./shell/Splash";
 import type { ModuleId } from "./types";
@@ -93,10 +94,11 @@ export default function App() {
     const restored = next.id === "enterprise" && next.view === "main" && stored ? canonicalRoute({ id: "enterprise", view: stored }) : null;
     navigate(restored && restored.id === "enterprise" && restored.view === "finances" ? restored : next);
   }, [navigate]);
-  const { data, busy, setBusy, refresh } = useSnapshot();
+  const { data, busy, setBusy, refresh, patch } = useSnapshot();
+  const patchMuse = useCallback((muse: Partial<SystemSnapshot["muse"]>) => patch((d) => ({ ...d, muse: { ...d.muse, ...muse } })), [patch]);
   const [notice, setNotice] = useState<string | null>(null);
   const [noticeLink, setNoticeLink] = useState<{ label: string; route: Route } | null>(null);
-  const { museDevices, museOperation, museError, scanEmpty, lastSavedId, dismissSaved, sessionId, sessionStartedAt, sessionEndedAt, training, scanForMuse, connectToMuse, disconnectFromMuse, startMuseSession, stopMuseSession } = useMuseSession(data, refresh, setNotice);
+  const { museDevices, museOperation, museError, scanEmpty, lastSavedId, dismissSaved, sessionId, sessionStartedAt, sessionEndedAt, training, scanForMuse, connectToMuse, disconnectFromMuse, startMuseSession, stopMuseSession, fitCheck, startFitCheck, stopFitCheck } = useMuseSession(data, refresh, setNotice, patchMuse);
   const [contextInspectorOpen, setContextInspectorOpen] = useState(false);
   const { theme, setTheme, reduceMotion, setReduceMotion } = useAppearance();
   // Key-window state → <html data-window-active> (Decision 21).
@@ -149,6 +151,11 @@ export default function App() {
   // A question typed in the Home windows command bar: the chat is hidden behind the windows, so its reply shows in the bar.
   const [windowAsk, setWindowAsk] = useState<{ base: number } | null>(null);
   const voiceTurns = useVoiceTurns(screenId === "landing");
+  // Neuro's fit check: on Neuro, headset connected, no session → stream (no recording) so the sensor dots are live.
+  const fitWanted = screenId === "neuro" && data.muse.connected && sessionStartedAt === null && museOperation === null;
+  useEffect(() => { if (fitWanted) void startFitCheck(); else void stopFitCheck(); }, [fitWanted, startFitCheck, stopFitCheck]);
+  // Neuro treats the fit check's stream as "not in a session": it sees the headset as connected, not streaming.
+  const neuroData = useMemo(() => (fitCheck && sessionStartedAt === null ? { ...data, muse: { ...data.muse, streaming: false } } : data), [data, fitCheck, sessionStartedAt]);
   useVoiceNavyPrompts(voiceTurns);
   useVoiceWindowPrompts(voiceTurns);
   const { handleTyped: handleChatAdd } = useChatAdds(postLocal, voiceTurns);
@@ -206,14 +213,15 @@ export default function App() {
   const onLanding = screenId === "landing";
   const fieldLabel = screenId === "terrance" ? TODAY_LABEL : selected.label;
   // Toolbar Refresh: say how it went once the snapshot is back (G14).
-  const [refreshing, setRefreshing] = useState(false);
-  const manualRefresh = () => { setRefreshing(true); void refresh(); };
+  // Toolbar Sync (Taisun 2026-12-10): the refresh arrow and Fitness's strap dial are one button now.
+  const [refreshing, setRefreshing] = useState<StrapSyncOutcome | null>(null);
+  const manualRefresh = (strap: StrapSyncOutcome) => { setRefreshing(strap); void refresh(); };
   useEffect(() => {
     if (!refreshing || busy) return;
     const down = data.unavailableSources.length;
     // eslint-disable-next-line react-hooks/set-state-in-effect -- reports the finished refresh once
-    setRefreshing(false);
-    setNotice("Refreshed");
+    setRefreshing(null);
+    setNotice(refreshing === "strap" ? "Synced · the strap is sending its newest readings" : refreshing === "noop" ? "Synced · NOOP's newest readings are in" : "Synced");
     setNoticeLink(down === 0 ? null : { label: "Some sources unavailable ›", route: { id: "settings", view: "about" } });
     const t = window.setTimeout(() => { setNotice(null); setNoticeLink(null); }, 6000);
     return () => window.clearTimeout(t);
@@ -228,7 +236,7 @@ export default function App() {
     : screenId === "health" ? <HealthField key={route.view === "fitness/workout" ? "training" : route.view === "fitness/resonance" ? "resonance" : "fitness"} data={data} onRetry={retrySnapshot} onOpen={navigate} initialTab={route.view === "fitness/workout" ? "training" : undefined} initialBreathe={route.view === "fitness/resonance" ? "resonance" : undefined} />
     : screenId === "mindbody" ? (route.view === "patterns" ? <PatternsView adapter={personalAdapter()} /> : <MindBodyField sessions={data.sessions} onOpen={navigate} />)
     : screenId === "smarthome" ? <SmartHomeField onOpenSettings={() => navigate({ id: "settings", view: "home-assistant" })} />
-    : screenId === "neuro" ? <NeuroField view={route.view} training={training} data={data} onRetry={retrySnapshot} onOpenRecording={(id) => navigate({ id: "mindbody", view: `neuro/sessions/${id}` })} onCloseRecording={() => navigate({ id: "mindbody", view: "neuro" })} onOpenResonancePace={() => navigate({ id: "mindbody", view: "fitness/resonance" })} scanEmpty={scanEmpty} lastSavedId={lastSavedId} onDismissSaved={dismissSaved} devices={museDevices} operation={museOperation} error={museError} sessionId={sessionId} sessionStartedAt={sessionStartedAt} sessionEndedAt={sessionEndedAt} onScan={() => { void scanForMuse(); }} onConnect={(device) => { void connectToMuse(device); }} onDisconnect={() => { void disconnectFromMuse(); }} onStart={() => { void startMuseSession(); }} onStop={() => { void stopMuseSession(); }} />
+    : screenId === "neuro" ? <NeuroField view={route.view} training={training} data={neuroData} fitCheck={fitCheck} onRetry={retrySnapshot} onOpenRecording={(id) => navigate({ id: "mindbody", view: `neuro/sessions/${id}` })} onCloseRecording={() => navigate({ id: "mindbody", view: "neuro" })} onOpenResonancePace={() => navigate({ id: "mindbody", view: "fitness/resonance" })} scanEmpty={scanEmpty} lastSavedId={lastSavedId} onDismissSaved={dismissSaved} devices={museDevices} operation={museOperation} error={museError} sessionId={sessionId} sessionStartedAt={sessionStartedAt} sessionEndedAt={sessionEndedAt} onScan={() => { void scanForMuse(); }} onConnect={(device) => { void connectToMuse(device); }} onDisconnect={() => { void disconnectFromMuse(); }} onStart={() => { void startMuseSession(); }} onStop={() => { void stopMuseSession(); }} />
     : screenId === "business" ? <BusinessField data={data} onRetry={retrySnapshot} view={route.view} onView={(view) => navigate({ id: "enterprise", view })} onOpen={navigate} />
     : screenId === "revenue" ? <RevenueField data={data} onRetry={retrySnapshot} onOpen={navigate} />
     : screenId === "life" ? <LifeField data={data} view={route.view} onOpen={navigate} onRetry={retrySnapshot} />
@@ -242,7 +250,7 @@ export default function App() {
   return (
     <NavyRoot>
     <CommandSurface mode={screenId}>
-      {!onLanding && <Toolbar label={fieldLabel} busy={busy} onRefresh={manualRefresh} onSearch={() => setPaletteOpen(true)} />}
+      {!onLanding && <Toolbar label={fieldLabel} syncedAt={data.refreshedAt === INITIAL_SNAPSHOT.refreshedAt ? null : data.refreshedAt} onRefresh={manualRefresh} onSearch={() => setPaletteOpen(true)} />}
       <Splash loaded={data.refreshedAt !== INITIAL_SNAPSHOT.refreshedAt} />
       <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} onNavigate={navigate}
         onAsk={(text) => { setAskContext(null); setAskDraft((d) => ({ text, n: d.n + 1 })); navigate({ id: "terrance", view: "main" }); }} />
@@ -251,7 +259,7 @@ export default function App() {
       {!onLanding && <Footer data={data} busy={busy} />}
       {!onLanding && <AmaraVoiceAnnouncer />}
       <HealthNotifier />
-      {notice && <div className="field-notice"><i />{notice}{noticeLink && notice === "Refreshed" && <button type="button" className="take__ask" onClick={() => { navigate(noticeLink.route); setNotice(null); setNoticeLink(null); }}>{noticeLink.label}</button>}</div>}
+      {notice && <div className="field-notice"><i />{notice}{noticeLink && notice.startsWith("Synced") && <button type="button" className="take__ask" onClick={() => { navigate(noticeLink.route); setNotice(null); setNoticeLink(null); }}>{noticeLink.label}</button>}</div>}
       {setup && <FirstRun adapter={standaloneAdapter()} again={setup === "again"} onClose={() => setSetup(null)} />}
       <ContextInspector visible={contextInspectorOpen} onClose={() => setContextInspectorOpen(false)} onChanged={refresh} />
     </CommandSurface>

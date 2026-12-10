@@ -322,6 +322,29 @@ describe("useConversation: turn pipeline flag (nexus.turnPipeline)", () => {
     expect(result.current.sending).toBe(false);
   });
 
+  it("Taisun 2026-12-10: a reload that never finishes doesn't keep Thinking… up after the reply lands", async () => {
+    window.localStorage.setItem("nexus.turnPipeline", "1");
+    startTurn();
+    const hung = vi.fn(() => new Promise<void>(() => {}));
+    const { result } = renderHook(() => useConversation(hung));
+    await waitFor(() => expect(bridge.listTerrenceInteractions).toHaveBeenCalled());
+    act(() => { void result.current.sendToTerrence("hello"); });
+    await waitFor(() => expect(bridge.amaraTurn).toHaveBeenCalled());
+    await act(async () => { emit(done()); });
+    await waitFor(() => expect(result.current.sending).toBe(false));
+    expect(hung).toHaveBeenCalled();
+    expect(result.current.messages.filter((m) => m.role === "assistant").map((m) => m.content)).toEqual(["Hi there."]);
+  });
+
+  it("old path: a reload that never finishes doesn't keep Thinking… up either", async () => {
+    const hung = vi.fn(() => new Promise<void>(() => {}));
+    const { result } = renderHook(() => useConversation(hung));
+    await waitFor(() => expect(bridge.listTerrenceInteractions).toHaveBeenCalled());
+    act(() => { void result.current.sendToTerrence("hello"); });
+    await waitFor(() => expect(result.current.sending).toBe(false));
+    expect(hung).toHaveBeenCalled();
+  });
+
   it("flag on: a few big deltas and a long run of tiny ones both end with the done text", async () => {
     window.localStorage.setItem("nexus.turnPipeline", "1");
     startTurn();

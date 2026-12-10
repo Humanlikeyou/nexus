@@ -150,3 +150,16 @@ export function MotionGateSetting() {
     </div>
   );
 }
+
+/** Session settings: the back electrode (the Muse's 5th, occipital sensor). Taisun 2026-12-10: off unless he turns it on. */
+export function BackElectrodeSetting({ on, onChange, disabled }: { on: boolean; onChange: (on: boolean) => void; disabled?: boolean }) {
+  return (
+    <div className="fb-gate">
+      <span className="mb-face__k">{on ? "On" : "Off"}</span>
+      <Toggle checked={on} disabled={disabled} disabledReason="Change it between sessions." onCheckedChange={onChange}>Back electrode (5th sensor)</Toggle>
+      <p className="mb-face__note">{on
+        ? "Neurofeedback that follows your brain also reads the back of your head. The forehead heart sensor pauses while it is on. It is still experimental and can read noisy."
+        : "Off: sessions use the four head sensors and the forehead heart sensor. Turn it on to add the back of your head to Neurofeedback."}</p>
+    </div>
+  );
+}

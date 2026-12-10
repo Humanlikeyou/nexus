@@ -20,7 +20,8 @@ import { DoubleBlink } from "../neuro/mindscape/scene";
 import { postcards, useShownPostcard } from "../neuro/mindscape/postcards";
 import { rateAt } from "../neuro/bio/engine";
 import { DEFAULT_FEEDBACK_PREFS, brainMetricFor, feedbackProtocol, loadFeedbackPrefs, peekFeedbackPrefs, resetFeedbackPrefs, saveFeedbackPrefs, setMuseStreamAux, type FeedbackPrefs, type Follow } from "../neuro/feedbackProtocols";
-import { AUX_PROVEN, channelFitNow, type ChannelFit } from "../neuro/training";
+import { channelFitNow, type ChannelFit } from "../neuro/training";
+import { useBackElectrode } from "../neuro/backElectrode";
 import { cleanNn, ppgIbis, rmssdEstimate } from "../neuro/bio/biosense";
 import { PPG_HZ } from "../neuro/bio/beats";
 import { useAuxFallback, useMuseBattery } from "../neuro/useMuseBattery";
@@ -38,6 +39,7 @@ import { useResonancePace } from "../fitness/PaceTest";
 import { useLiveHeartRate } from "../hooks/useLiveHeartRate";
 import { useLastNote } from "./NeuroCards";
 import { DeleteSessionsCard, RetentionCard } from "./RecordingsPanels";
+import { BackElectrodeSetting } from "./FeedbackCards";
 import { NmHeader, IdleStrip, NmStartCard, NmRingsCard, normalise, type TileMode, type DotTone } from "./nm/NmHome";
 import { NmSessions, railTitle, settledMinute, useSessionsModel } from "./nm/NmSessions";
 import { NmBioSetup, NmRawSetup, resetBioDraft, type BioFollow } from "./nm/NmModes";
@@ -103,6 +105,8 @@ export type NeuroFieldProps = MuseScreenProps & {
   loading?: boolean;
   /** N2: Biofeedback's resonance pace is found once, by Breathe › Resonance › Find my pace; this opens it. */
   onOpenResonancePace?: () => void;
+  /** The headset streams for the sensor dots only (no session, nothing recorded): App's fit check. */
+  fitCheck?: boolean;
 };
 
 export function NeuroField(props: NeuroFieldProps) {
@@ -137,7 +141,7 @@ export function NeuroField(props: NeuroFieldProps) {
   );
 }
 
-function NeuroMain({ onStartNf, plan = planMemo, setPlan, restStep = "off", onResetFlow, onOpenResonancePace, calibration = "skipped", panelView = null, view, onCloseRecording, data, devices, operation, error, sessionId = null, sessionStartedAt, sessionEndedAt, onScan, onConnect, onDisconnect, onStart, onStop, training, onRetry, loading, scanEmpty = false, lastSavedId = null, onDismissSaved, onOpenRecording, focusPrimary = 0, onOpenCalibration, onOpenAfterRest }: NeuroFieldProps & {
+function NeuroMain({ onStartNf, fitCheck = false, plan = planMemo, setPlan, restStep = "off", onResetFlow, onOpenResonancePace, calibration = "skipped", panelView = null, view, onCloseRecording, data, devices, operation, error, sessionId = null, sessionStartedAt, sessionEndedAt, onScan, onConnect, onDisconnect, onStart, onStop, training, onRetry, loading, scanEmpty = false, lastSavedId = null, onDismissSaved, onOpenRecording, focusPrimary = 0, onOpenCalibration, onOpenAfterRest }: NeuroFieldProps & {
   onStartNf?: () => void; plan?: typeof planMemo; setPlan?: (p: Partial<typeof planMemo>) => void; restStep?: "off" | "next" | "now" | "done"; onResetFlow?: () => void;
   calibration?: "done" | "skipped" | "now"; panelView?: ReactNode; onOpenCalibration?: () => void; onOpenAfterRest?: () => void;
 }) {
@@ -187,8 +191,10 @@ function NeuroMain({ onStartNf, plan = planMemo, setPlan, restStep = "off", onRe
   useEffect(() => { setMetricId?.(kind === "feedback" && follow === "brain" ? brainMetric : null); }, [kind, follow, brainMetric, setMetricId]);
   // F1: AUX streams only while following Brain (the AUX preset); PPG wins everywhere else. Read by muse.rs at stream start.
   // Taisun 2026-12-09 (prompt 31): his headset's 5th electrode streams under both presets but carries no usable
-  // signal yet (railing, ~900 uV steps), so Brain keeps the heart sensor (p50) until AUX_PROVEN is set.
-  const auxWanted = AUX_PROVEN && kind === "feedback" && follow === "brain";
+  // signal yet (railing, ~900 uV steps), so Brain keeps the heart sensor (p50) unless the back electrode is switched on.
+  // Taisun 2026-12-10: the back electrode is off unless he turns it on (Session settings › Back electrode).
+  const [backOn, setBackOn] = useBackElectrode();
+  const auxWanted = backOn && kind === "feedback" && follow === "brain";
   useEffect(() => { if (sessionStartedAt === null) setMuseStreamAux(auxWanted); }, [auxWanted, sessionStartedAt]);
   const battery = useMuseBattery();
   const auxFellBack = useAuxFallback(sessionStartedAt);
@@ -312,7 +318,7 @@ function NeuroMain({ onStartNf, plan = planMemo, setPlan, restStep = "off", onRe
     ? training.state.fit : Object.fromEntries(["TP9", "AF7", "AF8", "TP10"].map((c) => [c, channelFitNow(telemetry, c, nowMs2)]));
   const stripFollow: Follow | null = kind === "feedback" ? (bio.run ? (bio.run.config.mode === "heart" ? "heart" : "breath") : follow) : null;
   const sensorStrip = inSession && data.muse.streaming ? (
-    <SensorStrip fit={stripFit} quality={telemetry.quality ?? null} follow={stripFollow} auxOn={auxWanted && stripFollow === "brain" && !auxFellBack} auxUnproven={!AUX_PROVEN && stripFollow === "brain"} auxFellBack={auxFellBack}
+    <SensorStrip fit={stripFit} quality={telemetry.quality ?? null} follow={stripFollow} auxOn={auxWanted && stripFollow === "brain" && !auxFellBack} auxUnproven={!backOn && stripFollow === "brain"} auxFellBack={auxFellBack}
       heartBpm={biofeedback(telemetry, nowMs2, rr).heartRate?.bpm ?? null} hrvMs={ppgHrv(telemetry, nowMs2)}
       moving={telemetry.gyro && nowMs2 - telemetry.gyro.lastPacketAt < 1500 ? headMoved(telemetry.gyro.samples) : null}
       device={data.muse.device_name || "Muse"} battery={battery} />
@@ -326,14 +332,14 @@ function NeuroMain({ onStartNf, plan = planMemo, setPlan, restStep = "off", onRe
 
   // Prompt 33 (mock-up 01): the idle header. Sensor dots from the live fit while streaming; pulse from the Muse
   // forehead sensor while streaming, else the strap's live heart rate; motion; the headset and its battery.
-  const streamingNow = data.muse.streaming && telemetry.source === "live";
+  const streamingNow = (data.muse.streaming || !!fitCheck) && telemetry.source === "live";
   const dotTone = (f: ChannelFit | undefined): DotTone => (!streamingNow || !f || f === "none" ? "off" : f === "good" ? "good" : "mid");
   const auxLive = recordings.liveAux();
-  const auxOnNow = streamingNow && AUX_PROVEN && auxLive.state !== "unwired" && auxLive.value.detected;
+  const auxOnNow = streamingNow && backOn && auxLive.state !== "unwired" && auxLive.value.detected;
   const museHeart = streamingNow ? biofeedback(telemetry, nowMs2, rr).heartRate?.bpm ?? null : null;
   const idleDots = [
     ...(["TP9", "AF7", "AF8", "TP10"] as const).map((c) => ({ name: c, tone: dotTone(stripFit[c]), title: streamingNow ? `${c}: ${stripFit[c] ?? "no signal"}` : `${c}: read while the Muse streams` })),
-    { name: "Back", tone: (auxOnNow ? "good" : "off") as DotTone, title: AUX_PROVEN ? "Back of head (AUX)" : "Back of head (AUX): off until the 5th electrode is proven" },
+    { name: "Back", tone: (auxOnNow ? "good" : "off") as DotTone, title: backOn ? "Back of head (AUX): on" : "Back of head (AUX): off · turn it on in Session settings" },
   ];
   const nmLine = failed ? "Muse out of reach · try again in a moment"
     : [band ? `Recovery ${Math.round(recovery as number)}% today` : null, `${monthCount} session${monthCount === 1 ? "" : "s"} this month`].filter(Boolean).join(" · ");
@@ -352,7 +358,7 @@ function NeuroMain({ onStartNf, plan = planMemo, setPlan, restStep = "off", onRe
   const nmLiveHead = (
     <NmHeader live line={`${sessionLine ?? ""}${streaming && signal.tone === "danger" ? " · Signal interrupted" : ""}`} right={
       <NmSensorHeader fit={stripFit} quality={telemetry.quality ?? null} auxOn={auxWanted && stripFollow === "brain" && !auxFellBack}
-        auxNote={auxWanted && stripFollow === "brain" && !auxFellBack ? "on · Neurofeedback" : auxFellBack ? "no signal · PPG on" : !AUX_PROVEN && stripFollow === "brain" ? "off · not proven yet" : `off · ${stripFollow === "brain" ? "Neurofeedback" : stripFollow ? "Biofeedback" : "Just record"}`}
+        auxNote={auxWanted && stripFollow === "brain" && !auxFellBack ? "on · Neurofeedback" : auxFellBack ? "no signal · PPG on" : !backOn ? "off · Session settings" : `off · ${stripFollow === "brain" ? "Neurofeedback" : stripFollow ? "Biofeedback" : "Just record"}`}
         heartBpm={museHeart ?? biofeedback(telemetry, nowMs2, rr).heartRate?.bpm ?? null} heartNote={auxWanted && stripFollow === "brain" && !auxFellBack ? "PPG off while 5th electrode is on" : "Muse PPG · default"}
         hrvMs={ppgHrv(telemetry, nowMs2)} moving={telemetry.gyro && nowMs2 - telemetry.gyro.lastPacketAt < 1500 ? headMoved(telemetry.gyro.samples) : null}
         device={data.muse.device_name || "Muse"} battery={battery} />} />
@@ -570,7 +576,7 @@ function NeuroMain({ onStartNf, plan = planMemo, setPlan, restStep = "off", onRe
               <NmBodyCard heart={bioReading.heartRate?.bpm ?? null} hrv={ppgHrv(telemetry, nowMs)} breathing={null} moving={moving} live={streaming} />
             </div>
           </div>
-          <NmLiveSignal trace={telemetry.trace ?? telemetry.channels} aux={liveAux} streaming={streaming} contact={{ good: fitGood + (auxOnNow ? 1 : 0), of: auxOnNow ? 5 : 4 }} blinks={telemetry.quality?.blinks ?? null} moving={moving}>{diagnostics}</NmLiveSignal>
+          <NmLiveSignal trace={telemetry.trace ?? telemetry.channels} aux={backOn ? liveAux : { state: "unwired" }} streaming={streaming} contact={{ good: fitGood + (auxOnNow ? 1 : 0), of: auxOnNow ? 5 : 4 }} blinks={telemetry.quality?.blinks ?? null} moving={moving}>{diagnostics}</NmLiveSignal>
         </>
       )}
 
@@ -595,6 +601,7 @@ function NeuroMain({ onStartNf, plan = planMemo, setPlan, restStep = "off", onRe
 
       <Sheet open={settingsOpen} title="Session settings" onClose={() => setSettingsOpen(false)}>
         <MotionGateSetting />
+        <BackElectrodeSetting on={backOn} onChange={setBackOn} disabled={running} />
         <ProtocolSettingsCard training={training} disabled={running} />
         <div className="nm-go" style={{ justifyContent: "flex-start" }}><Button size="small" variant="secondary" onClick={() => { setSettingsOpen(false); onOpenCalibration?.(); }} disabled={busy || !connected}>{baseline ? "Recalibrate now" : "Calibrate now"}</Button><span className="nm-hint">Records your resting baseline (2 min, eyes open then closed).</span></div>
         <RetentionCard adapter={recordings} />

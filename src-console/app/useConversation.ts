@@ -153,8 +153,9 @@ export function useConversation(refresh: () => Promise<void>) {
         turnRef.current = turn;
         await turn.finished;
         if (turnRef.current === turn) turnRef.current = null;
-        // Also after a local Stop: the turn may have run on in Rust, so reload once.
-        await refresh();
+        // Also after a local Stop: the turn may have run on in Rust, so reload once. Not awaited: the reply is
+        // already on screen, and a slow source must not keep "Thinking…" up (Taisun 2026-12-10: 472 s).
+        void refresh();
         return;
       }
       // Home Assistant pre-route for plain chat only: Deep (toggle or /deep) and /deliberate go straight to Hermes.
@@ -205,7 +206,7 @@ export function useConversation(refresh: () => Promise<void>) {
         window.localStorage.setItem(HERMES_SESSION_PROFILE_KEY, interaction.runtimeProfile);
       }
       setMessages((current) => [...current, ...messagesFromInteractions([interaction]).filter((entry) => entry.role === "assistant")]);
-      await refresh();
+      void refresh();
     } catch (error) {
       if (!live()) return;
       setMessages((current) => [...current, {

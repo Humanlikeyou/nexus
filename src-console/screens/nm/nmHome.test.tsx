@@ -101,3 +101,39 @@ describe("protocol picker (mock-ups 01-picker-open, 02-picker-closed)", () => {
     expect(nmLengths(12)).toEqual([10, 12, 15, 20, 30]);
   });
 });
+
+import { backOnFrom } from "../../neuro/backElectrode";
+import { BackElectrodeSetting } from "../FeedbackCards";
+import { IdleStrip as Strip } from "./NmHome";
+
+/** Taisun 2026-12-10: the headset menu got stuck; the back electrode stays off unless he turns it on. */
+describe("Neuro header: headset menu and back electrode", () => {
+  it("the headset menu closes after its action, on a click outside and on Escape", () => {
+    const act1 = vi.fn();
+    render(<Strip dots={[]} heart={null} heartSource="" moving={null} device="Muse" status="Connected" statusTone="mint" menu={<button type="button" onClick={act1}>Disconnect</button>} />);
+    const more = screen.getByRole("button", { name: "Headset actions" });
+    fireEvent.click(more);
+    fireEvent.click(screen.getByRole("button", { name: "Disconnect" }));
+    expect(act1).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("button", { name: "Disconnect" })).toBeNull();
+    fireEvent.click(more);
+    fireEvent.pointerDown(document.body);
+    expect(screen.queryByRole("button", { name: "Disconnect" })).toBeNull();
+    fireEvent.click(more);
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByRole("button", { name: "Disconnect" })).toBeNull();
+  });
+
+  it("the back electrode is off unless it was switched on, and the switch says so", () => {
+    expect(backOnFrom(null)).toBe(false);
+    expect(backOnFrom("0")).toBe(false);
+    expect(backOnFrom("true")).toBe(false);
+    expect(backOnFrom("1")).toBe(true);
+    const change = vi.fn();
+    render(<BackElectrodeSetting on={false} onChange={change} />);
+    const sw = screen.getByRole("switch", { name: /Back electrode/ });
+    expect(sw).toHaveAttribute("aria-checked", "false");
+    fireEvent.click(sw);
+    expect(change).toHaveBeenCalledWith(true);
+  });
+});
