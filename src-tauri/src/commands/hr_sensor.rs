@@ -40,6 +40,32 @@ const NAME_MAX: usize = 40;
 const RR_KEEP: usize = 12;
 /// No reading for this long ends the session (sensor off, out of range, or taken off).
 const IDLE_LIMIT: Duration = Duration::from_secs(30);
+/// Longest one Bluetooth step may take (Taisun 2026-12-10: Find "just spins"). Without a limit a
+/// Bluetooth call that never answers (no permission yet, a busy radio) held Find forever.
+const BT_STEP: Duration = Duration::from_secs(8);
+/// Reading one nearby device's details.
+const BT_PEEK: Duration = Duration::from_secs(2);
+pub const BT_SILENT: &str = "Bluetooth didn't answer. Check that Bluetooth is on and Amara is allowed to use it (System Settings › Privacy & Security › Bluetooth), then try again.";
+pub const NOTHING_FOUND: &str = "No heart-rate monitors found. Wake the sensor (wear it, or press its button), keep it close and try again.";
+pub const ONLY_WHOOP: &str = "Only your WHOOP was found. It connects in the WHOOP strap section above, and its heart rate already shows there.";
+
+/// One Bluetooth step with a time limit: a step that never answers ends with a reason instead of spinning.
+pub async fn bt<T, E>(step: impl std::future::Future<Output = Result<T, E>>, limit: Duration, err: &str) -> Result<T, String> {
+    match tokio::time::timeout(limit, step).await {
+        Ok(Ok(v)) => Ok(v),
+        Ok(Err(_)) => Err(err.to_string()),
+        Err(_) => Err(BT_SILENT.to_string()),
+    }
+}
+
+/// What Find says when nothing it can connect was found.
+pub fn find_reason(found_any: bool, whoop_seen: bool) -> Option<&'static str> {
+    match (found_any, whoop_seen) {
+        (true, _) => None,
+        (false, true) => Some(ONLY_WHOOP),
+        (false, false) => Some(NOTHING_FOUND),
+    }
+}
 
 // ── Pure parsing ──
 
@@ -260,28 +286,46 @@ fn clear_live(s: &mut HrSensorStatus) {
 // ── Bluetooth ──
 
 async fn adapter() -> Result<btleplug::platform::Adapter, String> {
-    let manager = Manager::new().await.map_err(|_| "Bluetooth is unavailable. Check that Bluetooth is on and Amara is allowed to use it.".to_string())?;
-    manager.adapters().await.ok().and_then(|a| a.into_iter().next()).ok_or_else(|| "This Mac has no Bluetooth adapter Amara can use.".to_string())
+    let manager = bt(Manager::new(), BT_STEP, "Bluetooth is unavailable. Check that Bluetooth is on and Amara is allowed to use it.").await?;
+    bt(manager.adapters(), BT_STEP, "This Mac has no Bluetooth adapter Amara can use.")
+        .await?
+        .into_iter()
+        .next()
+        .ok_or_else(|| "This Mac has no Bluetooth adapter Amara can use.".to_string())
+}
+
+/// What a scan saw: the sensors it can list, the one asked for, and whether a WHOOP sending heart
+/// rate was seen (it is never listed here).
+struct Scan {
+    found: Vec<FoundSensor>,
+    hit: Option<Peripheral>,
+    whoop_seen: bool,
 }
 
 /// Scan for standard heart-rate sensors. With `want`, stop as soon as that sensor is seen and return it.
-async fn scan(want: Option<&str>) -> Result<(Vec<FoundSensor>, Option<Peripheral>), String> {
+/// Every Bluetooth step has a time limit, so the scan always ends.
+async fn scan(want: Option<&str>) -> Result<Scan, String> {
     let adapter = adapter().await?;
-    adapter.start_scan(ScanFilter { services: vec![HR_SERVICE] }).await.map_err(|_| "Amara couldn't start looking for sensors.".to_string())?;
+    bt(adapter.start_scan(ScanFilter { services: vec![HR_SERVICE] }), BT_STEP, "Amara couldn't start looking for sensors.").await?;
     let deadline = tokio::time::Instant::now() + SCAN_FOR;
     let mut found = Vec::new();
+    let mut whoop_seen = false;
     let hit = loop {
-        if let Ok(list) = adapter.peripherals().await {
+        if let Ok(Ok(list)) = tokio::time::timeout(BT_PEEK, adapter.peripherals()).await {
             for per in list {
-                let Ok(Some(props)) = per.properties().await else { continue };
-                if !props.services.contains(&HR_SERVICE) || is_whoop(props.local_name.as_deref(), &props.services) {
+                let Ok(Ok(Some(props))) = tokio::time::timeout(BT_PEEK, per.properties()).await else { continue };
+                if !props.services.contains(&HR_SERVICE) {
+                    continue;
+                }
+                if is_whoop(props.local_name.as_deref(), &props.services) {
+                    whoop_seen = true;
                     continue;
                 }
                 let id = per.id().to_string();
                 upsert_by_proximity(&mut found, FoundSensor { id: id.clone(), name: display_name(props.local_name.as_deref()), rssi: props.rssi });
                 if want == Some(id.as_str()) {
-                    let _ = adapter.stop_scan().await;
-                    return Ok((found, Some(per)));
+                    let _ = tokio::time::timeout(BT_PEEK, adapter.stop_scan()).await;
+                    return Ok(Scan { found, hit: Some(per), whoop_seen });
                 }
             }
             if want.is_none() {
@@ -294,8 +338,8 @@ async fn scan(want: Option<&str>) -> Result<(Vec<FoundSensor>, Option<Peripheral
         }
         tokio::time::sleep(Duration::from_millis(500)).await;
     };
-    let _ = adapter.stop_scan().await;
-    Ok((found, hit))
+    let _ = tokio::time::timeout(BT_PEEK, adapter.stop_scan()).await;
+    Ok(Scan { found, hit, whoop_seen })
 }
 
 async fn session(gen: u64, saved: SavedSensor) -> Result<(), String> {
@@ -304,19 +348,19 @@ async fn session(gen: u64, saved: SavedSensor) -> Result<(), String> {
         s.reason = None;
         clear_live(s);
     });
-    let (_, per) = scan(Some(&saved.id)).await?;
+    let per = scan(Some(&saved.id)).await?.hit;
     let per = per.ok_or_else(|| format!("{} wasn't found nearby. Check it's on and close to this Mac, then try again.", saved.name))?;
     if GENERATION.load(Ordering::SeqCst) != gen {
         return Ok(());
     }
-    per.connect().await.map_err(|_| format!("Amara couldn't connect to {}. Try again.", saved.name))?;
+    bt(per.connect(), BT_STEP, &format!("Amara couldn't connect to {}. Try again.", saved.name)).await?;
     let result = stream(gen, &per, &saved).await;
     let _ = per.disconnect().await;
     result
 }
 
 async fn stream(gen: u64, per: &Peripheral, saved: &SavedSensor) -> Result<(), String> {
-    per.discover_services().await.map_err(|_| "The sensor's services couldn't be read.".to_string())?;
+    bt(per.discover_services(), BT_STEP, "The sensor's services couldn't be read.").await?;
     // Second WHOOP check, on what the device really offers once connected.
     if per.services().iter().any(|s| s.uuid == whoop::SERVICE) {
         return Err("That's the WHOOP strap. It connects through the WHOOP strap section above, not here.".into());
@@ -329,14 +373,14 @@ async fn stream(gen: u64, per: &Peripheral, saved: &SavedSensor) -> Result<(), S
         .ok_or_else(|| "This device doesn't send standard heart rate.".to_string())?;
     let battery = chars.iter().find(|c| c.uuid == BATTERY_LEVEL).cloned();
     let pct = match &battery {
-        Some(b) if b.properties.contains(CharPropFlags::READ) => per.read(b).await.ok().and_then(|v| parse_battery(&v)),
+        Some(b) if b.properties.contains(CharPropFlags::READ) => tokio::time::timeout(BT_PEEK, per.read(b)).await.ok().and_then(Result::ok).and_then(|v| parse_battery(&v)),
         _ => None,
     };
-    per.subscribe(&hr).await.map_err(|_| "The sensor didn't start sending heart rate.".to_string())?;
+    bt(per.subscribe(&hr), BT_STEP, "The sensor didn't start sending heart rate.").await?;
     if let Some(b) = battery.as_ref().filter(|b| b.properties.contains(CharPropFlags::NOTIFY)) {
         let _ = per.subscribe(b).await;
     }
-    let mut notes = per.notifications().await.map_err(|_| "The sensor didn't start sending heart rate.".to_string())?;
+    let mut notes = bt(per.notifications(), BT_STEP, "The sensor didn't start sending heart rate.").await?;
     let conn = open_store(&crate::app_paths::data_dir());
     if let Some(c) = &conn {
         let _ = note_device(c, &saved.name, chrono::Utc::now().timestamp());
@@ -431,9 +475,9 @@ pub async fn hr_sensor(action: HrSensorAction) -> Result<HrSensorStatus, String>
                     s.state = "idle".into();
                 }
                 match result {
-                    Ok((found, _)) => {
-                        s.reason = found.is_empty().then(|| "No heart-rate monitors found. Wake the sensor (wear it, or press its button), keep it close and try again.".into());
-                        s.found = found;
+                    Ok(scan) => {
+                        s.reason = find_reason(!scan.found.is_empty(), scan.whoop_seen).map(str::to_string);
+                        s.found = scan.found;
                     }
                     Err(e) => s.reason = Some(e),
                 }
@@ -485,6 +529,24 @@ pub async fn hr_sensor(action: HrSensorAction) -> Result<HrSensorStatus, String>
 
 #[cfg(test)]
 mod tests {
+    #[tokio::test]
+    async fn a_bluetooth_step_that_never_answers_ends_with_a_reason() {
+        // Taisun 2026-12-10: Find "just spins". A step that never answers must end, not hang.
+        let stuck = std::future::pending::<Result<(), ()>>();
+        let r = super::bt(stuck, std::time::Duration::from_millis(50), "unused").await;
+        assert_eq!(r.unwrap_err(), super::BT_SILENT);
+        let failed = async { Err::<(), ()>(()) };
+        assert_eq!(super::bt(failed, super::BT_STEP, "couldn't start").await.unwrap_err(), "couldn't start");
+        assert_eq!(super::bt(async { Ok::<u8, ()>(7) }, super::BT_STEP, "x").await.unwrap(), 7);
+    }
+
+    #[test]
+    fn find_says_when_only_the_whoop_was_seen() {
+        assert_eq!(super::find_reason(true, true), None);
+        assert_eq!(super::find_reason(false, true), Some(super::ONLY_WHOOP));
+        assert_eq!(super::find_reason(false, false), Some(super::NOTHING_FOUND));
+    }
+
     use super::*;
 
     fn tmp() -> PathBuf {
