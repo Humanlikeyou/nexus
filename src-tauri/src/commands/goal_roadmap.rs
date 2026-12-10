@@ -783,10 +783,11 @@ pub struct CatchUpStatus {
 #[specta::specta]
 pub async fn roadmap_catchup_status() -> Result<CatchUpStatus, String> {
     let today = chrono::Local::now().format("%Y-%m-%d").to_string();
+    let goal_ids = live_goal_ids()?;
     let (due, ran_today) = {
         let _g = LOCK.lock().unwrap_or_else(|e| e.into_inner());
         let store = load(&crate::app_paths::data_dir())?;
-        let (d, s) = plan_run(&store);
+        let (d, s) = plan_run(&store, |id| goal_ids.contains(id));
         (
             !(d.is_empty() && s.is_empty()),
             check_not_run_today(&store, &today).is_err(),
@@ -805,6 +806,13 @@ pub async fn roadmap_catchup_status() -> Result<CatchUpStatus, String> {
     })
 }
 
+fn live_goal_ids() -> Result<std::collections::HashSet<String>, String> {
+    Ok(crate::commands::goals::read_goals()?
+        .into_iter()
+        .map(|g| g.id)
+        .collect())
+}
+
 /// Refuses a second completed run on the same local day.
 pub fn check_not_run_today(store: &Store, today: &str) -> Result<(), String> {
     if store.last_run_on.as_deref() == Some(today) {
@@ -813,18 +821,24 @@ pub fn check_not_run_today(store: &Store, today: &str) -> Result<(), String> {
     Ok(())
 }
 
-/// What one run will do: up to 5 drafts, up to 10 smaller moves (in store order).
-pub fn plan_run(store: &Store) -> (Vec<String>, Vec<(String, String, String)>) {
+/// What one run will do: up to 5 drafts, up to 10 smaller moves (in store order), for goals that still exist.
+/// Taisun 2026-12-10: deleted goals left 11 "drafting" roadmaps ahead of his two real ones, so every run took
+/// its 5 slots from goals that were gone, skipped them, and never reached the real ones.
+pub fn plan_run(
+    store: &Store,
+    exists: impl Fn(&str) -> bool,
+) -> (Vec<String>, Vec<(String, String, String)>) {
     let d = store
         .roadmaps
         .iter()
-        .filter(|r| r.status == "drafting" && r.steps.is_empty())
+        .filter(|r| r.status == "drafting" && r.steps.is_empty() && exists(&r.goal_id))
         .map(|r| r.goal_id.clone())
         .take(MAX_DRAFTS_PER_RUN)
         .collect();
     let s = store
         .roadmaps
         .iter()
+        .filter(|r| exists(&r.goal_id))
         .flat_map(|r| {
             r.steps
                 .iter()
@@ -898,7 +912,7 @@ pub async fn roadmap_draft_pending(catch_up: Option<bool>) -> Result<u32, String
         let _g = LOCK.lock().unwrap_or_else(|e| e.into_inner());
         let store = load(&crate::app_paths::data_dir())?;
         check_not_run_today(&store, &today)?;
-        plan_run(&store)
+        plan_run(&store, |id| goals.iter().any(|g| g.id == id))
     };
     let mut written = 0u32;
     for goal_id in drafting {
@@ -1226,12 +1240,42 @@ mod tests {
     }
 
     #[test]
+    fn deleted_goals_never_take_a_real_goals_drafting_slot() {
+        // Taisun's store on 2026-12-10: 11 drafting roadmaps for deleted goals, then his two real ones.
+        let mut s = Store::default();
+        for i in 0..11 {
+            request(&mut s, &format!("gone{i}")).unwrap();
+        }
+        request(&mut s, "server-rig").unwrap();
+        request(&mut s, "forge-bottles").unwrap();
+        let real = ["server-rig", "forge-bottles"];
+        let (d, _) = plan_run(&s, |id| real.contains(&id));
+        assert_eq!(
+            d,
+            vec!["server-rig".to_string(), "forge-bottles".to_string()]
+        );
+        // A deleted goal's steps never get a smaller-move request either.
+        drafted(&mut s, "gone-with-steps");
+        for st in s
+            .roadmaps
+            .iter_mut()
+            .filter(|r| r.goal_id == "gone-with-steps")
+        {
+            for x in &mut st.steps {
+                x.not_yet_count = 2;
+            }
+        }
+        let (_, sm) = plan_run(&s, |id| real.contains(&id));
+        assert!(sm.is_empty());
+    }
+
+    #[test]
     fn a_run_is_capped_and_once_a_day() {
         let mut s = Store::default();
         for i in 0..9 {
             request(&mut s, &format!("d{i}")).unwrap();
         }
-        let (d, _) = plan_run(&s);
+        let (d, _) = plan_run(&s, |_| true);
         assert_eq!(d.len(), MAX_DRAFTS_PER_RUN);
         drafted(&mut s, "g1");
         for st in s.roadmaps.iter_mut().filter(|r| r.goal_id == "g1") {
@@ -1244,7 +1288,7 @@ mod tests {
                 st.not_yet_count = 2;
             }
         }
-        let (_, sm) = plan_run(&s2);
+        let (_, sm) = plan_run(&s2, |_| true);
         assert_eq!(sm.len(), MAX_SMALLER_PER_RUN);
         assert!(check_not_run_today(&s, "2026-11-12").is_ok());
         s.last_run_on = Some("2026-11-12".to_string());
