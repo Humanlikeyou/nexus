@@ -67,6 +67,7 @@ pub mod noop;
 pub mod noop_freeze;
 pub mod noop_parity;
 pub mod noop_query;
+pub mod noop_local;
 pub mod noop_rhythm;
 pub mod noop_rr;
 pub mod whoop;

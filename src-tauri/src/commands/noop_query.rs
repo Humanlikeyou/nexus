@@ -1263,6 +1263,83 @@ fn fill_results(
         .collect()
 }
 
+/// Calls Amara answers itself (`noop_local`: health_snapshot, default-source metric_series), by
+/// index; `None` where the call goes to NOOP's helper (other tools, invalid args, no store, or a
+/// local read that failed, which then falls back to the helper).
+fn answer_locally(
+    settings: &NoopSettings,
+    roots: &Roots,
+    calls: &[(String, Value)],
+) -> Vec<Option<Result<Value, NoopQueryError>>> {
+    let db = settings
+        .db_path
+        .as_deref()
+        .filter(|p| !p.is_empty())
+        .and_then(|d| validate_path(d, PathKind::Db, roots).ok());
+    let clock = super::noop_local::Clock::system();
+    calls
+        .iter()
+        .map(|(tool, args)| {
+            let db = db.as_deref()?;
+            let checked = validate(tool, args).ok()?;
+            if !super::noop_local::serves(tool, &checked) {
+                return None;
+            }
+            super::noop_local::answer(db, tool, &checked, &clock)
+                .ok()
+                .map(Ok)
+        })
+        .collect()
+}
+
+/// Local answers where possible, NOOP's helper for the rest (one session, only when needed). A
+/// helper session failure fails only the helper's calls when some were answered locally.
+pub(crate) fn run_calls_mixed(
+    settings: &NoopSettings,
+    roots: &Roots,
+    calls: &[(String, Value)],
+    timeout: Duration,
+) -> Result<Vec<Result<Value, NoopQueryError>>, NoopQueryError> {
+    run_calls_mixed_in(Path::new(SANDBOX_EXEC), settings, roots, calls, timeout)
+}
+
+pub(crate) fn run_calls_mixed_in(
+    sandbox_exec: &Path,
+    settings: &NoopSettings,
+    roots: &Roots,
+    calls: &[(String, Value)],
+    timeout: Duration,
+) -> Result<Vec<Result<Value, NoopQueryError>>, NoopQueryError> {
+    let local = answer_locally(settings, roots, calls);
+    let rest: Vec<(String, Value)> = calls
+        .iter()
+        .zip(&local)
+        .filter(|(_, l)| l.is_none())
+        .map(|(c, _)| c.clone())
+        .collect();
+    if rest.is_empty() {
+        return Ok(local.into_iter().flatten().collect());
+    }
+    let helper = match run_calls_in(sandbox_exec, settings, roots, &rest, timeout) {
+        Ok(v) => v,
+        Err(e) if local.iter().any(Option::is_some) => {
+            rest.iter().map(|_| Err(e.clone())).collect()
+        }
+        Err(e) => return Err(e),
+    };
+    let mut helper = helper.into_iter();
+    Ok(local
+        .into_iter()
+        .map(|l| {
+            l.unwrap_or_else(|| {
+                helper
+                    .next()
+                    .unwrap_or_else(|| Err(NoopQueryError::BadOutput("no result".into())))
+            })
+        })
+        .collect())
+}
+
 #[tauri::command]
 #[specta::specta]
 pub async fn noop_query(tool: String, args: Option<Value>) -> Result<Value, NoopQueryError> {
@@ -1270,7 +1347,10 @@ pub async fn noop_query(tool: String, args: Option<Value>) -> Result<Value, Noop
     let roots = Roots::current().map_err(NoopQueryError::InvalidPath)?;
     let args = args.unwrap_or(Value::Null);
     tauri::async_runtime::spawn_blocking(move || {
-        let r = run_query(&s, &roots, &tool, &args, DEFAULT_TIMEOUT);
+        let local = answer_locally(&s, &roots, &[(tool.clone(), args.clone())])
+            .pop()
+            .flatten();
+        let r = local.unwrap_or_else(|| run_query(&s, &roots, &tool, &args, DEFAULT_TIMEOUT));
         fill_results(&s, &roots, &[(tool, args)], vec![r])
             .pop()
             .unwrap_or_else(|| Err(NoopQueryError::BadOutput("no result".into())))
@@ -1322,7 +1402,7 @@ pub async fn noop_query_batch(calls: Vec<NoopCall>) -> Result<Vec<NoopBatchItem>
         .map(|c| (c.tool, c.args.unwrap_or(Value::Null)))
         .collect();
     tauri::async_runtime::spawn_blocking(move || {
-        run_calls_in(Path::new(SANDBOX_EXEC), &s, &roots, &calls, DEFAULT_TIMEOUT)
+        run_calls_mixed(&s, &roots, &calls, DEFAULT_TIMEOUT)
             .map(|r| fill_results(&s, &roots, &calls, r))
     })
     .await
@@ -1400,6 +1480,52 @@ pub(crate) mod test_util {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Taisun 2026-12-10 (Mind–Body overview slow): the overview's reads are answered in Amara, so
+    /// the batch never starts NOOP's helper; a call only the helper can answer still goes there, and
+    /// a helper failure then fails only that call.
+    #[test]
+    fn snapshot_and_series_never_start_the_helper_and_a_helper_failure_stays_in_its_slot() {
+        use test_util::*;
+        let h = FakeHome::new();
+        let db = h.file("projects/noop-main/test.sqlite", "", 0o600);
+        rusqlite::Connection::open(&db)
+            .unwrap()
+            .execute_batch(
+                "CREATE TABLE dailyMetric (deviceId TEXT, day TEXT, totalSleepMin DOUBLE, efficiency DOUBLE, deepMin DOUBLE, remMin DOUBLE,
+                   lightMin DOUBLE, disturbances INTEGER, restingHr INTEGER, avgHrv DOUBLE, recovery DOUBLE, strain DOUBLE, exerciseCount INTEGER,
+                   spo2Pct DOUBLE, skinTempDevC DOUBLE, respRateBpm DOUBLE, steps INTEGER, activeKcalEst DOUBLE);
+                 CREATE TABLE metricSeries (deviceId TEXT, day TEXT, key TEXT, value DOUBLE);",
+            )
+            .unwrap();
+        // No helper binary at all, and no sandbox-exec: any spawn attempt fails.
+        let settings = NoopSettings {
+            binary_path: None,
+            db_path: s(&db),
+            ..Default::default()
+        };
+        let roots = h.roots();
+        let nowhere = h.0.join("bin/no-sandbox-exec");
+        let page = vec![
+            ("health_snapshot".to_string(), json!({ "days": 29 })),
+            (
+                "metric_series".to_string(),
+                json!({ "key": "hrv", "days": 365 }),
+            ),
+        ];
+        let r = run_calls_mixed_in(&nowhere, &settings, &roots, &page, DEFAULT_TIMEOUT).unwrap();
+        assert!(r.iter().all(Result::is_ok), "{r:?}");
+        assert!(r[0].as_ref().unwrap()["recentDays"].is_array());
+        let mut with_helper = page.clone();
+        with_helper.push(("sleep_summary".to_string(), json!({ "days": 7 })));
+        let r =
+            run_calls_mixed_in(&nowhere, &settings, &roots, &with_helper, DEFAULT_TIMEOUT).unwrap();
+        assert!(r[0].is_ok() && r[1].is_ok());
+        assert_eq!(r[2].as_ref().unwrap_err().kind(), "binary_missing");
+        // Only helper calls and no helper: the whole batch fails as before.
+        let only = vec![("sleep_summary".to_string(), json!({ "days": 7 }))];
+        assert!(run_calls_mixed_in(&nowhere, &settings, &roots, &only, DEFAULT_TIMEOUT).is_err());
+    }
 
     #[test]
     fn rejects_unknown_tool_and_args() {
