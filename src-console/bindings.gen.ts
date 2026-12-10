@@ -9053,7 +9053,10 @@ export type StrapAction_Deserialize =
 { kind: "recordMotion"; seconds: number } | { kind: "stopMotion" } | 
 /**  Test Centre strap tests: read-only questions plus about 10 s of live heart rate. Nothing is written. */
 { kind: "selfTest" } | 
-/**  NOOP's one-shot "Buzz strap" (#921): preset 2 × 3 loops, then RUN_ALARM. */
+/**
+ *  "Buzz strap": one buzz (Taisun 2026-12-10: "it only needs to buzz once"). Was NOOP's preset 2 × 3 loops
+ *  then RUN_ALARM (#921), which buzzed several times.
+ */
 { kind: "buzz" } | 
 /**  One haptic pulse of `loops` (1–5): breath cues (inhale 1, exhale 2), Haptic Clock, Lucid cue. */
 { kind: "haptic"; loops: number } | { kind: "stopHaptics" } | 
@@ -9082,7 +9085,10 @@ export type StrapAction_Serialize =
 { kind: "recordMotion"; seconds: number } | { kind: "stopMotion" } | 
 /**  Test Centre strap tests: read-only questions plus about 10 s of live heart rate. Nothing is written. */
 { kind: "selfTest" } | 
-/**  NOOP's one-shot "Buzz strap" (#921): preset 2 × 3 loops, then RUN_ALARM. */
+/**
+ *  "Buzz strap": one buzz (Taisun 2026-12-10: "it only needs to buzz once"). Was NOOP's preset 2 × 3 loops
+ *  then RUN_ALARM (#921), which buzzed several times.
+ */
 { kind: "buzz" } | 
 /**  One haptic pulse of `loops` (1–5): breath cues (inhale 1, exhale 2), Haptic Clock, Lucid cue. */
 { kind: "haptic"; loops: number } | { kind: "stopHaptics" } | 

@@ -217,6 +217,11 @@ where
     w
 }
 
+/// One buzz: the buzz pattern once, with no alarm after it.
+pub(crate) fn one_buzz() -> Vec<(Cmd, Vec<u8>)> {
+    vec![(Cmd::RunHapticsPattern, p::haptic_payload(1))]
+}
+
 // ── The command ──
 
 #[derive(Debug, Clone, Deserialize, specta::Type)]
@@ -238,7 +243,8 @@ pub enum StrapAction {
     StopMotion,
     /// Test Centre strap tests: read-only questions plus about 10 s of live heart rate. Nothing is written.
     SelfTest,
-    /// NOOP's one-shot "Buzz strap" (#921): preset 2 × 3 loops, then RUN_ALARM.
+    /// "Buzz strap": one buzz (Taisun 2026-12-10: "it only needs to buzz once"). Was NOOP's preset 2 × 3 loops
+    /// then RUN_ALARM (#921), which buzzed several times.
     Buzz,
     /// One haptic pulse of `loops` (1–5): breath cues (inhale 1, exhale 2), Haptic Clock, Lucid cue.
     Haptic { loops: u8 },
@@ -528,7 +534,7 @@ pub async fn whoop_strap(app: tauri::AppHandle, action: StrapAction) -> Result<S
         }
         StrapAction::SelfTest => Ok(self_test(&tx).await),
         StrapAction::Buzz => {
-            fire(&tx, vec![(Cmd::RunHapticsPattern, p::haptic_payload(3)), (Cmd::RunAlarm, vec![0x01])])?;
+            fire(&tx, one_buzz())?;
             Ok(StrapReply { message: "Buzzed the strap.".into(), ..Default::default() })
         }
         StrapAction::Haptic { loops } => {
@@ -585,6 +591,12 @@ pub async fn whoop_strap(app: tauri::AppHandle, action: StrapAction) -> Result<S
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn buzz_strap_buzzes_once() {
+        // Taisun 2026-12-10: Buzz strap "buzzes a few times. it only needs to buzz once".
+        assert_eq!(super::one_buzz(), vec![(super::Cmd::RunHapticsPattern, vec![2, 1, 0, 0, 0])]);
+    }
+
     use super::*;
 
     #[test]
