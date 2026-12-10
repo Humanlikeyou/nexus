@@ -68,7 +68,8 @@ describe("Body › Stress", () => {
     await act(async () => { await vi.advanceTimersByTimeAsync(STRESS_EVERY_MS); });
     expect(latest()).toContain("2.3");
     expect(invoke.mock.calls.filter(([c]) => c === "whoop_today_tail")).toHaveLength(2);
-    expect(invoke.mock.calls.filter(([c]) => c === "whoop_stress")).toHaveLength(2);
+    // Today's score (day = null) is re-read every minute; the six days before are read once for the week (0088).
+    expect(invoke.mock.calls.filter(([c, a]) => c === "whoop_stress" && (a as { day: string | null }).day === null)).toHaveLength(2);
   });
   it("a failed refresh keeps the last reading on screen", async () => {
     vi.useFakeTimers({ toFake: ["setInterval", "clearInterval", "Date"] });

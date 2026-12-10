@@ -1,0 +1,67 @@
+/* The deeper Stress page (Taisun 2026-12-10). Uses the Fitness card system (r7.css) and the stress band colours:
+   calm = accent, some = copper, high = danger. */
+.sx { margin-top: var(--space-3); }
+.sx [data-band="calm"] { --b: var(--accent); }
+.sx [data-band="some"] { --b: var(--copper); }
+.sx [data-band="high"] { --b: var(--tone-danger); }
+
+/* Today's strip: every scored step, with the high stretches outlined on top. */
+.sx-day { margin: 3px 0 var(--space-3); }
+.sx-day__track { position: relative; height: 26px; border-radius: 8px; overflow: hidden; background: color-mix(in srgb, var(--label) 5%, transparent); }
+.sx-day__cell { position: absolute; top: 0; bottom: 0; background: var(--b); opacity: .55; }
+.sx-day__ep { position: absolute; top: 2px; bottom: 2px; border-radius: 6px; box-shadow: inset 0 0 0 1.5px var(--tone-danger), 0 0 12px color-mix(in srgb, var(--tone-danger) 45%, transparent); }
+.sx-day__axis { display: flex; justify-content: space-between; margin-top: 5px; color: var(--label-secondary); font: 500 11px/1 var(--font-text); font-variant-numeric: tabular-nums; }
+
+.sx-eps { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.sx-ep { display: grid; grid-template-columns: minmax(130px, 1.3fr) 1fr 1fr minmax(150px, 1.4fr); align-items: center; gap: var(--space-3); padding: 8px 13px; border-radius: 12px; background: color-mix(in srgb, var(--tone-danger) 7%, color-mix(in srgb, var(--label) 4%, transparent)); border: 1px solid color-mix(in srgb, var(--tone-danger) 18%, transparent); }
+.sx-ep__when { display: flex; flex-direction: column; gap: 3px; }
+.sx-ep__when b { font: 650 17px/1.1 var(--font-text); font-variant-numeric: tabular-nums; }
+.sx-ep small { color: var(--label-secondary); font: 500 11px/1.2 var(--font-text); }
+.sx-ep__stat { display: grid; grid-template-columns: auto; gap: 3px; }
+.sx-ep__stat b { font: 650 17px/1 var(--font-text); font-variant-numeric: tabular-nums; }
+.sx-ep__calm { justify-self: end; padding: 5px 13px; border-radius: 99px; font: 550 13px/1.2 var(--font-text); color: var(--label); background: color-mix(in srgb, var(--accent) 16%, transparent); }
+.sx-ep__calm[data-open] { background: color-mix(in srgb, var(--copper) 18%, transparent); }
+.sx-quiet { margin: 0; }
+
+/* Balance: one stacked bar, its key, two facts. */
+.sx-bal { display: flex; height: 14px; border-radius: 99px; overflow: hidden; gap: 3px; margin: 5px 0 8px; }
+.sx-bal i { display: block; background: var(--b); flex-basis: 0; min-width: 6px; }
+.sx-bal__key { list-style: none; margin: 0 0 var(--space-3); padding: 0; display: flex; flex-wrap: wrap; gap: 5px 13px; font: 500 13px/1.2 var(--font-text); color: var(--label-secondary); }
+.sx-bal__key li { display: inline-flex; align-items: center; gap: 5px; }
+.sx-bal__key i { width: 8px; height: 8px; border-radius: 50%; }
+.sx-bal__key b { color: var(--label); font-variant-numeric: tabular-nums; }
+.sx-facts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0; }
+.sx-facts > div { padding: 8px 13px; border-radius: 12px; background: color-mix(in srgb, var(--label) 5%, transparent); }
+.sx-facts dt { color: var(--label-secondary); font: 500 11px/1.2 var(--font-text); }
+.sx-facts dd { margin: 5px 0 0; display: flex; flex-direction: column; gap: 3px; font: 650 17px/1 var(--font-text); font-variant-numeric: tabular-nums; }
+.sx-facts dd small { color: var(--label-secondary); font: 500 11px/1.2 var(--font-text); }
+
+/* The week: seven bars on the 0–3 scale with your usual as a dashed line across them. */
+.sx-week { display: grid; gap: 8px; padding-top: 13px; }
+.sx-week__plot, .sx-week__labels { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; }
+.sx-week__plot { position: relative; height: 140px; }
+.sx-week__bar { position: relative; display: flex; align-items: flex-end; justify-content: center; border-radius: 10px; background: color-mix(in srgb, var(--label) 4%, transparent); }
+.sx-week__bar[data-today] { background: color-mix(in srgb, var(--label) 8%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--label) 14%, transparent); }
+.sx-week__bar i { position: relative; display: block; width: 62%; border-radius: 8px 8px 4px 4px; background: linear-gradient(to top, color-mix(in srgb, var(--b) 50%, transparent), var(--b)); transition: height .6s var(--ease-standard, ease); }
+.sx-week__bar i b { position: absolute; z-index: 2; left: 50%; bottom: calc(100% + 4px); transform: translateX(-50%); padding: 3px 5px; border-radius: 5px; background: color-mix(in srgb, var(--window, #0b1512) 78%, transparent); font: 650 13px/1 var(--font-text); font-variant-numeric: tabular-nums; color: var(--label); }
+.sx-week__usual { position: absolute; left: 0; right: 0; height: 0; border-top: 1.5px dashed color-mix(in srgb, var(--label) 45%, transparent); pointer-events: none; z-index: 1; }
+.sx-week__usual small { position: absolute; right: 2px; top: -15px; font: 600 11px/1 var(--font-text); color: var(--label-secondary); }
+.sx-week__labels > div { display: grid; gap: 5px; text-align: center; min-width: 0; }
+.sx-week__d { font: 600 13px/1 var(--font-text); color: var(--label); }
+.sx-week__h { font: 500 11px/1 var(--font-text); color: var(--label-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sx-trend { margin: 8px 0 0; }
+.sx-trend[data-trend="up"] { color: var(--copper); }
+.sx-trend[data-trend="down"] { color: var(--accent); }
+
+/* Rhythm: days × hours. */
+.sx-rh { display: grid; gap: 5px; }
+.sx-rh__row, .sx-rh__axis { display: grid; grid-template-columns: 44px minmax(0, 1fr); align-items: center; gap: 8px; }
+.sx-rh__d { font: 550 11px/1 var(--font-text); color: var(--label-secondary); }
+.sx-rh__cells { display: grid; grid-template-columns: repeat(24, minmax(0, 1fr)); gap: 3px; }
+.sx-rh__cells i { display: block; height: 16px; border-radius: 3px; background: color-mix(in srgb, var(--label) 6%, transparent); }
+.sx-rh__cells i[data-band] { background: var(--b); }
+.sx-rh__cells i[data-peak] { box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--label) 70%, transparent); }
+.sx-rh__axis > div { display: flex; justify-content: space-between; font: 500 11px/1 var(--font-text); color: var(--label-secondary); font-variant-numeric: tabular-nums; }
+
+@media (max-width: 1199px) { .sx-ep { grid-template-columns: 1fr 1fr; } .sx-ep__calm { justify-self: start; } }
+@media (prefers-reduced-motion: reduce) { .sx-week__bar i { transition: none; } }

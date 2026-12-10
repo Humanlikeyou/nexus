@@ -18,6 +18,7 @@ import { BreatheStudio } from "../Round3";
 import { LastNight } from "../RhythmCard";
 import { bandHours, catmull, rangeBar, usualBand } from "../round3Model";
 import { F7Card, Grid, Legend, Line, Pill, Tile, css, fin } from "./bits";
+import { StressDeep } from "./StressDeep";
 
 async function read<T>(f: () => Promise<T>, empty: (v: T) => boolean = () => false): Promise<Load<T>> {
   try { const v = await f(); return empty(v) ? { state: "empty" } : { state: "live", value: v }; } catch (e) { return { state: failureState(e) }; }
@@ -109,6 +110,7 @@ export function StressR7({ onBreathe }: { onBreathe: () => void }) {
           <Button variant="primary" onClick={onBreathe} className="f7-btn">Open Breathe</Button>
         </F7Card>
       </Grid>
+      {s && <StressDeep s={s} />}
     </>
   );
 }
