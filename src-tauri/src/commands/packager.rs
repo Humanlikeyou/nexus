@@ -963,6 +963,88 @@ pub fn get_app_paths() -> Result<serde_json::Value, String> {
 /// it are listed in `PackageInfo::skipped` and the manifest.
 const MAX_PACK_FILE_BYTES: u64 = 50_000_000;
 
+/// SQLite's side files: the WAL, its shared-memory index and the rollback journal.
+fn is_sqlite_side_file(name: &str) -> bool {
+    let l = name.to_ascii_lowercase();
+    l.ends_with("-wal") || l.ends_with("-shm") || l.ends_with("-journal")
+}
+
+/// A SQLite database, told by its name or by a side file next to it. Never by reading its header:
+/// opening the file is exactly what must not happen (see `copy_sqlite`).
+fn looks_like_sqlite(dir: &Path, name: &str) -> bool {
+    let l = name.to_ascii_lowercase();
+    [".db", ".db3", ".sqlite", ".sqlite3"]
+        .iter()
+        .any(|e| l.ends_with(e))
+        || ["-wal", "-shm", "-journal"]
+            .iter()
+            .any(|s| dir.join(format!("{name}{s}")).symlink_metadata().is_ok())
+}
+
+/// Copy a database that Amara may have open, through SQLite itself.
+///
+/// SQLite guards a live database with POSIX (fcntl) locks on the file and on its `-shm` index, and
+/// closing ANY descriptor this process has on one of those files drops every lock the process holds
+/// on it. A plain `fs::copy` of `whoop.sqlite-shm` during the nightly backup did exactly that: the
+/// strap sync's long-lived connection lost its hold on the index, the `noop-score` helper then saw
+/// no other user, rebuilt `-shm` smaller, and the sync's next big offload wrote past the end of the
+/// file it had mapped: SIGBUS in `walIndexAppend` (crashes Dec 5 15:46 and Dec 10 03:22 JST, each
+/// minutes after a backup). A connection from this process's SQLite shares the open file and its
+/// locks, so nothing is dropped; one backup step reads a single snapshot that includes the WAL.
+fn copy_sqlite(src: &Path, dst: &Path) -> rusqlite::Result<()> {
+    use rusqlite::backup::{Backup, StepResult};
+    use rusqlite::{Connection, OpenFlags};
+    let from = Connection::open_with_flags(
+        src,
+        OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NO_MUTEX,
+    )?;
+    from.busy_timeout(std::time::Duration::from_secs(10))?;
+    let mut to = Connection::open(dst)?;
+    {
+        let b = Backup::new(&from, &mut to)?;
+        for _ in 0..40 {
+            match b.step(-1)? {
+                StepResult::Done => return Ok(()),
+                // Busy/locked for a moment; `More` can't happen with -1.
+                _ => std::thread::sleep(std::time::Duration::from_millis(250)),
+            }
+        }
+    }
+    Err(rusqlite::Error::SqliteFailure(
+        rusqlite::ffi::Error::new(rusqlite::ffi::SQLITE_BUSY),
+        None,
+    ))
+}
+
+/// `copy_sqlite`, keeping the source's permissions. A file with a database name that isn't one is
+/// copied as is; a database that stays busy is left out and listed, never copied byte-wise.
+fn copy_sqlite_or_raw(src: &Path, dst: &Path, skipped: &mut Vec<String>) -> Result<(), String> {
+    match copy_sqlite(src, dst) {
+        Ok(()) => {
+            if let Ok(m) = src.symlink_metadata() {
+                let _ = fs::set_permissions(dst, m.permissions());
+            }
+            Ok(())
+        }
+        Err(rusqlite::Error::SqliteFailure(e, _))
+            if e.code == rusqlite::ErrorCode::NotADatabase =>
+        {
+            let _ = fs::remove_file(dst);
+            fs::copy(src, dst)
+                .map(|_| ())
+                .map_err(|e| format!("copy {}: {}", src.display(), e))
+        }
+        Err(_) => {
+            let _ = fs::remove_file(dst);
+            skipped.push(format!(
+                "{} (database busy, left out; the next backup tries again)",
+                src.display()
+            ));
+            Ok(())
+        }
+    }
+}
+
 /// macOS metadata that is not user data (never packed or restored).
 fn is_os_junk(name: &str) -> bool {
     // The n8n key file (and its temp files) never goes into a backup or a restore.
@@ -1063,6 +1145,11 @@ fn copy_dir_filtered(
             )?;
             continue;
         }
+        // A live database's side files are never opened (see `copy_sqlite`); their committed
+        // pages are in the database's own copy. Muse folders stay byte-for-byte.
+        if mode != JsonMode::Muse && is_sqlite_side_file(&name) {
+            continue;
+        }
         let size = entry.metadata().map(|m| m.len()).unwrap_or(0);
         if max_file_bytes.is_some_and(|max| size >= max) {
             skipped.push(format!(
@@ -1071,6 +1158,10 @@ fn copy_dir_filtered(
                 size as f64 / 1_000_000.0,
                 max_file_bytes.unwrap_or(0) / 1_000_000
             ));
+            continue;
+        }
+        if mode != JsonMode::Muse && looks_like_sqlite(src, &name) {
+            copy_sqlite_or_raw(&src_path, &dst_path, skipped)?;
             continue;
         }
         if mode == JsonMode::Muse && name.to_ascii_lowercase().ends_with(".json") {
@@ -1133,7 +1224,14 @@ fn copy_dir_selective(
         } else if src_path.is_dir() {
             copy_dir_recursive(&src_path, &dst_path, max_file_bytes, skipped)?;
         } else if src_path.is_file() {
-            fs::copy(&src_path, &dst_path).map_err(|e| e.to_string())?;
+            if is_sqlite_side_file(name) {
+                continue;
+            }
+            if looks_like_sqlite(src, name) {
+                copy_sqlite_or_raw(&src_path, &dst_path, skipped)?;
+            } else {
+                fs::copy(&src_path, &dst_path).map_err(|e| e.to_string())?;
+            }
         }
     }
     Ok(())
@@ -1180,6 +1278,101 @@ mod copy_tests {
         assert!(skipped
             .iter()
             .any(|s| s.contains("big.bin") && s.contains("limit")));
+        let _ = std::fs::remove_dir_all(&base);
+    }
+
+    /// A WAL database this process holds open, with rows still only in its WAL.
+    fn live_wal_db(dir: &std::path::Path, name: &str) -> rusqlite::Connection {
+        let c = rusqlite::Connection::open(dir.join(name)).unwrap();
+        c.pragma_update(None, "journal_mode", "WAL").unwrap();
+        c.pragma_update(None, "wal_autocheckpoint", 0).unwrap();
+        c.execute_batch("CREATE TABLE t(x); INSERT INTO t VALUES (1), (2), (3);")
+            .unwrap();
+        c
+    }
+
+    /// The Dec 5 / Dec 10 strap crashes: the backup opened `whoop.sqlite-shm` with a plain copy, which
+    /// drops SQLite's locks for the whole process. The `-shm` here is unreadable to any NEW open, so
+    /// the old plain copy fails; SQLite's own copy reuses the open index and never reopens it.
+    #[cfg(unix)]
+    #[test]
+    fn a_live_database_is_copied_through_sqlite_and_its_side_files_are_never_opened() {
+        use std::os::unix::fs::PermissionsExt;
+        let base =
+            std::env::temp_dir().join(format!("nexus-copy-db-{}", uuid::Uuid::new_v4().simple()));
+        let src = base.join("src");
+        std::fs::create_dir_all(src.join("health")).unwrap();
+        let live = live_wal_db(&src.join("health"), "whoop.sqlite");
+        let shm = src.join("health/whoop.sqlite-shm");
+        assert!(shm.is_file() && src.join("health/whoop.sqlite-wal").is_file());
+        std::fs::set_permissions(&shm, std::fs::Permissions::from_mode(0o000)).unwrap();
+
+        let mut skipped = Vec::new();
+        let res = copy_dir_recursive(&src, &base.join("pack"), Some(50_000_000), &mut skipped);
+        std::fs::set_permissions(&shm, std::fs::Permissions::from_mode(0o644)).unwrap();
+        res.unwrap();
+
+        let out = base.join("pack/health");
+        assert!(!out.join("whoop.sqlite-shm").exists() && !out.join("whoop.sqlite-wal").exists());
+        let copy = rusqlite::Connection::open(out.join("whoop.sqlite")).unwrap();
+        let n: i64 = copy
+            .query_row("SELECT count(*) FROM t", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(n, 3, "the rows that were only in the WAL are in the copy");
+        assert!(skipped.is_empty(), "{skipped:?}");
+        // The live connection carries on as before.
+        live.execute("INSERT INTO t VALUES (4)", []).unwrap();
+        let _ = std::fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn a_file_with_a_database_name_that_is_not_one_is_copied_as_is() {
+        let base =
+            std::env::temp_dir().join(format!("nexus-copy-nodb-{}", uuid::Uuid::new_v4().simple()));
+        let src = base.join("src");
+        std::fs::create_dir_all(&src).unwrap();
+        std::fs::write(
+            src.join("notes.db"),
+            b"just text, not SQLite, long enough to be read",
+        )
+        .unwrap();
+        let mut skipped = Vec::new();
+        copy_dir_recursive(&src, &base.join("pack"), None, &mut skipped).unwrap();
+        assert_eq!(
+            std::fs::read(base.join("pack/notes.db")).unwrap(),
+            b"just text, not SQLite, long enough to be read"
+        );
+        assert!(skipped.is_empty(), "{skipped:?}");
+        let _ = std::fs::remove_dir_all(&base);
+    }
+
+    /// The safety snapshot before a restore copies root files one by one: same rule.
+    #[cfg(unix)]
+    #[test]
+    fn the_snapshot_before_a_restore_copies_root_databases_through_sqlite() {
+        use std::os::unix::fs::PermissionsExt;
+        let base =
+            std::env::temp_dir().join(format!("nexus-copy-sel-{}", uuid::Uuid::new_v4().simple()));
+        let src = base.join("src");
+        std::fs::create_dir_all(&src).unwrap();
+        let _live = live_wal_db(&src, "amara.db");
+        std::fs::write(src.join("settings.json"), b"{}").unwrap();
+        let shm = src.join("amara.db-shm");
+        std::fs::set_permissions(&shm, std::fs::Permissions::from_mode(0o000)).unwrap();
+        let names = ["amara.db", "amara.db-shm", "amara.db-wal", "settings.json"];
+        let mut skipped = Vec::new();
+        let res = super::copy_dir_selective(&src, &base.join("snap"), &names, None, &mut skipped);
+        std::fs::set_permissions(&shm, std::fs::Permissions::from_mode(0o644)).unwrap();
+        res.unwrap();
+        assert!(
+            !base.join("snap/amara.db-shm").exists() && !base.join("snap/amara.db-wal").exists()
+        );
+        assert!(base.join("snap/settings.json").is_file());
+        let copy = rusqlite::Connection::open(base.join("snap/amara.db")).unwrap();
+        let n: i64 = copy
+            .query_row("SELECT count(*) FROM t", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(n, 3);
         let _ = std::fs::remove_dir_all(&base);
     }
 }
