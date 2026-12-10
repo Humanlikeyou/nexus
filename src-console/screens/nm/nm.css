@@ -98,6 +98,9 @@
 
 /* Page header (mock-up 01, 03-live-header-sensors). */
 .nm-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 21px; flex-wrap: wrap; padding-top: 5px; }
+/* Taisun 2026-12-10: the entrance animation makes each block its own layer, so the take card below painted over the
+   headset menu. The header (and its menu) sits above the blocks after it. */
+.nm > .nm-head { position: relative; z-index: 2; }
 .nm-head__text { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
 .nm-head__title { font: 700 44px/1.08 var(--font-text); letter-spacing: -.03em; color: var(--nm-text); }
 .nm-head__line { font: 400 15px/1.4 var(--font-text); color: var(--nm-text-2); display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
