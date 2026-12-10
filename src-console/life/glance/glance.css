@@ -135,9 +135,8 @@
 :root main.command-surface > .active-field:has(.lg-page) > .subview-bar[data-host="life"] .ui-segmented__segment { min-height: 34px; padding: 0 var(--space-3); border-radius: 10px; }
 :root main.command-surface > .active-field:has(.lg-page) > .subview-bar[data-host="life"] .ui-segmented__segment[data-checked] { background: color-mix(in srgb, var(--label) 12%, transparent); color: var(--label); }
 @media (min-width: 1600px) {
-  :root main.command-surface > .active-field:has(.lg-page) > .subview-bar[data-host="life"] { justify-content: flex-end; position: relative; z-index: 1; margin-bottom: -55px; transform: translateY(56px); }
-  .lg-hero { min-height: 89px; }
-  .lg-hero__text { max-width: calc(100% - 840px); }
+  /* Life's tabs keep their own row (see styles/tabs.css), right-aligned above the page. */
+  :root main.command-surface > .active-field:has(.lg-page) > .subview-bar[data-host="life"] { justify-content: flex-end; }
 }
 .lg-hero { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--space-5); }
 .lg-hero__text { display: grid; gap: var(--space-1); min-width: 0; }
@@ -178,3 +177,9 @@
   .lg-grid > :nth-child(7) { animation-duration: 700ms; animation-delay: 430ms; }
   .lg-grid > :nth-child(8) { animation-duration: 800ms; animation-delay: 480ms; }
 }
+/* Taisun 2026-12-10: a suggested row (a goal's next action, a task) gets a + that adds it to this week's plan. */
+.lg-todo > li[data-suggested] { border-style: dashed; border-color: color-mix(in srgb, var(--label) 12%, transparent); background: transparent; }
+.lg-todo__add { flex: none; width: 21px; height: 21px; margin: 0; padding: 0; display: grid; place-items: center; border-radius: 50%; border: 1.5px dashed color-mix(in srgb, var(--accent) 65%, transparent); background: transparent; color: var(--accent); cursor: pointer; transition: background .15s ease, border-color .15s ease, transform .15s ease; }
+.lg-todo__add:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 16%, transparent); border-style: solid; transform: scale(1.06); }
+.lg-todo__add:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.lg-todo__add:disabled { color: var(--label-tertiary, var(--label-secondary)); border-color: var(--separator-strong); cursor: default; }

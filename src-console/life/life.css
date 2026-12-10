@@ -95,7 +95,7 @@
 /* Life's column (Taisun, Dec 4): every Life tab and its tab bar use the wider column Overview took from mock-up 11,
    so Life's left edge is the same on all seven tabs. Other hosts keep the shared column. */
 :root main.command-surface > .active-field:has(> .subview-bar[data-host="life"]) > .page-inset { max-width: min(1330px, 100%); }
-:root main.command-surface > .active-field > .subview-bar[data-host="life"] { max-width: min(1330px, 100%); padding-inline: 0; }
+:root main.command-surface > .active-field > .subview-bar[data-host="life"] { max-width: min(1330px, 100%); padding-inline: 0; justify-content: flex-end; }
 
 /* Entrance (Taisun, Dec 4: "add the animation similar to the life overview page"): on every Life tab the headline and each
    block fade in and slide up 21 px, each at its own pace (0.52-0.8 s) with a staggered start. Overview has its own,

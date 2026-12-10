@@ -70,7 +70,9 @@ test("rich data: summary line, goals with pace, habits with streaks, a de-duplic
   expect(consoleErrors).toEqual([]);
 });
 
-test("mock-up 11 header: eyebrow, the 40 px Life, one tab bar beside it on a wide window, and Amara's take under it", async ({ page, theme }) => {
+// Taisun 2026-12-10 (decision 0088): on a wide window the tab bar sat beside the title and covered long titles on the other
+// Life tabs, so it keeps its own row, right-aligned above the header, on every tab and width.
+test("mock-up 11 header: eyebrow, the 40 px Life, one tab bar in its own row above it, and Amara's take under it", async ({ page, theme }) => {
   await page.setViewportSize({ width: 1728, height: 1100 });
   await page.addInitScript(() => localStorage.setItem("nexus.sampleAdapters", "1"));
   await openApp(page, { theme, reduceMotion: true, data: richLife() as never });
@@ -80,9 +82,16 @@ test("mock-up 11 header: eyebrow, the 40 px Life, one tab bar beside it on a wid
   await expect(field.getByRole("radiogroup", { name: "Life view" })).toHaveCount(1);
   await expect(field.getByRole("radio", { name: "Overview", exact: true })).toHaveAttribute("aria-checked", "true");
   const heroBox = (await hero.boundingBox())!, barBox = (await field.getByRole("radiogroup", { name: "Life view" }).boundingBox())!;
-  expect(barBox.y).toBeGreaterThanOrEqual(heroBox.y);
-  expect(barBox.y + barBox.height).toBeLessThanOrEqual(heroBox.y + heroBox.height + 1);
-  expect(barBox.x).toBeGreaterThan((await field.locator(".lg-hero__text").boundingBox())!.x + (await field.locator(".lg-hero__text").boundingBox())!.width);
+  expect(barBox.y + barBox.height).toBeLessThanOrEqual(heroBox.y + 1);
+  expect(barBox.x + barBox.width).toBeGreaterThan(heroBox.x + heroBox.width - 40); // right-aligned
+  // No Life tab puts its title or first card under the bar.
+  for (const tab of ["Goals & projects", "Briefings", "Dates & deadlines"]) {
+    await field.getByRole("radio", { name: tab, exact: true }).click();
+    const bar = (await field.getByRole("radiogroup", { name: "Life view" }).boundingBox())!;
+    const first = (await field.locator(".page-inset > *:not(dialog)").first().boundingBox())!;
+    expect(bar.y + bar.height, tab).toBeLessThanOrEqual(first.y + 1);
+  }
+  await field.getByRole("radio", { name: "Overview", exact: true }).click();
   const take = field.getByRole("region", { name: /^Amara's take/ }).first();
   await expect(take).toBeVisible();
   const takeBox = (await take.boundingBox())!, planBox = (await tile(field, "This week's plan").boundingBox())!;
@@ -102,7 +111,7 @@ test("a habit marked and a plan action ticked save through the existing commands
   await tile(field, "This week's plan").getByRole("checkbox", { name: "Tick: Pricing section copy" }).click();
   const saved = await waitCall(page, "life_week_plan_set");
   expect((saved.plan as { actions: Array<{ text: string; done: boolean }> }).actions[0]).toMatchObject({ text: "Pricing section copy", done: true });
-  // Goal next actions and tasks have no complete command here: display-only.
+  // Goal next actions and tasks aren't plan actions: no tick, but a + adds one to the plan (Taisun 2026-12-10).
   await expect(tile(field, "This week's plan").getByRole("checkbox", { name: /Print residence card/ })).toHaveCount(0);
 
   await tile(field, "Goals").getByRole("button", { name: "All goals ›" }).click();

@@ -8,8 +8,10 @@
 :root:root:root:root main.command-surface > .active-field > .subview-bar .ui-segmented__indicator { display: none; }
 @media (min-width: 1600px) {
   /* Pulled down into the page's header row, on the right; the header text keeps clear of it. */
-  :root:root:root:root main.command-surface > .active-field > .subview-bar { position: relative; z-index: 1; margin-bottom: -55px; transform: translateY(56px); }
-  :root:root:root .active-field:has(> .subview-bar) > * > :is(.r3-hero, .page-hero:not(.page-hero--section), .td-head):first-child { min-height: 89px; padding-right: var(--tabs-clear); box-sizing: border-box; }
+  /* Not Life (Taisun 2026-12-10, "most of the tabs at the top have a lot of text overlapping"): Life's seven tabs and its
+     long page titles (a goal's name in the headline, Briefings' first card) collided in that row, so Life keeps its
+     tabs in their own row above the page at every width. */
+  :root:root:root:root main.command-surface > .active-field > .subview-bar:not([data-host="life"]) { position: relative; z-index: 1; margin-bottom: -55px; transform: translateY(56px); }
+  :root:root:root .active-field:has(> .subview-bar:not([data-host="life"])) > * > :is(.r3-hero, .page-hero:not(.page-hero--section), .td-head):first-child { min-height: 89px; padding-right: var(--tabs-clear); box-sizing: border-box; }
   :root:root:root .active-field:has(> .subview-bar) { --tabs-clear: 560px; }
-  :root:root:root:root .active-field:has(> .subview-bar[data-host="life"]) { --tabs-clear: 860px; }
 }

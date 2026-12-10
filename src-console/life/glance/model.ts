@@ -95,7 +95,8 @@ export function habitRows(d: LifeData): HabitRow[] {
 /** Share of the weekly target met, per week (null for a week with no record, or a habit without a target). */
 export const weekRatios = (weeks: WeekCount[]) => weeks.map((w) => (w.done + w.notDone === 0 || !w.target ? null : Math.min(1, w.done / w.target) * 100));
 
-export type Todo = { key: string; text: string; from: string; done: boolean; planIndex: number | null };
+/** `goalId`: the goal a row moves (a plan action's own goal, or the goal whose next action it is). */
+export type Todo = { key: string; text: string; from: string; done: boolean; planIndex: number | null; goalId?: string | null };
 const norm = (s: string) => s.trim().replace(/\s+/g, " ").toLowerCase();
 
 /**
@@ -106,9 +107,9 @@ export function todoItems(d: LifeData): Todo[] {
   const seen = new Set<string>();
   const out: Todo[] = [];
   const push = (t: Todo) => { const k = norm(t.text); if (!k || seen.has(k)) return; seen.add(k); out.push(t); };
-  (d.plan?.actions ?? []).forEach((a, i) => push({ key: `p-${i}`, text: a.text, from: "This week's plan", done: a.done, planIndex: i }));
+  (d.plan?.actions ?? []).forEach((a, i) => push({ key: `p-${i}`, text: a.text, from: "This week's plan", done: a.done, planIndex: i, goalId: a.goalId }));
   d.goals.filter((g) => !isHabit(g) && statusOf(g) === "active" && g.life?.nextAction)
-    .forEach((g) => push({ key: `n-${g.id}`, text: g.life!.nextAction!, from: g.title, done: false, planIndex: null }));
+    .forEach((g) => push({ key: `n-${g.id}`, text: g.life!.nextAction!, from: g.title, done: false, planIndex: null, goalId: g.id }));
   personalTasks(d.tasks).filter((t) => t.status === "active").forEach((t, i) => push({ key: `t-${i}`, text: t.title, from: "Tasks", done: false, planIndex: null }));
   return out;
 }

@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { Plus } from "lucide-react";
 import { goalRoute, type Route } from "../app/routes";
 import { PageTake } from "../design1118/PageTake";
 import { useStoresTick, type Invoke } from "../lib/localStores";
@@ -208,6 +209,17 @@ function PlanTile({ data, writes, focusTitle }: { data: LifeData; writes: LifeWr
     catch { setMsg({ text: "That didn't save. Nothing was changed.", error: true }); }
     finally { setBusy(false); }
   };
+  // Taisun 2026-12-10: a goal's next action or a task showed a dim, untickable circle. It's a suggestion, not yet part of
+  // the week, so it gets a + that adds it to the plan (with its goal); from then on it ticks like any plan action.
+  const pull = async (t: { text: string; goalId?: string | null }) => {
+    if (!writes || full || busy) return;
+    const base = data.plan ?? EMPTY_PLAN(monday);
+    setBusy(true);
+    setMsg(null);
+    try { await writes.savePlan({ ...base, weekStart: monday, actions: [...base.actions, { text: t.text, goalId: t.goalId ?? null, done: false }] }); setMsg({ text: `Added “${t.text}” to this week's plan.` }); }
+    catch { setMsg({ text: "That didn't save. Nothing was changed.", error: true }); }
+    finally { setBusy(false); }
+  };
   const planLabel = data.plan?.updatedAt ? "Edit plan" : "Plan this week";
   return (
     <Card className="lg-today" title="This week's plan"
@@ -228,8 +240,8 @@ function PlanTile({ data, writes, focusTitle }: { data: LifeData; writes: LifeWr
           </Empty>
         ) : (
           <ul className="lg-todo" aria-label="To do">
-            {shown.map((t) => <TodoRow key={t.key} t={t} writes={writes} onTick={tick} />)}
-            {done.map((t) => <TodoRow key={t.key} t={t} writes={writes} onTick={tick} />)}
+            {shown.map((t) => <TodoRow key={t.key} t={t} writes={writes} onTick={tick} onPull={pull} full={full} />)}
+            {done.map((t) => <TodoRow key={t.key} t={t} writes={writes} onTick={tick} onPull={pull} full={full} />)}
             {open.length > TODO_LIMIT && (
               <li className="lg-more"><Button size="small" variant="plain" onClick={() => setAll((v) => !v)}>{all ? "Show fewer" : `Show ${open.length - TODO_LIMIT} more`}</Button></li>
             )}
@@ -248,8 +260,9 @@ function PlanTile({ data, writes, focusTitle }: { data: LifeData; writes: LifeWr
   );
 }
 
-/** A plan action ticks for real (`life_week_plan_set`). A goal's next action or a task has no complete command here, so its circle is display-only. */
-function TodoRow({ t, writes, onTick }: { t: ReturnType<typeof todoItems>[number]; writes: LifeWrites | null; onTick: (i: number) => void }) {
+/** A plan action ticks for real (`life_week_plan_set`). A goal's next action or a task is a suggestion: its + adds it to
+ *  this week's plan (Taisun 2026-12-10), where it then ticks. With five actions planned the + says the plan is full. */
+function TodoRow({ t, writes, onTick, onPull, full }: { t: ReturnType<typeof todoItems>[number]; writes: LifeWrites | null; onTick: (i: number) => void; onPull: (t: ReturnType<typeof todoItems>[number]) => void; full: boolean }) {
   const text = <span className="lg-todo__t">{t.text}<small>{t.done ? "Done" : t.from}</small></span>;
   if (t.planIndex != null) {
     const i = t.planIndex;
@@ -259,7 +272,13 @@ function TodoRow({ t, writes, onTick }: { t: ReturnType<typeof todoItems>[number
       </li>
     );
   }
-  return <li data-done={t.done || undefined}><span className="lg-todo__box" aria-hidden="true" />{text}</li>;
+  const label = full ? `The plan holds five actions. Edit the plan to make room for “${t.text}”.` : `Add to this week's plan: ${t.text}`;
+  return (
+    <li data-done={t.done || undefined} data-suggested="">
+      <button type="button" className="lg-todo__add" disabled={!writes || full} aria-label={label} title={label} onClick={() => onPull(t)}><Plus size={13} strokeWidth={2.4} aria-hidden="true" /></button>
+      {text}
+    </li>
+  );
 }
 
 const WEEKDAY_INITIAL = ["S", "M", "T", "W", "T", "F", "S"];

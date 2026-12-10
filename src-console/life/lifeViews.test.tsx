@@ -144,9 +144,21 @@ describe("Overview, Life at a glance", () => {
     fireEvent.click(screen.getByRole("checkbox", { name: "Tick: Visit Kamakura" }));
     await waitFor(() => expect(call).toHaveBeenCalledWith("life_week_plan_set", { plan: { ...plan, actions: [{ ...plan.actions[0], done: true }, plan.actions[1], plan.actions[2]] } }));
     expect(await screen.findByText(/Ticked “Visit Kamakura”/)).toBeTruthy();
-    // A task has no complete command here: its circle is display-only.
+    // A task isn't a plan action, so it has no tick of its own; its + adds it to this week's plan (Taisun 2026-12-10).
     expect(screen.queryByRole("checkbox", { name: /Book train/ })).toBeNull();
+    expect(screen.getByRole("button", { name: /^Add to this week's plan: Book train/ })).toBeEnabled();
     expect(call.mock.calls.filter((c) => c[0] === "life_insight")).toHaveLength(1);
+  });
+
+  it("Taisun 2026-12-10: a goal's next action, shown greyed out before, adds to this week's plan with its goal in one click", async () => {
+    const call = caller({ life_insight: { recommendation: null, nudged: false, held: "none" }, life_week_plan_set: plan });
+    const base = rich();
+    const g = goal("b", { life: { nextAction: "Draft the brief" } as never });
+    const d = { ...base, goals: [...base.goals, g] };
+    render(<OverviewView data={d} writes={lifeWrites(call)} call={null} roadmapOf={() => null} />);
+    fireEvent.click(screen.getByRole("button", { name: `Add to this week's plan: ${g.life!.nextAction}` }));
+    await waitFor(() => expect(call).toHaveBeenCalledWith("life_week_plan_set", { plan: { ...plan, actions: [...plan.actions, { text: g.life!.nextAction, goalId: g.id, done: false }] } }));
+    expect(await screen.findByText(`Added “${g.life!.nextAction}” to this week's plan.`)).toBeTruthy();
   });
 
   it("the add bar appends a plan action for real, and stops at five (mock-up 11, decision 0078)", async () => {
