@@ -3,6 +3,7 @@ import { DataTag } from "../ui";
 import { TAKE_PAGE_LABEL } from "../amaraTake/takeView";
 import { SKIP_REASONS, type Action, type Answer, type AnswerState, type SkipReason, type Suggestion } from "./adapters";
 import { Level, Nums, Rich, SourceLine } from "./parts";
+import { strapPulse } from "../fitness/strapControl";
 
 type AnswerFn = (state: AnswerState, reason?: SkipReason | null) => Promise<Action>;
 
@@ -25,6 +26,9 @@ function useAnswer(s: Suggestion, onAnswer: AnswerFn, onUndo: () => Promise<Acti
   const tap = async (state: AnswerState, reason: SkipReason | null = null) => {
     const r = await onAnswer(state, reason);
     if (r.state !== "unwired") setA({ state, source: "tap", at: "just now", reason });
+    // Taisun 2026-12-10: "Anytime i click done in the Amara's take i want the strap to buzz once". Fire and forget:
+    // with the strap not linked to Amara nothing happens and the answer is saved as usual.
+    if (state === "done" && r.state === "live") strapPulse(1);
     setNote(said(r, state === "done" ? "marked done." : state === "skipped" ? (reason ? "reason saved." : "marked skipped.") : "left out today; it doesn't count either way."));
   };
   const undo = async () => { const r = await onUndo(); if (r.state !== "unwired") setA({ state: "waiting" }); setNote(said(r, "undone.")); };
