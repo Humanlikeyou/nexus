@@ -788,3 +788,31 @@ fn pick_store_prefers_amara_only_when_it_owns_or_noop_is_gone() {
     assert_eq!(pick_store(Ok((NoopStoreKind::Explicit, noop.clone())), true, Some(amara.clone()), true).unwrap().0, NoopStoreKind::Explicit);
     let _ = std::fs::remove_dir_all(d);
 }
+
+#[test]
+fn a_doze_an_hour_before_the_night_stays_separate_like_the_engine_counts_it() {
+    // Taisun 2026-12-11: 21:16-23:09 doze, 55 min awake, 00:05-07:21 night (shape of his real night).
+    let path = seeded_database();
+    let conn = Connection::open(&path).unwrap();
+    conn.execute("DELETE FROM sleepSession", []).unwrap();
+    let doze = (1_796_904_984_i64, 1_796_911_794_i64);
+    let night = (doze.1 + 55 * 60 + 31, doze.1 + 55 * 60 + 31 + 436 * 60);
+    conn.execute(
+        "INSERT INTO sleepSession VALUES ('my-whoop-noop', ?1, ?2, .9, 62, 40, ?3)",
+        params![doze.0, doze.1, format!(r#"[{{"start":{},"end":{},"stage":"light"}}]"#, doze.0, doze.1)],
+    )
+    .unwrap();
+    conn.execute(
+        "INSERT INTO sleepSession VALUES ('my-whoop-noop', ?1, ?2, .95, 63, 43, ?3)",
+        params![night.0, night.1, format!(r#"[{{"start":{},"end":{},"stage":"light"}}]"#, night.0, night.1)],
+    )
+    .unwrap();
+    drop(conn);
+    let now = DateTime::<Utc>::from_timestamp(night.1 + 600, 0).unwrap();
+    let snapshot = snapshot_from_database(&path, "my-whoop".to_string(), None, now).unwrap();
+    let sleep = snapshot.latest_night.as_ref().unwrap();
+    assert_eq!(sleep.session_count, 1);
+    assert_eq!(sleep.started_at, timestamp_iso(night.0));
+    assert!((sleep.duration_min - 436.0).abs() < 0.01);
+    let _ = fs::remove_file(path);
+}

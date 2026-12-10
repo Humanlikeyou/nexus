@@ -650,7 +650,7 @@ fn read_sleep(
         let mut earliest_start = latest.start;
         for candidate in rows.iter().skip(index + 1) {
             let gap = earliest_start - candidate.end;
-            if !(0..60 * 60).contains(&gap) {
+            if !(0..MERGE_GAP_S).contains(&gap) {
                 break;
             }
             group.push(candidate);
@@ -707,6 +707,12 @@ fn read_sleep(
     }
     Ok(None)
 }
+
+/// Sleep segments this close together are one night (the strap splits a night at a short wake). Taisun
+/// 2026-12-11: at 60 min, a 21:16-23:09 doze plus 55 min awake plus the 00:05-07:21 night read as one 8 h 31 m
+/// night on Fitness, while NOOP's engine (and Mind-Body, and recovery) counted a 93-minute nap and a 6 h 58 m
+/// night. 30 min keeps short-wake splits merged and leaves a real break as the engine sees it.
+pub(crate) const MERGE_GAP_S: i64 = 30 * 60;
 
 fn read_latest_sleep(
     conn: &Connection,
