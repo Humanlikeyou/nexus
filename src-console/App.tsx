@@ -31,6 +31,7 @@ import { Footer } from "./shell/Footer";
 import { Sidebar } from "./shell/Sidebar";
 import { ScreenSkeleton } from "./shell/ScreenSkeleton";
 import { Toolbar } from "./shell/Toolbar";
+import { NoticeToast } from "./shell/NoticeToast";
 import type { StrapSyncOutcome } from "./shell/SyncAllButton";
 import { CommandPalette } from "./shell/CommandPalette";
 import { Splash, reducedMotion } from "./shell/Splash";
@@ -223,9 +224,10 @@ export default function App() {
     setRefreshing(null);
     setNotice(refreshing === "strap" ? "Synced · the strap is sending its newest readings" : refreshing === "noop" ? "Synced · NOOP's newest readings are in" : "Synced");
     setNoticeLink(down === 0 ? null : { label: "Some sources unavailable ›", route: { id: "settings", view: "about" } });
-    const t = window.setTimeout(() => { setNotice(null); setNoticeLink(null); }, 6000);
-    return () => window.clearTimeout(t);
+    // The toast dismisses itself (NoticeToast). A timer here was cancelled by this effect's own re-run, so
+    // "Synced" never went away (Taisun 2026-12-10).
   }, [refreshing, busy, data]);
+  const clearNotice = useCallback(() => { setNotice(null); setNoticeLink(null); }, []);
   const retrySnapshot = () => { void refresh(); };
   const windowReplyText = windowAsk ? messages.slice(windowAsk.base).find((m) => m.role === "assistant")?.content ?? null : null;
   const windowReply = windowAsk ? { pending: sending && windowReplyText == null, reply: windowReplyText } : null;
@@ -259,7 +261,7 @@ export default function App() {
       {!onLanding && <Footer data={data} busy={busy} />}
       {!onLanding && <AmaraVoiceAnnouncer />}
       <HealthNotifier />
-      {notice && <div className="field-notice"><i />{notice}{noticeLink && notice.startsWith("Synced") && <button type="button" className="take__ask" onClick={() => { navigate(noticeLink.route); setNotice(null); setNoticeLink(null); }}>{noticeLink.label}</button>}</div>}
+      {notice && <NoticeToast key={notice} text={notice} onDone={clearNotice} link={noticeLink && notice.startsWith("Synced") ? { label: noticeLink.label, onClick: () => { navigate(noticeLink.route); clearNotice(); } } : null} />}
       {setup && <FirstRun adapter={standaloneAdapter()} again={setup === "again"} onClose={() => setSetup(null)} />}
       <ContextInspector visible={contextInspectorOpen} onClose={() => setContextInspectorOpen(false)} onChanged={refresh} />
     </CommandSurface>

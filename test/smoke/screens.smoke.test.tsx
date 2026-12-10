@@ -135,6 +135,18 @@ describe("lazy screens", () => {
     expect(screen.queryByRole("button", { name: "Some sources unavailable ›" })).toBeNull();
   });
 
+  it("Taisun 2026-12-10: the Synced notice goes away on its own", async () => {
+    vi.useFakeTimers();
+    render(<App />);
+    await flush();
+    go("Settings");
+    await settle("Settings");
+    fireEvent.click(screen.getByRole("button", { name: /^Sync everything/ }));
+    await vi.waitFor(() => expect(document.querySelector(".field-notice")).toHaveTextContent(/^Synced/));
+    await act(async () => { await vi.advanceTimersByTimeAsync(5_400); });
+    expect(document.querySelector(".field-notice")).toBeNull();
+  });
+
   it("revisiting a screen renders synchronously (no fallback flash)", async () => {
     vi.useFakeTimers();
     render(<App />);

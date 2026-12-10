@@ -114,6 +114,14 @@ a { color: inherit; }
 .footer-unavailable, .availability-warning { color: var(--danger); }
 .field-notice { position: fixed; z-index: 50; right: 22px; bottom: 42px; display: flex; align-items: center; gap: var(--space-2); max-width: 360px; padding: 8px 13px; color: var(--text); border: 1px solid var(--separator-strong); border-radius: var(--radius-small); background: var(--surface-raised); box-shadow: var(--shadow); font-size: var(--text-body); }
 .field-notice i { width: 7px; height: 7px; flex: 0 0 auto; border-radius: 50%; background: var(--accent); }
+/* Taisun 2026-12-10: notices arrive with a short rise and leave on their own with a fade and drop (NoticeToast). */
+@media (prefers-reduced-motion: no-preference) {
+  .field-notice { animation: field-notice-in 220ms var(--ease-standard, ease-out) both; }
+  .field-notice[data-leaving] { animation: field-notice-out 280ms var(--ease-standard, ease-in) both; }
+}
+.field-notice[data-leaving] { pointer-events: none; }
+@keyframes field-notice-in { from { opacity: 0; transform: translateY(8px) scale(.98); } }
+@keyframes field-notice-out { to { opacity: 0; transform: translateY(8px) scale(.98); } }
 
 /* Shared product language */
 .training-strip { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-6); padding: var(--space-4) 0; border-bottom: 1px solid var(--separator); }

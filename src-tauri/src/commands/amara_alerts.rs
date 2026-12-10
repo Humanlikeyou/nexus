@@ -370,7 +370,7 @@ pub async fn amara_alerts_test() -> Result<(), String> {
 mod tests {
     use super::*;
 
-    const TOK: &str = "123456789:AAbbCCddEEffGGhhIIjjKKllMMnnOOppQQr";
+    const TOK: &str = "123456789:FAKE_TELEGRAM_NOT_REAL_xxxxxxxxxxxxxx";
 
     #[test]
     fn target_comes_from_hermes_env_and_rejects_junk() {
