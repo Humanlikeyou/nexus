@@ -5,6 +5,7 @@ import { ALERT_KINDS, type AlertKind, type Outcome, type SecretName, type Standa
 import { KeyState, SaCard, WireNote } from "./parts";
 import { SecretSheet } from "./SecretSheet";
 import { HealthNotificationsCard } from "../fitness/NoopPages";
+import { AmaraAlertsCard } from "./AmaraAlertsCard";
 import "../fitness/fitness.css";
 
 /** Plain-words result of Send Test (decision 0042): outbound off, declined, missing keys, or a Telegram error each say so. */
@@ -51,6 +52,7 @@ export function NotificationsView({ adapter }: { adapter: StandaloneAdapter }) {
         detail={!relay ? <>Your health alerts in Amara&apos;s words, sent to your Telegram <DataTag kind="wire" /></> : on ? `Health alerts in Amara's words${relay.lastSent ? ` · last sent ${relay.lastSent}` : ""}` : ready ? "Turn it on to send health alerts to your Telegram" : "Add your bot token and chat to turn it on"} />
       <div className="pk-g2">
         <div className="pk-stack">
+          <AmaraAlertsCard />
           <InsetGroup title="Health alerts to Telegram" footer={relay ? "Telegram is the only thing this switch sends off the Mac. Turning it off stops all sends at once. Tests never send while outbound is disabled." : undefined}>
             <ListRow title="Send health alerts to Telegram" subtitle={ready && relay && !relay.enabled ? "Ready · turn it on. Amara rewrites each alert in her own words from today's data, on this Mac." : "Amara rewrites each alert in her own words from today's data, on this Mac. Cloud AI stays off."}
               accessory={<Toggle aria-label="Telegram relay" checked={on} disabled={!relay || !ready} disabledReason={!relay ? "Telegram relay settings can't be read yet." : "Add your bot token and chat first."} onCheckedChange={(v) => { void set({ enabled: v }); }} />} />

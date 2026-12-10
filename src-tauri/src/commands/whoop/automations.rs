@@ -699,8 +699,17 @@ pub(crate) fn event(kind: u8, event_ts: Option<i64>) -> Vec<Out> {
     with(|a| a.on_event(kind, event_ts, now_ms))
 }
 
+/// True when the strap automations asked for a buzz (decision 0089: each one Amara starts is explained).
+pub(crate) fn buzzes(outs: &[Out]) -> bool {
+    outs.iter().any(|o| matches!(o, Out::Send(Cmd::RunHapticsPattern, _)))
+}
+
 pub(crate) fn realtime(bpm: i64, at: i64) -> Vec<Out> {
-    with(|a| a.on_realtime(bpm, at))
+    let out = with(|a| a.on_realtime(bpm, at));
+    if buzzes(&out) {
+        crate::commands::amara_alerts::buzz(crate::commands::amara_alerts::smart_wake(at));
+    }
+    out
 }
 
 pub(crate) fn history_complete(conn: &rusqlite::Connection, device_id: &str, now: i64) -> Vec<Out> {
@@ -709,14 +718,23 @@ pub(crate) fn history_complete(conn: &rusqlite::Connection, device_id: &str, now
         return vec![];
     }
     let gravity = read_gravity(conn, device_id, now - sedentary::LOOKBACK_S, now);
-    let (out, state) = with(|a| (a.on_history(&gravity, now), a.sed_state.clone()));
+    let (out, state, minutes) = with(|a| (a.on_history(&gravity, now), a.sed_state.clone(), a.status.last_inactivity_minutes));
     save_sed_state(&state);
+    if buzzes(&out) {
+        crate::commands::amara_alerts::buzz(crate::commands::amara_alerts::inactivity(minutes));
+    }
     out
 }
 
 pub(crate) fn tick(conn: &rusqlite::Connection, now: i64) -> Vec<Out> {
     refresh(now);
-    with(|a| a.tick(now, local_hour(now), || lucid::latest_evidence(conn, now)))
+    let out = with(|a| a.tick(now, local_hour(now), || lucid::latest_evidence(conn, now)));
+    if buzzes(&out) {
+        // The only buzz a tick asks for is a Lucid cue; its title rides along as a log line.
+        let title = out.iter().find_map(|o| match o { Out::Log(m) if m.starts_with("Lucid cue") => Some(m.clone()), _ => None }).unwrap_or_else(|| "a cue".into());
+        crate::commands::amara_alerts::buzz(crate::commands::amara_alerts::lucid_cue(&title));
+    }
+    out
 }
 
 pub(crate) fn score_days(default_days: u32) -> u32 {
@@ -814,10 +832,9 @@ pub(crate) fn haptic_clock(hour: u32, minute: u32, is24h: bool) {
 }
 
 /// One wrist buzz for a health notice Amara just showed, when wrist alerts are on and the strap is linked.
-pub(crate) fn wrist_alert() {
-    if load_settings().wrist_alerts {
-        let _ = super::strap::fire_cmds(vec![(Cmd::RunHapticsPattern, p::haptic_payload(2))]);
-    }
+/// True when the buzz went to the strap.
+pub(crate) fn wrist_alert() -> bool {
+    load_settings().wrist_alerts && super::strap::fire_cmds(vec![(Cmd::RunHapticsPattern, p::haptic_payload(2))]).is_ok()
 }
 
 /// What the strap automations are doing now.
@@ -854,6 +871,14 @@ pub async fn whoop_lucid_test_cue() -> Result<String, String> {
 
 #[cfg(test)]
 mod tests {
+
+    #[test]
+    fn only_a_haptic_send_counts_as_a_buzz_to_explain() {
+        // Decision 0089: smart wake, the move nudge and Lucid cues are explained; a lone alarm or log is not a buzz.
+        assert!(buzzes(&[Out::Log("x".into()), Out::Send(Cmd::RunHapticsPattern, p::haptic_payload(1))]));
+        assert!(!buzzes(&[Out::Send(Cmd::RunAlarm, vec![1]), Out::Log("smart wake".into())]));
+        assert!(!buzzes(&[]));
+    }
     use super::*;
 
     const T0: i64 = 1_796_778_000; // 2026-12-09 10:00 JST

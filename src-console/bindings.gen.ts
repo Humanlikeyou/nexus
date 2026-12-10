@@ -541,6 +541,10 @@ export const commands = {
 	noopChargeBackfill: (options?: InvokeOptions) => __TAURI_INVOKE<BackfillReport_Serialize>("noop_charge_backfill", undefined, options),
 	/**  Show one health notice as a Mac notification (at most once per kind per day). True when it was sent. */
 	healthNotify: (id: string, title: string, body: string, options?: InvokeOptions) => __TAURI_INVOKE<boolean>("health_notify", { id, title, body }, options),
+	amaraAlertsGet: (options?: InvokeOptions) => __TAURI_INVOKE<AlertSettings>("amara_alerts_get", undefined, options),
+	amaraAlertsSet: (settings: AlertSettings, options?: InvokeOptions) => __TAURI_INVOKE<AlertSettings>("amara_alerts_set", { settings }, options),
+	/**  One test line to his chat, now (Settings › Notifications › Send a test). */
+	amaraAlertsTest: (options?: InvokeOptions) => __TAURI_INVOKE<null>("amara_alerts_test", undefined, options),
 	/**  For the "only when the strap is worn" rule. Reads only. */
 	noopStrapWorn: (options?: InvokeOptions) => __TAURI_INVOKE<StrapWorn_Serialize>("noop_strap_worn", undefined, options),
 	/**  Sleep debt and consistency from Amara's store (read only), using NOOP's SleepDebt ledger. */
@@ -1071,6 +1075,11 @@ export type AgentsNow_Deserialize = {
 
 export type AgentsNow_Serialize = {
 	items: NowItem_Serialize[],
+};
+
+export type AlertSettings = {
+	/**  Send Amara's notices and buzz reasons to Telegram. */
+	telegram: boolean,
 };
 
 export type Also = {

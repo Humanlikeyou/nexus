@@ -1,4 +1,5 @@
 pub(crate) mod amara_store;
+pub mod amara_alerts;
 pub mod amara_turn;
 pub mod approval_gate;
 pub mod arm;
