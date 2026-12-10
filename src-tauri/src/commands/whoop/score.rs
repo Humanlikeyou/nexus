@@ -219,8 +219,45 @@ pub(crate) fn health_dir() -> PathBuf {
 /// Score in the background (after a strap offload). Silent if a run is already going.
 pub(crate) fn spawn_background(days: u32) {
     std::thread::spawn(move || {
-        let _ = score_store(&health_dir(), days, chrono::Utc::now().timestamp());
+        let health = health_dir();
+        let r = score_store(&health, days, chrono::Utc::now().timestamp());
+        if r.ok && days < DEFAULT_DAYS {
+            morning_backfill(&health);
+        }
     });
+}
+
+/// The day a morning backfill last ran (local YYYY-MM-DD), so it runs at most once a day.
+static BACKFILLED: std::sync::Mutex<String> = std::sync::Mutex::new(String::new());
+
+/// Pure: after a short (Lucid) pass, run the full pass when this morning's wake day has its sleep but no
+/// recovery, between 04:00 and 13:59 local, once a day. Taisun 2026-12-11: the 07:22 two-day pass (Lucid's
+/// night window) wrote no recovery over today and yesterday, and nothing re-scored them until 11:00.
+pub fn backfill_due(local_hour: u32, has_sleep: bool, has_recovery: bool, already_today: bool) -> bool {
+    (4..14).contains(&local_hour) && has_sleep && !has_recovery && !already_today
+}
+
+fn morning_backfill(health: &Path) {
+    let now = chrono::Local::now();
+    let today = now.format("%Y-%m-%d").to_string();
+    let hour = chrono::Timelike::hour(&now);
+    let row: Option<(bool, bool)> = super::super::noop::open_store(&health.join("whoop.sqlite")).ok().and_then(|c| {
+        c.query_row(
+            "SELECT totalSleepMin IS NOT NULL, recovery IS NOT NULL FROM dailyMetric WHERE deviceId = 'my-whoop-noop' AND day = ?1",
+            [&today],
+            |r| Ok((r.get::<_, bool>(0)?, r.get::<_, bool>(1)?)),
+        )
+        .ok()
+    });
+    let Some((has_sleep, has_recovery)) = row else { return };
+    let mut last = BACKFILLED.lock().unwrap_or_else(|e| e.into_inner());
+    if !backfill_due(hour, has_sleep, has_recovery, *last == today) {
+        return;
+    }
+    *last = today;
+    drop(last);
+    super::super::unified_log::log_line("noop_score", super::super::unified_log::Level::Info, "morning backfill: full pass for today's recovery");
+    let _ = score_store(health, DEFAULT_DAYS, chrono::Utc::now().timestamp());
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, specta::Type)]
@@ -303,6 +340,17 @@ pub async fn whoop_score_now(days: Option<u32>) -> Result<ScoreReport, String> {
 
 #[cfg(test)]
 mod tests {
+
+    #[test]
+    fn a_short_pass_that_leaves_the_morning_without_recovery_gets_one_full_pass() {
+        // Taisun 2026-12-11 07:22: sleep in, recovery empty after Lucid's 2-day pass.
+        assert!(backfill_due(7, true, false, false));
+        assert!(!backfill_due(7, true, true, false)); // recovery already there
+        assert!(!backfill_due(7, false, false, false)); // the night isn't in yet
+        assert!(!backfill_due(7, true, false, true)); // once a day
+        assert!(!backfill_due(2, true, false, false)); // never in the middle of the night (Lucid needs short passes)
+        assert!(!backfill_due(14, true, false, false));
+    }
     use super::*;
 
     #[test]
