@@ -585,9 +585,17 @@ impl Auto {
         out
     }
 
-    /// Fewer days to score while Lucid needs fresh stages.
-    pub fn score_days(&self, default_days: u32) -> u32 {
-        if self.settings.lucid.enabled && lucid::watching(self.det.current()) { LUCID_SCORE_DAYS } else { default_days }
+    /// Fewer days to score while Lucid needs fresh stages: only while he is asleep (the night window
+    /// or fresh stage evidence). Taisun 2026-12-10: Lucid stayed MONITORING on the night's stale
+    /// evidence into midday, every sync scored 2 days, and a 2-day pass has no baseline, so it wrote
+    /// "calibrating" (no recovery) over today and yesterday.
+    pub fn score_days(&self, default_days: u32, now: i64, local_hour: u32) -> u32 {
+        let state = self.det.current();
+        if self.settings.lucid.enabled && lucid::watching(state) && lucid::sleeping_now(state, local_hour, self.evidence_age(now)) {
+            LUCID_SCORE_DAYS
+        } else {
+            default_days
+        }
     }
 }
 
@@ -712,7 +720,8 @@ pub(crate) fn tick(conn: &rusqlite::Connection, now: i64) -> Vec<Out> {
 }
 
 pub(crate) fn score_days(default_days: u32) -> u32 {
-    with(|a| a.score_days(default_days))
+    let now = chrono::Utc::now().timestamp();
+    with(|a| a.score_days(default_days, now, local_hour(now)))
 }
 
 pub(crate) fn read_gravity(conn: &rusqlite::Connection, device_id: &str, from: i64, to: i64) -> Vec<Grav> {
@@ -1060,7 +1069,11 @@ mod tests {
         assert_eq!(cue["cueNumber"], 1);
         assert_eq!(cue["selectedHapticPattern"], LUCID_PATTERN);
         assert!(syncs >= 2, "asks for new history every 5 min while watching");
-        assert_eq!(a.score_days(21), LUCID_SCORE_DAYS);
+        assert_eq!(a.score_days(21, t, 3), LUCID_SCORE_DAYS);
+        // Taisun 2026-12-10: still "watching" at midday on the night's stale evidence. The pass must
+        // be the full window, or it has no baseline and blanks today's recovery.
+        assert!(lucid::watching(a.det.current()));
+        assert_eq!(a.score_days(21, t + 6 * 3600, 12), 21);
     }
 
     #[test]
@@ -1069,7 +1082,7 @@ mod tests {
         let out = a.tick(T0, 3, || panic!("no store reads while off"));
         assert!(out.is_empty());
         assert_eq!(a.status.lucid_state, "DISABLED");
-        assert_eq!(a.score_days(21), 21);
+        assert_eq!(a.score_days(21, T0, 3), 21);
     }
 
     #[test]
