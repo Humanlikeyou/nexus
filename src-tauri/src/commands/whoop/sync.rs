@@ -56,6 +56,58 @@ async fn step<T, E>(limit: Duration, what: &str, fut: impl std::future::Future<O
 const RETRY_MIN: Duration = Duration::from_secs(30);
 const RETRY_MAX: Duration = Duration::from_secs(15 * 60);
 
+/// Taisun 2026-12-10: walking away from the Mac and coming back took up to 15 minutes to reconnect,
+/// because every miss doubled the wait (30 s → 15 min) and each look lasted only 20 s. A strap that is
+/// merely out of reach is not a fault: on AC power Amara keeps listening and connects the moment it
+/// advertises; on battery it looks every minute at most. Real faults keep the doubling wait.
+const WATCH_SCAN: Duration = Duration::from_secs(10 * 60);
+const WATCH_GAP: Duration = Duration::from_secs(2);
+const AWAY_MAX_ON_BATTERY: Duration = Duration::from_secs(60);
+/// While a long scan runs, re-check the gates (NOOP opened, strap handed back) this often.
+const GATE_CHECK: Duration = Duration::from_secs(15);
+const NOT_FOUND: &str = "The strap wasn't found nearby (is it charged and on your wrist?).";
+const WENT_SILENT: &str = "The strap went silent; reconnecting.";
+
+/// The strap is out of reach (walked away, off the wrist), not a Bluetooth fault.
+pub(crate) fn is_away(e: &str) -> bool {
+    e == NOT_FOUND || e == DISCONNECTED || e == WENT_SILENT
+}
+
+/// What the loop does after a session: wait this long, then scan this long; `backoff` carries over.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct Retry {
+    pub wait: Duration,
+    pub scan: Duration,
+    pub backoff: Duration,
+}
+
+/// Pure for tests. `held_long`: the link lasted two minutes or more. `on_battery`: from `pmset`
+/// (unknown counts as AC, like the backup scheduler).
+pub(crate) fn plan_retry(result: Result<(), &str>, held_long: bool, on_battery: bool, backoff: Duration) -> Retry {
+    match result {
+        Ok(()) => Retry { wait: RETRY_MIN, scan: SCAN_FOR, backoff: RETRY_MIN },
+        Err(e) if is_away(e) => {
+            if on_battery {
+                let wait = if held_long { RETRY_MIN } else { (backoff * 2).clamp(RETRY_MIN, AWAY_MAX_ON_BATTERY) };
+                Retry { wait, scan: SCAN_FOR, backoff: wait }
+            } else {
+                Retry { wait: WATCH_GAP, scan: WATCH_SCAN, backoff: RETRY_MIN }
+            }
+        }
+        Err(_) => {
+            // A link that held for a while is not a failing strap: don't keep the long waits earned by
+            // earlier misses.
+            let base = if held_long { RETRY_MIN / 2 } else { backoff };
+            let next = (base * 2).min(RETRY_MAX);
+            Retry { wait: next, scan: SCAN_FOR, backoff: next }
+        }
+    }
+}
+
+fn on_battery() -> bool {
+    crate::commands::backup_schedule::read_battery().is_some_and(|b| b.on_battery)
+}
+
 #[derive(Debug, Clone, Default, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct WhoopSyncStatus {
@@ -206,6 +258,9 @@ pub fn start_background() {
     }
     tauri::async_runtime::spawn(async {
         let mut backoff = RETRY_MIN;
+        let mut scan = SCAN_FOR;
+        // Logged once per stretch away, so a long watch doesn't write a line every ten minutes.
+        let mut away_logged = false;
         loop {
             if let Some(r) = current_gate() {
                 set(|s| {
@@ -215,33 +270,40 @@ pub fn start_background() {
                 break;
             }
             let began = tokio::time::Instant::now();
-            match session().await {
-                Ok(()) => backoff = RETRY_MIN,
-                Err(e) => {
+            let watching = scan == WATCH_SCAN;
+            let r = session(scan, watching).await;
+            let held_long = began.elapsed() >= Duration::from_secs(120);
+            if let Err(e) = &r {
+                let repeat_miss = e == NOT_FOUND && away_logged;
+                if !repeat_miss {
                     log(&format!("session ended: {e}"));
-                    // A link that held for a while is not a failing strap: don't keep the long waits earned by
-                    // earlier misses (the wait only ever grew before, up to 15 minutes).
-                    if began.elapsed() >= Duration::from_secs(120) {
-                        backoff = RETRY_MIN / 2;
-                    }
-                    set(|s| {
-                        s.state = "waiting".into();
-                        s.reason = Some(e);
-                    });
-                    backoff = (backoff * 2).min(RETRY_MAX);
                 }
+                away_logged = e == NOT_FOUND;
+                set(|s| {
+                    s.state = "waiting".into();
+                    s.reason = Some(e.clone());
+                });
+            } else {
+                away_logged = false;
             }
-            tokio::time::sleep(backoff).await;
+            let battery = tokio::task::spawn_blocking(on_battery).await.unwrap_or(false);
+            let plan = plan_retry(r.as_ref().map(|_| ()).map_err(String::as_str), held_long, battery, backoff);
+            backoff = plan.backoff;
+            scan = plan.scan;
+            tokio::time::sleep(plan.wait).await;
         }
         LOOP_RUNNING.store(false, Ordering::SeqCst);
     });
 }
 
-async fn find_strap() -> Result<Peripheral, String> {
+/// Scan for the strap for up to `window`. A long window (watching while it's out of reach) re-checks the
+/// gates every `GATE_CHECK` so opening NOOP or handing the strap back still stops Amara within seconds.
+async fn find_strap(window: Duration) -> Result<Peripheral, String> {
     let manager = Manager::new().await.map_err(|_| "Bluetooth is unavailable (check the Bluetooth permission for Amara).".to_string())?;
     let adapter = manager.adapters().await.ok().and_then(|a| a.into_iter().next()).ok_or("No Bluetooth adapter.")?;
     adapter.start_scan(ScanFilter { services: vec![p::SERVICE] }).await.map_err(|_| "Bluetooth scan could not start.".to_string())?;
-    let deadline = tokio::time::Instant::now() + SCAN_FOR;
+    let deadline = tokio::time::Instant::now() + window;
+    let mut next_gate = tokio::time::Instant::now() + GATE_CHECK;
     let found = loop {
         if let Ok(list) = adapter.peripherals().await {
             for per in list {
@@ -257,10 +319,17 @@ async fn find_strap() -> Result<Peripheral, String> {
         if tokio::time::Instant::now() > deadline {
             break None;
         }
+        if window > SCAN_FOR && tokio::time::Instant::now() >= next_gate {
+            next_gate = tokio::time::Instant::now() + GATE_CHECK;
+            if let Some(r) = current_gate() {
+                let _ = adapter.stop_scan().await;
+                return Err(r.to_string());
+            }
+        }
         tokio::time::sleep(Duration::from_millis(500)).await;
     };
     let _ = adapter.stop_scan().await;
-    found.ok_or_else(|| "The strap wasn't found nearby (is it charged and on your wrist?).".to_string())
+    found.ok_or_else(|| NOT_FOUND.to_string())
 }
 
 fn break_found(_p: &Peripheral) {
@@ -281,17 +350,23 @@ impl Link {
     }
 }
 
-async fn session() -> Result<(), String> {
+/// One connection. `watching`: the strap was out of reach and this is the long listen for its return, so
+/// the "waiting" state and its reason stay on screen until it is actually found.
+async fn session(scan: Duration, watching: bool) -> Result<(), String> {
     set(|s| {
-        s.state = "scanning".into();
-        s.reason = None;
+        if !watching {
+            s.state = "scanning".into();
+            s.reason = None;
+        }
         s.chunks_this_session = 0;
     });
-    let per = match tokio::time::timeout(SCAN_FOR + BLE_STEP * 2, find_strap()).await {
+    let looking = tokio::time::Instant::now();
+    let per = match tokio::time::timeout(scan + BLE_STEP * 2, find_strap(scan)).await {
         Ok(found) => found?,
         Err(_) => return Err("Bluetooth stopped answering while looking for the strap; will retry.".into()),
     };
     step(BLE_CONNECT, "Connecting to the strap", per.connect()).await?;
+    log(&format!("connected after {}s of looking", looking.elapsed().as_secs()));
     step(BLE_STEP, "Reading the strap's services", per.discover_services()).await?;
     let chars = per.characteristics();
     let write = chars.iter().find(|c| c.uuid == p::CMD_WRITE && c.properties.contains(CharPropFlags::WRITE)).cloned().ok_or("Not a WHOOP 4.0 strap.")?;
@@ -396,6 +471,8 @@ async fn run_link(
     let mut pending: Vec<p::HistSecond> = Vec::new();
     let mut frames: Vec<Vec<u8>> = Vec::new();
     let mut offloading = true;
+    // When the current offload began, for the "complete (Ns)" log line.
+    let mut offload_began = tokio::time::Instant::now();
     let mut last_note = tokio::time::Instant::now();
     let mut tick = tokio::time::interval(Duration::from_secs(1));
     let mut ticks: u64 = 0;
@@ -447,12 +524,13 @@ async fn run_link(
                         return Err("The strap went quiet during sync; will retry.".into());
                     }
                 } else if last_note.elapsed() >= SILENT_LIMIT {
-                    return Err("The strap went silent; reconnecting.".into());
+                    return Err(WENT_SILENT.into());
                 } else if last_pull.elapsed() >= LIVE_PULL {
                     // Live and idle: battery (keep-alive, proves the link) and any new history.
                     link.send(Cmd::GetBatteryLevel, &[0]).await?;
                     link.send(Cmd::SendHistoricalData, &[0]).await?;
                     offloading = true;
+                    offload_began = tokio::time::Instant::now();
                     last_pull = tokio::time::Instant::now();
                     last_note = tokio::time::Instant::now();
                 }
@@ -490,7 +568,7 @@ async fn run_link(
                 Packet::HistoryComplete => {
                     offloading = false;
                     last_pull = tokio::time::Instant::now();
-                    log("history offload complete");
+                    log(&format!("history offload complete ({}s)", offload_began.elapsed().as_secs()));
                     // Score the fresh raw with NOOP's own engine (hidden helper), like NOOP does after a sync.
                     // Right after connecting always; from the 10-minute pulls only every RESCORE_EVERY.
                     if last_score.is_none_or(|t| t.elapsed() >= RESCORE_EVERY) {
@@ -651,6 +729,55 @@ pub async fn whoop_give_strap_back() -> Result<WhoopSyncStatus, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Taisun 2026-12-10: walking away and coming back took up to 15 minutes to reconnect.
+    #[test]
+    fn a_strap_out_of_reach_is_watched_for_on_ac_and_the_wait_never_grows() {
+        // Walked away: the link that held drops, then every look misses.
+        let mut b = RETRY_MIN;
+        let first = plan_retry(Err(DISCONNECTED), true, false, b);
+        assert_eq!((first.wait, first.scan), (WATCH_GAP, WATCH_SCAN));
+        b = first.backoff;
+        for _ in 0..20 {
+            let r = plan_retry(Err(NOT_FOUND), false, false, b);
+            assert_eq!((r.wait, r.scan), (WATCH_GAP, WATCH_SCAN), "still listening, never a 15-minute gap");
+            b = r.backoff;
+        }
+        assert_eq!(plan_retry(Err(WENT_SILENT), true, false, b).scan, WATCH_SCAN);
+    }
+
+    #[test]
+    fn on_battery_a_strap_out_of_reach_is_looked_for_at_least_every_minute() {
+        let mut b = RETRY_MIN;
+        let mut waits = Vec::new();
+        for _ in 0..6 {
+            let r = plan_retry(Err(NOT_FOUND), false, true, b);
+            assert_eq!(r.scan, SCAN_FOR);
+            waits.push(r.wait.as_secs());
+            b = r.backoff;
+        }
+        assert_eq!(waits, vec![60, 60, 60, 60, 60, 60]);
+        // Right after a link that held, the first look comes sooner.
+        assert_eq!(plan_retry(Err(DISCONNECTED), true, true, RETRY_MAX).wait, RETRY_MIN);
+    }
+
+    #[test]
+    fn real_faults_keep_the_doubling_wait_and_a_held_link_resets_it() {
+        let fault = "Connecting to the strap timed out; the strap stopped answering";
+        let mut b = RETRY_MIN;
+        let mut waits = Vec::new();
+        for _ in 0..7 {
+            let r = plan_retry(Err(fault), false, false, b);
+            assert_eq!(r.scan, SCAN_FOR);
+            waits.push(r.wait.as_secs());
+            b = r.backoff;
+        }
+        assert_eq!(waits, vec![60, 120, 240, 480, 900, 900, 900]);
+        assert_eq!(plan_retry(Err(fault), true, false, RETRY_MAX).wait, RETRY_MIN);
+        let bt = "Bluetooth stopped answering while looking for the strap; will retry.";
+        assert!(!is_away(bt), "a Bluetooth fault is not 'away'");
+        assert_eq!(plan_retry(Ok(()), false, true, RETRY_MAX), Retry { wait: RETRY_MIN, scan: SCAN_FOR, backoff: RETRY_MIN });
+    }
 
     #[tokio::test]
     async fn a_ble_step_that_never_answers_becomes_an_error_not_a_hang() {
