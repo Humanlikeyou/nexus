@@ -13,7 +13,7 @@ export function estimateTokens(text: string): number {
 
 // ─── Config builder ───────────────────────────────────────────────────────────
 /** Build a RouterConfig from NexusConfig (with sensible defaults). */
-export const DEFAULT_OLLAMA_MODEL = "gemma4:latest";
+export const DEFAULT_OLLAMA_MODEL = "qwen3.6-35b-uncensored:latest";
 /** Compute mode "amara": every call goes to the Amara Router, which picks fast or deep. */
 export const DEFAULT_COMPUTE_MODE: ComputeMode = "amara";
 

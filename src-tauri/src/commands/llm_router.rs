@@ -46,8 +46,9 @@ pub struct RouterConfig {
     pub router_url: Option<String>,
 }
 
-/// Telegram chat's model (gemma4-only, 576e5a2); not used by the router client.
-pub const DEFAULT_OLLAMA_MODEL: &str = "gemma4:latest";
+/// Telegram chat's model; not used by the router client. Taisun 2026-12-10: "everything uses Qwen 3.6"
+/// (was gemma4-only, 576e5a2). The router serves the same model for every other Amara surface.
+pub const DEFAULT_OLLAMA_MODEL: &str = "qwen3.6-35b-uncensored:latest";
 pub const DEFAULT_ROUTER_URL: &str = "http://127.0.0.1:8787";
 pub const DEFAULT_MODE: &str = "amara";
 /// Retired OpenClaw compute mode; treated like "local".
@@ -1254,7 +1255,7 @@ mod tests {
 
     #[test]
     fn constants() {
-        assert_eq!(DEFAULT_OLLAMA_MODEL, "gemma4:latest");
+        assert_eq!(DEFAULT_OLLAMA_MODEL, "qwen3.6-35b-uncensored:latest"); // decision 0087
         assert!(DEFAULT_ROUTER_URL.starts_with("http://127.0.0.1:"));
     }
 

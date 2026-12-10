@@ -713,10 +713,10 @@ pub async fn poll_telegram_updates(last_update_id: i64) -> Result<Vec<TelegramUp
     Ok(updates)
 }
 
-/// The only model the Telegram path may use (rule: Ollama gemma4 only). No fallback to any
-/// other installed model: if gemma4 is missing or Ollama is down, fail cleanly with a reason.
+/// The only model the Telegram path may use (Taisun 2026-12-10: Qwen 3.6, the same model as every other Amara
+/// surface). No fallback to any other installed model: if it is missing or Ollama is down, fail cleanly with a reason.
 fn select_ollama_model(installed: &[String]) -> Result<String, String> {
-    let want = super::llm_router::DEFAULT_OLLAMA_MODEL; // "gemma4:latest"
+    let want = super::llm_router::DEFAULT_OLLAMA_MODEL; // "qwen3.6-35b-uncensored:latest"
     let family = want.split(':').next().unwrap_or(want);
     if installed.iter().any(|m| m == want) {
         return Ok(want.to_string());
@@ -882,47 +882,40 @@ mod tests {
     use std::os::unix::fs::PermissionsExt;
 
     #[test]
-    fn telegram_model_is_gemma4_only_with_no_fallback() {
+    fn telegram_model_is_qwen_3_6_only_with_no_fallback() {
         let want = crate::commands::llm_router::DEFAULT_OLLAMA_MODEL;
-        assert_eq!(want, "gemma4:latest");
+        assert_eq!(want, "qwen3.6-35b-uncensored:latest");
         let names = |v: &[&str]| v.iter().map(|s| s.to_string()).collect::<Vec<_>>();
-        assert_eq!(
-            select_ollama_model(&names(&["llama3.2:latest", "gemma4:latest"])).unwrap(),
-            "gemma4:latest"
-        );
-        assert_eq!(
-            select_ollama_model(&names(&["gemma4:12b"])).unwrap(),
-            "gemma4:12b"
-        );
-        // This Mac's real tags: gemma4:latest wins over other gemma4 tags; the gemma4-12b-uncensored
-        // family is a different model and never counts as gemma4.
+        // This Mac's real tags: Qwen 3.6 is picked over every other installed model.
         assert_eq!(
             select_ollama_model(&names(&[
-                "gemma4:12b-mlx",
+                "gemma4:latest",
                 "gemma4-12b-uncensored:latest",
-                "gemma4:latest"
+                "qwen3.8-uncensored:latest",
+                "qwen3.6-35b-uncensored:latest"
             ]))
             .unwrap(),
-            "gemma4:latest"
+            "qwen3.6-35b-uncensored:latest"
         );
         assert_eq!(
-            select_ollama_model(&names(&["gemma4-12b-uncensored:latest", "gemma4:12b-mlx"]))
-                .unwrap(),
-            "gemma4:12b-mlx"
+            select_ollama_model(&names(&["qwen3.6-35b-uncensored:q8"])).unwrap(),
+            "qwen3.6-35b-uncensored:q8"
         );
         for other in [
             &[
+                "gemma4:latest",
                 "gemma4-12b-uncensored:latest",
                 "qwen3.8-uncensored:latest",
-                "local-gemma-agent:latest",
             ][..],
-            &["deepseek-r1:14b"][..],
-            &["qwen3.5:latest", "llama3.3"],
-            &["gemma4b-other"],
+            &["qwen3.6:latest"][..],
+            &["qwen3.6-35b-uncensored-other:latest"],
             &[],
         ] {
             let err = select_ollama_model(&names(other)).unwrap_err();
-            assert!(err.contains("gemma4 is not installed"), "{err}");
+            assert!(
+                err.contains("qwen3.6-35b-uncensored is not installed"),
+                "{err}"
+            );
         }
         assert!(!include_str!("telegram.rs").contains(concat!("deepseek", "-r1:32b")));
     }
