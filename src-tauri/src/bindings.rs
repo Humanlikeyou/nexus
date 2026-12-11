@@ -406,6 +406,8 @@ pub(crate) fn builder() -> Builder<tauri::Wry> {
             crate::commands::amara_alerts::amara_alerts_get,
             crate::commands::amara_alerts::amara_alerts_set,
             crate::commands::amara_alerts::amara_alerts_test,
+            crate::commands::life_mcp::amara_changes,
+            crate::commands::life_mcp::amara_change_undo,
             crate::commands::whoop::notify::noop_strap_worn,
             crate::commands::whoop::score::whoop_sleep_debt,
             crate::commands::whoop::features::whoop_stress,

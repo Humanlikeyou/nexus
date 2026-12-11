@@ -9,6 +9,7 @@ import { Badge, Button, Card, Meter, StatusText, TextField, Toggle, InsetGroup, 
 import { LinkButton } from "../adds/Composer";
 import { RecommendationCard } from "./RecommendationCard";
 import { WeekPlanForm } from "./WeekPlan";
+import { AmaraChanges } from "./AmaraChanges";
 import { dayLabel, daysUntil, isHabit, mondayOf, statusOf, weekdayLabel, type Goal, type LifeData, type LifeInsight, type LifeWrites, type WeekPlan } from "./lifeApi";
 import { comingUp, goalRows, habitRows, moneyGlance, numText, shortNum, todoItems, type ComingUp, type HabitRow, type MoneyGlance } from "./glance/model";
 import { AreaChip, Big, Countdown, Empty, HabitMark, HabitStrip, PaceBadge, PaceBar, Streak, Unread } from "./glance/parts";
@@ -165,6 +166,7 @@ export function OverviewView({ data, writes, call, onOpen, roadmapOf = defaultRo
           {failed("briefing_daily_read") ? <Unread what="Today's briefing" /> : <TrainingBlock data={data} />}
         </Card>
         <InsightTile insight={insight} writes={writes} call={call} />
+        <AmaraChanges />
       </div>
     </div>
   );

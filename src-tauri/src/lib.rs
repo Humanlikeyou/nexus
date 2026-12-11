@@ -341,6 +341,8 @@ pub fn run() {
             commands::amara_alerts::amara_alerts_get,
             commands::amara_alerts::amara_alerts_set,
             commands::amara_alerts::amara_alerts_test,
+            commands::life_mcp::amara_changes,
+            commands::life_mcp::amara_change_undo,
             commands::whoop::notify::noop_strap_worn,
             commands::whoop::score::whoop_sleep_debt,
             commands::whoop::features::whoop_stress,

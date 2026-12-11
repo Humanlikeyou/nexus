@@ -54,9 +54,9 @@ fn takes() -> Value {
     Value::Object(out)
 }
 
-fn journal(tool: &str, summary: &str, before: Value, after: Value) {
+fn journal(tool: &str, target: Option<&str>, summary: &str, before: Value, after: Value) {
     let now = chrono::Utc::now();
-    let line = json!({ "at": now.to_rfc3339(), "by": "amara", "tool": tool, "summary": summary, "before": before, "after": after });
+    let line = json!({ "at": now.to_rfc3339(), "by": "amara", "tool": tool, "target": target, "summary": summary, "before": before, "after": after });
     let path = crate::app_paths::data_dir().join(JOURNAL);
     if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(&path) {
         let _ = writeln!(f, "{line}");
@@ -103,7 +103,7 @@ pub(crate) fn call(name: &str, a: &Value) -> Result<String, String> {
             let saved = rt(Box::pin(async move { super::life_plan::life_week_plan_set(plan).await.map(|p| json!(p)) }))?;
             let n = saved.get("actions").and_then(Value::as_array).map_or(0, Vec::len);
             let summary = format!("Planned the week of {week_start}: {}{n} action{}", s(a, "priority").map(|p| format!("\"{p}\", ")).unwrap_or_default(), if n == 1 { "" } else { "s" });
-            journal(name, &summary, before, saved);
+            journal(name, None, &summary, before, saved);
             Ok(summary)
         }
         "goal_update" => {
@@ -122,9 +122,9 @@ pub(crate) fn call(name: &str, a: &Value) -> Result<String, String> {
                 return Err("Nothing to change.".into());
             }
             let fields: super::goals::LifeFields = serde_json::from_value(life).map_err(|e| format!("Those fields don't fit: {e}"))?;
-            let saved = super::life::life_update(id, fields)?;
+            let saved = super::life::life_update(id.clone(), fields)?;
             let summary = format!("Updated \"{}\": {}", saved.title, changed.join("; "));
-            journal(name, &summary, before, json!(saved.life));
+            journal(name, Some(&id), &summary, before, json!(saved.life));
             Ok(summary)
         }
         "habit_mark" => {
@@ -132,7 +132,7 @@ pub(crate) fn call(name: &str, a: &Value) -> Result<String, String> {
             let (id2, day2) = (id.clone(), day.clone());
             rt(Box::pin(async move { super::habits::habit_mark(id2, day2, done, "amara".into()).await.map(|r| json!(r)) }))?;
             let summary = format!("Marked habit {id} {} for {day}", if done { "done" } else { "not done" });
-            journal(name, &summary, Value::Null, json!({ "habitId": id, "day": day, "done": done }));
+            journal(name, Some(&id), &summary, Value::Null, json!({ "habitId": id, "day": day, "done": done }));
             Ok(summary)
         }
         "date_add" => {
@@ -142,11 +142,71 @@ pub(crate) fn call(name: &str, a: &Value) -> Result<String, String> {
                 .map_err(|e| format!("That date doesn't fit: {e}"))?;
             let saved = rt(Box::pin(async move { super::life_dates::life_date_upsert(draft).await.map(|r| json!(r)) }))?;
             let summary = format!("Added the date \"{}\" on {}", s(a, "title").unwrap_or_default(), s(a, "date").unwrap_or_default());
-            journal(name, &summary, Value::Null, saved);
+            journal(name, saved.get("id").and_then(Value::as_str), &summary, Value::Null, saved.clone());
             Ok(summary)
         }
         _ => Err(format!("Unknown tool {name}.")),
     }
+}
+
+// ── In the app: what Amara changed, and Undo (Taisun 2026-12-11) ──
+
+fn journal_lines() -> Vec<Value> {
+    std::fs::read_to_string(crate::app_paths::data_dir().join(JOURNAL))
+        .unwrap_or_default()
+        .lines()
+        .filter_map(|l| serde_json::from_str(l).ok())
+        .collect()
+}
+
+/// Pure: Amara's changes newest first, each with `undone` when an undo line names it.
+pub(crate) fn changes_from(lines: &[Value], limit: usize) -> Vec<Value> {
+    let undone: std::collections::HashSet<&str> = lines.iter().filter(|l| l["tool"] == "undo").filter_map(|l| l["undoes"].as_str()).collect();
+    lines.iter().rev().filter(|l| l["tool"] != "undo").take(limit)
+        .map(|l| { let mut x = l.clone(); x["undone"] = json!(undone.contains(l["at"].as_str().unwrap_or(""))); x["canUndo"] = json!(matches!(l["tool"].as_str(), Some("week_plan_set" | "goal_update" | "habit_mark" | "date_add"))); x })
+        .collect()
+}
+
+/// Amara's latest changes, newest first (Life › Overview).
+#[tauri::command]
+#[specta::specta]
+pub async fn amara_changes(limit: Option<u32>) -> Vec<Value> {
+    changes_from(&journal_lines(), limit.unwrap_or(10).min(50) as usize)
+}
+
+/// Put one of Amara's changes back the way it was.
+#[tauri::command]
+#[specta::specta]
+pub async fn amara_change_undo(at: String) -> Result<String, String> {
+    let lines = journal_lines();
+    let c = lines.iter().find(|l| l["at"] == json!(at) && l["tool"] != "undo").cloned().ok_or("That change isn't in Amara's log.")?;
+    if changes_from(&lines, usize::MAX).iter().any(|x| x["at"] == json!(at) && x["undone"] == json!(true)) {
+        return Err("Already undone.".into());
+    }
+    let target = c["target"].as_str().map(str::to_string);
+    match c["tool"].as_str() {
+        Some("week_plan_set") => {
+            let plan: super::life_plan::WeekPlan = serde_json::from_value(c["before"].clone()).map_err(|_| "The plan before this change wasn't saved.".to_string())?;
+            super::life_plan::life_week_plan_set(plan).await?;
+        }
+        Some("goal_update") => {
+            let fields: super::goals::LifeFields = serde_json::from_value(c["before"].clone()).map_err(|_| "The goal before this change wasn't saved.".to_string())?;
+            super::life::life_update(target.ok_or("No goal on this change.")?, fields)?;
+        }
+        Some("habit_mark") => {
+            let a = &c["after"];
+            super::habits::habit_mark(target.ok_or("No habit on this change.")?, a["day"].as_str().unwrap_or("").into(), !a["done"].as_bool().unwrap_or(false), "manual".into()).await?;
+        }
+        Some("date_add") => {
+            super::life_dates::life_date_delete(target.ok_or("No date on this change.")?).await?;
+        }
+        _ => return Err("This change can't be undone here.".into()),
+    }
+    let line = json!({ "at": chrono::Utc::now().to_rfc3339(), "by": "taisun", "tool": "undo", "undoes": at, "summary": format!("Undid: {}", c["summary"].as_str().unwrap_or("")) });
+    if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(crate::app_paths::data_dir().join(JOURNAL)) {
+        let _ = writeln!(f, "{line}");
+    }
+    Ok(format!("Undid: {}", c["summary"].as_str().unwrap_or("")))
 }
 
 /// The JSON-RPC answer to one request line; None for notifications.
@@ -200,5 +260,19 @@ mod tests {
         let bad = handle(&json!({ "jsonrpc": "2.0", "id": 3, "method": "tools/call", "params": { "name": "nope", "arguments": {} } })).unwrap();
         assert_eq!(bad["result"]["isError"], true);
         assert_eq!(handle(&json!({ "jsonrpc": "2.0", "id": 4, "method": "x" })).unwrap()["error"]["code"], -32601);
+    }
+
+    #[test]
+    fn changes_list_newest_first_and_marks_undone() {
+        let lines = vec![
+            json!({ "at": "t1", "tool": "week_plan_set", "summary": "a" }),
+            json!({ "at": "t2", "tool": "goal_update", "target": "g", "summary": "b" }),
+            json!({ "at": "t3", "tool": "undo", "undoes": "t1" }),
+        ];
+        let c = changes_from(&lines, 10);
+        assert_eq!(c.iter().map(|x| x["at"].as_str().unwrap()).collect::<Vec<_>>(), ["t2", "t1"]);
+        assert_eq!(c[1]["undone"], true);
+        assert_eq!(c[0]["undone"], false);
+        assert_eq!(c[0]["canUndo"], true);
     }
 }

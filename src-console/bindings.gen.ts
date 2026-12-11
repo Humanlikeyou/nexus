@@ -545,6 +545,10 @@ export const commands = {
 	amaraAlertsSet: (settings: AlertSettings, options?: InvokeOptions) => __TAURI_INVOKE<AlertSettings>("amara_alerts_set", { settings }, options),
 	/**  One test line to his chat, now (Settings › Notifications › Send a test). */
 	amaraAlertsTest: (options?: InvokeOptions) => __TAURI_INVOKE<null>("amara_alerts_test", undefined, options),
+	/**  Amara's latest changes, newest first (Life › Overview). */
+	amaraChanges: (limit: number | null, options?: InvokeOptions) => __TAURI_INVOKE<Value[]>("amara_changes", { limit }, options),
+	/**  Put one of Amara's changes back the way it was. */
+	amaraChangeUndo: (at: string, options?: InvokeOptions) => __TAURI_INVOKE<string>("amara_change_undo", { at }, options),
 	/**  For the "only when the strap is worn" rule. Reads only. */
 	noopStrapWorn: (options?: InvokeOptions) => __TAURI_INVOKE<StrapWorn_Serialize>("noop_strap_worn", undefined, options),
 	/**  Sleep debt and consistency from Amara's store (read only), using NOOP's SleepDebt ledger. */
