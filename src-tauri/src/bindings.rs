@@ -430,6 +430,8 @@ pub(crate) fn builder() -> Builder<tauri::Wry> {
             crate::commands::whoop::export::whoop_export_import,
             crate::commands::whoop::export::whoop_export_last,
             crate::commands::whoop::pages::noop_nap_add,
+            crate::commands::whoop::pages::whoop_sleeps_on,
+            crate::commands::whoop::pages::whoop_not_sleep,
             crate::commands::whoop::pages::noop_workout_hr,
             crate::commands::whoop::timeline::noop_timeline_series,
             crate::commands::whoop::pages::noop_metric_catalog,

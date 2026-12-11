@@ -10,6 +10,7 @@ import { formatMinutes } from "../../lib/format";
 import type { NoopDailyMetric, NoopHealthSnapshot } from "../../types";
 import { Button, Meter, More, Sheet, Toggle } from "../../ui";
 import { clockShiftMin } from "../dayModel";
+import { DetectedSleeps } from "./DetectedSleeps";
 import { asJournal, checkInLead, LUCID_SETTINGS, settingValue, tallyLines, trainingStep } from "../lucidModel";
 import { NapForm } from "../MorePages";
 import { failureState, loadHypnogram, useLoad, type Load } from "../noopData";
@@ -139,6 +140,7 @@ export function SleepR7({ health, days, frame }: { health: NoopHealthSnapshot; d
         <HoursAgainstNeed debt={debt} key={`need-${napKey}`} />
       </Grid>
       <Consistency />
+      <Grid><DetectedSleeps day={shownDay} onChanged={() => setNapKey((n) => n + 1)} /></Grid>
       <Grid>
         <Naps key={`naps-${napKey}`} onAdd={() => setNapSheet(true)} />
         <Lucid />

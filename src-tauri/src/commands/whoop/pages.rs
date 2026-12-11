@@ -48,6 +48,93 @@ pub async fn noop_nap_add(start_ts: i64, end_ts: i64) -> Result<bool, String> {
     Ok(added)
 }
 
+// ── Not sleep (Taisun 2026-12-11: "21:16–23:09 ... I was most likely just in the bed watching YouTube") ──
+
+/// NOOP's own suppression list (WhoopStore `DismissedSleepSpans`): "start:end" tokens. The scoring helper loads
+/// noop-settings.json into its defaults, so a session overlapping a token is never written again on a rescore.
+pub const DISMISSED_KEY: &str = "sleep.dismissedSessions";
+const DISMISSED_CAP: usize = 500;
+
+/// Pure: the token list after marking (or, with `undo`, unmarking) one span. Newest kept when over the cap.
+pub fn dismiss_tokens(current: &[String], start: i64, end: i64, undo: bool) -> Vec<String> {
+    let t = format!("{start}:{end}");
+    let mut out: Vec<String> = current.iter().filter(|x| **x != t).cloned().collect();
+    if !undo {
+        out.push(t);
+    }
+    if out.len() > DISMISSED_CAP {
+        let end_of = |s: &String| s.split(':').nth(1).and_then(|e| e.parse::<i64>().ok()).unwrap_or(0);
+        out.sort_by_key(|s| std::cmp::Reverse(end_of(s)));
+        out.truncate(DISMISSED_CAP);
+    }
+    out
+}
+
+/// One detected sleep (night or nap) under the computed source.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct DaySleep {
+    pub start_ts: i64,
+    pub end_ts: i64,
+    /// Added by hand (a nap he entered) rather than detected.
+    pub edited: bool,
+}
+
+/// Every computed sleep that ended inside [from, to).
+pub(crate) fn sleeps_between_core(c: &Connection, from: i64, to: i64) -> Result<Vec<DaySleep>, String> {
+    let mut st = c
+        .prepare("SELECT startTs, endTs, COALESCE(userEdited, 0) FROM sleepSession WHERE deviceId = ?1 AND endTs >= ?2 AND endTs < ?3 ORDER BY startTs")
+        .map_err(|e| e.to_string())?;
+    let rows = st
+        .query_map(params![COMPUTED, from, to], |r| Ok(DaySleep { start_ts: r.get(0)?, end_ts: r.get(1)?, edited: r.get::<_, i64>(2)? != 0 }))
+        .map_err(|e| e.to_string())?;
+    rows.collect::<Result<Vec<_>, _>>().map_err(|e| e.to_string())
+}
+
+/// Mark a detected sleep as not sleep: remember the span in NOOP's suppression list and remove the stored row.
+/// `undo` forgets the span; the next rescore brings the session back from raw data.
+pub(crate) fn not_sleep_core(c: &Connection, settings: &Path, start: i64, end: i64, undo: bool) -> Result<(), String> {
+    if end <= start || end - start > 18 * 3600 {
+        return Err("That isn't a sleep Amara can change.".into());
+    }
+    let current: Vec<String> = std::fs::read(settings)
+        .ok()
+        .and_then(|b| serde_json::from_slice::<serde_json::Value>(&b).ok())
+        .and_then(|v| v.get(DISMISSED_KEY).cloned())
+        .and_then(|v| serde_json::from_value(v).ok())
+        .unwrap_or_default();
+    // A list, so not through settings_set_core (plain values only); same atomic write, other keys kept.
+    let mut map: serde_json::Map<String, serde_json::Value> = std::fs::read(settings).ok().and_then(|t| serde_json::from_slice(&t).ok()).unwrap_or_default();
+    map.insert(DISMISSED_KEY.into(), serde_json::json!(dismiss_tokens(&current, start, end, undo)));
+    let tmp = settings.with_extension("json.tmp");
+    std::fs::write(&tmp, serde_json::to_vec_pretty(&map).unwrap_or_default()).map_err(|e| e.to_string())?;
+    std::fs::rename(&tmp, settings).map_err(|e| e.to_string())?;
+    if !undo {
+        c.execute("DELETE FROM sleepSession WHERE deviceId = ?1 AND startTs = ?2 AND endTs = ?3", params![COMPUTED, start, end])
+            .map_err(|e| e.to_string())?;
+    }
+    Ok(())
+}
+
+/// The sleeps that ended on a Tokyo day ("YYYY-MM-DD"), naps included.
+#[tauri::command]
+#[specta::specta]
+pub async fn whoop_sleeps_on(day: String) -> Result<Vec<DaySleep>, String> {
+    let d = chrono::NaiveDate::parse_from_str(&day, "%Y-%m-%d").map_err(|_| "That isn't a day.".to_string())?;
+    let from = d.and_hms_opt(0, 0, 0).map(|t| t.and_utc().timestamp() - 9 * 3600).unwrap_or(0);
+    blocking(move || sleeps_between_core(&open_store()?, from, from + 86_400)).await
+}
+
+/// "Not sleep" on a detected sleep (or Undo). Rescores so the day's totals follow.
+#[tauri::command]
+#[specta::specta]
+pub async fn whoop_not_sleep(start_ts: i64, end_ts: i64, undo: bool) -> Result<(), String> {
+    let settings = score::health_dir().join("noop-settings.json");
+    blocking(move || not_sleep_core(&open_store()?, &settings, start_ts, end_ts, undo)).await?;
+    score::spawn_background(score::DEFAULT_DAYS);
+    Ok(())
+}
+
 // ── Workouts: heart-rate trace ──
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, specta::Type)]
@@ -505,6 +592,31 @@ pub async fn noop_test_centre() -> Result<Vec<CheckResult>, String> {
 
 #[cfg(test)]
 mod tests {
+
+    #[test]
+    fn not_sleep_remembers_the_span_removes_the_row_and_undo_forgets_it() {
+        let dir = tmp();
+        let settings = dir.0.join("noop-settings.json");
+        std::fs::write(&settings, r#"{"sleep.need": 480}"#).unwrap();
+        let c = Connection::open_in_memory().unwrap();
+        c.execute_batch("CREATE TABLE sleepSession (deviceId TEXT, startTs INTEGER, endTs INTEGER, efficiency REAL, restingHr REAL, avgHrv REAL, stagesJSON TEXT, userEdited INTEGER, startTsAdjusted INTEGER);").unwrap();
+        // His Dec 10 evening: 21:16-23:09 in bed watching YouTube, then the real night.
+        c.execute("INSERT INTO sleepSession VALUES ('my-whoop-noop', 1796904984, 1796911794, NULL, NULL, NULL, NULL, 0, NULL)", []).unwrap();
+        c.execute("INSERT INTO sleepSession VALUES ('my-whoop-noop', 1796915125, 1796941298, NULL, NULL, NULL, NULL, 0, NULL)", []).unwrap();
+        assert_eq!(sleeps_between_core(&c, 1796900000, 1796950000).unwrap().len(), 2);
+        not_sleep_core(&c, &settings, 1796904984, 1796911794, false).unwrap();
+        let left = sleeps_between_core(&c, 1796900000, 1796950000).unwrap();
+        assert_eq!(left.len(), 1);
+        assert_eq!(left[0].start_ts, 1796915125);
+        let v: serde_json::Value = serde_json::from_slice(&std::fs::read(&settings).unwrap()).unwrap();
+        assert_eq!(v[DISMISSED_KEY], serde_json::json!(["1796904984:1796911794"]));
+        assert_eq!(v["sleep.need"], 480, "other settings kept");
+        not_sleep_core(&c, &settings, 1796904984, 1796911794, true).unwrap();
+        let v: serde_json::Value = serde_json::from_slice(&std::fs::read(&settings).unwrap()).unwrap();
+        assert_eq!(v[DISMISSED_KEY], serde_json::json!([]));
+        assert!(not_sleep_core(&c, &settings, 10, 5, false).is_err());
+        assert_eq!(dismiss_tokens(&["1:2".into()], 1, 2, false), vec!["1:2".to_string()], "no duplicate");
+    }
     use super::*;
 
     struct TmpDir(PathBuf);

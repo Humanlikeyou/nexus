@@ -589,6 +589,10 @@ export const commands = {
 	/**  The summary of the last WHOOP export import, if there was one. */
 	whoopExportLast: (options?: InvokeOptions) => __TAURI_INVOKE<ExportReport_Serialize | null>("whoop_export_last", undefined, options),
 	noopNapAdd: (startTs: number, endTs: number, options?: InvokeOptions) => __TAURI_INVOKE<boolean>("noop_nap_add", { startTs, endTs }, options),
+	/**  The sleeps that ended on a Tokyo day ("YYYY-MM-DD"), naps included. */
+	whoopSleepsOn: (day: string, options?: InvokeOptions) => __TAURI_INVOKE<DaySleep[]>("whoop_sleeps_on", { day }, options),
+	/**  "Not sleep" on a detected sleep (or Undo). Rescores so the day's totals follow. */
+	whoopNotSleep: (startTs: number, endTs: number, undo: boolean, options?: InvokeOptions) => __TAURI_INVOKE<null>("whoop_not_sleep", { startTs, endTs, undo }, options),
 	noopWorkoutHr: (startTs: number, endTs: number, options?: InvokeOptions) => __TAURI_INVOKE<HrPoint[]>("noop_workout_hr", { startTs, endTs }, options),
 	/**
 	 *  Deep Timeline: one metric for one day (or a zoomed window of it), at a resolution that fits
@@ -3485,6 +3489,14 @@ export type DailyRow_Serialize = {
 	followupsClosed: number | null,
 	/**  Column name (snake_case, as in the table) to the source refs behind its cell. */
 	sources: { [key in string]: string[] },
+};
+
+/**  One detected sleep (night or nap) under the computed source. */
+export type DaySleep = {
+	startTs: number,
+	endTs: number,
+	/**  Added by hand (a nap he entered) rather than detected. */
+	edited: boolean,
 };
 
 export type DayValue = {
