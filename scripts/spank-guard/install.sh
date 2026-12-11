@@ -10,6 +10,9 @@ DEST="/Library/Application Support/AmaraSpank"
 PLIST=/Library/LaunchDaemons/com.taisun.amara-spank.plist
 mkdir -p "$DEST"
 sed "s|__FLAG__|$USER_HOME/Library/Application Support/com.taisun.nexus/spank.json|" "$HERE/amara-spank-guard.sh" > "$DEST/amara-spank-guard.sh"
+# Root runs its own copy of spank, so nothing writable by a user process is ever executed as root
+# (security review 2026-12-11). Re-run install.sh after updating spank.
+install -o root -g wheel -m 755 /usr/local/bin/spank "$DEST/spank"
 cp "$HERE/com.taisun.amara-spank.plist" "$PLIST"
 chown -R root:wheel "$DEST" "$PLIST"
 chmod 755 "$DEST" "$DEST/amara-spank-guard.sh"; chmod 644 "$PLIST"

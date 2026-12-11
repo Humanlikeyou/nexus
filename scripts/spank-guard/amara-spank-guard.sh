@@ -7,7 +7,10 @@
 # The flag is a user-owned file: it is only grepped for one boolean (no symlinks, at most 64 bytes); nothing from
 # it reaches a command line. spank's arguments are fixed.
 FLAG="${AMARA_SPANK_FLAG:-__FLAG__}"
-SPANK="${AMARA_SPANK_BIN:-/usr/local/bin/spank}"
+# The root-owned copy install.sh makes (root:wheel 755 in a root-owned dir), never a path a user process could
+# replace. The AMARA_SPANK_* overrides exist for tests; installed, the environment comes only from the root-owned
+# LaunchDaemon plist.
+SPANK="${AMARA_SPANK_BIN:-/Library/Application Support/AmaraSpank/spank}"
 APP_RE="${AMARA_SPANK_APP_RE:-/Applications/Amara OS.app/Contents/MacOS/nexus\$}"
 TICK="${AMARA_SPANK_TICK:-2}"
 pid=""
