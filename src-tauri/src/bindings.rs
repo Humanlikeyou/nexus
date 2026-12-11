@@ -267,6 +267,8 @@ pub(crate) fn builder() -> Builder<tauri::Wry> {
             crate::commands::login_item::login_item_status,
             crate::commands::login_item::login_item_enable,
             crate::commands::login_item::login_item_disable,
+            crate::commands::spank::spank_status,
+            crate::commands::spank::spank_set_enabled,
             crate::commands::updater::update_status,
             crate::commands::updater::update_check,
             crate::commands::updater::update_install_now,

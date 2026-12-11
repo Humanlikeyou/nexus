@@ -143,6 +143,7 @@ pub mod inbox;
 pub mod life_dates;
 pub mod local_store;
 pub mod login_item;
+pub mod spank;
 pub mod market_feed;
 pub mod needs_you;
 pub mod neuro_take;

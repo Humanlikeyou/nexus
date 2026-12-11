@@ -156,7 +156,7 @@ describe("Tauri command registry", () => {
     const { readFileSync } = await import("node:fs");
     const lib = readFileSync(new URL("../src-tauri/src/lib.rs", import.meta.url), "utf8");
     const names = registeredCommands(lib).map((c: { name: string }) => c.name);
-    for (const name of ["login_item_status", "login_item_enable", "login_item_disable", "update_status", "update_check", "update_install_now", "update_set_prefs"]) expect(names).toContain(name);
+    for (const name of ["login_item_status", "login_item_enable", "login_item_disable", "spank_status", "spank_set_enabled", "update_status", "update_check", "update_install_now", "update_set_prefs"]) expect(names).toContain(name);
     expect(lib).not.toContain("tauri_plugin_autostart");
     const cap = readFileSync(new URL("../src-tauri/capabilities/default.json", import.meta.url), "utf8");
     expect(cap).not.toContain("autostart");

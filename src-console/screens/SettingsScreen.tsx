@@ -7,6 +7,7 @@ import { APP_NAME, APP_VERSION } from "../app/version";
 import { dateTime, humanize } from "../lib/format";
 import { AllowClaudeGroup } from "../settings/AllowClaude";
 import { StartupGroup } from "../settings/OpenAtLogin";
+import { SlapSoundGroup } from "../settings/SlapSound";
 import { HomeAssistantSettingsGroup } from "../settings/HomeAssistantSettingsGroup";
 import { HealthDataView } from "../settings/HealthDataView";
 import type { MuseDevice, SystemSnapshot } from "../types";
@@ -126,6 +127,9 @@ function GeneralTab({ data, theme, setTheme, reduceMotion, setReduceMotion, onRe
       <UpdatesSection adapter={adapter} />
 
       <StartupGroup onRunSetup={onRunSetup} />
+
+      {/* Taisun 2026-12-11: the slap sound (spank) on/off, in the existing InsetGroup/ListRow/Toggle pattern. */}
+      <SlapSoundGroup />
 
       <TelegramCheckins />
       <TelegramTodoReminders />

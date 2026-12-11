@@ -362,6 +362,10 @@ export const commands = {
 	loginItemEnable: (options?: InvokeOptions) => __TAURI_INVOKE<LoginItemStatus_Serialize>("login_item_enable", undefined, options),
 	/**  Removes the login item. Called only by the user's toggle. */
 	loginItemDisable: (options?: InvokeOptions) => __TAURI_INVOKE<LoginItemStatus_Serialize>("login_item_disable", undefined, options),
+	/**  Read-only. */
+	spankStatus: (options?: InvokeOptions) => __TAURI_INVOKE<SpankStatus>("spank_status", undefined, options),
+	/**  The Settings switch. Saves the choice; the root helper acts on it within ~2 s. */
+	spankSetEnabled: (enabled: boolean, options?: InvokeOptions) => __TAURI_INVOKE<SpankStatus>("spank_set_enabled", { enabled }, options),
 	updateStatus: (options?: InvokeOptions) => __TAURI_INVOKE<UpdateStatus_Serialize>("update_status", undefined, options),
 	/**  Fails closed with `not_configured` until the key, host and switch exist. */
 	updateCheck: (options?: InvokeOptions) => __TAURI_INVOKE<UpdateStatus_Serialize>("update_check", undefined, options),
@@ -8938,6 +8942,17 @@ export type SourceReport_Serialize = {
 	/**  "ok", "failed" (didn't load) or "unwired" (nothing to read yet). */
 	state: string,
 	rows: Pointer_Serialize[],
+};
+
+export type SpankStatus = {
+	/**  The switch: the user's saved choice. */
+	enabled: boolean,
+	/**  The root helper is installed (its LaunchDaemon plist exists). */
+	helper_installed: boolean,
+	/**  spank itself is installed at /usr/local/bin/spank. */
+	spank_installed: boolean,
+	/**  A spank process is running right now. */
+	running: boolean,
 };
 
 export type StalledGoal = StalledGoal_Serialize | StalledGoal_Deserialize;

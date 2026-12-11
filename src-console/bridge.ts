@@ -1,6 +1,6 @@
 import { Channel, invoke } from "@tauri-apps/api/core";
 import { commands as bound } from "./bindings.gen";
-import type { LoginItemStatus, ServiceEvent, ServiceId, ServiceStatus, ServicesSummary } from "./bindings.gen";
+import type { LoginItemStatus, ServiceEvent, ServiceId, ServiceStatus, ServicesSummary, SpankStatus } from "./bindings.gen";
 import { BOUND_TABLE } from "./boundTable";
 import { EMPTY_DEVICE_ID } from "./lib/devices";
 import type {
@@ -437,6 +437,11 @@ export const setAllowClaude = (enabled: boolean): Promise<boolean> => bound.setA
 export const getLoginItemStatus = (): Promise<LoginItemStatus> => bound.loginItemStatus();
 export const enableLoginItem = (): Promise<LoginItemStatus> => bound.loginItemEnable();
 export const disableLoginItem = (): Promise<LoginItemStatus> => bound.loginItemDisable();
+
+/** Slap sound (commands/spank.rs, Taisun 2026-12-11): only the on/off choice crosses the bridge; a root helper
+ *  (scripts/spank-guard) runs spank while it's on and the app is open. */
+export const getSpankStatus = (): Promise<SpankStatus> => bound.spankStatus();
+export const setSpankEnabled = (enabled: boolean): Promise<SpankStatus> => bound.spankSetEnabled(enabled);
 
 /** Keys: which file-backed keys are in a file, the Keychain, both or neither (names and flags only, never values).
  *  `migrateKeyToKeychain` is gated off (`disabled:`), asks in a native dialog, copies and verifies, and never deletes the file. */

@@ -1,0 +1,20 @@
+#!/bin/bash
+# One-time setup for Amara OS's slap sound. Run:  sudo ~/projects/nexus-amara-noop/scripts/spank-guard/install.sh
+# Installs a root helper that runs spank only while Settings › Slap sound is on and Amara OS is open.
+set -euo pipefail
+[ "$(id -u)" = 0 ] || { echo "Run it with sudo."; exit 1; }
+[ -x /usr/local/bin/spank ] || { echo "spank isn't at /usr/local/bin/spank."; exit 1; }
+USER_HOME="$(dscl . -read "/Users/${SUDO_USER:?run it with sudo from your account}" NFSHomeDirectory | awk '{print $2}')"
+HERE="$(cd "$(dirname "$0")" && pwd)"
+DEST="/Library/Application Support/AmaraSpank"
+PLIST=/Library/LaunchDaemons/com.taisun.amara-spank.plist
+mkdir -p "$DEST"
+sed "s|__FLAG__|$USER_HOME/Library/Application Support/com.taisun.nexus/spank.json|" "$HERE/amara-spank-guard.sh" > "$DEST/amara-spank-guard.sh"
+cp "$HERE/com.taisun.amara-spank.plist" "$PLIST"
+chown -R root:wheel "$DEST" "$PLIST"
+chmod 755 "$DEST" "$DEST/amara-spank-guard.sh"; chmod 644 "$PLIST"
+plutil -lint -s "$PLIST"
+pkill -x spank 2>/dev/null || true          # a spank you started by hand, so it isn't heard twice
+launchctl bootout system/com.taisun.amara-spank 2>/dev/null || true
+launchctl bootstrap system "$PLIST"
+echo "Done. Turn on Settings › General › Slap sound in Amara OS. Log: /var/log/amara-spank.log"

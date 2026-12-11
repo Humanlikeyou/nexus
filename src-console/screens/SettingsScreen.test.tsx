@@ -15,7 +15,7 @@ describe("Settings (§11) + Devices (§9)", () => {
     // design-1111s: Devices, Home Assistant and WHOOP moved to the Devices tab, Backup to the Backup tab.
     // design-1118b: the Home lens group (sand or classic lens, Calm, sound) sits right after Appearance.
     // Modern pass (decision 0076): the Assistant group (Allow Claude) is in plain view after the Home lens.
-    expect(titles).toEqual(["Appearance", "Home lens", "Assistant", "Update settings", "Startup", "Check-ins on Telegram", "To-do reminders from Telegram Amara", "General", "About & Diagnostics"]);
+    expect(titles).toEqual(["Appearance", "Home lens", "Assistant", "Update settings", "Startup", "Slap sound", "Check-ins on Telegram", "To-do reminders from Telegram Amara", "General", "About & Diagnostics"]);
     expect(screen.getByRole("heading", { level: 2, name: "Updates" })).toBeInTheDocument();
     const mark = screen.getByRole("img", { name: "Amara OS" });
     expect(mark.tagName.toLowerCase()).toBe("svg");
@@ -29,7 +29,7 @@ describe("Settings (§11) + Devices (§9)", () => {
     render(<SettingsField data={snap()} {...base} setReduceMotion={setReduceMotion} />);
     fireEvent.click(screen.getByRole("switch", { name: "Reduce motion" }));
     expect(setReduceMotion).toHaveBeenCalledWith(true);
-    expect(screen.getAllByRole("switch").map((s) => s.getAttribute("aria-label"))).toEqual(["Reduce motion", "Calm", "Canopy light", "Sound", "Allow Claude", "Auto-update", "Check daily", "Open at login", "Daily check-in", "Habit reminders", "Weekly money check-in", "Telegram Amara reminds me about to-dos"]);
+    expect(screen.getAllByRole("switch").map((s) => s.getAttribute("aria-label"))).toEqual(["Reduce motion", "Calm", "Canopy light", "Sound", "Allow Claude", "Auto-update", "Check daily", "Open at login", "Slap sound", "Daily check-in", "Habit reminders", "Weekly money check-in", "Telegram Amara reminds me about to-dos"]);
     expect(screen.getByText("Every 15 seconds")).toBeInTheDocument();
   });
   it("Muse: Find Muse scans; nearby headsets show signal words; error offers Retry", () => {
