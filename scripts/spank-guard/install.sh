@@ -11,15 +11,25 @@ TARGET_USER="${1:-${SUDO_USER:-}}"
 [[ "$TARGET_USER" =~ ^[A-Za-z0-9._-]+$ ]] || { echo "Run it with sudo from your account."; exit 1; }
 USER_HOME="$(dscl . -read "/Users/$TARGET_USER" NFSHomeDirectory | awk '{print $2}')"
 [ -d "$USER_HOME" ] || { echo "No home folder for $TARGET_USER."; exit 1; }
-HERE="$(cd "$(dirname "$0")" && pwd)"
+# Settings › Slap sound runs this as text built into the app (spank.rs), with the helper and plist in
+# AMARA_GUARD_SRC / AMARA_PLIST_SRC, so no file a user process could edit is ever run as root (security review
+# 2026-12-11). Run by hand with sudo, it reads the files next to it.
+if [ -n "${AMARA_GUARD_SRC:-}" ] && [ -n "${AMARA_PLIST_SRC:-}" ]; then
+  guard_src() { printf '%s\n' "$AMARA_GUARD_SRC"; }
+  plist_src() { printf '%s\n' "$AMARA_PLIST_SRC"; }
+else
+  HERE="$(cd "$(dirname "$0")" && pwd)"
+  guard_src() { cat "$HERE/amara-spank-guard.sh"; }
+  plist_src() { cat "$HERE/com.taisun.amara-spank.plist"; }
+fi
 DEST="/Library/Application Support/AmaraSpank"
 PLIST=/Library/LaunchDaemons/com.taisun.amara-spank.plist
 mkdir -p "$DEST"
-sed "s|__FLAG__|$USER_HOME/Library/Application Support/com.taisun.nexus/spank.json|" "$HERE/amara-spank-guard.sh" > "$DEST/amara-spank-guard.sh"
+guard_src | sed "s|__FLAG__|$USER_HOME/Library/Application Support/com.taisun.nexus/spank.json|" > "$DEST/amara-spank-guard.sh"
 # Root runs its own copy of spank, so nothing writable by a user process is ever executed as root
 # (security review 2026-12-11). Re-run install.sh after updating spank.
 install -o root -g wheel -m 755 /usr/local/bin/spank "$DEST/spank"
-cp "$HERE/com.taisun.amara-spank.plist" "$PLIST"
+plist_src > "$PLIST"
 chown -R root:wheel "$DEST" "$PLIST"
 chmod 755 "$DEST" "$DEST/amara-spank-guard.sh"; chmod 644 "$PLIST"
 plutil -lint -s "$PLIST"

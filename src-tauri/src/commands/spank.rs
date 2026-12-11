@@ -108,9 +108,20 @@ pub async fn spank_set_enabled(enabled: bool) -> Result<SpankStatus, String> {
     .map_err(|e| e.to_string())?
 }
 
-/// The installer inside this app bundle: `<App>.app/Contents/Resources/spank-guard/install.sh`.
-pub(crate) fn installer_in(bundle: &Path) -> PathBuf {
-    bundle.join("Contents/Resources/spank-guard/install.sh")
+/// The installer, helper and plist, compiled into this binary. Nothing on disk that a user process could edit is
+/// ever run as root (security review 2026-12-11): root gets this text as one `bash -c` argument.
+const INSTALL_SH: &str = include_str!("../../../scripts/spank-guard/install.sh");
+const GUARD_SH: &str = include_str!("../../../scripts/spank-guard/amara-spank-guard.sh");
+const PLIST: &str = include_str!("../../../scripts/spank-guard/com.taisun.amara-spank.plist");
+const GUARD_EOF: &str = "AMARA_GUARD_EOF_7f3c";
+const PLIST_EOF: &str = "AMARA_PLIST_EOF_7f3c";
+
+/// install.sh with the helper and plist handed over in AMARA_GUARD_SRC / AMARA_PLIST_SRC (quoted heredocs: no
+/// expansion inside them).
+pub(crate) fn root_script() -> String {
+    format!(
+        "AMARA_GUARD_SRC=$(cat <<'{GUARD_EOF}'\n{GUARD_SH}\n{GUARD_EOF}\n)\nAMARA_PLIST_SRC=$(cat <<'{PLIST_EOF}'\n{PLIST}\n{PLIST_EOF}\n)\n{INSTALL_SH}"
+    )
 }
 
 /// A macOS short user name; anything else never reaches the installer.
@@ -121,11 +132,11 @@ pub(crate) fn valid_user(u: &str) -> bool {
             .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'_' | b'-'))
 }
 
-/// AppleScript that runs the installer as root after macOS's own password prompt. The installer path and the
-/// user name arrive as `argv` items and go through `quoted form of`, so neither is ever part of the script text.
+/// AppleScript that runs `root_script()` as root after macOS's own password prompt. The script text and the
+/// user name arrive as `argv` items and go through `quoted form of`, so neither is ever part of the AppleScript.
 pub(crate) const ADMIN_SCRIPT: [&str; 3] = [
     "on run argv",
-    "do shell script (quoted form of item 1 of argv) & \" \" & (quoted form of item 2 of argv) with prompt \"Amara OS needs your password once, so the slap sound can read the laptop's motion sensor.\" with administrator privileges",
+    "do shell script \"/bin/bash -c \" & (quoted form of item 1 of argv) & \" amara-spank \" & (quoted form of item 2 of argv) with prompt \"Amara OS needs your password once, so the slap sound can read the laptop's motion sensor.\" with administrator privileges",
     "end run",
 ];
 
@@ -146,14 +157,6 @@ pub(crate) fn install_error(code: Option<i32>, stderr: &str) -> String {
 pub async fn spank_install_helper() -> Result<SpankStatus, String> {
     let dir = crate::app_paths::data_dir();
     tokio::task::spawn_blocking(move || {
-        let bundle = std::env::current_exe()
-            .ok()
-            .and_then(|e| super::login_item::bundle_of(&e))
-            .ok_or("refused: not_bundled")?;
-        let installer = installer_in(&bundle);
-        if !installer.is_file() {
-            return Err("refused: not_bundled".to_string());
-        }
         let user = std::env::var("USER").unwrap_or_default();
         if !valid_user(&user) {
             return Err("refused: user".to_string());
@@ -163,7 +166,7 @@ pub async fn spank_install_helper() -> Result<SpankStatus, String> {
             cmd.args(["-e", line]);
         }
         let out = cmd
-            .arg(&installer)
+            .arg(root_script())
             .arg(&user)
             .output()
             .map_err(|e| format!("failed: {e}"))?;
@@ -193,16 +196,51 @@ mod tests {
     }
 
     #[test]
-    fn installer_path_user_names_and_errors() {
-        assert_eq!(
-            installer_in(Path::new("/Applications/Amara OS.app")),
-            PathBuf::from("/Applications/Amara OS.app/Contents/Resources/spank-guard/install.sh")
+    fn root_script_is_built_in_and_runs_nothing_from_disk() {
+        let s = root_script();
+        // The heredoc ends can't appear inside what they wrap.
+        for (body, eof) in [
+            (GUARD_SH, GUARD_EOF),
+            (PLIST, PLIST_EOF),
+            (INSTALL_SH, GUARD_EOF),
+            (INSTALL_SH, PLIST_EOF),
+        ] {
+            assert!(!body.contains(eof));
+        }
+        assert!(s.contains("AMARA_GUARD_SRC=$(cat <<'AMARA_GUARD_EOF_7f3c'"));
+        // bash parses it.
+        let st = std::process::Command::new("/bin/bash")
+            .args(["-n", "-c", &s])
+            .status()
+            .unwrap();
+        assert!(st.success(), "bash -n");
+        // Run as a normal user it stops at the root check, before touching anything (and reads no files).
+        let out = std::process::Command::new("/bin/bash")
+            .args(["-c", &s, "amara-spank", "nobody"])
+            .output()
+            .unwrap();
+        assert!(!out.status.success());
+        assert!(String::from_utf8_lossy(&out.stdout).contains("Run it with sudo."));
+        // The embedded helper/plist reach install.sh as text (not read from a file next to it).
+        let probe = format!("{}\nf=$(mktemp) && printf '%s' \"$AMARA_PLIST_SRC\" > \"$f\" && /usr/bin/plutil -lint -s \"$f\" && rm -f \"$f\" && printf '%s' \"$AMARA_GUARD_SRC\" | /bin/zsh -n && echo EMBEDDED_OK", s.split(INSTALL_SH).next().unwrap());
+        let out = std::process::Command::new("/bin/bash")
+            .args(["-c", &probe])
+            .output()
+            .unwrap();
+        assert!(
+            String::from_utf8_lossy(&out.stdout).contains("EMBEDDED_OK"),
+            "{}",
+            String::from_utf8_lossy(&out.stderr)
         );
+    }
+
+    #[test]
+    fn user_names_and_errors() {
         assert!(valid_user("thevisualdude") && valid_user("a.b_c-1"));
         for bad in ["", "a b", "x;rm", "x'y", "x\"y", "$(id)", &"a".repeat(65)] {
             assert!(!valid_user(bad), "{bad:?} must be refused");
         }
-        // Path and user only ever come in as argv and go through `quoted form of`.
+        // Script and user only ever come in as argv and go through `quoted form of`.
         let script = ADMIN_SCRIPT.join("\n");
         assert!(
             script.contains("quoted form of item 1 of argv")
