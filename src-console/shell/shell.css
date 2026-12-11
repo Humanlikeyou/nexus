@@ -172,3 +172,10 @@ main.command-surface > .active-field > .subview-bar:is([data-host="enterprise"],
 main.command-surface > .active-field > .subview-bar:is([data-host="enterprise"], [data-host="life"]) .ui-segmented__segment[data-checked] { background: color-mix(in srgb, var(--tone-accent-text) 16%, transparent); font-weight: 600; }
 main.command-surface > .active-field > .subview-bar:is([data-host="enterprise"], [data-host="life"]) .ui-segmented__indicator { display: none; }
 @media (forced-colors: active) { main.command-surface > .active-field > .subview-bar:is([data-host="enterprise"], [data-host="life"]) .ui-segmented__segment[data-checked] { outline: 1px solid Highlight; } }
+/* Taisun 2026-12-11, "it gets stuck on the Neuro page and I can't click back over to the Fitness": from 1600 px the
+   tab bar sits in the page's header row at z-index 1 (styles/tabs.css), and the Neuro header is z-index 2 (its headset
+   menu must paint over Amara's take), so the header's empty area took the clicks meant for the tabs. The tab bar stays
+   on top of any page header there. Stacking only: nothing moves or changes colour. */
+@media (min-width: 1600px) {
+  :root:root:root:root:root main.command-surface > .active-field > .subview-bar:not([data-host="life"]) { z-index: 3; }
+}
