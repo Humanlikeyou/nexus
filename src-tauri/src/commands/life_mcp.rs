@@ -4,7 +4,9 @@
 //!
 //! `Amara OS.app/Contents/MacOS/nexus mcp-life` speaks MCP over stdio (newline-delimited JSON-RPC 2.0), so Hermes
 //! can register it like `noop-local-access`. It reads and writes Amara OS's own stores through the same functions
-//! the app uses (so the app's rules hold: five plan actions, validated life fields, habit days), never health data.
+//! the app uses (so the app's rules hold: five plan actions, validated life fields, habit days); it never writes health
+//! data. `life_today` includes every page's take, health pages too (Taisun asked for all the takes; Hermes already
+//! reads his health through its local noop tool, and nothing here leaves the Mac).
 //! Every write is journalled to `amara_changes.jsonl` and Activity with what changed, so the app can show it and undo
 //! it. To-dos stay with Hermes's own `items` tool (open_items.json, shared with the app's Lists).
 
