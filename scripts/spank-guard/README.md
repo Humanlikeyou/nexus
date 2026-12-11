@@ -6,7 +6,9 @@ only while Settings › General › Slap sound is on AND Amara OS is open, and s
 Root runs a root-owned copy (`/Library/Application Support/AmaraSpank/spank`, made by install.sh), never
 `/usr/local/bin/spank` itself; re-run install.sh after updating spank.
 
-- One-time install: `sudo ~/projects/nexus-amara-noop/scripts/spank-guard/install.sh`
+- One-time install: just turn the switch on. The first time, Amara OS runs the bundled copy of install.sh
+  (`Amara OS.app/Contents/Resources/spank-guard/`) through macOS's administrator prompt (spank_install_helper).
+  By hand instead: `sudo ~/projects/nexus-amara-noop/scripts/spank-guard/install.sh`
 - Remove: `sudo ~/projects/nexus-amara-noop/scripts/spank-guard/uninstall.sh`
 - Log: `/var/log/amara-spank.log`
 - The switch writes `~/Library/Application Support/com.taisun.nexus/spank.json` (`{"enabled":true}`) via

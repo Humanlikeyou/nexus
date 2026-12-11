@@ -212,6 +212,7 @@ export const BOUND_TABLE: Record<string, Row> = {
   login_item_disable: () => bound.loginItemDisable(),
   spank_status: () => bound.spankStatus(),
   spank_set_enabled: (a) => bound.spankSetEnabled(a.enabled as never),
+  spank_install_helper: () => bound.spankInstallHelper(),
   update_status: () => bound.updateStatus(),
   update_check: () => bound.updateCheck(),
   update_install_now: () => bound.updateInstallNow(),

@@ -1,10 +1,16 @@
 #!/bin/bash
-# One-time setup for Amara OS's slap sound. Run:  sudo ~/projects/nexus-amara-noop/scripts/spank-guard/install.sh
+# One-time setup for Amara OS's slap sound. Settings › General › Slap sound › Set up… runs it (macOS asks for the
+# password); or by hand:  sudo ~/projects/nexus-amara-noop/scripts/spank-guard/install.sh
 # Installs a root helper that runs spank only while Settings › Slap sound is on and Amara OS is open.
 set -euo pipefail
 [ "$(id -u)" = 0 ] || { echo "Run it with sudo."; exit 1; }
 [ -x /usr/local/bin/spank ] || { echo "spank isn't at /usr/local/bin/spank."; exit 1; }
-USER_HOME="$(dscl . -read "/Users/${SUDO_USER:?run it with sudo from your account}" NFSHomeDirectory | awk '{print $2}')"
+# The user whose Amara OS switch counts: the argument (Settings › Set up… runs this through macOS's administrator
+# prompt, where SUDO_USER isn't set), else the account that ran sudo.
+TARGET_USER="${1:-${SUDO_USER:-}}"
+[[ "$TARGET_USER" =~ ^[A-Za-z0-9._-]+$ ]] || { echo "Run it with sudo from your account."; exit 1; }
+USER_HOME="$(dscl . -read "/Users/$TARGET_USER" NFSHomeDirectory | awk '{print $2}')"
+[ -d "$USER_HOME" ] || { echo "No home folder for $TARGET_USER."; exit 1; }
 HERE="$(cd "$(dirname "$0")" && pwd)"
 DEST="/Library/Application Support/AmaraSpank"
 PLIST=/Library/LaunchDaemons/com.taisun.amara-spank.plist

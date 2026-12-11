@@ -108,6 +108,77 @@ pub async fn spank_set_enabled(enabled: bool) -> Result<SpankStatus, String> {
     .map_err(|e| e.to_string())?
 }
 
+/// The installer inside this app bundle: `<App>.app/Contents/Resources/spank-guard/install.sh`.
+pub(crate) fn installer_in(bundle: &Path) -> PathBuf {
+    bundle.join("Contents/Resources/spank-guard/install.sh")
+}
+
+/// A macOS short user name; anything else never reaches the installer.
+pub(crate) fn valid_user(u: &str) -> bool {
+    !u.is_empty()
+        && u.len() <= 64
+        && u.bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'_' | b'-'))
+}
+
+/// AppleScript that runs the installer as root after macOS's own password prompt. The installer path and the
+/// user name arrive as `argv` items and go through `quoted form of`, so neither is ever part of the script text.
+pub(crate) const ADMIN_SCRIPT: [&str; 3] = [
+    "on run argv",
+    "do shell script (quoted form of item 1 of argv) & \" \" & (quoted form of item 2 of argv) with prompt \"Amara OS needs your password once, so the slap sound can read the laptop's motion sensor.\" with administrator privileges",
+    "end run",
+];
+
+/// Maps osascript's result to short plain copy (fixed strings; raw output is never shown).
+pub(crate) fn install_error(code: Option<i32>, stderr: &str) -> String {
+    if stderr.contains("-128") || stderr.contains("User canceled") {
+        "declined".into()
+    } else if stderr.contains("spank isn't at") {
+        "refused: no_spank".into()
+    } else {
+        format!("failed: {}", code.unwrap_or(-1))
+    }
+}
+
+/// Settings › Slap sound › Set up…: the one-time root helper install, behind macOS's administrator prompt.
+#[tauri::command]
+#[specta::specta]
+pub async fn spank_install_helper() -> Result<SpankStatus, String> {
+    let dir = crate::app_paths::data_dir();
+    tokio::task::spawn_blocking(move || {
+        let bundle = std::env::current_exe()
+            .ok()
+            .and_then(|e| super::login_item::bundle_of(&e))
+            .ok_or("refused: not_bundled")?;
+        let installer = installer_in(&bundle);
+        if !installer.is_file() {
+            return Err("refused: not_bundled".to_string());
+        }
+        let user = std::env::var("USER").unwrap_or_default();
+        if !valid_user(&user) {
+            return Err("refused: user".to_string());
+        }
+        let mut cmd = std::process::Command::new("/usr/bin/osascript");
+        for line in ADMIN_SCRIPT {
+            cmd.args(["-e", line]);
+        }
+        let out = cmd
+            .arg(&installer)
+            .arg(&user)
+            .output()
+            .map_err(|e| format!("failed: {e}"))?;
+        if !out.status.success() {
+            return Err(install_error(
+                out.status.code(),
+                &String::from_utf8_lossy(&out.stderr),
+            ));
+        }
+        Ok(status_now(&dir))
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -119,6 +190,34 @@ mod tests {
         ));
         std::fs::create_dir_all(&d).unwrap();
         d
+    }
+
+    #[test]
+    fn installer_path_user_names_and_errors() {
+        assert_eq!(
+            installer_in(Path::new("/Applications/Amara OS.app")),
+            PathBuf::from("/Applications/Amara OS.app/Contents/Resources/spank-guard/install.sh")
+        );
+        assert!(valid_user("thevisualdude") && valid_user("a.b_c-1"));
+        for bad in ["", "a b", "x;rm", "x'y", "x\"y", "$(id)", &"a".repeat(65)] {
+            assert!(!valid_user(bad), "{bad:?} must be refused");
+        }
+        // Path and user only ever come in as argv and go through `quoted form of`.
+        let script = ADMIN_SCRIPT.join("\n");
+        assert!(
+            script.contains("quoted form of item 1 of argv")
+                && script.contains("quoted form of item 2 of argv")
+        );
+        assert!(script.contains("with administrator privileges"));
+        assert_eq!(
+            install_error(Some(1), "execution error: User canceled. (-128)"),
+            "declined"
+        );
+        assert_eq!(
+            install_error(Some(1), "spank isn't at /usr/local/bin/spank."),
+            "refused: no_spank"
+        );
+        assert_eq!(install_error(Some(2), "anything else"), "failed: 2");
     }
 
     #[test]

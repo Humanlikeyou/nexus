@@ -366,6 +366,8 @@ export const commands = {
 	spankStatus: (options?: InvokeOptions) => __TAURI_INVOKE<SpankStatus>("spank_status", undefined, options),
 	/**  The Settings switch. Saves the choice; the root helper acts on it within ~2 s. */
 	spankSetEnabled: (enabled: boolean, options?: InvokeOptions) => __TAURI_INVOKE<SpankStatus>("spank_set_enabled", { enabled }, options),
+	/**  Settings › Slap sound › Set up…: the one-time root helper install, behind macOS's administrator prompt. */
+	spankInstallHelper: (options?: InvokeOptions) => __TAURI_INVOKE<SpankStatus>("spank_install_helper", undefined, options),
 	updateStatus: (options?: InvokeOptions) => __TAURI_INVOKE<UpdateStatus_Serialize>("update_status", undefined, options),
 	/**  Fails closed with `not_configured` until the key, host and switch exist. */
 	updateCheck: (options?: InvokeOptions) => __TAURI_INVOKE<UpdateStatus_Serialize>("update_check", undefined, options),

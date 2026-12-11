@@ -442,6 +442,8 @@ export const disableLoginItem = (): Promise<LoginItemStatus> => bound.loginItemD
  *  (scripts/spank-guard) runs spank while it's on and the app is open. */
 export const getSpankStatus = (): Promise<SpankStatus> => bound.spankStatus();
 export const setSpankEnabled = (enabled: boolean): Promise<SpankStatus> => bound.spankSetEnabled(enabled);
+/** Set up…: the one-time helper install behind macOS's administrator prompt. Rejects "declined" if he cancels. */
+export const installSpankHelper = (): Promise<SpankStatus> => bound.spankInstallHelper();
 
 /** Keys: which file-backed keys are in a file, the Keychain, both or neither (names and flags only, never values).
  *  `migrateKeyToKeychain` is gated off (`disabled:`), asks in a native dialog, copies and verifies, and never deletes the file. */

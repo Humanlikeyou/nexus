@@ -566,6 +566,7 @@ pub fn run() {
             commands::login_item::login_item_disable,
             commands::spank::spank_status,
             commands::spank::spank_set_enabled,
+            commands::spank::spank_install_helper,
             commands::updater::update_status,
             commands::updater::update_check,
             commands::updater::update_install_now,

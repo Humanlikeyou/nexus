@@ -52,7 +52,10 @@
       "resources/third-party/neuro/LICENSE-muse-rs": "third-party/neuro/LICENSE-muse-rs",
       "resources/third-party/neuro/LICENSE-meditations": "third-party/neuro/LICENSE-meditations",
       "resources/third-party/neuro/LICENSE-fooof": "third-party/neuro/LICENSE-fooof",
-      "resources/third-party/neuro/LICENSE-ruv-neural": "third-party/neuro/LICENSE-ruv-neural"
+      "resources/third-party/neuro/LICENSE-ruv-neural": "third-party/neuro/LICENSE-ruv-neural",
+      "../scripts/spank-guard/install.sh": "spank-guard/install.sh",
+      "../scripts/spank-guard/amara-spank-guard.sh": "spank-guard/amara-spank-guard.sh",
+      "../scripts/spank-guard/com.taisun.amara-spank.plist": "spank-guard/com.taisun.amara-spank.plist"
     },
     "category": "Productivity",
     "shortDescription": "Local intelligence and sensing workspace",
