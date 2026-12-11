@@ -131,6 +131,11 @@ pub mod test_support {
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
+/// `nexus mcp-life`: Amara's life tools for Hermes over stdio (decision 0090). No window, no Tauri app.
+pub fn run_life_mcp() {
+    commands::life_mcp::run_stdio()
+}
+
 pub fn run() {
     app_paths::check_dev_config_dir();
     app_paths::migrate_legacy_data_dir();
