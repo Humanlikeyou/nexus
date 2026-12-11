@@ -227,14 +227,15 @@ pub(crate) fn spawn_background(days: u32) {
     });
 }
 
-/// The day a morning backfill last ran (local YYYY-MM-DD), so it runs at most once a day.
-static BACKFILLED: std::sync::Mutex<String> = std::sync::Mutex::new(String::new());
+/// When a morning backfill last ran (unix s); it may run again after BACKFILL_EVERY_S.
+static BACKFILLED: std::sync::Mutex<i64> = std::sync::Mutex::new(0);
+const BACKFILL_EVERY_S: i64 = 15 * 60;
 
 /// Pure: after a short (Lucid) pass, run the full pass when this morning's wake day has its sleep but no
-/// recovery, between 04:00 and 13:59 local, once a day. Taisun 2026-12-11: the 07:22 two-day pass (Lucid's
+/// recovery, between 04:00 and 13:59 local, at most every 15 minutes (07:57 wiped it again after one backfill). Taisun 2026-12-11: the 07:22 two-day pass (Lucid's
 /// night window) wrote no recovery over today and yesterday, and nothing re-scored them until 11:00.
-pub fn backfill_due(local_hour: u32, has_sleep: bool, has_recovery: bool, already_today: bool) -> bool {
-    (4..14).contains(&local_hour) && has_sleep && !has_recovery && !already_today
+pub fn backfill_due(local_hour: u32, has_sleep: bool, has_recovery: bool, ran_recently: bool) -> bool {
+    (4..14).contains(&local_hour) && has_sleep && !has_recovery && !ran_recently
 }
 
 fn morning_backfill(health: &Path) {
@@ -250,11 +251,12 @@ fn morning_backfill(health: &Path) {
         .ok()
     });
     let Some((has_sleep, has_recovery)) = row else { return };
+    let now_s = chrono::Utc::now().timestamp();
     let mut last = BACKFILLED.lock().unwrap_or_else(|e| e.into_inner());
-    if !backfill_due(hour, has_sleep, has_recovery, *last == today) {
+    if !backfill_due(hour, has_sleep, has_recovery, now_s - *last < BACKFILL_EVERY_S) {
         return;
     }
-    *last = today;
+    *last = now_s;
     drop(last);
     super::super::unified_log::log_line("noop_score", super::super::unified_log::Level::Info, "morning backfill: full pass for today's recovery");
     let _ = score_store(health, DEFAULT_DAYS, chrono::Utc::now().timestamp());
@@ -347,7 +349,7 @@ mod tests {
         assert!(backfill_due(7, true, false, false));
         assert!(!backfill_due(7, true, true, false)); // recovery already there
         assert!(!backfill_due(7, false, false, false)); // the night isn't in yet
-        assert!(!backfill_due(7, true, false, true)); // once a day
+        assert!(!backfill_due(7, true, false, true)); // not twice within 15 minutes
         assert!(!backfill_due(2, true, false, false)); // never in the middle of the night (Lucid needs short passes)
         assert!(!backfill_due(14, true, false, false));
     }

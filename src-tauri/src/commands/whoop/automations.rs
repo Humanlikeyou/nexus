@@ -591,7 +591,11 @@ impl Auto {
     /// "calibrating" (no recovery) over today and yesterday.
     pub fn score_days(&self, default_days: u32, now: i64, local_hour: u32) -> u32 {
         let state = self.det.current();
-        if self.settings.lucid.enabled && lucid::watching(state) && lucid::sleeping_now(state, local_hour, self.evidence_age(now)) {
+        // Taisun 2026-12-11: the night window (19:00-11:00) alone kept passes short after he woke (07:22, 07:57),
+        // blanking recovery each time. Short only while the stage evidence says he is asleep right now.
+        let _ = local_hour;
+        let asleep = self.evidence_age(now).is_some_and(|a| a <= lucid::FRESH_EVIDENCE_S);
+        if self.settings.lucid.enabled && lucid::watching(state) && asleep {
             LUCID_SCORE_DAYS
         } else {
             default_days
@@ -1099,6 +1103,8 @@ mod tests {
         // be the full window, or it has no baseline and blanks today's recovery.
         assert!(lucid::watching(a.det.current()));
         assert_eq!(a.score_days(21, t + 6 * 3600, 12), 21);
+        // Taisun 2026-12-11: awake at 07:57, inside the night window, evidence 31 min old: full pass.
+        assert_eq!(a.score_days(21, t + lucid::FRESH_EVIDENCE_S + 60, 7), 21);
     }
 
     #[test]
